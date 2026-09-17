@@ -1,0 +1,25 @@
+{
+  "name": "artiva-backend",
+  "version": "1.0.0",
+  "description": "Artiva Standalone Backend API (PRD v1.9) - Node.js/Express for cPanel",
+  "main": "app.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "node --watch server.js",
+    "health": "node -e \"require('http').get('http://localhost:5000/health', r => console.log('Status:', r.statusCode))\""
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "firebase-admin": "^13.0.1",
+    "helmet": "^8.0.0",
+    "node-cron": "^3.0.3"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

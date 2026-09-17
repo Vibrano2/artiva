@@ -1,0 +1,17 @@
+# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION BEGIN
+PassengerAppRoot "/home/username/api"
+PassengerBaseURI "/"
+PassengerNodejs "/usr/local/bin/node"
+PassengerAppType node
+PassengerStartupFile app.js
+# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION END
+
+# DO NOT REMOVE OR MODIFY. CLOUDLINUX ENV VARS CONFIGURATION BEGIN
+# Add custom Passenger configuration or headers below if needed
+# DO NOT REMOVE OR MODIFY. CLOUDLINUX ENV VARS CONFIGURATION END
+
+# Security: Prevent viewing of sensitive files (.env, git, json keys)
+<FilesMatch "^\.env|serviceAccountKey\.json">
+    Order allow,deny
+    Deny from all
+</FilesMatch>

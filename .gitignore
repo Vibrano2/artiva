@@ -21,9 +21,21 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-.env
-.env.*
-!.env.example
 dev-dist
 .firebase
 .firebase-data
+
+# Environment files (all levels)
+.env
+.env.*
+!.env.example
+
+# Firebase Service Account Key (NEVER commit)
+serviceAccountKey.json
+*serviceAccount*.json
+
+# Deployment zip archives (binary artifacts, not source)
+deploy_cpanel/*.zip
+
+# Firestore debug logs
+firestore-debug.log
