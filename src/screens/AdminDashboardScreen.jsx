@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Activity, Briefcase, DollarSign, FileText, ShieldCheck, UserCheck, Users } from 'lucide-react';
+import { Activity, Briefcase, DollarSign, FileText, Scale, ShieldCheck, UserCheck, Users } from 'lucide-react';
 import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
@@ -49,6 +49,9 @@ export function AdminDashboardScreen() {
         </div>
         <button type="button" onClick={() => navigateTo('admin_queue')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <UserCheck className="w-6 h-6 text-purple-600" /><span><strong className="block text-[#0E3B40]">Verification queue</strong><small className="text-slate-500">Review submitted identity evidence.</small></span>
+        </button>
+        <button type="button" onClick={() => navigateTo('admin_disputes')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+          <Scale className="w-6 h-6 text-red-600" /><span><strong className="block text-[#0E3B40]">Dispute queue</strong><small className="text-slate-500">Frozen funds awaiting a decision, oldest first.</small></span>
         </button>
         <button type="button" onClick={() => navigateTo('admin_proforma')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <FileText className="w-6 h-6 text-amber-600" /><span><strong className="block text-[#0E3B40]">Proforma queue</strong><small className="text-slate-500">Review supplier invoices and payout recipients.</small></span>

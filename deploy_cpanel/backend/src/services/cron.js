@@ -3,6 +3,8 @@ const fb = require('../config/firebase');
 const { EscrowService } = require('./escrow');
 const { Logger } = require('../utils/logger');
 const { notify, analytics } = require('../utils/helpers');
+const Scheduling = require('./scheduling');
+const Quotes = require('./quotes');
 
 let cronStarted = false;
 const now = () => fb.FieldValue.serverTimestamp();
@@ -14,6 +16,10 @@ const CronService = {
    * HELD state and claims atomically, so overlapping runs cannot double-refund.
    */
   async checkNoResponseTimers() {
+    const warnings = await this.checkNoResponseWarnings().catch((err) => {
+      Logger.error(`No-response warnings failed: ${err.message}`);
+      return { warned: 0, errors: [{ error: err.message }] };
+    });
     const snap = await fb.db.collection('jobs')
       .where('escrowStatus', 'in', EscrowService.HELD_STATES)
       .where('noResponseDeadline', '<=', new Date())
@@ -24,6 +30,12 @@ const CronService = {
     for (const jobDoc of snap.docs) {
       const job = jobDoc.data();
       try {
+        if (job.openDisputeId) continue; // frozen: no auto-refund while disputed
+        // Future scheduled job: artisan silence before the slot is not a
+        // no-response. The deadline is set from the slot; this guard also
+        // covers legacy deadlines computed from payment time.
+        const scheduledFor = Scheduling.toDate(job.scheduledFor || job.scheduled_for);
+        if (scheduledFor && scheduledFor > new Date()) continue;
         if (!job.paymentReference || !job.artisanId) continue;
 
         const messagesSnap = await jobDoc.ref.collection('messages')
@@ -50,7 +62,67 @@ const CronService = {
         errors.push({ jobId: jobDoc.id, error: err.message });
       }
     }
-    return { processed, errors };
+    return { processed, warned: warnings.warned, errors: [...warnings.errors, ...errors] };
+  },
+
+  /**
+   * Warn the artisan ~1 hour before the 4-hour no-response auto-refund, while
+   * there is still time to message the client. Deduped per deadline; the
+   * noResponseWarningSentAt flag stops re-scans re-warning.
+   */
+  async checkNoResponseWarnings() {
+    const nowDate = new Date();
+    const warnBy = new Date(nowDate.getTime() + 60 * 60 * 1000);
+    const snap = await fb.db.collection('jobs')
+      .where('escrowStatus', 'in', EscrowService.HELD_STATES)
+      .where('noResponseDeadline', '>', nowDate)
+      .where('noResponseDeadline', '<=', warnBy)
+      .get();
+    let warned = 0;
+    const errors = [];
+    for (const jobDoc of snap.docs) {
+      const job = jobDoc.data();
+      try {
+        if (job.openDisputeId) continue; // frozen: no no-response actions while disputed
+        const scheduledFor = Scheduling.toDate(job.scheduledFor || job.scheduled_for);
+        if (scheduledFor && scheduledFor > nowDate) continue; // slot not reached yet
+        if (!job.artisanId || job.noResponseWarningSentAt) continue;
+        const messagesSnap = await jobDoc.ref.collection('messages')
+          .where('senderUid', '==', job.artisanId).limit(1).get();
+        if (!messagesSnap.empty) continue;
+        const deadline = job.noResponseDeadline?.toDate
+          ? job.noResponseDeadline.toDate() : new Date(job.noResponseDeadline);
+        await notify(job.artisanId, {
+          type: 'no_response_warning',
+          message: 'Reminder: payment is held for your job. Message the client within the hour or the job will be auto-refunded.',
+          jobId: jobDoc.id, trade: job.trade,
+          dedupeState: deadline.toISOString(),
+        });
+        await jobDoc.ref.update({ noResponseWarningSentAt: now(), updatedAt: now() });
+        warned++;
+      } catch (err) {
+        Logger.error(`No-response warning failed for job ${jobDoc.id}: ${err.message}`);
+        errors.push({ jobId: jobDoc.id, error: err.message });
+      }
+    }
+    return { warned, errors };
+  },
+
+  /** Reminders + recurring generation/expiry. Each part isolated. */
+  async runSchedulingTasks(nowDate = new Date()) {
+    const out = {};
+    out.reminders = await Scheduling.sendJobReminders(nowDate)
+      .catch((err) => ({ sent: 0, errors: [{ error: err.message }] }));
+    out.recurring = await Scheduling.generateOccurrences(nowDate)
+      .catch((err) => ({ generated: 0, skipped: 0, errors: [{ error: err.message }] }));
+    out.expired = await Scheduling.expireUnpaidOccurrences(nowDate)
+      .catch((err) => ({ expired: 0, errors: [{ error: err.message }] }));
+    return out;
+  },
+
+  /** Quote rounds: expire past deadline, remind clients in last 2h. Idempotent. */
+  async runQuoteTasks(nowDate = new Date()) {
+    return Quotes.runQuoteTasks(nowDate);
   },
 
   async runDailyMaintenance() {
@@ -72,6 +144,8 @@ const CronService = {
     cronStarted = true;
     this.scheduledTasks = [
       cron.schedule('*/5 * * * *', () => { this.checkNoResponseTimers().catch((e) => Logger.error(e.message)); }),
+      cron.schedule('*/5 * * * *', () => { this.runSchedulingTasks().catch((e) => Logger.error(e.message)); }),
+      cron.schedule('*/5 * * * *', () => { this.runQuoteTasks().catch((e) => Logger.error(e.message)); }),
       cron.schedule('0 2 * * *', () => { this.runDailyMaintenance().catch((e) => Logger.error(e.message)); }),
     ];
     Logger.info('In-process background schedulers initialized.');

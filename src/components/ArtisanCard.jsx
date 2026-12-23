@@ -1,7 +1,8 @@
 import React from 'react';
 import { ShieldCheck, Star, MapPin, CheckCircle, Award, ChevronRight } from 'lucide-react';
+import { FavoriteButton } from './FavoriteButton';
 
-export function ArtisanCard({ artisan, onSelect, selected = false, showSelectButton = true }) {
+export function ArtisanCard({ artisan, onSelect, selected = false, showSelectButton = true, isFavorite, onToggleFavorite }) {
   return (
     <div 
       className={`bg-white rounded-2xl p-4 border transition-all duration-200 shadow-card hover:shadow-card-hover ${
@@ -31,12 +32,21 @@ export function ArtisanCard({ artisan, onSelect, selected = false, showSelectBut
             <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit'] truncate">
               {artisan.first_name} {artisan.last_name}
             </h3>
-            {artisan.reputation_score && (
-              <div className="flex items-center gap-1 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200/60 flex-shrink-0">
-                <Star className="w-3.5 h-3.5 fill-[#FAB804] text-[#D59F0F]" />
-                <span className="text-xs font-bold text-amber-900">{artisan.reputation_score}</span>
-              </div>
-            )}
+            <div className="flex items-center gap-1.5 flex-shrink-0">
+              {artisan.reputation_score && (
+                <div className="flex items-center gap-1 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200/60">
+                  <Star className="w-3.5 h-3.5 fill-[#FAB804] text-[#D59F0F]" />
+                  <span className="text-xs font-bold text-amber-900">{artisan.reputation_score}</span>
+                </div>
+              )}
+              {onToggleFavorite && (
+                <FavoriteButton
+                  isFavorite={isFavorite}
+                  onToggle={onToggleFavorite}
+                  label={`${artisan.first_name || 'this'} artisan`}
+                />
+              )}
+            </div>
           </div>
 
           <p className="text-xs font-semibold text-[#16858F] mt-0.5">

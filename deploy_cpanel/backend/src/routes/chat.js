@@ -61,7 +61,7 @@ async function sendMessage(req, res, jobId) {
     await notify(recipientId, {
       type: 'chat_message',
       message: `New message on your job: "${content.slice(0, 50)}${content.length > 50 ? '...' : ''}"`,
-      jobId,
+      jobId, dedupeState: docRef.id,
     }).catch(() => {});
   }
   const view = messageView(docRef.id, messageData);

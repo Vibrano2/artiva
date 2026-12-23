@@ -72,6 +72,7 @@ async function setVerification(uid, approved, reason) {
   if (approved) await MatchingService.recalcReputation(uid).catch(() => {});
   await notify(uid, {
     type: approved ? 'verification_approved' : 'verification_rejected',
+    dedupeState: `${approved ? 'approved' : 'rejected'}_from_${snap.data().verificationStatus || 'pending'}`,
     message: approved
       ? 'Congratulations! Your profile has been verified. You can now receive job matches.'
       : `Your verification submission was not approved${reason ? `: ${reason}` : '.'}`,

@@ -3,12 +3,14 @@ import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
 import { ApiService, normalizeTrade } from '../services';
 import { ArtisanCard } from '../components/ArtisanCard';
+import { useFavoriteIds } from '../components/FavoriteButton';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { MapPin, RefreshCw, AlertTriangle } from 'lucide-react';
 
 export function MatchListScreen({ job }) {
   const { navigateTo, activeJob, showToast } = useApp();
+  const { favoriteIds, toggleFavorite, favoritesEnabled } = useFavoriteIds();
   const targetJob = job || activeJob;
 
   const [matches, setMatches] = useState([]);
@@ -141,6 +143,8 @@ export function MatchListScreen({ job }) {
                 <ArtisanCard
                   artisan={artisan}
                   onSelect={handleSelectArtisan}
+                  isFavorite={favoriteIds.has(artisan.uid)}
+                  onToggleFavorite={favoritesEnabled ? () => toggleFavorite(artisan) : undefined}
                 />
               </div>
             ))}

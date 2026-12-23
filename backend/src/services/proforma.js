@@ -103,10 +103,14 @@ const ProformaService = {
     if (!paySnap0.exists) throw new ApiError(404, 'Payment document not found', 'PAYMENT_NOT_FOUND');
     const disbursedBefore = await EscrowService.proformaDisbursed(jobId, paySnap0.data());
 
+    const jobRef = fb.db.collection('jobs').doc(jobId);
     let claim = null;
     await fb.db.runTransaction(async (tx) => {
-      const [pSnap, paySnap] = await Promise.all([tx.get(proformaRef), tx.get(payRef)]);
+      const [pSnap, paySnap, jobSnapTx] = await Promise.all([tx.get(proformaRef), tx.get(payRef), tx.get(jobRef)]);
       const p = pSnap.data(); const payment = paySnap.data();
+      if (jobSnapTx.data()?.openDisputeId) {
+        throw new ApiError(409, 'Funds are frozen by an open dispute; proforma disbursement is blocked until it is resolved.', 'DISPUTE_FROZEN');
+      }
       if (p.status === 'approved' && p.payoutStatus === 'disbursed') { claim = { alreadyApproved: true, proforma: p }; return; }
       if (!['pending', 'processing'].includes(p.status)) {
         throw new ApiError(409, `Proforma is ${p.status}; it cannot be approved.`, 'PROFORMA_NOT_PENDING');
@@ -121,6 +125,7 @@ const ProformaService = {
         throw new ApiError(409, `Cumulative proforma disbursement ₦${cumulative} exceeds escrow available for disbursement ₦${breakdown.artisanLabor}.`, 'PROFORMA_CAP_EXCEEDED');
       }
       tx.update(proformaRef, { status: 'processing', payoutStatus: 'processing', approvedBy: adminUid || null, approvalNotes: notes || null, updatedAt: now() });
+      tx.update(payRef, { disbursementInFlight: id, updatedAt: now() });
       claim = { proforma: p, payment };
     });
     if (claim.alreadyApproved) return { id, status: 'approved', payoutStatus: 'disbursed', alreadyApproved: true };
@@ -157,15 +162,18 @@ const ProformaService = {
           transferDetails: { status: transfer.status, transfer_code: transfer.transfer_code || null, reference: `proforma_${id}` },
           approvedAt: now(), updatedAt: now(),
         });
-        if (!current.countedInEscrow) {
-          tx.update(payRef, { proformaDisbursedTotal: round2(base + Number(p.total_amount)), updatedAt: now() });
-        }
+        tx.update(payRef, {
+          disbursementInFlight: fb.FieldValue.delete(),
+          ...(current.countedInEscrow ? {} : { proformaDisbursedTotal: round2(base + Number(p.total_amount)) }),
+          updatedAt: now(),
+        });
       });
     } catch (err) {
       await fb.db.runTransaction(async (tx) => {
         const pSnap = await tx.get(proformaRef);
         if (pSnap.data().status === 'processing') {
           tx.update(proformaRef, { status: 'pending', payoutStatus: 'pending', lastApprovalError: err.message, updatedAt: now() });
+          tx.update(payRef, { disbursementInFlight: fb.FieldValue.delete(), updatedAt: now() });
         }
       }).catch(() => {});
       throw err;
@@ -174,7 +182,8 @@ const ProformaService = {
     await notify(p.artisanId, {
       type: 'proforma_approved',
       message: `Your proforma invoice for ₦${p.total_amount} was approved and paid to ${p.supplier_name}.`,
-      jobId, extra: { proformaId: id },
+      jobId, amount: p.total_amount, supplier: p.supplier_name,
+      extra: { proformaId: id },
     }).catch(() => {});
     Logger.info(`Proforma ${id} approved and disbursed (₦${p.total_amount})`);
     return { id, status: 'approved', payoutStatus: 'disbursed' };
@@ -195,7 +204,8 @@ const ProformaService = {
     await notify(proforma.artisanId, {
       type: 'proforma_rejected',
       message: `Proforma invoice for ${proforma.supplier_name} was rejected: ${reason || 'Rejected by admin'}`,
-      jobId: proforma.jobId, extra: { proformaId: id },
+      jobId: proforma.jobId, supplier: proforma.supplier_name,
+      extra: { proformaId: id },
     }).catch(() => {});
     return { id, status: 'rejected' };
   },

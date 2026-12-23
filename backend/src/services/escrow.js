@@ -4,6 +4,7 @@ const { PaystackService } = require('./paystack');
 const { ApiError } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 const { round2, analytics, isAdminUser } = require('../utils/helpers');
+const NotificationService = require('./notifications');
 
 const PLATFORM_MATCH_FEE = 500; // ₦500 flat platform fee (preserved)
 const COMMISSION_RATE = 0.10;   // 10% of job value (existing logic, preserved)
@@ -159,7 +160,7 @@ const EscrowService = {
         throw new ApiError(409, 'Job escrow is already settled; payment cannot be applied.', 'JOB_NOT_PAYABLE');
       }
 
-      const noResponseDeadline = new Date(Date.now() + 4 * 60 * 60 * 1000);
+      const noResponseDeadline = require('./scheduling').noResponseDeadlineFor(job);
       tx.update(payRef, {
         status: 'paid', escrowStatus: 'HELD',
         paidAt: now(), updatedAt: now(),
@@ -174,6 +175,18 @@ const EscrowService = {
     });
 
     if (transitioned) {
+      await Promise.all([
+        NotificationService.notifyUser({
+          uid: result.clientId, event: 'payment_held_client', jobId: result.jobId,
+          amount: result.amount, dedupeState: reference,
+          message: `Payment of ₦${result.amount} is held in escrow for your job.`,
+        }),
+        NotificationService.notifyUser({
+          uid: result.artisanId, event: 'payment_held_artisan', jobId: result.jobId,
+          amount: result.amount, dedupeState: reference,
+          message: `Payment of ₦${result.amount} is held in escrow. Please message the client to confirm the job.`,
+        }),
+      ]);
       await analytics('payment_success', result.clientId, { jobId: result.jobId, reference, amount: result.amount });
       Logger.info(`Escrow HELD for job ${result.jobId}, ref ${reference}`);
     }
@@ -239,6 +252,9 @@ const EscrowService = {
     await fb.db.runTransaction(async (tx) => {
       const [jSnap, pSnap] = await Promise.all([tx.get(jobRef), tx.get(payRef)]);
       const j = jSnap.data(); const p = pSnap.data();
+      if (j.openDisputeId) {
+        throw new ApiError(409, 'Funds are frozen by an open dispute; only an admin dispute decision can move them.', 'DISPUTE_FROZEN');
+      }
       if (p.escrowStatus === 'RELEASED') { claim = { alreadyReleased: true, payment: p }; return; }
       if (p.status !== 'paid' || !HELD_STATES.includes(p.escrowStatus)) {
         throw new ApiError(409, `Escrow is ${p.escrowStatus}; it cannot be released.`, 'ESCROW_NOT_HELD');
@@ -291,6 +307,13 @@ const EscrowService = {
       throw err instanceof ApiError ? err : new ApiError(502, `Escrow release failed: ${err.message}`, 'RELEASE_FAILED');
     }
 
+    // Referral tracking: first released job qualifies the client's referral.
+    await require('./referrals').maybeQualifyReferral(job.clientId, jobId).catch(() => {});
+    await NotificationService.notifyUser({
+      uid: job.artisanId, event: 'payout_released', jobId,
+      amount: claim.artisanNetLabor,
+      message: `Escrow released: ₦${claim.artisanNetLabor} payout sent to your bank account.`,
+    });
     Logger.info(`Escrow RELEASED for job ${jobId}: artisan ₦${claim.artisanNetLabor}, commission ₦${claim.commission}, disbursed ₦${disbursed}`);
     return { success: true, escrowStatus: 'RELEASED', artisanNetLabor: claim.artisanNetLabor, commission: claim.commission, supplierDisbursements: disbursed, transferReference: claim.transferReference };
   },
@@ -312,8 +335,11 @@ const EscrowService = {
 
     let claim = null;
     await fb.db.runTransaction(async (tx) => {
-      const pSnap = await tx.get(payRef);
+      const [pSnap, jSnap] = await Promise.all([tx.get(payRef), tx.get(jobRef)]);
       const p = pSnap.data();
+      if (jSnap.data()?.openDisputeId) {
+        throw new ApiError(409, 'Funds are frozen by an open dispute; only an admin dispute decision can move them.', 'DISPUTE_FROZEN');
+      }
       if (p.escrowStatus === 'REFUNDED' || p.status === 'refunded') { claim = { alreadyRefunded: true }; return; }
       if (p.escrowStatus === 'RELEASED' || p.escrowStatus === 'RELEASING') {
         throw new ApiError(409, 'Escrow has been released to the artisan; a full refund is no longer possible.', 'ALREADY_RELEASED');
@@ -346,6 +372,11 @@ const EscrowService = {
     await fb.db.runTransaction(async (tx) => {
       tx.update(payRef, { status: 'refunded', escrowStatus: 'REFUNDED', refundReason: reason, refundedAt: now(), updatedAt: now() });
       tx.update(jobRef, { status: 'refunded', escrowStatus: 'REFUNDED', escrow_status: 'REFUNDED', refundReason: reason, noResponseDeadline: fb.FieldValue.delete(), updatedAt: now() });
+    });
+    await NotificationService.notifyUser({
+      uid: claim.payment.clientId, event: 'refund_issued', jobId,
+      amount: claim.payment.amount,
+      message: `Your payment of ₦${claim.payment.amount} has been refunded.`,
     });
     Logger.info(`Refund processed for job ${jobId} (ref ${claim.payment.reference}), reason: ${reason}`);
     return { success: true, escrowStatus: 'REFUNDED', message: 'Refund processed successfully' };

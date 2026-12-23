@@ -3,7 +3,8 @@ import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
 import { ApiService, ALL_TRADES, TARGET_LOCATIONS, normalizeTrade } from '../services';
 import { OfflineBanner } from '../components/OfflineBanner';
-import { Wrench, MapPin, ArrowRight } from 'lucide-react';
+import { Wrench, MapPin, ArrowRight, Zap, FileText } from 'lucide-react';
+import { ScheduleFields, schedulePayload } from '../components/ScheduleFields';
 
 export function PostJobScreen({ initialTrade }) {
   const { navigateTo, showToast } = useApp();
@@ -18,6 +19,9 @@ export function PostJobScreen({ initialTrade }) {
   }, [initialTrade]);
   const [location, setLocation] = useState(TARGET_LOCATIONS[0]);
   const [urgency, setUrgency] = useState('Today');
+  const [schedule, setSchedule] = useState({ mode: 'asap', scheduledFor: '', durationMinutes: 120 });
+  const [mode, setMode] = useState('match');
+  const [quoteDeadlineHours, setQuoteDeadlineHours] = useState(24);
   const [description, setDescription] = useState('');
   const [budget, setBudget] = useState('');
   const [loading, setLoading] = useState(false);
@@ -32,10 +36,14 @@ export function PostJobScreen({ initialTrade }) {
       return;
     }
     if (!budget || isNaN(Number(budget)) || Number(budget) <= 0) {
-      setError('Please enter an estimated job value (₦).');
+      setError(mode === 'quotes' ? 'Please enter your target budget (₦).' : 'Please enter an estimated job value (₦).');
       return;
     }
 
+    if (schedule.mode === 'scheduled' && !schedule.scheduledFor) {
+      setError('Pick a date and time, or choose "As soon as possible".');
+      return;
+    }
     setError(null);
     setLoading(true);
 
@@ -46,11 +54,25 @@ export function PostJobScreen({ initialTrade }) {
         urgency,
         description,
         budget: Number(budget),
+        mode,
+        ...(mode === 'quotes' ? { quote_deadline_hours: quoteDeadlineHours } : {}),
+        ...schedulePayload(schedule),
       });
 
       setLoading(false);
-      showToast('Job request posted successfully!', 'success');
-      navigateTo('match_list', { job: res.job });
+      if (mode === 'quotes') {
+        const invited = res.invited_count;
+        showToast(
+          invited != null
+            ? `Quote request posted — ${invited} artisan${invited === 1 ? '' : 's'} invited to quote.`
+            : 'Quote request posted — artisans are being invited to quote.',
+          'success'
+        );
+        navigateTo('client_quotes', { job: res.job });
+      } else {
+        showToast('Job request posted successfully!', 'success');
+        navigateTo('match_list', { job: res.job });
+      }
     } catch (err) {
       setLoading(false);
       setError(err.message);
@@ -72,7 +94,11 @@ export function PostJobScreen({ initialTrade }) {
               <h1 className="text-lg font-bold font-['Outfit'] text-[#0E3B40]">
                 Describe What You Need Done
               </h1>
-              <p className="text-xs text-slate-500">Takes less than 60 seconds • Matched instantly</p>
+              <p className="text-xs text-slate-500">
+                {mode === 'quotes'
+                  ? 'Takes less than 60 seconds • Compare sealed quotes, then pick'
+                  : 'Takes less than 60 seconds • Matched instantly'}
+              </p>
             </div>
           </div>
 
@@ -85,7 +111,70 @@ export function PostJobScreen({ initialTrade }) {
           <form onSubmit={handleSubmitJob} className="space-y-5">
             <div>
               <label className="block text-xs font-bold text-[#0E3B40] uppercase tracking-wider mb-2">
-                1. Select Trade
+                1. How Do You Want To Hire?
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMode('match')}
+                  aria-pressed={mode === 'match'}
+                  className={`py-3 px-2 rounded-2xl text-xs font-bold transition-all border flex flex-col items-center gap-1 ${
+                    mode === 'match'
+                      ? 'bg-[#16858F] text-white border-[#16858F] shadow-xs'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  <Zap className="w-4 h-4" />
+                  Get matched
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode('quotes')}
+                  aria-pressed={mode === 'quotes'}
+                  className={`py-3 px-2 rounded-2xl text-xs font-bold transition-all border flex flex-col items-center gap-1 ${
+                    mode === 'quotes'
+                      ? 'bg-[#16858F] text-white border-[#16858F] shadow-xs'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  <FileText className="w-4 h-4" />
+                  Get quotes
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
+                {mode === 'quotes'
+                  ? 'Up to 5 artisans are invited to send sealed quotes — they never see each other\'s prices. You compare and pick one. Your budget is a target: quotes can come in from 10% to 300% of it, and you only pay the quote you accept (plus the ₦500 platform fee) into escrow.'
+                  : 'We rank available artisans for your job right away and you pick one at your stated job value.'}
+              </p>
+              {mode === 'quotes' && (
+                <div className="mt-3">
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+                    Quotes close after
+                  </label>
+                  <div className="grid grid-cols-4 gap-2">
+                    {[6, 12, 24, 48].map((hours) => (
+                      <button
+                        key={hours}
+                        type="button"
+                        onClick={() => setQuoteDeadlineHours(hours)}
+                        aria-pressed={quoteDeadlineHours === hours}
+                        className={`py-2.5 px-2 rounded-xl text-xs font-bold transition-all border ${
+                          quoteDeadlineHours === hours
+                            ? 'bg-[#16858F] text-white border-[#16858F] shadow-xs'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {hours} hrs
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#0E3B40] uppercase tracking-wider mb-2">
+                2. Select Trade
               </label>
               <select
                 value={trade}
@@ -100,7 +189,7 @@ export function PostJobScreen({ initialTrade }) {
 
             <div>
               <label className="block text-xs font-bold text-[#0E3B40] uppercase tracking-wider mb-2">
-                2. Location
+                3. Location
               </label>
               <div className="relative">
                 <select
@@ -118,8 +207,12 @@ export function PostJobScreen({ initialTrade }) {
 
             <div>
               <label className="block text-xs font-bold text-[#0E3B40] uppercase tracking-wider mb-2">
-                3. Urgency Level
+                4. When Do You Need It?
               </label>
+              <div className="mb-3">
+                <ScheduleFields value={schedule} onChange={setSchedule} />
+              </div>
+              {schedule.mode === 'asap' && (
               <div className="grid grid-cols-3 gap-2">
                 {['Today', 'This Week', 'Flexible'].map((u) => (
                   <button
@@ -136,11 +229,12 @@ export function PostJobScreen({ initialTrade }) {
                   </button>
                 ))}
               </div>
+              )}
             </div>
 
             <div>
               <label className="block text-xs font-bold text-[#0E3B40] uppercase tracking-wider mb-2">
-                4. Estimated Job Value (₦)
+                {mode === 'quotes' ? '5. Your Target Budget (₦)' : '5. Estimated Job Value (₦)'}
               </label>
               <div className="relative">
                 <span className="absolute left-3.5 top-3.5 text-sm font-bold text-slate-500">₦</span>
@@ -154,12 +248,16 @@ export function PostJobScreen({ initialTrade }) {
                   required
                 />
               </div>
-              <p className="text-[10px] text-slate-400 mt-1 font-medium">The server locks this job value when payment is initialized. Completion submits the artisan payout.</p>
+              <p className="text-[10px] text-slate-400 mt-1 font-medium">
+                {mode === 'quotes'
+                  ? 'Artisans quote against this target (10%–300% of it). You pay only the quote you accept, plus the ₦500 platform fee, into escrow.'
+                  : 'The server locks this job value when payment is initialized. Completion submits the artisan payout.'}
+              </p>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-[#0E3B40] uppercase tracking-wider mb-2">
-                5. Job Details / Issue Description
+                6. Job Details / Issue Description
               </label>
               <textarea
                 value={description}
@@ -180,7 +278,7 @@ export function PostJobScreen({ initialTrade }) {
                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
                 <>
-                  <span>Find Matched Artisans</span>
+                  <span>{mode === 'quotes' ? 'Invite Artisans To Quote' : 'Find Matched Artisans'}</span>
                   <ArrowRight className="w-5 h-5" />
                 </>
               )}

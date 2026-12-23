@@ -6,6 +6,11 @@ import { AdminService } from './adminService';
 import { ChatService } from './chatService';
 import { ProformaService } from './proformaService';
 import { AnalyticsService, NotificationService } from './analyticsService';
+import { DisputeService } from './disputeService';
+import { EarningsService } from './earningsService';
+import { GrowthService } from './growthService';
+import { SchedulingService } from './schedulingService';
+import { QuoteService } from './quoteService';
 
 export * from './apiConfig';
 export * from './authService';
@@ -16,6 +21,11 @@ export * from './adminService';
 export * from './chatService';
 export * from './proformaService';
 export * from './analyticsService';
+export * from './disputeService';
+export * from './earningsService';
+export * from './growthService';
+export * from './schedulingService';
+export * from './quoteService';
 export * from './normalizers';
 export * from './constants';
 
@@ -29,6 +39,11 @@ export const ApiService = {
   ...ProformaService,
   ...AnalyticsService,
   ...NotificationService,
+  ...DisputeService,
+  ...EarningsService,
+  ...GrowthService,
+  ...SchedulingService,
+  ...QuoteService,
   init: () => {},
 };
 

@@ -449,3 +449,17 @@ input:-webkit-autofill:active {
     -webkit-text-fill-color: #222 !important;
     transition: background-color 5000s ease-in-out 0s;
 }
+
+/* Printable payment receipt: only the receipt card prints. */
+@media print {
+    body * { visibility: hidden; }
+    .print-area, .print-area * { visibility: visible; }
+    .print-area {
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: 100%;
+        box-shadow: none !important;
+        border: none !important;
+    }
+    .no-print { display: none !important; }
+}

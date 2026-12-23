@@ -5,6 +5,10 @@ const { requireAuth, optionalAuth } = require('../middleware/auth');
 const { uploadImage, uploadDocument, removeUpload, serveUpload } = require('../middleware/upload');
 const { PaystackService } = require('../services/paystack');
 const { MatchingService, normalizeTrade } = require('../services/matching');
+const { EarningsService } = require('../services/earnings');
+const FavoritesService = require('../services/favorites');
+const ReferralsService = require('../services/referrals');
+const Scheduling = require('../services/scheduling');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 const { publicArtisan, isAdminUser, toIso } = require('../utils/helpers');
@@ -109,6 +113,8 @@ router.post('/', requireAuth, asyncHandler(async (req, res) => {
     }, { merge: true }),
   ]);
 
+  // Referral attribution (once only; no-op if already attributed).
+  await ReferralsService.attributeReferral(uid, body.referral_code || body.referralCode || null);
   Logger.info(`Artisan ${existing ? 're-registered' : 'registered'}: ${uid} (${trade})`);
   const view = publicArtisan(uid, profile);
   return res.status(existing ? 200 : 201).json({
@@ -134,8 +140,27 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
     const needle = String(location).toLowerCase();
     list = list.filter(({ data }) => JSON.stringify(data.location_details || data.location || '').toLowerCase().includes(needle.split('(')[0].trim()));
   }
-  const artisans = list.slice(0, limit).map(({ id, data }) => publicArtisan(id, data));
+  // Heart state for a signed-in client (one favorites query; ids endpoint
+  // also exists for hydration). Anonymous/artisan viewers get false.
+  const favoriteSet = req.user
+    ? new Set(await FavoritesService.favoriteIds(req.user.uid).catch(() => []))
+    : new Set();
+  const artisans = list.slice(0, limit).map(({ id, data }) => ({
+    ...publicArtisan(id, data), is_favorite: favoriteSet.has(id),
+  }));
   return res.json({ success: true, count: artisans.length, data: { artisans } });
+}));
+
+/** Own earnings summary, derived from real payment/proforma/dispute records. */
+router.get('/me/earnings', requireAuth, asyncHandler(async (req, res) => {
+  const earnings = await EarningsService.artisanEarnings(req.user.uid);
+  return res.json({ success: true, data: { earnings } });
+}));
+
+/** Own payout history: payout rows + proforma disbursement rows (type filter). */
+router.get('/me/payouts', requireAuth, asyncHandler(async (req, res) => {
+  const data = await EarningsService.artisanPayouts(req.user.uid, req.query);
+  return res.json({ success: true, data });
 }));
 
 router.get('/:uid/reviews', optionalAuth, asyncHandler(async (req, res) => {
@@ -193,6 +218,9 @@ router.get('/:uid', optionalAuth, asyncHandler(async (req, res) => {
   const doc = await fb.db.collection('artisanProfiles').doc(uid).get();
   if (!doc.exists) throw new ApiError(404, 'Artisan profile not found');
   const view = publicArtisan(uid, doc.data());
+  view.is_favorite = req.user
+    ? (await FavoritesService.favoriteIds(req.user.uid).catch(() => [])).includes(uid)
+    : false;
   // Owner/admin additionally see their own phone + masked bank summary (never NIN/ID here).
   if (req.user && (req.user.uid === uid || isAdminUser(req.user))) {
     const privSnap = await fb.db.collection('privateArtisans').doc(uid).get();
@@ -249,6 +277,19 @@ router.patch('/me', requireAuth, asyncHandler(async (req, res) => {
   await ref.update(update);
   const view = publicArtisan(uid, { ...snap.data(), ...update });
   return res.json({ success: true, data: { profile: view, ...view } });
+}));
+
+/** Weekly availability + blocked dates (private record, own only). */
+router.get('/me/availability', requireAuth, asyncHandler(async (req, res) => {
+  const profileSnap = await fb.db.collection('artisanProfiles').doc(req.user.uid).get();
+  if (!profileSnap.exists) throw new ApiError(404, 'Artisan profile not found. Register first.');
+  const availability = await Scheduling.getAvailability(req.user.uid);
+  return res.json({ success: true, data: { availability, ...availability } });
+}));
+
+router.patch('/me/availability', requireAuth, asyncHandler(async (req, res) => {
+  const availability = await Scheduling.setAvailability(req.user.uid, req.body || {});
+  return res.json({ success: true, message: 'Availability schedule updated', data: { availability, ...availability } });
 }));
 
 router.patch('/:uid/availability', requireAuth, asyncHandler(async (req, res) => {

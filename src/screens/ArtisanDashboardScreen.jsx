@@ -4,7 +4,11 @@ import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { OfflineBanner } from '../components/OfflineBanner';
-import { Lock, DollarSign, Award, Star, ShieldCheck, Power, MessageSquare, FileText, MapPin } from 'lucide-react';
+import { WhatsAppAlertsToggle } from '../components/WhatsAppAlertsToggle';
+import { ReferralCard } from '../components/ReferralCard';
+import { AvailabilityEditor } from '../components/AvailabilityEditor';
+import { UpcomingJobs } from '../components/UpcomingJobs';
+import { Lock, DollarSign, Award, Star, ShieldCheck, Power, MessageSquare, FileText, MapPin, Scale, Wallet, ChevronRight, Repeat, Inbox } from 'lucide-react';
 
 export function ArtisanDashboardScreen({ artisanId }) {
   const { navigateTo, currentUser, showToast } = useApp();
@@ -15,6 +19,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
   const [loading, setLoading] = useState(true);
   const [jobs, setJobs] = useState([]);
   const [loadError, setLoadError] = useState(null);
+  const [pendingQuoteInvites, setPendingQuoteInvites] = useState(null);
 
   useEffect(() => {
     loadDashboard();
@@ -31,6 +36,12 @@ export function ArtisanDashboardScreen({ artisanId }) {
       setStats(data);
       setAvailable(Boolean(data.is_available));
       setJobs(artisanJobs);
+      // Badge only — a failed inbox fetch must not break the dashboard.
+      ApiService.getQuoteInbox()
+        .then((invitations) => setPendingQuoteInvites(
+          invitations.filter((inv) => inv.quote_status === 'open' && !inv.my_quote).length
+        ))
+        .catch(() => setPendingQuoteInvites(null));
       setLoading(false);
     } catch (err) {
       setLoading(false);
@@ -84,6 +95,49 @@ export function ArtisanDashboardScreen({ artisanId }) {
           </button>
         </div>
 
+        <WhatsAppAlertsToggle />
+
+        <button
+          onClick={() => navigateTo('recurring_plans')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Repeat className="w-4 h-4 text-[#16858F]" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">Recurring Plans</span>
+              <span className="block text-[11px] text-slate-500">Accept and manage recurring clients</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+        <button
+          onClick={() => navigateTo('artisan_quotes')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Inbox className="w-4 h-4 text-[#16858F]" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">
+                Quote Invitations
+                {pendingQuoteInvites > 0 && (
+                  <span className="ml-2 px-2 py-0.5 bg-amber-100 text-amber-900 text-[10px] font-extrabold rounded-full">
+                    {pendingQuoteInvites} awaiting your quote
+                  </span>
+                )}
+              </span>
+              <span className="block text-[11px] text-slate-500">Send sealed quotes for jobs you&apos;re invited to</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+        <UpcomingJobs jobs={jobs} onChanged={loadDashboard} />
+
+        <AvailabilityEditor />
+
+        <ReferralCard />
+
         {loading ? (
           <SkeletonLoader type="metrics" />
         ) : (
@@ -134,6 +188,20 @@ export function ArtisanDashboardScreen({ artisanId }) {
           </div>
         )}
 
+        <button
+          onClick={() => navigateTo('artisan_earnings')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Wallet className="w-4 h-4 text-[#16858F]" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">Earnings & Payouts</span>
+              <span className="block text-[11px] text-slate-500">Held, pending and paid amounts with history</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
         <div className="space-y-3">
           <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit']">
             Active Client Matches
@@ -175,8 +243,8 @@ export function ArtisanDashboardScreen({ artisanId }) {
                     </span>
                   </div>
 
-                  {j.status === 'in_progress' && (
-                    <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100">
+                  {['matched', 'in_progress'].includes(j.status) && (
+                    <div className="grid grid-cols-4 gap-2 pt-1 border-t border-slate-100">
                       <button
                         onClick={() => navigateTo('chat_screen', { job: j })}
                         className="flex-1 py-2 bg-[#E8F5F6] text-[#16858F] text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-[#16858F] hover:text-white transition-colors"
@@ -197,6 +265,13 @@ export function ArtisanDashboardScreen({ artisanId }) {
                       >
                         <MapPin className="w-3.5 h-3.5" />
                         Arrival
+                      </button>
+                      <button
+                        onClick={() => navigateTo('dispute_screen', { job: j })}
+                        className="py-2 bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-amber-100 transition-colors"
+                      >
+                        <Scale className="w-3.5 h-3.5" />
+                        {j.open_dispute_id ? 'Disputed' : 'Dispute'}
                       </button>
                     </div>
                   )}

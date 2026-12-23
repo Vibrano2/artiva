@@ -1,6 +1,7 @@
 const fb = require('../config/firebase');
 const { Logger } = require('../utils/logger');
 const { publicArtisan } = require('../utils/helpers');
+const Scheduling = require('./scheduling');
 
 /** Both trade vocabularies in the wild map to one canonical key. */
 const TRADE_ALIASES = {
@@ -63,7 +64,8 @@ const MatchingService = {
     // Trade vocabularies differ across stored profiles, so filter normalised in code.
     const snap = await fb.db.collection('artisanProfiles').get();
 
-    const matches = [];
+    const scheduledFor = Scheduling.toDate(job.scheduledFor || job.scheduled_for);
+    const candidates = [];
     snap.forEach((doc) => {
       const d = doc.data();
       if (!(d.isVerified || d.verified)) return;
@@ -77,7 +79,7 @@ const MatchingService = {
         isVerified: true,
       });
       const sameArea = jobLocation && locationText(d.location_details || d.location).toLowerCase().includes('life camp') && jobLocation.includes('life camp');
-      matches.push({
+      candidates.push({
         artisan: publicArtisan(doc.id, d),
         score,
         distanceKm: null, // not measured; never fabricated
@@ -85,6 +87,18 @@ const MatchingService = {
       });
     });
 
+    // Scheduled job: artisans unavailable or double-booked for the slot are
+    // excluded from matches (never shown as available for that time).
+    let matches = candidates;
+    if (scheduledFor) {
+      const checked = await Promise.all(candidates.map(async (c) => {
+        const slot = await Scheduling.checkArtisanSlot(
+          c.artisan.uid, scheduledFor, Number(job.durationMinutes) || 120, { excludeJobId: jobId },
+        ).catch(() => ({ ok: false }));
+        return slot.ok ? c : null;
+      }));
+      matches = checked.filter(Boolean);
+    }
     matches.sort((a, b) => b._rank - a._rank);
     Logger.info(`Matching for job ${jobId}: ${matches.length} artisans (trade ${wanted})`);
     return matches.map(({ _rank, ...rest }) => rest);

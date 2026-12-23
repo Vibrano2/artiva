@@ -80,6 +80,30 @@ function jobView(id, j = {}) {
     tracking_state: j.tracking_state || 'awaiting_departure',
     progress_status: j.progressStatus || j.progress_status || null,
     payment_reference: j.paymentReference || null,
+    open_dispute_id: j.openDisputeId || null,
+    dispute_status: j.disputeStatus || null,
+    rebooked_from_job_id: j.rebookedFromJobId || null,
+    scheduled_for: toIso(j.scheduledFor || j.scheduled_for),
+    scheduledFor: toIso(j.scheduledFor || j.scheduled_for),
+    scheduled_local: j.scheduledLocal || null,
+    duration_minutes: j.durationMinutes != null ? Number(j.durationMinutes) : null,
+    reschedule_proposal: j.rescheduleProposal ? {
+      proposed_by: j.rescheduleProposal.proposedBy || null,
+      proposed_for: toIso(j.rescheduleProposal.proposedFor),
+      duration_minutes: j.rescheduleProposal.durationMinutes ?? null,
+      status: j.rescheduleProposal.status || 'pending',
+    } : null,
+    mode: j.mode || 'match',
+    quote_status: j.quoteStatus || j.quote_status || null,
+    quoteStatus: j.quoteStatus || j.quote_status || null,
+    quote_deadline: toIso(j.quoteDeadline || j.quote_deadline),
+    quoteDeadline: toIso(j.quoteDeadline || j.quote_deadline),
+    quote_invite_limit: j.quoteInviteLimit != null ? Number(j.quoteInviteLimit) : null,
+    quote_extended: Boolean(j.quoteExtended),
+    accepted_quote_id: j.acceptedQuoteId || null,
+    recurring_plan_id: j.recurringPlanId || null,
+    occurrence_date: j.occurrenceDate || null,
+    payment_deadline: toIso(j.paymentDeadline),
     no_response_timer_expiry: toIso(j.noResponseDeadline),
     rating: j.rating ?? null, review: j.review || '',
     created_at: toIso(j.createdAt || j.created_at),
@@ -108,14 +132,11 @@ function proformaView(id, p = {}, { admin = false } = {}) {
   };
 }
 
-async function notify(recipientUid, { type, message, jobId = null, extra = {} }) {
-  if (!recipientUid) return;
-  await fb.db.collection('notifications').add({
-    recipient_uid: recipientUid, userId: recipientUid,
-    type, message, jobId, job_id: jobId, read: false, ...extra,
-    created_at: fb.FieldValue.serverTimestamp(),
-    createdAt: fb.FieldValue.serverTimestamp(),
-  });
+/** In-app + WhatsApp notification (deduped; never throws). See services/notifications. */
+async function notify(recipientUid, options = {}) {
+  if (!recipientUid) return { status: 'skipped-no-recipient' };
+  // Required lazily to avoid a helpers<->notifications load cycle.
+  return require('../services/notifications').notify(recipientUid, options);
 }
 
 async function analytics(eventType, userId, metadata = {}) {

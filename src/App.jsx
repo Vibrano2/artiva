@@ -29,8 +29,16 @@ import {
   AdminQueueScreen,
   AdminDashboardScreen,
   AdminProformaQueueScreen,
+  AdminDisputeQueueScreen,
+  DisputeScreen,
   ClientArtisanProfileScreen,
   ArtisanProformaScreen,
+  ArtisanEarningsScreen,
+  ClientPaymentsScreen,
+  FavoritesScreen,
+  RecurringPlansScreen,
+  ClientQuotesScreen,
+  ArtisanQuoteInboxScreen,
 } from './screens';
 
 const PROTECTED_SCREENS = new Set([
@@ -45,6 +53,14 @@ const PROTECTED_SCREENS = new Set([
   'admin_queue',
   'admin_dash',
   'admin_proforma',
+  'admin_disputes',
+  'dispute_screen',
+  'artisan_earnings',
+  'client_payments',
+  'client_favorites',
+  'recurring_plans',
+  'client_quotes',
+  'artisan_quotes',
   'chat_screen',
   'live_tracking',
 ]);
@@ -245,7 +261,7 @@ export function AppContent() {
     ) {
       return currentUser ? <ClientDashboardScreen /> : <LoginPage />;
     }
-    if (['client_dash', 'post_job', 'match_list', 'checkout', 'complete_rating'].includes(currentScreen)
+    if (['client_dash', 'post_job', 'match_list', 'checkout', 'complete_rating', 'client_payments', 'client_favorites', 'client_quotes'].includes(currentScreen)
       && !['client', 'admin'].includes(currentUser?.role)) {
       return currentUser ? <ArtisanDashboardScreen /> : <LoginPage />;
     }
@@ -313,6 +329,22 @@ export function AppContent() {
         return <AdminDashboardScreen />;
       case 'admin_proforma':
         return <AdminProformaQueueScreen />;
+      case 'admin_disputes':
+        return <AdminDisputeQueueScreen />;
+      case 'dispute_screen':
+        return <DisputeScreen job={activeJob} />;
+      case 'artisan_earnings':
+        return <ArtisanEarningsScreen />;
+      case 'client_payments':
+        return <ClientPaymentsScreen />;
+      case 'client_favorites':
+        return <FavoritesScreen />;
+      case 'recurring_plans':
+        return <RecurringPlansScreen />;
+      case 'client_quotes':
+        return <ClientQuotesScreen />;
+      case 'artisan_quotes':
+        return <ArtisanQuoteInboxScreen />;
 
       case 'not_found':
       default:

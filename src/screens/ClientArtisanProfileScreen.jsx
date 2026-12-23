@@ -2,9 +2,11 @@ import React from 'react';
 import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
 import { ShieldCheck, Star, MapPin, CheckCircle, Award, ArrowRight } from 'lucide-react';
+import { FavoriteButton, useFavoriteIds } from '../components/FavoriteButton';
 
 export function ClientArtisanProfileScreen({ artisan, job }) {
   const { navigateTo, setActiveArtisan, setActiveJob } = useApp();
+  const { favoriteIds, toggleFavorite, favoritesEnabled } = useFavoriteIds();
 
   if (!artisan) {
     return (
@@ -49,9 +51,18 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
             </div>
 
             <div className="flex-1 pt-2">
-              <h1 className="font-extrabold text-[#0E3B40] text-2xl font-['Outfit'] leading-tight">
-                {artisan.first_name} {artisan.last_name}
-              </h1>
+              <div className="flex items-start justify-between gap-2">
+                <h1 className="font-extrabold text-[#0E3B40] text-2xl font-['Outfit'] leading-tight">
+                  {artisan.first_name} {artisan.last_name}
+                </h1>
+                {favoritesEnabled && (
+                  <FavoriteButton
+                    isFavorite={favoriteIds.has(artisan.uid)}
+                    onToggle={() => toggleFavorite(artisan)}
+                    label={`${artisan.first_name || 'this'} artisan`}
+                  />
+                )}
+              </div>
               <p className="text-sm text-[#16858F] font-bold mt-0.5">{artisan.trade}</p>
               
               <div className="flex items-center gap-1 mt-2 text-xs font-semibold text-slate-500">

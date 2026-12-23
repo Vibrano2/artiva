@@ -4,11 +4,13 @@ import { Footer } from '../components/Footer';
 import { useApp } from '../context/AppContext';
 import { ApiService, ALL_TRADES, LifeCampLocations, normalizeTrade } from '../services';
 import { ArtisanCard } from '../components/ArtisanCard';
+import { useFavoriteIds } from '../components/FavoriteButton';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { Search, MapPin, Wrench } from 'lucide-react';
 
 export function FindArtisansPage() {
   const { navigateTo } = useApp();
+  const { favoriteIds, toggleFavorite, favoritesEnabled } = useFavoriteIds();
 
   const [selectedTrade, setSelectedTrade] = useState('All');
   const [selectedLocation, setSelectedLocation] = useState('All');
@@ -178,6 +180,8 @@ export function FindArtisansPage() {
                   key={artisan.uid}
                   artisan={artisan}
                   onSelect={handleSelectArtisan}
+                  isFavorite={favoriteIds.has(artisan.uid)}
+                  onToggleFavorite={favoritesEnabled ? () => toggleFavorite(artisan) : undefined}
                 />
               ))}
             </div>

@@ -2,6 +2,7 @@ import React from 'react';
 import { ArtivaLogo } from './ArtivaLogo';
 import { useApp } from '../context/AppContext';
 import { ArrowLeft, LogOut } from 'lucide-react';
+import { NotificationBell } from './NotificationBell';
 
 export function Header({ title, backTo, showLogo = true }) {
   const { currentScreen, navigateTo, userRole, currentUser, logout } = useApp();
@@ -47,6 +48,7 @@ export function Header({ title, backTo, showLogo = true }) {
         <div className="flex items-center gap-2 flex-shrink-0">
           {currentUser && (
             <div className="flex items-center gap-1.5 pl-1">
+              <NotificationBell />
               <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
                 userRole === 'admin' 
                   ? 'bg-purple-100 text-purple-800' 

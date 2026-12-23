@@ -2,10 +2,11 @@
  * Standardized API Error Handling
  */
 class ApiError extends Error {
-  constructor(status, message, code = 'ERROR') {
+  constructor(status, message, code = 'ERROR', details = null) {
     super(message);
     this.status = status;
     this.code = code;
+    this.details = details;
   }
 }
 

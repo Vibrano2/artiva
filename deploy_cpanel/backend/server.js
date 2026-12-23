@@ -42,11 +42,19 @@ app.post('/paystackWebhook', (req, res, next) => {
 app.use('/api/auth', require('./src/routes/auth'));
 app.use('/api/artisans', require('./src/routes/artisans'));
 app.use('/api/jobs', require('./src/routes/jobs'));
+app.use('/api/jobs', require('./src/routes/quotes').jobQuotesRouter);
+app.use('/api/quotes', require('./src/routes/quotes').quotesRouter);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/proforma', require('./src/routes/proforma'));
 app.use('/api/chat', require('./src/routes/chat'));
 app.use('/api/admin', require('./src/routes/admin'));
 app.use('/api/cron', require('./src/routes/cron'));
+app.use('/api/notifications', require('./src/routes/notifications'));
+app.use('/api/disputes', require('./src/routes/disputes'));
+app.use('/api/clients', require('./src/routes/clients'));
+app.use('/api/favorites', require('./src/routes/favorites'));
+app.use('/api/referrals', require('./src/routes/referrals'));
+app.use('/api/recurring-plans', require('./src/routes/recurring'));
 
 app.use((req, res) => {
   res.status(404).json({
@@ -67,6 +75,7 @@ app.use((err, req, res, _next) => {
   res.status(status).json({
     success: false, status, error: message, message,
     code: err.code || 'INTERNAL_ERROR', requestId: req.id,
+    ...(err.details ? { details: err.details } : {}),
   });
 });
 

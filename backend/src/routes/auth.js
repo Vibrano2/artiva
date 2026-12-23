@@ -6,6 +6,9 @@ const { otpLimiter, authLimiter } = require('../middleware/security');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 const { isAdminUser } = require('../utils/helpers');
+const ReferralsService = require('../services/referrals');
+
+const referralCodeFrom = (req) => req.body?.referral_code || req.body?.referralCode || null;
 
 const now = () => fb.FieldValue.serverTimestamp();
 const VALID_ROLES = ['client', 'artisan', 'admin'];
@@ -35,6 +38,7 @@ async function userView(decoded, role) {
     email: u.email || decoded.email || '',
     phone, phone_number: phone,
     role,
+    referral_code: u.referralCode || null,
   };
 }
 
@@ -53,15 +57,18 @@ async function verifyBodyOrHeaderToken(req) {
 async function loginHandler(req, res) {
   const decoded = await verifyBodyOrHeaderToken(req);
   let role = await deriveRole(decoded);
+  let referral = null;
   if (!role) {
     role = 'client'; // brand-new account defaults to client; artisan only via artisan registration
     await fb.db.collection('users').doc(decoded.uid).set({
       uid: decoded.uid, role, phone: decoded.phone_number || null, email: decoded.email || null,
       createdAt: now(), updatedAt: now(),
     }, { merge: true });
+    // Referral attribution only at account creation, stored once.
+    referral = await ReferralsService.attributeReferral(decoded.uid, referralCodeFrom(req));
   }
   const user = await userView(decoded, role);
-  return res.json({ success: true, user, data: user });
+  return res.json({ success: true, user, data: user, ...(referral ? { referral } : {}) });
 }
 
 router.post('/login', authLimiter, asyncHandler(loginHandler));
@@ -83,8 +90,10 @@ router.post('/register/client', authLimiter, asyncHandler(async (req, res) => {
     uid: decoded.uid, first_name: firstName, last_name: lastName, role,
     phone: decoded.phone_number || null, email: decoded.email || null, updatedAt: now(),
   }, { merge: true });
+  // Stored once; a second code (or self-referral) never overwrites it.
+  const referral = await ReferralsService.attributeReferral(decoded.uid, referralCodeFrom(req));
   const user = await userView(decoded, role);
-  return res.status(existingRole ? 200 : 201).json({ success: true, user, data: user });
+  return res.status(existingRole ? 200 : 201).json({ success: true, user, data: user, referral });
 }));
 
 router.get('/me', requireAuth, asyncHandler(async (req, res) => {

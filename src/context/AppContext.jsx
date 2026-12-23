@@ -101,6 +101,14 @@ const screenMetadata = {
     title: 'Artisan Arrival Status | Artiva',
     description: 'See whether your artisan is awaiting departure, on the way, or has arrived.'
   },
+  client_quotes: {
+    title: 'Compare Quotes | Artiva',
+    description: 'Compare sealed artisan quotes for your job and accept the one that fits.'
+  },
+  artisan_quotes: {
+    title: 'Quote Invitations | Artiva',
+    description: 'Jobs you are invited to quote on, with sealed pricing.'
+  },
   not_found: {
     title: 'Page Not Found (404) | Artiva',
     description: 'The requested page could not be found. Return to Artiva home.'
@@ -120,6 +128,18 @@ export function AppProvider({ children }) {
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
+    // Capture a referral share-link code (?ref=ART-...) for signup
+    // attribution, then strip it from the URL.
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const ref = params.get('ref');
+      if (ref) {
+        window.localStorage.setItem('artiva_referral_code', ref.trim().toUpperCase());
+        params.delete('ref');
+        const query = params.toString();
+        window.history.replaceState({}, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+      }
+    } catch { /* storage unavailable; referral simply won't attribute */ }
     ApiService.init();
     return onAuthStateChanged(auth, async (firebaseUser) => {
       if (!firebaseUser) {

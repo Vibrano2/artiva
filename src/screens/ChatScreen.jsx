@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
-import { Send, CheckCircle2, MapPin, CheckSquare } from 'lucide-react';
+import { Send, CheckCircle2, MapPin, CheckSquare, Scale } from 'lucide-react';
+import { DisputePanel } from '../components/DisputePanel';
 
 // Only a status reported by the server may be shown as held/refunded/etc.
 // Job workflow status (matched / in_progress / completed) is not payment
@@ -29,6 +30,7 @@ export function ChatScreen({ job, artisan }) {
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
+  const [showDispute, setShowDispute] = useState(false);
   const messagesEndRef = useRef(null);
 
   const jobId = job?.job_id;
@@ -160,8 +162,15 @@ export function ChatScreen({ job, artisan }) {
                 <MapPin className="w-3.5 h-3.5" />
                 Track
               </button>
+              <button
+                onClick={() => setShowDispute((v) => !v)}
+                className="flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-xl text-xs font-bold shadow-xs hover:bg-amber-100 transition-colors"
+              >
+                <Scale className="w-3.5 h-3.5" />
+                Dispute
+              </button>
               {isClient && (
-                <button 
+                <button
                   onClick={() => navigateTo('complete_rating', { job })}
                   className="flex items-center gap-1 bg-[#16858F] text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow-xs hover:bg-[#0E5C63] transition-colors"
                 >
@@ -173,6 +182,12 @@ export function ChatScreen({ job, artisan }) {
           </div>
         )}
       </div>
+
+      {showDispute && job && (
+        <div className="px-4 pt-3 max-w-md mx-auto w-full">
+          <DisputePanel job={job} />
+        </div>
+      )}
 
       <main className="flex-1 px-4 py-4 overflow-y-auto space-y-4">
         {paymentStatus && (

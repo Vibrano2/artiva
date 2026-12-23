@@ -29,13 +29,27 @@ export const JobService = {
       budget,
       job_value: budget,
       photos: (jobData.photos || []).filter((photo) => typeof photo === 'string' && photo.startsWith('https://')),
+      ...(jobData.scheduled_for ? {
+        scheduled_for: jobData.scheduled_for,
+        duration_minutes: Number(jobData.duration_minutes) || 120,
+      } : {}),
+      // Multi-quote: mode 'quotes' invites artisans to submit sealed quotes
+      // against the budget as a target; 'match' is the classic flow.
+      ...(jobData.mode ? { mode: jobData.mode } : {}),
+      ...(jobData.mode === 'quotes' && jobData.quote_deadline_hours
+        ? { quote_deadline_hours: Number(jobData.quote_deadline_hours) }
+        : {}),
+      ...(Array.isArray(jobData.invite_artisan_ids) && jobData.invite_artisan_ids.length
+        ? { invite_artisan_ids: jobData.invite_artisan_ids }
+        : {}),
     };
     const response = await fetchWithAuth('/api/jobs', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
     const job = normalizeJob(response.data?.data || response.data?.job || response.data || response.job || response);
-    return { jobId: job.job_id, id: job.job_id, job };
+    const invitedCount = response.data?.invited_count ?? job.invited_count ?? null;
+    return { jobId: job.job_id, id: job.job_id, job, invited_count: invitedCount };
   },
 
   async getJobs(filters = {}) {

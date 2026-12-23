@@ -42,13 +42,33 @@ function fileFrom(value) {
   return value?.file || value;
 }
 
+export const REFERRAL_CODE_KEY = 'artiva_referral_code';
+
+/** Referral code captured from a ?ref= share link (AppContext stores it). */
+export function pendingReferralCode() {
+  try {
+    return window.localStorage.getItem(REFERRAL_CODE_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+function clearReferralCodeIfSettled(response) {
+  // Attribution is stored once server-side; once the server has answered
+  // (attributed, already attributed, self/invalid/unknown) stop resending.
+  if (response?.referral) {
+    try { window.localStorage.removeItem(REFERRAL_CODE_KEY); } catch { /* ignore */ }
+  }
+}
+
 export const AuthService = {
   async login(idToken, role = 'client') {
     const requestedRole = role === 'artisan' ? 'artisan' : 'client';
     const response = await fetchWithAuth('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ idToken, role: requestedRole }),
+      body: JSON.stringify({ idToken, role: requestedRole, referral_code: pendingReferralCode() || undefined }),
     });
+    clearReferralCodeIfSettled(response);
     const user = persistUser(userFromResponse(response));
     return { user };
   },
@@ -65,8 +85,10 @@ export const AuthService = {
         first_name: String(firstName || '').trim(),
         last_name: String(lastName || '').trim(),
         role: 'client',
+        referral_code: pendingReferralCode() || undefined,
       }),
     });
+    clearReferralCodeIfSettled(response);
     const user = persistUser(userFromResponse(response));
     return { user };
   },
@@ -106,6 +128,7 @@ export const AuthService = {
       services: data.services || data.skills || [],
       nin: String(data.nin || ''),
       ndpr_consent: true,
+      referral_code: pendingReferralCode() || undefined,
       bank_details: {
         account_name: data.bank_details.account_name,
         account_number: data.bank_details.account_number,

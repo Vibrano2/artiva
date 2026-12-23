@@ -88,7 +88,8 @@ export const AdminService = {
     throw new Error('Artisans must create and verify their own authenticated accounts.');
   },
 
-  async resolveDispute() {
-    throw new Error('Disputes require manual operations review.');
+  async resolveDispute(id, decision) {
+    const { DisputeService } = await import('./disputeService');
+    return DisputeService.decideDispute(id, decision);
   },
 };

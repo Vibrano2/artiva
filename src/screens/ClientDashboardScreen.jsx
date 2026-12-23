@@ -6,7 +6,12 @@ import { ArtisanCard } from '../components/ArtisanCard';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { NoResponseTimer } from '../components/NoResponseTimer';
-import { Plus, MapPin, Wrench, ChevronRight, Clock } from 'lucide-react';
+import { WhatsAppAlertsToggle } from '../components/WhatsAppAlertsToggle';
+import { ReferralCard } from '../components/ReferralCard';
+import { RebookSheet } from '../components/RebookSheet';
+import { UpcomingJobs } from '../components/UpcomingJobs';
+import { useFavoriteIds } from '../components/FavoriteButton';
+import { Plus, MapPin, Wrench, ChevronRight, Clock, Scale, Receipt, Heart, Repeat, FileText } from 'lucide-react';
 
 export function ClientDashboardScreen() {
   const { navigateTo, currentUser, showToast } = useApp();
@@ -15,6 +20,8 @@ export function ClientDashboardScreen() {
   const [activeJobs, setActiveJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
+  const [rebookJob, setRebookJob] = useState(null);
+  const { favoriteIds, toggleFavorite, favoritesEnabled } = useFavoriteIds();
 
   const trades = ['All', ...ALL_TRADES];
 
@@ -44,6 +51,10 @@ export function ClientDashboardScreen() {
   const handleTradeSelect = (trade) => {
     setSelectedTrade(trade);
   };
+
+  const openQuoteJobs = activeJobs.filter(
+    (job) => job.mode === 'quotes' && job.quote_status === 'open'
+  );
 
   const handleStartPostJob = (trade = 'Plumbers') => {
     navigateTo('post_job', { initialTrade: normalizeTrade(trade) || trade });
@@ -80,6 +91,81 @@ export function ClientDashboardScreen() {
           </button>
         </div>
 
+        <WhatsAppAlertsToggle />
+
+        <button
+          onClick={() => navigateTo('client_payments')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Receipt className="w-4 h-4 text-[#16858F]" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">Payments & Receipts</span>
+              <span className="block text-[11px] text-slate-500">Escrow status, refunds and printable receipts</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+        <button
+          onClick={() => navigateTo('client_favorites')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-red-50 rounded-xl"><Heart className="w-4 h-4 text-red-500" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">Favorite Artisans</span>
+              <span className="block text-[11px] text-slate-500">Saved artisans for quick rebooking</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+        <button
+          onClick={() => navigateTo('recurring_plans')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Repeat className="w-4 h-4 text-[#16858F]" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">Recurring Plans</span>
+              <span className="block text-[11px] text-slate-500">Weekly/monthly visits, pay per visit</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+        <button
+          onClick={() => (openQuoteJobs.length
+            ? navigateTo('client_quotes', { job: openQuoteJobs[0] })
+            : handleStartPostJob('Plumbers'))}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><FileText className="w-4 h-4 text-[#16858F]" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">
+                Quote Requests
+                {openQuoteJobs.length > 0 && (
+                  <span className="ml-2 px-2 py-0.5 bg-amber-100 text-amber-900 text-[10px] font-extrabold rounded-full">
+                    {openQuoteJobs.length} open
+                  </span>
+                )}
+              </span>
+              <span className="block text-[11px] text-slate-500">
+                {openQuoteJobs.length
+                  ? 'Compare sealed artisan quotes and pick one'
+                  : 'Post a job and compare sealed artisan quotes'}
+              </span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+        <UpcomingJobs jobs={activeJobs} onChanged={loadDashboardData} />
+
+        <ReferralCard />
+
         {activeJobs.length > 0 && (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
@@ -97,6 +183,8 @@ export function ClientDashboardScreen() {
                   onClick={() => {
                     if (['in_progress', 'completed'].includes(job.status)) {
                       navigateTo('chat_screen', { job });
+                    } else if (job.mode === 'quotes' && job.quote_status && job.quote_status !== 'converted') {
+                      navigateTo('client_quotes', { job });
                     } else {
                       navigateTo('match_list', { job });
                     }
@@ -108,7 +196,9 @@ export function ClientDashboardScreen() {
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
                         job.status === 'completed' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
                       }`}>
-                        {job.status}
+                        {job.mode === 'quotes' && job.quote_status
+                          ? `quotes ${job.quote_status}`
+                          : job.status}
                       </span>
                     </div>
                     {job.status === 'matched' && job.noResponseDeadline && (
@@ -123,10 +213,30 @@ export function ClientDashboardScreen() {
                     <p className="text-xs text-slate-500 truncate">{job.description}</p>
                   </div>
 
-                  <button className="px-3 py-1.5 bg-[#E8F5F6] text-[#16858F] text-xs font-bold rounded-xl flex items-center gap-1 flex-shrink-0">
-                    <span>View</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex flex-col gap-1.5 flex-shrink-0">
+                    <button className="px-3 py-1.5 bg-[#E8F5F6] text-[#16858F] text-xs font-bold rounded-xl flex items-center gap-1">
+                      <span>View</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                    {job.status === 'completed' && ['released', 'split_settled'].includes(String(job.escrow_status || '').toLowerCase()) && (
+                      <button
+                        onClick={(e) => { e.stopPropagation(); setRebookJob(job); }}
+                        className="px-3 py-1.5 bg-[#16858F] text-white text-xs font-bold rounded-xl flex items-center gap-1"
+                      >
+                        <Repeat className="w-3.5 h-3.5" />
+                        <span>Book Again</span>
+                      </button>
+                    )}
+                    {['held', 'disbursed_partial'].includes(String(job.escrow_status || '').toLowerCase()) && (
+                      <button
+                        onClick={(e) => { e.stopPropagation(); navigateTo('dispute_screen', { job }); }}
+                        className="px-3 py-1.5 bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold rounded-xl flex items-center gap-1"
+                      >
+                        <Scale className="w-3.5 h-3.5" />
+                        <span>{job.open_dispute_id ? 'Dispute open' : 'Dispute'}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -201,12 +311,15 @@ export function ClientDashboardScreen() {
                   key={artisan.uid}
                   artisan={artisan}
                   onSelect={() => handleStartPostJob(artisan.trade)}
+                  isFavorite={favoriteIds.has(artisan.uid)}
+                  onToggleFavorite={favoritesEnabled ? () => toggleFavorite(artisan) : undefined}
                 />
               ))}
             </div>
           )}
         </div>
       </main>
+      {rebookJob && <RebookSheet job={rebookJob} onClose={() => setRebookJob(null)} />}
     </div>
   );
 }

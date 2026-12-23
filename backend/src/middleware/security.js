@@ -1,6 +1,7 @@
 const helmet = require('helmet');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
+const { ipKeyGenerator } = require('express-rate-limit');
 const { randomUUID, timingSafeEqual } = require('crypto');
 const { ApiError } = require('../utils/errors');
 
@@ -29,6 +30,12 @@ const limiter = (windowMs, max, code) => rateLimit({
 const apiLimiter = limiter(15 * 60 * 1000, 300, 'RATE_LIMIT_EXCEEDED');
 const otpLimiter = limiter(60 * 60 * 1000, 10, 'OTP_RATE_LIMIT_EXCEEDED');
 const authLimiter = limiter(15 * 60 * 1000, 30, 'AUTH_RATE_LIMIT_EXCEEDED');
+// Quote submit/edit: 30/hour per IP+uid (runs after requireAuth, so uid set).
+const quoteLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip)}:${req.user?.uid || 'anon'}`,
+  message: { success: false, status: 429, error: 'Too many quote submissions, please try again later.', message: 'Too many quote submissions, please try again later.', code: 'QUOTE_RATE_LIMIT_EXCEEDED' },
+});
 
 function requestId(req, res, next) {
   req.id = req.headers['x-request-id'] || randomUUID();
@@ -55,5 +62,5 @@ function requireCronOrAdmin(req, res, next) {
 
 module.exports = {
   helmetMiddleware: helmet(),
-  corsMiddleware, apiLimiter, otpLimiter, authLimiter, requestId, requireCronOrAdmin, allowedOrigins,
+  corsMiddleware, apiLimiter, otpLimiter, authLimiter, quoteLimiter, requestId, requireCronOrAdmin, allowedOrigins,
 };

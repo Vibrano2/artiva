@@ -11,6 +11,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { analytics, auth, db } from '../config/firebase';
+import { apiClient } from './apiConfig';
 
 export const AnalyticsService = {
   async log(eventType, metadata = {}) {
@@ -60,6 +61,16 @@ export const NotificationService = {
   async markRead(notificationId) {
     await updateDoc(doc(db, 'notifications', notificationId), { read: true });
     return { success: true };
+  },
+
+  async getWhatsAppPreferences() {
+    const res = await apiClient.get('/api/notifications/preferences');
+    return res.data;
+  },
+
+  async setWhatsAppOptIn(whatsappOptIn) {
+    const res = await apiClient.patch('/api/notifications/preferences', { whatsappOptIn });
+    return res.data;
   },
 
   async markAllRead() {
