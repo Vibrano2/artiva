@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from './context/AppContext';
 import { Toast } from './components';
+import { ApiService } from './services';
 import {
   HomeScreen,
   FindArtisansPage,
@@ -48,8 +49,181 @@ const PROTECTED_SCREENS = new Set([
   'live_tracking',
 ]);
 
+const PENDING_PAYMENT_REFERENCE_KEY = 'artiva_pending_payment_reference';
+
+// Read the payment status the server reports, wherever it nests it. The
+// verify response's own `success` flag is not proof of payment — only an
+// explicit paid/held status from the server counts as paid.
+function paymentStatusFrom(data) {
+  const candidates = [
+    data?.escrow_status,
+    data?.payment_status,
+    data?.status,
+    data?.state,
+    data?.payment?.escrow_status,
+    data?.payment?.status,
+    data?.data?.escrow_status,
+    data?.data?.payment_status,
+    data?.data?.status,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim()) {
+      return candidate.trim().toLowerCase();
+    }
+  }
+  return null;
+}
+
+function paymentJobIdFrom(data) {
+  return (
+    data?.job_id ||
+    data?.jobId ||
+    data?.job?.job_id ||
+    data?.job?.id ||
+    data?.match?.job_id ||
+    data?.data?.job_id ||
+    data?.data?.jobId ||
+    null
+  );
+}
+
 export function AppContent() {
-  const { currentScreen, userRole, currentUser, activeJob, activeArtisan, authReady } = useApp();
+  const {
+    currentScreen,
+    userRole,
+    currentUser,
+    activeJob,
+    activeArtisan,
+    authReady,
+    postJobInitialTrade,
+    navigateTo,
+    showToast,
+  } = useApp();
+  const [paymentReturn, setPaymentReturn] = useState(null);
+  const paymentCheckStarted = useRef(false);
+  const signInPromptShown = useRef(false);
+
+  // Paystack sends the payer back with ?reference= / ?trxref=. Capture the
+  // reference, strip it from the URL, and verify it with the server before
+  // claiming anything about the payment. If the session is not restored yet
+  // (or the user is signed out), keep the reference and verify after sign-in.
+  useEffect(() => {
+    if (!authReady) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const reference = params.get('reference') || params.get('trxref');
+    if (reference) {
+      try {
+        window.sessionStorage.setItem(PENDING_PAYMENT_REFERENCE_KEY, reference);
+      } catch {
+        // Storage may be unavailable; verification below still runs now.
+      }
+      params.delete('reference');
+      params.delete('trxref');
+      const query = params.toString();
+      window.history.replaceState(
+        {},
+        '',
+        `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+      );
+    }
+
+    let pendingReference = reference;
+    if (!pendingReference) {
+      try {
+        pendingReference = window.sessionStorage.getItem(PENDING_PAYMENT_REFERENCE_KEY);
+      } catch {
+        pendingReference = null;
+      }
+    }
+    if (!pendingReference || paymentCheckStarted.current) return;
+
+    if (!currentUser) {
+      if (!signInPromptShown.current) {
+        signInPromptShown.current = true;
+        setPaymentReturn({
+          tone: 'info',
+          message: 'Sign in to confirm the status of your payment. It has not been verified yet.',
+        });
+        navigateTo('login');
+      }
+      return;
+    }
+
+    paymentCheckStarted.current = true;
+    try {
+      window.sessionStorage.removeItem(PENDING_PAYMENT_REFERENCE_KEY);
+    } catch {
+      // Nothing to clean up if storage is unavailable.
+    }
+    setPaymentReturn({ tone: 'info', message: 'Confirming your payment with the server…' });
+
+    (async () => {
+      const dashboard = currentUser.role === 'artisan'
+        ? 'artisan_dash'
+        : currentUser.role === 'admin'
+          ? 'admin_dash'
+          : 'client_dash';
+      try {
+        const result = await ApiService.verifyPayment(pendingReference);
+        const data = result?.data || {};
+        const status = paymentStatusFrom(data);
+        const jobId = paymentJobIdFrom(data);
+
+        if (status && ['paid', 'success', 'held'].includes(status)) {
+          setPaymentReturn({
+            tone: 'success',
+            message: 'Payment confirmed by the server and held for this job until completion is confirmed.',
+          });
+          showToast('Payment confirmed.', 'success');
+          if (jobId) {
+            try {
+              const job = await ApiService.getJobById(jobId);
+              navigateTo('chat_screen', { job });
+              return;
+            } catch {
+              // Fall through to the dashboard if the job cannot be loaded.
+            }
+          }
+          navigateTo(dashboard);
+        } else if (status && ['failed', 'abandoned', 'cancelled', 'canceled', 'reversed', 'declined'].includes(status)) {
+          setPaymentReturn({
+            tone: 'error',
+            message: `The server reports this payment as ${status}. No funds were confirmed for the job — you can try paying again from your dashboard.`,
+          });
+          showToast('Payment was not completed.', 'error');
+          navigateTo(dashboard);
+        } else if (status && ['refunded', 'refund_initiated', 'refund_processing'].includes(status)) {
+          setPaymentReturn({
+            tone: 'info',
+            message: `The server reports this payment as ${status.replaceAll('_', ' ')}.`,
+          });
+          navigateTo(dashboard);
+        } else if (status && ['pending', 'processing', 'ongoing', 'queued', 'initialized'].includes(status)) {
+          setPaymentReturn({
+            tone: 'info',
+            message: 'Your payment is still pending confirmation from the server. Check your dashboard shortly — do not pay again yet.',
+          });
+          showToast('Payment pending confirmation.', 'info');
+          navigateTo(dashboard);
+        } else {
+          setPaymentReturn({
+            tone: 'error',
+            message: 'We could not confirm this payment from the server response. Do not pay again until you have checked your dashboard or contacted support.',
+          });
+          showToast('Payment status could not be confirmed.', 'error');
+          navigateTo(dashboard);
+        }
+      } catch (error) {
+        setPaymentReturn({
+          tone: 'error',
+          message: `Payment verification failed${error?.message ? `: ${error.message}` : ''}. The payment has not been confirmed — do not pay again until you have checked your dashboard or contacted support.`,
+        });
+        showToast('Payment verification failed.', 'error');
+        navigateTo(dashboard);
+      }
+    })();
+  }, [authReady, currentUser, navigateTo, showToast]);
 
   const renderScreen = () => {
     if (!authReady) {
@@ -61,7 +235,14 @@ export function AppContent() {
     if (currentScreen.startsWith('admin_') && currentUser?.role !== 'admin') {
       return currentUser?.role === 'artisan' ? <ArtisanDashboardScreen /> : <LoginPage />;
     }
-    if (currentScreen.startsWith('artisan_') && !['artisan', 'admin'].includes(currentUser?.role)) {
+    // artisan_signup is the application form for people who are not artisans
+    // yet, so it stays reachable signed-out and for clients. Every other
+    // artisan_* screen still requires an artisan/admin account.
+    if (
+      currentScreen !== 'artisan_signup'
+      && currentScreen.startsWith('artisan_')
+      && !['artisan', 'admin'].includes(currentUser?.role)
+    ) {
       return currentUser ? <ClientDashboardScreen /> : <LoginPage />;
     }
     if (['client_dash', 'post_job', 'match_list', 'checkout', 'complete_rating'].includes(currentScreen)
@@ -103,7 +284,7 @@ export function AppContent() {
       case 'client_dash':
         return <ClientDashboardScreen />;
       case 'post_job':
-        return <PostJobScreen />;
+        return <PostJobScreen initialTrade={postJobInitialTrade} />;
       case 'match_list':
         return <MatchListScreen />;
       case 'checkout':
@@ -139,8 +320,29 @@ export function AppContent() {
     }
   };
 
+  const paymentReturnStyles = {
+    success: 'bg-emerald-50 border-emerald-200 text-emerald-900',
+    error: 'bg-red-50 border-red-200 text-red-900',
+    info: 'bg-[#E8F5F6] border-[#16858F]/30 text-[#0E3B40]',
+  };
+
   return (
     <div className="min-h-screen font-sans antialiased">
+      {paymentReturn && (
+        <div
+          role="status"
+          className={`fixed top-3 left-4 right-4 z-[60] max-w-md mx-auto p-3.5 rounded-xl border shadow-lg flex items-start justify-between gap-3 ${paymentReturnStyles[paymentReturn.tone] || paymentReturnStyles.info}`}
+        >
+          <p className="text-sm font-medium leading-snug">{paymentReturn.message}</p>
+          <button
+            type="button"
+            onClick={() => setPaymentReturn(null)}
+            className="text-xs font-bold shrink-0 underline"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       {renderScreen()}
       <Toast />
     </div>

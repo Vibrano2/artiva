@@ -1,135 +1,118 @@
-const { db, FieldValue } = require('../config/firebase');
+const fb = require('../config/firebase');
 const { Logger } = require('../utils/logger');
+const { publicArtisan } = require('../utils/helpers');
 
-/**
- * PRD Section 7.2 Matching Engine & Priority Scoring
- */
-const MatchingService = {
-  /**
-   * Calculate Priority Score per PRD Section 7.2
-   */
-  calculatePriorityScore({ avgRating = 0, completedJobs = 0, responseSpeedMinutes = null, isVerified = false }) {
-    let responseSpeedScore = 0.0;
-    if (responseSpeedMinutes !== null && responseSpeedMinutes !== undefined) {
-      if (responseSpeedMinutes < 30) responseSpeedScore = 1.0;
-      else if (responseSpeedMinutes < 120) responseSpeedScore = 0.5;
-      else if (responseSpeedMinutes < 1440) responseSpeedScore = 0.2;
-    } else {
-      responseSpeedScore = 0.5; // Default median
-    }
-
-    const verificationBonus = isVerified ? 1.0 : 0.3;
-    const ratingComponent = (Number(avgRating) || 0) * 0.40;
-    const volumeComponent = (Math.min(Number(completedJobs) || 0, 50) / 50) * 0.30;
-    const speedComponent = responseSpeedScore * 0.20;
-    const bonusComponent = verificationBonus * 0.10;
-
-    const total = ratingComponent + volumeComponent + speedComponent + bonusComponent;
-    return parseFloat(total.toFixed(4));
-  },
-
-  /**
-   * Match available & verified artisans for a given job
-   */
-  async getMatchingArtisans(jobId) {
-    const jobSnap = await db.collection('jobs').doc(jobId).get();
-    if (!jobSnap.exists) return [];
-
-    const job = jobSnap.data();
-    const trade = job.trade;
-    const location = job.location || 'Life Camp';
-
-    // Hard filters per PRD Section 7.2:
-    // trade = job.trade AND available = true AND verified = true
-    const snap = await db
-      .collection('artisanProfiles')
-      .where('trade', '==', trade)
-      .where('available', '==', true)
-      .where('isVerified', '==', true)
-      .get();
-
-    if (snap.empty) {
-      Logger.info(`No matching artisans found for job ${jobId} (trade: ${trade})`);
-      return [];
-    }
-
-    const artisans = snap.docs.map((doc) => {
-      const d = doc.data();
-      const avgRating = Number(d.reputation_score || d.avgRating || 0);
-      const completedJobs = Number(d.completed_jobs || 0);
-      const priorityScore = d.priority_score !== undefined
-        ? Number(d.priority_score)
-        : this.calculatePriorityScore({
-            avgRating,
-            completedJobs,
-            responseSpeedMinutes: d.avgResponseMinutes,
-            isVerified: true
-          });
-
-      // Simple beachhead location weighting (Life Camp baseline)
-      const sameEstate = (d.location || '').toLowerCase() === location.toLowerCase();
-      const distanceWeight = sameEstate ? 0 : 5;
-
-      // Concentration fix rotation weight: randomized micro-jitter to prevent single artisan monopoly
-      const rotationWeight = Math.random() * 0.05;
-
-      return {
-        id: doc.id,
-        uid: doc.id,
-        name: d.name || d.fullName || 'Artisan',
-        trade: d.trade,
-        services: d.services || [],
-        location: d.location || 'Life Camp',
-        avatarUrl: d.avatarUrl || null,
-        workPhotos: d.workPhotos || [],
-        reputationScore: avgRating,
-        completedJobs,
-        priorityScore,
-        distanceKm: sameEstate ? 0.5 : 2.5,
-        compositeRankScore: priorityScore - (distanceWeight * 0.1) + rotationWeight
-      };
-    });
-
-    // Sort descending by composite ranking score
-    artisans.sort((a, b) => b.compositeRankScore - a.compositeRankScore);
-
-    return artisans;
-  },
-
-  /**
-   * Recalculate reputation & priority score for an artisan
-   */
-  async recalcReputation(artisanId) {
-    const [ratingsSnap, jobsSnap, artisanSnap] = await Promise.all([
-      db.collection('ratings').where('artisanId', '==', artisanId).get(),
-      db.collection('jobs').where('artisanId', '==', artisanId).where('status', '==', 'completed').get(),
-      db.collection('artisanProfiles').doc(artisanId).get()
-    ]);
-
-    if (!artisanSnap.exists) return null;
-    const artisan = artisanSnap.data();
-
-    const scores = ratingsSnap.docs.map((d) => Number(d.data().score)).filter(Number.isFinite);
-    const avgRating = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
-    const completedJobs = jobsSnap.size;
-
-    const priorityScore = this.calculatePriorityScore({
-      avgRating,
-      completedJobs,
-      responseSpeedMinutes: artisan.avgResponseMinutes,
-      isVerified: artisan.isVerified || artisan.verified || false
-    });
-
-    const updateData = {
-      reputation_score: parseFloat(avgRating.toFixed(2)),
-      completed_jobs: completedJobs,
-      priority_score: priorityScore,
-      updatedAt: FieldValue.serverTimestamp()
-    };
-
-    await db.collection('artisanProfiles').doc(artisanId).update(updateData);
-    return updateData;
-  }
+/** Both trade vocabularies in the wild map to one canonical key. */
+const TRADE_ALIASES = {
+  electricians: 'electrical', electrician: 'electrical', electrical: 'electrical',
+  plumbers: 'plumbing', plumber: 'plumbing', plumbing: 'plumbing',
+  carpenters: 'carpentry', carpenter: 'carpentry', carpentry: 'carpentry',
+  'ac technicians': 'ac repair', 'ac technician': 'ac repair', 'ac repair': 'ac repair', 'air conditioning': 'ac repair',
+  'generator repairers': 'generators', 'generator repairer': 'generators', generators: 'generators', generator: 'generators',
+  painters: 'painting', painter: 'painting', painting: 'painting',
+  mechanics: 'mechanics', mechanic: 'mechanics',
+  welders: 'welding', welder: 'welding', welding: 'welding',
+  tilers: 'tiling', tiler: 'tiling', tiling: 'tiling',
+  'borehole repair technicians': 'borehole', 'borehole repair': 'borehole',
+  'aluminium fabricators': 'aluminium fabrication', 'aluminum fabricators': 'aluminium fabrication',
+  'cctv installers': 'cctv installation', 'cctv installer': 'cctv installation',
+  'home cleaners': 'home cleaning', 'laundry services': 'laundry', movers: 'moving', gardeners: 'gardening',
+  barbers: 'barbering', hairdressers: 'hairdressing', 'makeup artists': 'makeup', tailors: 'tailoring',
+  tutors: 'tutoring', nurses: 'nursing', caregivers: 'caregiving', 'event photographers': 'event photography',
+  pop: 'pop',
 };
 
-module.exports = { MatchingService };
+function normalizeTrade(trade) {
+  const key = String(trade || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return TRADE_ALIASES[key] || key;
+}
+
+function locationText(location) {
+  if (!location) return '';
+  if (typeof location === 'string') return location;
+  return [location.address, location.lga, location.city, location.state].filter(Boolean).join(' ');
+}
+
+const MatchingService = {
+  normalizeTrade,
+
+  /** Normalised 0..1 priority score. */
+  calculatePriorityScore({ avgRating = 0, completedJobs = 0, responseSpeedMinutes = null, isVerified = false }) {
+    let speed = 0.5;
+    if (responseSpeedMinutes !== null && responseSpeedMinutes !== undefined) {
+      if (responseSpeedMinutes < 30) speed = 1.0;
+      else if (responseSpeedMinutes < 120) speed = 0.5;
+      else if (responseSpeedMinutes < 1440) speed = 0.2;
+      else speed = 0;
+    }
+    const score =
+      (Math.min(Math.max(Number(avgRating) || 0, 0), 5) / 5) * 0.40 +
+      (Math.min(Number(completedJobs) || 0, 50) / 50) * 0.30 +
+      speed * 0.20 +
+      (isVerified ? 1.0 : 0.3) * 0.10;
+    return parseFloat(Math.min(1, Math.max(0, score)).toFixed(4));
+  },
+
+  async getMatchingArtisans(jobId) {
+    const jobSnap = await fb.db.collection('jobs').doc(jobId).get();
+    if (!jobSnap.exists) return [];
+    const job = jobSnap.data();
+    const wanted = normalizeTrade(job.trade || job.trade_needed);
+    const jobLocation = locationText(job.location_details || job.location).toLowerCase();
+
+    // Trade vocabularies differ across stored profiles, so filter normalised in code.
+    const snap = await fb.db.collection('artisanProfiles').get();
+
+    const matches = [];
+    snap.forEach((doc) => {
+      const d = doc.data();
+      if (!(d.isVerified || d.verified)) return;
+      const available = d.is_available ?? d.available;
+      if (available !== true) return;
+      if (normalizeTrade(d.trade) !== wanted) return;
+      const score = this.calculatePriorityScore({
+        avgRating: d.reputation_score || 0,
+        completedJobs: d.completed_jobs || 0,
+        responseSpeedMinutes: d.avgResponseMinutes,
+        isVerified: true,
+      });
+      const sameArea = jobLocation && locationText(d.location_details || d.location).toLowerCase().includes('life camp') && jobLocation.includes('life camp');
+      matches.push({
+        artisan: publicArtisan(doc.id, d),
+        score,
+        distanceKm: null, // not measured; never fabricated
+        _rank: score + (sameArea ? 0.02 : 0) + Math.random() * 0.01,
+      });
+    });
+
+    matches.sort((a, b) => b._rank - a._rank);
+    Logger.info(`Matching for job ${jobId}: ${matches.length} artisans (trade ${wanted})`);
+    return matches.map(({ _rank, ...rest }) => rest);
+  },
+
+  async recalcReputation(artisanId) {
+    const [ratingsSnap, jobsSnap, artisanSnap] = await Promise.all([
+      fb.db.collection('ratings').where('artisanId', '==', artisanId).get(),
+      fb.db.collection('jobs').where('artisanId', '==', artisanId).where('status', '==', 'completed').get(),
+      fb.db.collection('artisanProfiles').doc(artisanId).get(),
+    ]);
+    if (!artisanSnap.exists) return null;
+    const artisan = artisanSnap.data();
+    const scores = ratingsSnap.docs.map((d) => Number(d.data().score)).filter(Number.isFinite);
+    const avgRating = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
+    const updateData = {
+      reputation_score: parseFloat(avgRating.toFixed(2)),
+      completed_jobs: jobsSnap.size,
+      priority_score: this.calculatePriorityScore({
+        avgRating, completedJobs: jobsSnap.size,
+        responseSpeedMinutes: artisan.avgResponseMinutes,
+        isVerified: Boolean(artisan.isVerified || artisan.verified),
+      }),
+      updatedAt: fb.FieldValue.serverTimestamp(),
+    };
+    await fb.db.collection('artisanProfiles').doc(artisanId).update(updateData);
+    return updateData;
+  },
+};
+
+module.exports = { MatchingService, normalizeTrade };

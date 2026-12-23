@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { useApp } from '../context/AppContext';
-import { ApiService, TradeServicesMap, LifeCampLocations } from '../services';
+import { ApiService, ALL_TRADES, LifeCampLocations, normalizeTrade } from '../services';
 import { ArtisanCard } from '../components/ArtisanCard';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { Search, MapPin, Wrench } from 'lucide-react';
@@ -15,8 +15,9 @@ export function FindArtisansPage() {
   const [availableOnly, setAvailableOnly] = useState(true);
   const [artisans, setArtisans] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
 
-  const trades = ['All', ...Object.keys(TradeServicesMap)];
+  const trades = ['All', ...ALL_TRADES];
   const locations = ['All', ...LifeCampLocations];
 
   useEffect(() => {
@@ -25,6 +26,7 @@ export function FindArtisansPage() {
 
   const handleSearch = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const filter = {};
       if (selectedTrade !== 'All') filter.trade = selectedTrade;
@@ -39,13 +41,15 @@ export function FindArtisansPage() {
 
       setArtisans(list);
       setLoading(false);
-    } catch {
+    } catch (error) {
+      setArtisans([]);
+      setLoadError(error?.message || 'Artisans could not be loaded.');
       setLoading(false);
     }
   };
 
   const handleSelectArtisan = (artisan) => {
-    navigateTo('post_job', { initialTrade: artisan.trade });
+    navigateTo('post_job', { initialTrade: normalizeTrade(artisan.trade) || artisan.trade });
   };
 
   return (
@@ -139,6 +143,20 @@ export function FindArtisansPage() {
 
           {loading ? (
             <SkeletonLoader type="card" count={6} />
+          ) : loadError ? (
+            <div role="alert" className="bg-white p-12 rounded-3xl border border-red-200 text-center space-y-4 shadow-sm max-w-md mx-auto">
+              <Wrench className="w-12 h-12 text-red-300 mx-auto" />
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-[#0E3B40]">Couldn&apos;t load artisans</h3>
+                <p className="text-xs text-slate-500">{loadError}</p>
+              </div>
+              <button
+                onClick={handleSearch}
+                className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl btn-press"
+              >
+                Try Again
+              </button>
+            </div>
           ) : artisans.length === 0 ? (
             <div className="bg-white p-12 rounded-3xl border border-slate-200 text-center space-y-4 shadow-sm max-w-md mx-auto">
               <Wrench className="w-12 h-12 text-slate-300 mx-auto" />

@@ -1,99 +1,77 @@
 require('dotenv').config();
 const express = require('express');
+const { validateConfig } = require('./src/config/env');
 const { helmetMiddleware, corsMiddleware, requestId, apiLimiter } = require('./src/middleware/security');
 const { CronService } = require('./src/services/cron');
 const { Logger } = require('./src/utils/logger');
 
-// Import routes
-const authRoutes = require('./src/routes/auth');
-const artisanRoutes = require('./src/routes/artisans');
-const jobRoutes = require('./src/routes/jobs');
-const paymentRoutes = require('./src/routes/payments');
-const proformaRoutes = require('./src/routes/proforma');
-const chatRoutes = require('./src/routes/chat');
-const adminRoutes = require('./src/routes/admin');
-const cronRoutes = require('./src/routes/cron');
-const callableRoutes = require('./src/routes/callableRoutes');
+validateConfig(); // fail closed in production
 
 const app = express();
-
-// Security & utility middleware
+app.disable('x-powered-by');
 app.use(helmetMiddleware);
 app.use(corsMiddleware);
 app.use(requestId);
 app.use(apiLimiter);
 
-// Body parser with rawBody capture for Paystack webhook HMAC verification
+// 1mb JSON; file uploads go through multer with their own limits.
+// rawBody captured for Paystack webhook HMAC verification.
 app.use(express.json({
-  limit: '10mb',
-  verify: (req, _res, buf) => {
-    req.rawBody = buf;
-  }
+  limit: '1mb',
+  verify: (req, _res, buf) => { req.rawBody = buf; },
 }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
-// Health Check Endpoint (cPanel monitoring & load balancers)
 app.get(['/health', '/api/health'], (req, res) => {
   res.json({
     status: 'healthy',
     uptime: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
     service: 'Artiva Backend API',
-    version: '1.9.0',
-    environment: process.env.NODE_ENV || 'production'
+    environment: process.env.NODE_ENV || 'development',
   });
 });
 
 // Paystack root webhook convenience route
+const paymentRoutes = require('./src/routes/payments');
 app.post('/paystackWebhook', (req, res, next) => {
   req.url = '/webhook';
   paymentRoutes(req, res, next);
 });
 
-// REST API routes per PRD Section 9
-app.use('/api/auth', authRoutes);
-app.use('/api/artisans', artisanRoutes);
-app.use('/api/jobs', jobRoutes);
+app.use('/api/auth', require('./src/routes/auth'));
+app.use('/api/artisans', require('./src/routes/artisans'));
+app.use('/api/jobs', require('./src/routes/jobs'));
 app.use('/api/payments', paymentRoutes);
-app.use('/api/proforma', proformaRoutes);
-app.use('/api/chat', chatRoutes);
-app.use('/api/admin', adminRoutes);
-app.use('/api/cron', cronRoutes);
+app.use('/api/proforma', require('./src/routes/proforma'));
+app.use('/api/chat', require('./src/routes/chat'));
+app.use('/api/admin', require('./src/routes/admin'));
+app.use('/api/cron', require('./src/routes/cron'));
 
-// Firebase Callable Compatibility Layer (handles /initializePayment, /completeJob, etc.)
-app.use(callableRoutes);
-
-// 404 Handler
 app.use((req, res) => {
   res.status(404).json({
-    status: 404,
-    message: `Cannot ${req.method} ${req.url}`,
-    code: 'NOT_FOUND'
+    success: false, status: 404,
+    error: `Cannot ${req.method} ${req.path}`,
+    message: `Cannot ${req.method} ${req.path}`,
+    code: 'NOT_FOUND',
   });
 });
 
-// Global Error Handler
+// eslint-disable-next-line no-unused-vars
 app.use((err, req, res, _next) => {
-  const status = err.status || 500;
-  const message = err.message || 'Internal Server Error';
-  const code = err.code || 'INTERNAL_ERROR';
-
-  if (status >= 500) {
-    Logger.error(`Unhandled server error on ${req.method} ${req.url}:`, err);
-  }
-
+  const status = err.status || (err.type === 'entity.too.large' ? 413 : 500);
+  const message = status >= 500 && process.env.NODE_ENV === 'production'
+    ? 'Internal Server Error'
+    : (err.message || 'Internal Server Error');
+  if (status >= 500) Logger.error(`Unhandled server error on ${req.method} ${req.url}: ${err.stack || err.message}`);
   res.status(status).json({
-    status,
-    message,
-    code,
-    requestId: req.id
+    success: false, status, error: message, message,
+    code: err.code || 'INTERNAL_ERROR', requestId: req.id,
   });
 });
 
-// Start background cron jobs (4-hour no-response refunds & daily maintenance)
 CronService.startSchedulers();
 
-// Start HTTP server if run directly
 const PORT = process.env.PORT || 5000;
 if (require.main === module) {
   app.listen(PORT, '0.0.0.0', () => {

@@ -1,22 +1,41 @@
-import { signOut } from 'firebase/auth';
+import { sendPasswordResetEmail, signOut } from 'firebase/auth';
 import { auth } from '../config/firebase';
 import { fetchWithAuth } from './apiConfig';
 import { normalizeLocation } from './normalizers';
 
-function publicUser(value = {}) {
+const KNOWN_ROLES = ['client', 'artisan', 'admin'];
+
+// A session is only ever built from a complete server user record. An empty
+// or malformed response (no uid, or a role we do not recognise) is an error,
+// never a default 'client' session.
+function publicUser(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('Account setup is incomplete. Please sign in again.');
+  }
+  const uid = typeof value.uid === 'string' ? value.uid.trim() : '';
+  if (!uid) {
+    throw new Error('Account setup is incomplete. Please sign in again.');
+  }
+  if (!KNOWN_ROLES.includes(value.role)) {
+    throw new Error('Account setup is incomplete. Please sign in again.');
+  }
   return {
-    uid: value.uid,
+    uid,
     first_name: value.first_name || '',
     last_name: value.last_name || '',
     email: value.email || auth.currentUser?.email || '',
     phone: value.phone || value.phone_number || auth.currentUser?.phoneNumber || '',
     phoneNumber: value.phone_number || value.phone || auth.currentUser?.phoneNumber || '',
-    role: value.role || 'client',
+    role: value.role,
   };
 }
 
 function persistUser(value) {
   return publicUser(value);
+}
+
+function userFromResponse(response) {
+  return response?.user || response?.data?.user || response?.data;
 }
 
 function fileFrom(value) {
@@ -30,7 +49,7 @@ export const AuthService = {
       method: 'POST',
       body: JSON.stringify({ idToken, role: requestedRole }),
     });
-    const user = persistUser(response.user || response.data || {});
+    const user = persistUser(userFromResponse(response));
     return { user };
   },
 
@@ -48,7 +67,7 @@ export const AuthService = {
         role: 'client',
       }),
     });
-    const user = persistUser(response.data || response.user || {});
+    const user = persistUser(userFromResponse(response));
     return { user };
   },
 
@@ -71,6 +90,9 @@ export const AuthService = {
     if (!data.bank_details?.account_name || !data.bank_details?.account_number || !data.bank_details?.bank_code) {
       throw new Error('A verified payout account is required.');
     }
+    if (data.ndpr_consent !== true) {
+      throw new Error('Accept the Terms and Privacy Policy before submitting.');
+    }
 
     const payload = {
       first_name: String(data.first_name || '').trim(),
@@ -83,6 +105,7 @@ export const AuthService = {
       hourly_rate: Number(data.hourly_rate || 0),
       services: data.services || data.skills || [],
       nin: String(data.nin || ''),
+      ndpr_consent: true,
       bank_details: {
         account_name: data.bank_details.account_name,
         account_number: data.bank_details.account_number,
@@ -125,19 +148,17 @@ export const AuthService = {
   },
 
   async resetPassword(email) {
-    return fetchWithAuth('/api/auth/reset-password', {
-      method: 'POST',
-      body: JSON.stringify({ email: String(email || '').trim() }),
-    });
+    // Firebase sends the reset email itself; the backend has no mailer and
+    // must never hand out reset links (account-takeover risk).
+    const address = String(email || '').trim();
+    if (!address) throw new Error('Enter your email address first.');
+    await sendPasswordResetEmail(auth, address);
+    return { success: true };
   },
 
   async getMe() {
     const response = await fetchWithAuth('/api/auth/me');
-    const value = response.user || response.data || {};
-    if (!['client', 'artisan', 'admin'].includes(value.role)) {
-      throw new Error('Account setup is incomplete.');
-    }
-    return persistUser(value);
+    return persistUser(userFromResponse(response));
   },
 
   async logout() {

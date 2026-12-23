@@ -1,0 +1,16 @@
+rules_version = '2';
+
+// Firebase Storage is not used by the Artiva frontend or backend
+// (no firebase/storage imports; uploads are handled by the cPanel backend).
+// Deny all client access so the bucket can never become a public file store
+// by accident. If Storage is adopted later, write per-user rules first.
+//
+// Deploy (owner action, Firebase CLI logged in):
+//   npx firebase deploy --only firestore:rules,storage
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

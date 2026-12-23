@@ -3,7 +3,9 @@ import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 export default [
-  { ignores: ['dist', 'dev-dist'] },
+  // Frontend lint only: backend/ and deploy_cpanel/ are CommonJS Node code
+  // with their own checks (backend: npm test / npm run check).
+  { ignores: ['dist', 'dev-dist', 'backend/**', 'deploy_cpanel/**'] },
   {
     ...js.configs.recommended,
     files: ['**/*.{js,jsx}'],

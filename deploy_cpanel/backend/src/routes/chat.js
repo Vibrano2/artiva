@@ -1,101 +1,79 @@
 const express = require('express');
 const router = express.Router();
-const { db, FieldValue } = require('../config/firebase');
+const fb = require('../config/firebase');
 const { requireAuth } = require('../middleware/auth');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
+const { isAdminUser, notify, toIso } = require('../utils/helpers');
 
-/**
- * PRD Section 7.4 & 9.5: Get In-App Messages for a Job / Match
- */
-router.get('/:matchId/messages', requireAuth, asyncHandler(async (req, res) => {
-  const { matchId } = req.params;
-  const uid = req.user.uid;
+const now = () => fb.FieldValue.serverTimestamp();
 
-  // Verify match or job access
-  const jobDoc = await db.collection('jobs').doc(matchId).get();
-  if (jobDoc.exists) {
-    const job = jobDoc.data();
-    if (job.clientId !== uid && job.artisanId !== uid && !req.user.admin) {
-      throw new ApiError(403, 'Access denied to this message thread');
-    }
+async function loadParticipantJob(jobId, user) {
+  const ref = fb.db.collection('jobs').doc(jobId);
+  const snap = await ref.get();
+  if (!snap.exists) throw new ApiError(404, 'Job not found', 'JOB_NOT_FOUND');
+  const job = snap.data();
+  if (job.clientId !== user.uid && job.artisanId !== user.uid && !isAdminUser(user)) {
+    throw new ApiError(403, 'You are not a participant in this job.', 'PERMISSION_DENIED');
   }
+  return { ref, job };
+}
 
-  const snap = await db
-    .collection('jobs')
-    .doc(matchId)
-    .collection('messages')
-    .orderBy('sentAt', 'asc')
-    .get();
-
-  const messages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  return res.json({ success: true, count: messages.length, data: messages });
-}));
-
-/**
- * PRD Section 7.4 & 9.5: Send In-App Message
- */
-router.post('/:matchId/messages', requireAuth, asyncHandler(async (req, res) => {
-  const { matchId } = req.params;
-  const senderUid = req.user.uid;
-  const { text } = req.body;
-
-  if (!text || !text.trim()) {
-    throw new ApiError(400, 'Message text is required');
-  }
-
-  const jobRef = db.collection('jobs').doc(matchId);
-  const jobSnap = await jobRef.get();
-  if (!jobSnap.exists) throw new ApiError(404, 'Job not found');
-
-  const job = jobSnap.data();
-  const isClient = job.clientId === senderUid;
-  const isArtisan = job.artisanId === senderUid;
-
-  if (!isClient && !isArtisan && !req.user.admin) {
-    throw new ApiError(403, 'You are not a participant in this job');
-  }
-
-  const messageData = {
-    jobId: matchId,
-    senderUid,
-    senderRole: isClient ? 'client' : 'artisan',
-    text: text.trim(),
-    sentAt: FieldValue.serverTimestamp(),
-    read: false
+function messageView(id, m) {
+  return {
+    id, job_id: m.jobId,
+    sender_uid: m.senderUid, senderUid: m.senderUid,
+    sender_role: m.senderRole,
+    content: m.content || m.text || '', text: m.text || m.content || '',
+    read: Boolean(m.read),
+    created_at: toIso(m.createdAt || m.sentAt), sentAt: toIso(m.sentAt || m.createdAt),
   };
+}
 
-  const docRef = await jobRef.collection('messages').add(messageData);
+async function listMessages(req, res, jobId) {
+  await loadParticipantJob(jobId, req.user);
+  const snap = await fb.db.collection('jobs').doc(jobId).collection('messages').orderBy('sentAt', 'asc').get();
+  const messages = snap.docs.map((d) => messageView(d.id, d.data()));
+  return res.json({ success: true, count: messages.length, data: { messages } });
+}
 
-  // PRD Section 7.3 & Q01:
-  // If this message is sent by the artisan, this fulfills the "contact" definition!
-  // Clear the 4-hour no-response deadline.
-  if (isArtisan && job.noResponseDeadline) {
-    await jobRef.update({
-      noResponseDeadline: FieldValue.delete(),
-      artisanFirstContactAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp()
-    });
-    Logger.info(`Artisan first contact recorded for job ${matchId}. No-response deadline cleared.`);
+async function sendMessage(req, res, jobId) {
+  const { ref, job } = await loadParticipantJob(jobId, req.user);
+  const content = String(req.body.content || req.body.text || '').trim();
+  if (!content) throw new ApiError(400, 'Message content is required');
+  if (content.length > 4000) throw new ApiError(400, 'Message is too long');
+  const isClient = job.clientId === req.user.uid;
+  const messageData = {
+    jobId, senderUid: req.user.uid,
+    senderRole: isClient ? 'client' : 'artisan',
+    content, text: content, read: false,
+    sentAt: now(), createdAt: now(),
+  };
+  const docRef = await ref.collection('messages').add(messageData);
+
+  // Artisan's first message fulfils "contact" and clears the 4-hour deadline.
+  if (!isClient && job.noResponseDeadline) {
+    await ref.update({ noResponseDeadline: fb.FieldValue.delete(), artisanFirstContactAt: now(), updatedAt: now() });
+    Logger.info(`Artisan first contact on job ${jobId}; no-response deadline cleared.`);
   }
-
-  // Notify the other party
   const recipientId = isClient ? job.artisanId : job.clientId;
   if (recipientId) {
-    await db.collection('notifications').add({
-      userId: recipientId,
+    await notify(recipientId, {
       type: 'chat_message',
-      message: `New message on your job: "${text.slice(0, 50)}${text.length > 50 ? '...' : ''}"`,
-      jobId: matchId,
-      read: false,
-      createdAt: FieldValue.serverTimestamp()
-    });
+      message: `New message on your job: "${content.slice(0, 50)}${content.length > 50 ? '...' : ''}"`,
+      jobId,
+    }).catch(() => {});
   }
+  const view = messageView(docRef.id, messageData);
+  return res.status(201).json({ success: true, data: { message: view, ...view } });
+}
 
-  return res.status(201).json({
-    success: true,
-    data: { id: docRef.id, ...messageData }
-  });
-}));
+/** Frontend contract: /api/chat/job/:jobId with { content }. */
+router.get('/job/:jobId', requireAuth, asyncHandler((req, res) => listMessages(req, res, req.params.jobId)));
+router.post('/job/:jobId', requireAuth, asyncHandler((req, res) => sendMessage(req, res, req.params.jobId)));
+
+/** Legacy paths kept, same participant checks. */
+router.get('/:jobId/messages', requireAuth, asyncHandler((req, res) => listMessages(req, res, req.params.jobId)));
+router.post('/:jobId/messages', requireAuth, asyncHandler((req, res) => sendMessage(req, res, req.params.jobId)));
 
 module.exports = router;

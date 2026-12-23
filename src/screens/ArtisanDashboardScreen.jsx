@@ -14,6 +14,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
   const [available, setAvailable] = useState(false);
   const [loading, setLoading] = useState(true);
   const [jobs, setJobs] = useState([]);
+  const [loadError, setLoadError] = useState(null);
 
   useEffect(() => {
     loadDashboard();
@@ -21,6 +22,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
 
   const loadDashboard = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [data, artisanJobs] = await Promise.all([
         ApiService.getArtisanDashboard(targetUid),
@@ -30,9 +32,10 @@ export function ArtisanDashboardScreen({ artisanId }) {
       setAvailable(Boolean(data.is_available));
       setJobs(artisanJobs);
       setLoading(false);
-    } catch {
+    } catch (err) {
       setLoading(false);
-      showToast('Error loading artisan dashboard: ' + err.message, 'error');
+      setLoadError(err?.message || 'Dashboard could not be loaded.');
+      showToast('Error loading artisan dashboard: ' + (err?.message || 'unknown error'), 'error');
     }
   };
 
@@ -91,7 +94,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
                 <span>Held in Escrow</span>
               </div>
               <p className="text-xl font-extrabold text-amber-950 font-['Outfit']">
-                ₦{Number(stats?.held_total ?? 0).toLocaleString()}
+                {stats ? `₦${Number(stats.held_total ?? 0).toLocaleString()}` : '—'}
               </p>
               <p className="text-[10px] text-amber-800 font-medium">Releases on client confirmation</p>
             </div>
@@ -102,7 +105,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
                 <span>Released Total</span>
               </div>
               <p className="text-xl font-extrabold text-emerald-950 font-['Outfit']">
-                ₦{Number(stats?.released_total ?? 0).toLocaleString()}
+                {stats ? `₦${Number(stats.released_total ?? 0).toLocaleString()}` : '—'}
               </p>
               <p className="text-[10px] text-emerald-800 font-medium">Direct bank payout</p>
             </div>
@@ -113,7 +116,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
                 <span>Jobs Done</span>
               </div>
               <p className="text-xl font-extrabold text-[#0E3B40] font-['Outfit']">
-                {Number(stats?.completed_jobs ?? 0)}
+                {stats ? Number(stats.completed_jobs ?? 0) : '—'}
               </p>
               <p className="text-[10px] text-slate-400 font-medium">Verified completed</p>
             </div>
@@ -137,7 +140,14 @@ export function ArtisanDashboardScreen({ artisanId }) {
           </h3>
 
           <div className="space-y-2.5">
-            {jobs.length === 0 ? (
+            {loadError && !loading ? (
+              <div role="alert" className="bg-white p-6 rounded-2xl border border-red-200 text-center text-xs text-red-700 space-y-3">
+                <p>Couldn&apos;t load your dashboard: {loadError}</p>
+                <button onClick={loadDashboard} className="px-4 py-2 bg-[#16858F] text-white font-bold rounded-xl">
+                  Try Again
+                </button>
+              </div>
+            ) : jobs.length === 0 ? (
               <div className="bg-white p-6 rounded-2xl border border-slate-200 text-center text-xs text-slate-500">
                 No active job requests yet. Keep your status Online to receive incoming requests!
               </div>

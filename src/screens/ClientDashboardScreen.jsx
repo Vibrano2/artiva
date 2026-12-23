@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
-import { ApiService, TradeServicesMap } from '../services';
+import { ApiService, ALL_TRADES, normalizeTrade } from '../services';
 import { ArtisanCard } from '../components/ArtisanCard';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { OfflineBanner } from '../components/OfflineBanner';
@@ -14,8 +14,9 @@ export function ClientDashboardScreen() {
   const [artisans, setArtisans] = useState([]);
   const [activeJobs, setActiveJobs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
 
-  const trades = ['All', ...Object.keys(TradeServicesMap)];
+  const trades = ['All', ...ALL_TRADES];
 
   useEffect(() => {
     loadDashboardData();
@@ -23,6 +24,7 @@ export function ClientDashboardScreen() {
 
   const loadDashboardData = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const filter = selectedTrade !== 'All' ? { trade: selectedTrade } : {};
       const list = await ApiService.getArtisans(filter);
@@ -34,6 +36,7 @@ export function ClientDashboardScreen() {
       setLoading(false);
     } catch (err) {
       setLoading(false);
+      setLoadError(err?.message || 'Artisans could not be loaded.');
       showToast('Error loading artisans list: ' + err.message, 'error');
     }
   };
@@ -42,8 +45,8 @@ export function ClientDashboardScreen() {
     setSelectedTrade(trade);
   };
 
-  const handleStartPostJob = (trade = 'Plumbing') => {
-    navigateTo('post_job', { initialTrade: trade });
+  const handleStartPostJob = (trade = 'Plumbers') => {
+    navigateTo('post_job', { initialTrade: normalizeTrade(trade) || trade });
   };
 
   return (
@@ -69,7 +72,7 @@ export function ClientDashboardScreen() {
           </p>
 
           <button
-            onClick={() => handleStartPostJob('Plumbing')}
+            onClick={() => handleStartPostJob('Plumbers')}
             className="mt-4 px-4 py-3 bg-[#FAB804] hover:bg-[#FDC80B] text-[#0E3B40] font-extrabold text-xs rounded-xl flex items-center gap-2 shadow-gold-glow transition-all btn-press touch-target"
           >
             <Plus className="w-4 h-4 stroke-[3]" />
@@ -110,7 +113,11 @@ export function ClientDashboardScreen() {
                     </div>
                     {job.status === 'matched' && job.noResponseDeadline && (
                       <div className="mb-1">
-                        <NoResponseTimer expiresAt={new Date(job.noResponseDeadline)} hasResponded={job.artisan_responded} />
+                        <NoResponseTimer
+                          expiresAt={new Date(job.noResponseDeadline)}
+                          hasResponded={job.artisan_responded}
+                          refundStatus={job.refund_status || job.payment_status || job.escrow_status || null}
+                        />
                       </div>
                     )}
                     <p className="text-xs text-slate-500 truncate">{job.description}</p>
@@ -163,13 +170,25 @@ export function ClientDashboardScreen() {
 
           {loading ? (
             <SkeletonLoader type="card" count={3} />
+          ) : loadError ? (
+            <div role="alert" className="bg-white p-8 rounded-3xl border border-red-200 text-center space-y-3">
+              <Wrench className="w-10 h-10 text-red-300 mx-auto" />
+              <h4 className="font-bold text-[#0E3B40]">Couldn&apos;t load artisans</h4>
+              <p className="text-xs text-slate-500">{loadError}</p>
+              <button
+                onClick={loadDashboardData}
+                className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl"
+              >
+                Try Again
+              </button>
+            </div>
           ) : artisans.length === 0 ? (
             <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-3">
               <Wrench className="w-10 h-10 text-slate-300 mx-auto" />
               <h4 className="font-bold text-[#0E3B40]">No artisans found for {selectedTrade}</h4>
               <p className="text-xs text-slate-500">Post a custom job request to get notified when an artisan opens availability.</p>
               <button
-                onClick={() => handleStartPostJob(selectedTrade === 'All' ? 'Plumbing' : selectedTrade)}
+                onClick={() => handleStartPostJob(selectedTrade === 'All' ? 'Plumbers' : selectedTrade)}
                 className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl"
               >
                 Post Job Request

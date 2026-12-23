@@ -11,11 +11,14 @@ export function PaystackCheckoutModal({ job, artisan }) {
     activeArtisan,
     activeMatchId,
     setActiveMatchId,
+    currentUser,
   } = useApp();
   const targetJob = job || activeJob;
   const targetArtisan = artisan || activeArtisan;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  // Paystack needs a receipt email; phone-only accounts may not have one.
+  const [email, setEmail] = useState(currentUser?.email || '');
 
   const total = Number(targetJob?.budget || 0) + 500;
 
@@ -26,6 +29,9 @@ export function PaystackCheckoutModal({ job, artisan }) {
       if (!targetJob?.job_id || !targetArtisan?.uid) {
         throw new Error('Choose a valid job and artisan before payment.');
       }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        throw new Error('Enter a valid email address for your payment receipt.');
+      }
 
       let matchId = activeMatchId || targetArtisan.match_id;
       if (!matchId || targetArtisan.match_status !== 'accepted') {
@@ -35,7 +41,7 @@ export function PaystackCheckoutModal({ job, artisan }) {
       if (!matchId) throw new Error('The server did not return a valid match.');
 
       setActiveMatchId(matchId);
-      const payment = await ApiService.initializePayment(matchId);
+      const payment = await ApiService.initializePayment(matchId, email.trim());
       window.location.assign(payment.data.authorization_url);
     } catch (paymentError) {
       setError(paymentError.message || 'Payment could not be initialized.');
@@ -78,6 +84,17 @@ export function PaystackCheckoutModal({ job, artisan }) {
           <p className="text-xs text-slate-500">
             The server calculates the final amount from the stored job and selected match. Paystack will display the authoritative charge before you approve it.
           </p>
+
+          <label className="block text-xs font-bold text-slate-600">
+            Email for payment receipt
+            <input
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
+              className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal"
+            />
+          </label>
 
           {error && (
             <div role="alert" className="flex gap-2 p-3 rounded-xl bg-red-50 text-red-800 text-xs font-semibold">

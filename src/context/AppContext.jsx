@@ -115,6 +115,7 @@ export function AppProvider({ children }) {
   const [activeJob, setActiveJob] = useState(null);
   const [activeArtisan, setActiveArtisan] = useState(null);
   const [activeMatchId, setActiveMatchId] = useState(null);
+  const [postJobInitialTrade, setPostJobInitialTrade] = useState(null);
   const [isOffline, setIsOffline] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -170,6 +171,7 @@ export function AppProvider({ children }) {
     if (params.job) setActiveJob(params.job);
     if (params.artisan) setActiveArtisan(params.artisan);
     if (params.matchId) setActiveMatchId(params.matchId);
+    if (params.initialTrade) setPostJobInitialTrade(params.initialTrade);
     setCurrentScreen(screen);
     const path = screenPaths[screen];
     if (path && window.location.pathname !== path) {
@@ -184,6 +186,7 @@ export function AppProvider({ children }) {
     setActiveJob(null);
     setActiveArtisan(null);
     setActiveMatchId(null);
+    setPostJobInitialTrade(null);
     setCurrentScreen('onboarding');
     try {
       await ApiService.logout();
@@ -242,6 +245,8 @@ export function AppProvider({ children }) {
     setActiveArtisan,
     activeMatchId,
     setActiveMatchId,
+    postJobInitialTrade,
+    setPostJobInitialTrade,
     isOffline,
     setIsOffline,
     toast,

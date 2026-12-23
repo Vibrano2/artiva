@@ -1,22 +1,25 @@
 const express = require('express');
 const router = express.Router();
 const { CronService } = require('../services/cron');
+const { requireCronOrAdmin } = require('../middleware/security');
 const { asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 
-/**
- * Triggered by cPanel Scheduled Tasks (Cron Jobs) or internal ping
- */
-router.get('/check-no-response', asyncHandler(async (req, res) => {
-  Logger.info('Manual/cPanel trigger: checkNoResponseTimers');
+/** cPanel cron / scheduler triggers. Admin token or x-cron-secret required. */
+const checkNoResponse = asyncHandler(async (req, res) => {
+  Logger.info('Cron trigger: checkNoResponseTimers');
   const result = await CronService.checkNoResponseTimers();
-  return res.json({ success: true, ...result });
-}));
+  return res.json({ success: true, data: result, ...result });
+});
+const dailyMaintenance = asyncHandler(async (req, res) => {
+  Logger.info('Cron trigger: dailyMaintenance');
+  const result = await CronService.runDailyMaintenance();
+  return res.json({ success: true, message: 'Maintenance executed', data: result });
+});
 
-router.get('/daily-maintenance', asyncHandler(async (req, res) => {
-  Logger.info('Manual/cPanel trigger: dailyMaintenance');
-  await CronService.runDailyMaintenance();
-  return res.json({ success: true, message: 'Maintenance executed' });
-}));
+router.get('/check-no-response', requireCronOrAdmin, checkNoResponse);
+router.post('/check-no-response', requireCronOrAdmin, checkNoResponse);
+router.get('/daily-maintenance', requireCronOrAdmin, dailyMaintenance);
+router.post('/daily-maintenance', requireCronOrAdmin, dailyMaintenance);
 
 module.exports = router;

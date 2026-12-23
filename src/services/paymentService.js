@@ -9,11 +9,11 @@ function assertPaystackCheckoutUrl(value) {
 }
 
 export const PaymentService = {
-  async initializePayment(matchId) {
+  async initializePayment(matchId, email) {
     if (!matchId) throw new Error('Select a valid artisan match before payment.');
     const response = await fetchWithAuth('/api/payments/initialize', {
       method: 'POST',
-      body: JSON.stringify({ match_id: matchId }),
+      body: JSON.stringify({ match_id: matchId, ...(email ? { email } : {}) }),
     });
     return {
       success: true,

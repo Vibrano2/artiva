@@ -29,10 +29,16 @@ function createdAtMillis(value) {
 }
 
 export const NotificationService = {
-  subscribe(callback) {
+  // onError is optional; when provided, a failed subscription is reported as
+  // an error instead of being disguised as "no notifications".
+  subscribe(callback, onError) {
     const uid = auth.currentUser?.uid;
     if (!uid) {
-      callback([]);
+      if (typeof onError === 'function') {
+        onError(new Error('Authentication required.'));
+      } else {
+        callback([]);
+      }
       return () => {};
     }
     const notifications = query(
@@ -45,7 +51,10 @@ export const NotificationService = {
         .map((item) => ({ id: item.id, ...item.data() }))
         .sort((left, right) => createdAtMillis(right.created_at) - createdAtMillis(left.created_at));
       callback(values);
-    }, () => callback([]));
+    }, (error) => {
+      if (typeof onError === 'function') onError(error);
+      else callback([]);
+    });
   },
 
   async markRead(notificationId) {

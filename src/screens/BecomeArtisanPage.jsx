@@ -8,10 +8,14 @@ import { Wrench, ArrowRight, CheckCircle2, FileText, Camera } from 'lucide-react
 export function BecomeArtisanPage() {
   const { navigateTo, setUserRole } = useApp();
 
+  // TODO(fee-conflict): checkout/server charge a ₦500 flat platform fee,
+  // while this page previously claimed a 10% commission. The owner must pick
+  // one fee model; until then the visible copy stays non-numeric so the site
+  // does not state two contradictory prices.
   const benefits = [
     { title: 'More Local Job Requests', desc: 'Get matched directly with clients needing repair work in your area.' },
-    { title: 'No Upfront Membership Fee', desc: 'Joining Artiva is free. You only pay a 10% commission on completed jobs.' },
-    { title: 'Protected Escrow Payouts', desc: 'No chasing payments. Job funds are secured before you start work.' },
+    { title: 'No Upfront Membership Fee', desc: 'Joining Artiva is free. A platform fee applies on completed jobs.' },
+    { title: 'Protected Escrow Payouts', desc: 'No chasing payments. Job payment is collected via Paystack and held by the platform until completion is confirmed.' },
     { title: 'Build Your Verified Reputation', desc: 'Earn 5-star client ratings and verification badges to win more jobs.' },
   ];
 
@@ -58,7 +62,7 @@ export function BecomeArtisanPage() {
             <h2 className="text-2xl sm:text-4xl font-extrabold font-['Outfit'] text-[#0E3B40]">
               Why Skilled Artisans Join Artiva
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500">Transparent commission and secured payments.</p>
+            <p className="text-xs sm:text-sm text-slate-500">Clear platform fees and protected payments.</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

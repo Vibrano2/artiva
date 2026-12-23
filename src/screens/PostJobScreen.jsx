@@ -1,14 +1,21 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
-import { ApiService, ALL_TRADES, TARGET_LOCATIONS } from '../services';
+import { ApiService, ALL_TRADES, TARGET_LOCATIONS, normalizeTrade } from '../services';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { Wrench, MapPin, ArrowRight } from 'lucide-react';
 
-export function PostJobScreen({ initialTrade = 'Plumbing' }) {
+export function PostJobScreen({ initialTrade }) {
   const { navigateTo, showToast } = useApp();
 
-  const [trade, setTrade] = useState(initialTrade);
+  const [trade, setTrade] = useState(() => normalizeTrade(initialTrade) || 'Plumbers');
+
+  // The selected trade is forwarded through navigation (Find Artisans /
+  // dashboard / match list); honour it even if this screen was already open.
+  useEffect(() => {
+    const forwarded = normalizeTrade(initialTrade);
+    if (forwarded) setTrade(forwarded);
+  }, [initialTrade]);
   const [location, setLocation] = useState(TARGET_LOCATIONS[0]);
   const [urgency, setUrgency] = useState('Today');
   const [description, setDescription] = useState('');

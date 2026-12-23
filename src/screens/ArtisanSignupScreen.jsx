@@ -199,6 +199,7 @@ export function ArtisanSignupScreen() {
         location,
         tagline,
         nin,
+        ndpr_consent: consent,
         id_document: idDocument,
         work_photos: workPhotos,
         bank_details: {

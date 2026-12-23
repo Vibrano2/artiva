@@ -29,13 +29,23 @@ dev-dist
 .env
 .env.*
 !.env.example
+!**/.env.example
+.envrc
 
-# Firebase Service Account Key (NEVER commit)
+# Keys and credentials (NEVER commit)
+*.pem
+*.key
 serviceAccountKey.json
 *serviceAccount*.json
+*-firebase-adminsdk-*.json
+
+# User uploads handled by the backend (runtime data, not source)
+backend/uploads/
+deploy_cpanel/backend/uploads/
 
 # Deployment zip archives (binary artifacts, not source)
 deploy_cpanel/*.zip
+artiva-*-cpanel.zip
 
 # Firestore debug logs
 firestore-debug.log

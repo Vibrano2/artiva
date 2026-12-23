@@ -4,15 +4,41 @@ import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 import { Send, CheckCircle2, MapPin, CheckSquare } from 'lucide-react';
 
+// Only a status reported by the server may be shown as held/refunded/etc.
+// Job workflow status (matched / in_progress / completed) is not payment
+// status and must never be presented as escrow state.
+function serverPaymentStatus(job) {
+  const candidates = [
+    job?.escrow_status,
+    job?.payment_status,
+    job?.refund_status,
+    job?.payment?.escrow_status,
+    job?.payment?.status,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim()) {
+      return candidate.trim().toLowerCase();
+    }
+  }
+  return null;
+}
+
 export function ChatScreen({ job, artisan }) {
   const { currentUser, navigateTo, showToast } = useApp();
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
   const messagesEndRef = useRef(null);
 
   const jobId = job?.job_id;
   const isClient = currentUser?.role !== 'artisan';
+  const paymentStatus = serverPaymentStatus(job);
+  const paymentHeld = ['held', 'paid', 'success'].includes(paymentStatus);
+  const heldAmount = Number(
+    job?.payment_amount ?? job?.amount_paid ?? job?.total_amount ?? job?.payment?.amount ?? NaN
+  );
+  const artisanVerified = Boolean(artisan?.is_verified ?? artisan?.verified);
 
   useEffect(() => {
     if (!jobId) {
@@ -20,10 +46,35 @@ export function ChatScreen({ job, artisan }) {
       return undefined;
     }
 
-    const unsubscribe = ApiService.subscribeToChat(jobId, (fetchedMessages) => {
-      setMessages(fetchedMessages);
-      setLoading(false);
-    });
+    const unsubscribe = ApiService.subscribeToChat(
+      jobId,
+      (fetchedMessages) => {
+        // Keep local messages the server has not confirmed yet (sending /
+        // failed) instead of letting a poll silently erase them.
+        setMessages((previous) => {
+          const localOnly = previous.filter((message) => {
+            if (!message.local_status) return false;
+            if (fetchedMessages.some((fetched) => fetched.id === message.id)) return false;
+            // A confirmed local copy is dropped once the server list
+            // contains the same message, so it is never shown twice.
+            if (message.local_status === 'sent') {
+              return !fetchedMessages.some(
+                (fetched) => fetched.sender_uid === message.sender_uid
+                  && (fetched.content || fetched.text) === message.text
+              );
+            }
+            return true;
+          });
+          return [...fetchedMessages, ...localOnly];
+        });
+        setLoadError(null);
+        setLoading(false);
+      },
+      (error) => {
+        setLoadError(error?.message || 'Messages could not be loaded.');
+        setLoading(false);
+      }
+    );
     return unsubscribe;
   }, [jobId]);
 
@@ -41,9 +92,9 @@ export function ChatScreen({ job, artisan }) {
 
     const messageText = newMessage.trim();
     setNewMessage('');
-    
-    // Optimistic UI update
-    const tempId = Date.now().toString();
+
+    // Optimistic UI update, clearly marked until the server confirms it.
+    const tempId = `local-${Date.now()}`;
     setMessages((prev) => [
       ...prev,
       {
@@ -51,13 +102,33 @@ export function ChatScreen({ job, artisan }) {
         sender_uid: currentUser.uid,
         text: messageText,
         created_at: new Date().toISOString(),
+        local_status: 'sending',
       }
     ]);
 
     try {
       if (!jobId) throw new Error('A job is required to send a message.');
       await ApiService.sendChatMessage(jobId, messageText);
+      // Replace the optimistic copy with the server's list so the message
+      // is only shown as delivered once the server actually has it.
+      try {
+        const fetchedMessages = await ApiService.getChatMessages(jobId);
+        setMessages((previous) => {
+          const localOnly = previous.filter(
+            (message) => message.local_status === 'failed' && message.id !== tempId
+          );
+          return [...fetchedMessages, ...localOnly];
+        });
+        setLoadError(null);
+      } catch {
+        setMessages((prev) => prev.map(
+          (message) => (message.id === tempId ? { ...message, local_status: 'sent' } : message)
+        ));
+      }
     } catch {
+      setMessages((prev) => prev.map(
+        (message) => (message.id === tempId ? { ...message, local_status: 'failed' } : message)
+      ));
       showToast('Message sending failed. Check connection.', 'error');
     }
   };
@@ -73,10 +144,12 @@ export function ChatScreen({ job, artisan }) {
               <span className="text-[10px] font-bold text-[#16858F] bg-[#E8F5F6] px-2 py-0.5 rounded-md uppercase tracking-wider">
                 {artisan.trade}
               </span>
-              <div className="flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
-                <CheckCircle2 className="w-3 h-3" />
-                <span className="font-bold uppercase tracking-wider">Verified</span>
-              </div>
+              {artisanVerified && (
+                <div className="flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                  <CheckCircle2 className="w-3 h-3" />
+                  <span className="font-bold uppercase tracking-wider">Verified</span>
+                </div>
+              )}
             </div>
             
             <div className="flex gap-2">
@@ -102,11 +175,21 @@ export function ChatScreen({ job, artisan }) {
       </div>
 
       <main className="flex-1 px-4 py-4 overflow-y-auto space-y-4">
-        <div className="text-center pb-4">
-          <span className="inline-block bg-slate-100 text-slate-500 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full">
-            ₦{((job?.budget || 0) + (job?.match_fee || 500)).toLocaleString()} Held in Escrow
-          </span>
-        </div>
+        {paymentStatus && (
+          <div className="text-center pb-4">
+            <span className="inline-block bg-slate-100 text-slate-500 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full">
+              {paymentHeld
+                ? `${Number.isFinite(heldAmount) ? `₦${heldAmount.toLocaleString()} ` : ''}Held in Escrow`
+                : `Payment status: ${paymentStatus.replaceAll('_', ' ')}`}
+            </span>
+          </div>
+        )}
+
+        {loadError && (
+          <div role="alert" className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-semibold text-center">
+            Couldn&apos;t load messages: {loadError} Retrying automatically…
+          </div>
+        )}
 
         {loading && messages.length === 0 ? (
           <div className="flex justify-center py-10">
@@ -119,21 +202,27 @@ export function ChatScreen({ job, artisan }) {
               <div key={msg.id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
                 <div
                   className={`max-w-[80%] rounded-2xl p-3 ${
-                    isMe
-                      ? 'bg-[#16858F] text-white rounded-br-sm'
-                      : 'bg-white border border-slate-200 text-[#0E3B40] rounded-bl-sm shadow-sm'
+                    msg.local_status === 'failed'
+                      ? 'bg-red-50 border border-red-300 text-red-900 rounded-br-sm'
+                      : isMe
+                        ? 'bg-[#16858F] text-white rounded-br-sm'
+                        : 'bg-white border border-slate-200 text-[#0E3B40] rounded-bl-sm shadow-sm'
                   }`}
                 >
                   <p className="text-sm leading-relaxed">{msg.content || msg.text}</p>
                 </div>
-                <span className="text-[10px] text-slate-400 mt-1 px-1">
-                  {msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}
+                <span className={`text-[10px] mt-1 px-1 ${msg.local_status === 'failed' ? 'text-red-600 font-bold' : 'text-slate-400'}`}>
+                  {msg.local_status === 'failed'
+                    ? 'Failed to send — not delivered'
+                    : msg.local_status === 'sending'
+                      ? 'Sending…'
+                      : msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}
                 </span>
               </div>
             );
           })
         )}
-        {messages.length === 0 && !loading && (
+        {messages.length === 0 && !loading && !loadError && (
           <div className="text-center text-slate-400 text-sm mt-10">
             No messages yet. Send a message to start!
           </div>

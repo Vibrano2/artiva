@@ -7,7 +7,9 @@ function messageList(response) {
 }
 
 export const ChatService = {
-  subscribeToChat(jobId, callback) {
+  // onError is optional; when provided, a failed poll is reported as an
+  // error instead of being disguised as an empty conversation.
+  subscribeToChat(jobId, callback, onError) {
     let active = true;
     let timerId;
     let delivered = false;
@@ -16,8 +18,12 @@ export const ChatService = {
         const messages = await this.getChatMessages(jobId);
         if (active) callback(messages);
         delivered = true;
-      } catch {
-        if (active && !delivered) callback([]);
+      } catch (error) {
+        if (active && typeof onError === 'function') {
+          onError(error);
+        } else if (active && !delivered) {
+          callback([]);
+        }
       } finally {
         if (active) timerId = setTimeout(poll, 5_000);
       }

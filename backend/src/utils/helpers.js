@@ -1,0 +1,135 @@
+const fb = require('../config/firebase');
+const { ApiError } = require('./errors');
+const { signFilePath } = require('./fileLinks');
+
+const isAdminUser = (user) => Boolean(user && (user.admin === true || (process.env.ADMIN_UID && user.uid === process.env.ADMIN_UID)));
+
+const round2 = (n) => Math.round(Number(n) * 100) / 100;
+
+function toIso(value) {
+  if (!value) return null;
+  if (typeof value.toDate === 'function') return value.toDate().toISOString();
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value._seconds === 'number') return new Date(value._seconds * 1000).toISOString();
+  return value;
+}
+
+function workPhotoUrls(id, d = {}) {
+  const raw = Array.isArray(d.work_photos) ? d.work_photos : (Array.isArray(d.workPhotos) ? d.workPhotos : []);
+  return raw.map((entry, index) => {
+    if (typeof entry !== 'string') return null;
+    if (/^https?:\/\//.test(entry)) return entry;
+    if (entry.startsWith('uploads/artisan-photos/')) return `/api/artisans/${id}/work-photos/${index}`;
+    return null;
+  }).filter(Boolean);
+}
+
+/** Public artisan shape: never bank details, phone, NIN, ID docs, recipient code. */
+function publicArtisan(id, d = {}) {
+  const first = d.first_name || d.firstName || (d.name ? String(d.name).split(' ')[0] : '');
+  const last = d.last_name || d.lastName || (d.name ? String(d.name).split(' ').slice(1).join(' ') : '');
+  const location = d.location_details || d.location || null;
+  const available = d.is_available ?? d.available ?? false;
+  const verified = Boolean(d.is_verified ?? d.isVerified ?? d.verified);
+  return {
+    id, uid: id,
+    first_name: first, last_name: last,
+    name: d.name || [first, last].filter(Boolean).join(' ') || 'Artisan',
+    trade: d.trade || '',
+    services: Array.isArray(d.services) ? d.services : (Array.isArray(d.skills) ? d.skills : []),
+    skills: Array.isArray(d.skills) ? d.skills : (Array.isArray(d.services) ? d.services : []),
+    tagline: d.tagline || '',
+    experience_years: Number(d.experience_years ?? d.experienceYears ?? 0),
+    experienceYears: Number(d.experience_years ?? d.experienceYears ?? 0),
+    hourly_rate: Number(d.hourly_rate ?? d.hourlyRate ?? 0),
+    location, location_details: location,
+    // Stored private paths become public work-photo API URLs (marketing
+    // images the artisan uploaded to be seen); external URLs pass through.
+    work_photos: workPhotoUrls(id, d),
+    workPhotos: workPhotoUrls(id, d),
+    avatar_url: d.avatar_url || d.avatarUrl || null,
+    is_available: Boolean(available), available: Boolean(available),
+    is_verified: verified, isVerified: verified, verified,
+    verification_status: d.verificationStatus || d.verification_status || (verified ? 'approved' : 'pending'),
+    reputation_score: Number(d.reputation_score ?? d.reputationScore ?? 0),
+    completed_jobs: Number(d.completed_jobs ?? d.completedJobs ?? 0),
+    priority_score: Number(d.priority_score ?? d.priorityScore ?? 0),
+    no_response_flags: Number(d.no_response_flags ?? 0),
+    created_at: toIso(d.createdAt || d.created_at),
+  };
+}
+
+function jobView(id, j = {}) {
+  const budget = Number(j.budget ?? j.job_value ?? j.locked_job_value ?? 0);
+  const location = j.location_details || j.location || null;
+  return {
+    id, job_id: id,
+    client_id: j.clientId || j.client_id || null, clientId: j.clientId || j.client_id || null,
+    artisan_id: j.artisanId || j.artisan_id || null, artisanId: j.artisanId || j.artisan_id || null,
+    matched_artisan_uid: j.artisanId || j.artisan_id || null,
+    assigned_artisan_uid: j.artisanId || j.artisan_id || null,
+    trade: j.trade || j.trade_needed || '', trade_needed: j.trade_needed || j.trade || '',
+    title: j.title || '', description: j.description || '',
+    location, location_details: location,
+    urgency: j.urgency || '', budget, job_value: budget,
+    locked_job_value: j.locked_job_value != null ? Number(j.locked_job_value) : null,
+    photos: Array.isArray(j.photos) ? j.photos : [],
+    status: j.status || 'open',
+    escrow_status: j.escrowStatus || j.escrow_status || 'unfunded',
+    escrowStatus: j.escrowStatus || j.escrow_status || 'unfunded',
+    tracking_state: j.tracking_state || 'awaiting_departure',
+    progress_status: j.progressStatus || j.progress_status || null,
+    payment_reference: j.paymentReference || null,
+    no_response_timer_expiry: toIso(j.noResponseDeadline),
+    rating: j.rating ?? null, review: j.review || '',
+    created_at: toIso(j.createdAt || j.created_at),
+    updated_at: toIso(j.updatedAt || j.updated_at),
+  };
+}
+
+function proformaView(id, p = {}, { admin = false } = {}) {
+  return {
+    id,
+    job_id: p.jobId || p.job_id, jobId: p.jobId || p.job_id,
+    artisan_uid: p.artisanId || p.artisan_uid, artisanId: p.artisanId || p.artisan_uid,
+    supplier_name: p.supplier_name || p.supplierName || '',
+    total_amount: Number(p.total_amount ?? p.totalAmount ?? 0),
+    materials_cost: p.materials_cost != null ? Number(p.materials_cost) : null,
+    items: Array.isArray(p.items) ? p.items : [],
+    // Invoice files are private; admins get a short-lived signed link.
+    invoice_document_url: admin && (p.invoice_document_path || p.invoicePath)
+      ? signFilePath(`/api/admin/proforma/${id}/invoice`)
+      : null,
+    status: p.status || 'pending',
+    payout_status: p.payoutStatus || 'pending', payoutStatus: p.payoutStatus || 'pending',
+    rejection_reason: p.rejectionReason || null,
+    created_at: toIso(p.createdAt || p.created_at),
+    updated_at: toIso(p.updatedAt || p.updated_at),
+  };
+}
+
+async function notify(recipientUid, { type, message, jobId = null, extra = {} }) {
+  if (!recipientUid) return;
+  await fb.db.collection('notifications').add({
+    recipient_uid: recipientUid, userId: recipientUid,
+    type, message, jobId, job_id: jobId, read: false, ...extra,
+    created_at: fb.FieldValue.serverTimestamp(),
+    createdAt: fb.FieldValue.serverTimestamp(),
+  });
+}
+
+async function analytics(eventType, userId, metadata = {}) {
+  try {
+    await fb.db.collection('analyticsEvents').add({
+      eventType, userId, metadata, timestamp: fb.FieldValue.serverTimestamp(),
+    });
+  } catch { /* analytics must never break money paths */ }
+}
+
+function requirePositiveAmount(value, label) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) throw new ApiError(400, `${label} must be a positive number`, 'INVALID_AMOUNT');
+  return round2(n);
+}
+
+module.exports = { isAdminUser, round2, toIso, publicArtisan, jobView, proformaView, notify, analytics, requirePositiveAmount };

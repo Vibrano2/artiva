@@ -1,3 +1,11 @@
+# Artiva frontend (cPanel / Apache / LiteSpeed document root).
+# This file is copied from public/ into dist/ by `npm run build`.
+#
+# BEFORE GOING LIVE: replace https://api.yourdomain.com in the
+# Content-Security-Policy connect-src below with the real API origin
+# (the same value as VITE_API_BASE_URL at build time), or API calls
+# from the browser will be blocked by CSP.
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
@@ -6,31 +14,61 @@
   RewriteCond %{HTTPS} off
   RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-  # Don't rewrite existing files or directories
+  # SPA fallback: don't rewrite existing files or directories
   RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule . /index.html [L]
 </IfModule>
 
-# Security & Cache-Control Headers
-<IfModule mod_headers.c>
-  Header set X-Content-Type-Options "nosniff"
-  Header set X-Frame-Options "SAMEORIGIN"
-  Header set X-XSS-Protection "1; mode=block"
+# Never serve dotfiles (.env, .git, ...) from the document root.
+# .well-known stays reachable for ACME/SSL validation.
+<FilesMatch "^\.(?!well-known)">
+  Require all denied
+</FilesMatch>
 
-  # HTML & Service Worker: Always revalidate
-  <FilesMatch "(index\.html|registerSW\.js|manifest\.webmanifest)$">
+<IfModule mod_headers.c>
+  # --- Security headers (moved here from the retired Firebase Hosting config) ---
+  Header set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header set X-Content-Type-Options "nosniff"
+  Header set X-Frame-Options "DENY"
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+  Header set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  # same-origin-allow-popups: Firebase Auth Google/Apple sign-in uses popups.
+  Header set Cross-Origin-Opener-Policy "same-origin-allow-popups"
+  # CSP notes:
+  # - script/frame: Firebase Auth + reCAPTCHA (phone OTP) load from
+  #   www.google.com / www.gstatic.com; the Auth handler iframe is on
+  #   *.firebaseapp.com.
+  # - connect: Firestore + Identity Toolkit (*.googleapis.com), Analytics,
+  #   and the API origin placeholder below (REPLACE before go-live).
+  # - form-action: Paystack hosted checkout redirect.
+  # - style 'unsafe-inline': React inline styles / Tailwind runtime styles.
+  # - img https:: artisan/profile images may be served from external hosts.
+  Header set Content-Security-Policy "default-src 'self'; script-src 'self' https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://api.yourdomain.com https://*.googleapis.com wss://*.googleapis.com https://www.google-analytics.com https://*.google-analytics.com; frame-src https://www.google.com https://*.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://checkout.paystack.com; frame-ancestors 'none'"
+
+  # --- Cache-Control ---
+  # HTML, service worker and manifest: always revalidate so a new deploy
+  # (and its new hashed assets) is picked up immediately.
+  <FilesMatch "(index\.html|sw\.js|registerSW\.js|manifest\.webmanifest)$">
     Header set Cache-Control "no-cache, no-store, must-revalidate"
   </FilesMatch>
 
-  # Fingerprinted assets: Cache for 1 year
-  <FilesMatch "\.(js|css|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|mp4)$">
-    Header set Cache-Control "max-age=31536000, public, immutable"
+  # Non-hashed static files from public/ (logo, icons, images, video):
+  # short cache with revalidation — their URLs do not change on deploy,
+  # so they must NOT be year-immutable.
+  <FilesMatch "\.(js|css|png|jpg|jpeg|gif|svg|webp|ico|woff|woff2|ttf|mp4)$">
+    Header set Cache-Control "public, max-age=86400, must-revalidate"
   </FilesMatch>
+
+  # Vite fingerprinted bundles under /assets/ (content-hashed filenames):
+  # safe to cache immutably for a year. SetEnvIf matches the URL path;
+  # this rule runs after the extension rule above and overrides it.
+  SetEnvIf Request_URI "^/assets/" ARTIVA_HASHED_ASSET=1
+  Header set Cache-Control "public, max-age=31536000, immutable" env=ARTIVA_HASHED_ASSET
 </IfModule>
 
-# Gzip / Brotli Compression
+# Gzip compression
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/json image/svg+xml
 </IfModule>

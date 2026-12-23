@@ -12,7 +12,7 @@ export function HowItWorksPage() {
     { num: 1, title: 'Create / Post a Job', desc: 'Describe your repair issue, trade category, location, and urgency level.' },
     { num: 2, title: 'Receive Matched Artisans', desc: 'Review proximity-ranked verified local artisans.' },
     { num: 3, title: 'Agree on the Job', desc: 'Review artisan profiles, services, and estimated match fee.' },
-    { num: 4, title: 'Payment Secured via Escrow', desc: 'Your match fee is held in escrow. Funds remain locked until work completes.' },
+    { num: 4, title: 'Pay via Paystack', desc: 'Your payment is collected via Paystack and held by the platform for this job until completion is confirmed.' },
     { num: 5, title: 'Artisan Completes Work', desc: 'Artisan arrives on site and performs the service.' },
     { num: 6, title: 'Client Approves Completion', desc: 'Inspect the finished work in your home or premises and tap Confirm.' },
     { num: 7, title: 'Payout Submitted', desc: 'Artiva submits the payout after confirmation and records the final Paystack status.' },

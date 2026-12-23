@@ -5,169 +5,111 @@ const { Logger } = require('../utils/logger');
 
 const PAYSTACK_BASE_URL = 'https://api.paystack.co';
 
-function getSecretKey() {
-  const key = process.env.PAYSTACK_SECRET_KEY;
-  if (!key) {
-    Logger.warn('PAYSTACK_SECRET_KEY is not configured');
-  }
+function getSecretKey() { return process.env.PAYSTACK_SECRET_KEY || ''; }
+function hasKey() { return Boolean(getSecretKey()); }
+
+function requireKey() {
+  const key = getSecretKey();
+  if (!key) throw new ApiError(503, 'Payments are not configured on this server (PAYSTACK_SECRET_KEY missing).', 'PAYSTACK_NOT_CONFIGURED');
   return key;
 }
 
-function paystackClient() {
-  const secret = getSecretKey();
+function client() {
   return axios.create({
     baseURL: PAYSTACK_BASE_URL,
-    headers: {
-      Authorization: `Bearer ${secret}`,
-      'Content-Type': 'application/json'
-    },
-    timeout: 15000
+    headers: { Authorization: `Bearer ${requireKey()}`, 'Content-Type': 'application/json' },
+    timeout: 15000,
   });
 }
 
+async function call(fn, label) {
+  try {
+    const response = await fn(client());
+    if (response.data && response.data.status === false) {
+      throw new ApiError(400, response.data.message || `${label} failed`, 'PAYSTACK_ERROR');
+    }
+    return response.data;
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    Logger.error(`Paystack ${label} error: ${err.response?.data?.message || err.message}`);
+    throw new ApiError(err.response?.status || 502, err.response?.data?.message || err.message || `${label} failed`, 'PAYSTACK_ERROR');
+  }
+}
+
 const PaystackService = {
-  /**
-   * PRD Section 7.3 & 9.4: Initialize Consolidated Escrow Payment
-   * Single Paystack transaction for Job Value + ₦500 match fee
-   */
+  hasKey,
+
   async initializePayment({ email, amountInKobo, reference, metadata, callbackUrl }) {
-    try {
-      const client = paystackClient();
-      const payload = {
-        email,
-        amount: Math.round(amountInKobo),
-        reference,
-        metadata: metadata || {},
-        callback_url: callbackUrl || undefined
-      };
-
-      const response = await client.post('/transaction/initialize', payload);
-      if (!response.data.status) {
-        throw new ApiError(400, response.data.message || 'Paystack initialization failed');
-      }
-
-      return response.data.data;
-    } catch (err) {
-      Logger.error('Paystack initializePayment error:', err.response?.data || err.message);
-      throw new ApiError(
-        err.response?.status || 500,
-        err.response?.data?.message || err.message || 'Failed to initialize Paystack transaction'
-      );
-    }
+    const data = await call((c) => c.post('/transaction/initialize', {
+      email, amount: Math.round(amountInKobo), reference, currency: 'NGN',
+      metadata: metadata || {}, callback_url: callbackUrl || undefined,
+    }), 'initializePayment');
+    return data.data;
   },
 
-  /**
-   * Verify transaction with Paystack
-   */
   async verifyTransaction(reference) {
-    try {
-      const client = paystackClient();
-      const response = await client.get(`/transaction/verify/${encodeURIComponent(reference)}`);
-      if (!response.data.status) {
-        throw new ApiError(400, response.data.message || 'Paystack verification failed');
-      }
-      return response.data.data;
-    } catch (err) {
-      Logger.error('Paystack verifyTransaction error:', err.response?.data || err.message);
-      throw new ApiError(
-        err.response?.status || 500,
-        err.response?.data?.message || err.message || 'Failed to verify Paystack transaction'
-      );
-    }
+    const data = await call((c) => c.get(`/transaction/verify/${encodeURIComponent(reference)}`), 'verifyTransaction');
+    return data.data;
   },
 
-  /**
-   * Register Bank Account as Paystack Transfer Recipient
-   */
+  async listBanks() {
+    const data = await call((c) => c.get('/bank', { params: { country: 'nigeria', currency: 'NGN', perPage: 100 } }), 'listBanks');
+    return (data.data || []).map((b) => ({ name: b.name, code: b.code, slug: b.slug || null }));
+  },
+
+  async resolveAccount({ accountNumber, bankCode }) {
+    const data = await call((c) => c.get('/bank/resolve', {
+      params: { account_number: accountNumber, bank_code: bankCode },
+    }), 'resolveAccount');
+    return data.data; // { account_number, account_name, bank_id }
+  },
+
   async createTransferRecipient({ type = 'nuban', name, accountNumber, bankCode }) {
+    const data = await call((c) => c.post('/transferrecipient', {
+      type, name, account_number: accountNumber, bank_code: bankCode, currency: 'NGN',
+    }), 'createTransferRecipient');
+    return data.data;
+  },
+
+  /** Deterministic reference makes retries idempotent at Paystack. */
+  async initiateTransfer({ source = 'balance', amountInKobo, recipientCode, reason, reference }) {
     try {
-      const client = paystackClient();
-      const response = await client.post('/transferrecipient', {
-        type,
-        name,
-        account_number: accountNumber,
-        bank_code: bankCode,
-        currency: 'NGN'
-      });
-      if (!response.data.status) {
-        throw new ApiError(400, response.data.message || 'Failed to register recipient');
-      }
-      return response.data.data;
+      const data = await call((c) => c.post('/transfer', {
+        source, amount: Math.round(amountInKobo), recipient: recipientCode,
+        reason: reason || 'Artiva escrow payout', reference,
+      }), 'initiateTransfer');
+      return data.data;
     } catch (err) {
-      Logger.error('Paystack createTransferRecipient error:', err.response?.data || err.message);
-      throw new ApiError(
-        err.response?.status || 500,
-        err.response?.data?.message || err.message || 'Failed to create Paystack transfer recipient'
-      );
+      // Same reference already used: a previous attempt reached Paystack. Verify instead of double-paying.
+      if (reference && /reference/i.test(err.message) && /(duplicate|exist|already|used)/i.test(err.message)) {
+        const existing = await PaystackService.verifyTransfer(reference).catch(() => null);
+        if (existing && ['success', 'pending', 'processing'].includes(existing.status)) return existing;
+      }
+      throw err;
     }
   },
 
-  /**
-   * Initiate direct payout to recipient (Artisan labor payout or Supplier proforma)
-   */
-  async initiateTransfer({ source = 'balance', amountInKobo, recipientCode, reason }) {
-    try {
-      const client = paystackClient();
-      const response = await client.post('/transfer', {
-        source,
-        amount: Math.round(amountInKobo),
-        recipient: recipientCode,
-        reason: reason || 'Artiva Escrow Payout'
-      });
-      if (!response.data.status) {
-        throw new ApiError(400, response.data.message || 'Payout transfer failed');
-      }
-      return response.data.data;
-    } catch (err) {
-      Logger.error('Paystack initiateTransfer error:', err.response?.data || err.message);
-      throw new ApiError(
-        err.response?.status || 500,
-        err.response?.data?.message || err.message || 'Failed to initiate payout transfer'
-      );
-    }
+  async verifyTransfer(reference) {
+    const data = await call((c) => c.get(`/transfer/verify/${encodeURIComponent(reference)}`), 'verifyTransfer');
+    return data.data;
   },
 
-  /**
-   * Issue refund (for 4-hour non-response or cancelled jobs)
-   */
+  /** Paystack refunds have no caller-supplied idempotency reference; callers claim state first. */
   async refundTransaction({ reference, amountInKobo, merchantNote }) {
-    try {
-      const client = paystackClient();
-      const payload = {
-        transaction: reference,
-        merchant_note: merchantNote || 'Artiva Escrow Refund'
-      };
-      if (amountInKobo) {
-        payload.amount = Math.round(amountInKobo);
-      }
-
-      const response = await client.post('/refund', payload);
-      return response.data;
-    } catch (err) {
-      Logger.error('Paystack refundTransaction error:', err.response?.data || err.message);
-      throw new ApiError(
-        err.response?.status || 500,
-        err.response?.data?.message || err.message || 'Failed to process refund'
-      );
-    }
+    const payload = { transaction: reference, merchant_note: merchantNote || 'Artiva escrow refund' };
+    if (amountInKobo) payload.amount = Math.round(amountInKobo);
+    return call((c) => c.post('/refund', payload), 'refundTransaction');
   },
 
-  /**
-   * Verify HMAC-SHA512 Webhook Signature
-   */
+  /** Always enforced; fail closed when the secret is missing. */
   verifyWebhookSignature(rawBody, signatureHeader) {
     const secret = getSecretKey();
-    if (!secret || !signatureHeader) return false;
-    const hash = crypto
-      .createHmac('sha512', secret)
-      .update(rawBody)
-      .digest('hex');
-    try {
-      return crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(signatureHeader));
-    } catch (e) {
-      return false;
-    }
-  }
+    if (!secret || !signatureHeader || !rawBody) return false;
+    const hash = crypto.createHmac('sha512', secret).update(rawBody).digest('hex');
+    const a = Buffer.from(hash);
+    const b = Buffer.from(String(signatureHeader));
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  },
 };
 
 module.exports = { PaystackService };

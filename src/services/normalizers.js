@@ -1,3 +1,11 @@
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
+
+/** Backend file/photo URLs are API-relative; prefix when API is another origin. */
+export function apiFileUrl(value) {
+  if (typeof value !== 'string' || !value) return value || null;
+  return value.startsWith('/api/') ? `${API_BASE}${value}` : value;
+}
+
 export function displayLocation(location) {
   if (!location) return '';
   if (typeof location === 'string') return location;
@@ -37,7 +45,8 @@ export function normalizeArtisan(raw = {}) {
     isVerified: raw.is_verified ?? raw.verified ?? false,
     services: Array.isArray(raw.services) ? raw.services : (Array.isArray(raw.skills) ? raw.skills : []),
     skills: Array.isArray(raw.skills) ? raw.skills : (Array.isArray(raw.services) ? raw.services : []),
-    work_photos: Array.isArray(raw.work_photos) ? raw.work_photos : [],
+    work_photos: Array.isArray(raw.work_photos) ? raw.work_photos.map(apiFileUrl).filter(Boolean) : [],
+    id_document_url: apiFileUrl(raw.id_document_url),
   };
 }
 
@@ -67,5 +76,6 @@ export function normalizeProforma(raw = {}) {
     artisan_uid: raw.artisan_uid,
     amount: Number(raw.total_amount || 0),
     materials: Array.isArray(raw.items) ? raw.items : [],
+    invoice_document_url: apiFileUrl(raw.invoice_document_url),
   };
 }

@@ -9,13 +9,13 @@ const helpTopics = [
     id: 'finding',
     title: 'Finding and hiring an artisan',
     description: 'How to browse profiles, compare quotes, and submit a job request.',
-    details: 'You can explore artisans by trade (Plumbing, Electrical, Carpentry, AC Repair, Painting, Masonry) and location in Life Camp Abuja. Once you submit a job post with your requirements, Artiva matches you with proximity-ranked verified craftspeople ready to accept your request.'
+    details: 'You can explore artisans by trade (Plumbers, Electricians, Carpenters, AC technicians, Painters, and more) and location in Life Camp Abuja. Once you submit a job post with your requirements, Artiva matches you with proximity-ranked verified craftspeople ready to accept your request.'
   },
   {
     id: 'escrow',
     title: 'How pay-per-job escrow protection works',
     description: 'Learn when payments are held and how they are released after completion.',
-    details: 'When you confirm a match, the payment is associated with that job. After the job is completed on-site and you confirm completion, Artiva submits the payout and records its final status from Paystack.'
+    details: 'When you confirm a match, payment is collected via Paystack and held by the platform for that job until completion is confirmed. After the job is completed on-site and you confirm completion, Artiva submits the payout and records its final status from Paystack.'
   },
   {
     id: 'verification',

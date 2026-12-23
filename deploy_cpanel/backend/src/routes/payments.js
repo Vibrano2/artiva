@@ -1,108 +1,113 @@
 const express = require('express');
 const router = express.Router();
+const fb = require('../config/firebase');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { EscrowService } = require('../services/escrow');
 const { PaystackService } = require('../services/paystack');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
+const { isAdminUser } = require('../utils/helpers');
 
-/**
- * PRD Section 7.3 & 9.4: Initialize Single Consolidated Checkout
- */
+/** Frontend sends { match_id }; response fields are top-level per paymentService. */
 router.post('/initialize', requireAuth, asyncHandler(async (req, res) => {
-  const { jobId, email } = req.body;
-  if (!jobId) throw new ApiError(400, 'jobId is required');
-
-  const receiptEmail = email || req.user.email || 'customer@myartiva.app';
-  const result = await EscrowService.initializeEscrow({
-    jobId,
-    clientUid: req.user.uid,
-    email: receiptEmail
-  });
-
+  const matchId = req.body.match_id || req.body.matchId;
+  const jobId = req.body.job_id || req.body.jobId;
+  if (!matchId && !jobId) throw new ApiError(400, 'match_id is required');
+  let email = req.body.email || req.user.email;
+  if (!email) {
+    const userSnap = await fb.db.collection('users').doc(req.user.uid).get();
+    email = userSnap.exists ? userSnap.data().email : null;
+  }
+  const result = await EscrowService.initializeEscrow({ matchId, jobId, clientUid: req.user.uid, email });
   return res.json({
     success: true,
     message: 'Payment initialized successfully',
-    data: result
+    authorization_url: result.authorization_url,
+    access_code: result.access_code,
+    reference: result.reference,
+    transaction_id: result.transaction_id,
+    data: result,
   });
 }));
 
-/**
- * PRD Section 9.4: Verify Payment
- */
-router.get('/verify/:reference', requireAuth, asyncHandler(async (req, res) => {
-  const { reference } = req.params;
-  const paystackData = await PaystackService.verifyTransaction(reference);
+router.get('/banks', requireAuth, asyncHandler(async (req, res) => {
+  const banks = await PaystackService.listBanks();
+  return res.json({ success: true, data: { banks } });
+}));
 
-  let paymentResult = null;
-  if (paystackData.status === 'success') {
-    paymentResult = await EscrowService.markPaymentPaid(reference, paystackData);
-  }
-
+router.post('/resolve-account', requireAuth, asyncHandler(async (req, res) => {
+  const accountNumber = String(req.body.account_number || req.body.accountNumber || '').trim();
+  const bankCode = String(req.body.bank_code || req.body.bankCode || '').trim();
+  if (!/^\d{10}$/.test(accountNumber)) throw new ApiError(400, 'account_number must be 10 digits');
+  if (!bankCode) throw new ApiError(400, 'bank_code is required');
+  const resolved = await PaystackService.resolveAccount({ accountNumber, bankCode });
   return res.json({
     success: true,
-    message: 'Transaction verified',
+    data: { account_name: resolved.account_name, account_number: resolved.account_number, bank_id: resolved.bank_id ?? null },
+  });
+}));
+
+/** Ownership-checked verify: only the paying client, assigned artisan, or admin. */
+router.get('/verify/:reference', requireAuth, asyncHandler(async (req, res) => {
+  const { reference } = req.params;
+  const paySnap = await fb.db.collection('payments').doc(reference).get();
+  if (!paySnap.exists) throw new ApiError(404, 'Payment reference not found', 'PAYMENT_NOT_FOUND');
+  const payment = paySnap.data();
+  if (payment.clientId !== req.user.uid && payment.artisanId !== req.user.uid && !isAdminUser(req.user)) {
+    throw new ApiError(403, 'You do not have access to this payment.', 'PERMISSION_DENIED');
+  }
+  const paystackData = await PaystackService.verifyTransaction(reference);
+  let escrowStatus = payment.escrowStatus;
+  if (paystackData.status === 'success') {
+    const marked = await EscrowService.markPaymentPaid(reference, paystackData);
+    escrowStatus = marked.escrowStatus;
+  }
+  return res.json({
+    success: true, message: 'Transaction verified',
     data: {
       status: paystackData.status,
       reference: paystackData.reference,
       amount: paystackData.amount / 100,
       currency: paystackData.currency,
-      escrowStatus: paymentResult?.escrowStatus || 'pending'
-    }
+      escrow_status: escrowStatus, escrowStatus,
+      job_id: payment.jobId,
+    },
   });
 }));
 
-/**
- * Release Escrow Payout (Client only)
- */
 router.post('/release', requireAuth, asyncHandler(async (req, res) => {
-  const { jobId } = req.body;
-  if (!jobId) throw new ApiError(400, 'jobId is required');
-
-  const result = await EscrowService.releaseEscrowPayout(jobId, req.user.uid);
-  return res.json(result);
+  const jobId = req.body.job_id || req.body.jobId;
+  if (!jobId) throw new ApiError(400, 'job_id is required');
+  const result = await EscrowService.releaseEscrowPayout(jobId, { uid: req.user.uid, isAdmin: isAdminUser(req.user) });
+  return res.json({ success: true, data: result, ...result });
 }));
 
-/**
- * PRD Section 9.4: Refund Payment (Platform / Admin only)
- */
 router.post('/refund', requireAdmin, asyncHandler(async (req, res) => {
-  const { jobId, reason = 'admin_discretion' } = req.body;
-  if (!jobId) throw new ApiError(400, 'jobId is required');
-
-  const result = await EscrowService.refundPayment(jobId, reason);
-  return res.json(result);
+  const jobId = req.body.job_id || req.body.jobId;
+  if (!jobId) throw new ApiError(400, 'job_id is required');
+  const result = await EscrowService.refundPayment(jobId, req.body.reason || 'admin_discretion');
+  return res.json({ success: true, data: result, ...result });
 }));
 
-/**
- * PRD Section 7.3 & 9.4: Paystack Webhook Handler
- * Verified via HMAC-SHA512 header 'x-paystack-signature'
- */
+/** Webhook signature is ALWAYS verified (fail closed without the secret). */
 router.post('/webhook', asyncHandler(async (req, res) => {
   const signature = req.headers['x-paystack-signature'];
-  const rawBody = req.rawBody ? req.rawBody.toString() : JSON.stringify(req.body);
-
-  const isValid = PaystackService.verifyWebhookSignature(rawBody, signature);
-  if (!isValid && process.env.NODE_ENV === 'production') {
+  const rawBody = req.rawBody || Buffer.from(JSON.stringify(req.body || {}));
+  if (!PaystackService.verifyWebhookSignature(rawBody, signature)) {
     Logger.warn('Invalid Paystack webhook signature rejected');
-    return res.status(401).send('Invalid signature');
+    return res.status(401).json({ success: false, error: 'Invalid signature' });
   }
-
   const event = req.body;
-  Logger.info(`Paystack webhook received: ${event?.event}`);
-
-  if (event?.event === 'charge.success') {
-    const reference = event.data?.reference;
-    if (reference) {
-      try {
-        await EscrowService.markPaymentPaid(reference, event.data);
-      } catch (err) {
-        Logger.error(`Error processing webhook charge.success for ref ${reference}:`, err);
-      }
+  if (event?.event === 'charge.success' && event.data?.reference) {
+    try {
+      await EscrowService.markPaymentPaid(event.data.reference, event.data);
+    } catch (err) {
+      // Ack so Paystack stops retrying; the payment was NOT marked paid.
+      Logger.error(`Webhook charge.success not applied for ${event.data.reference}: ${err.message}`);
+      return res.status(200).json({ received: true, processed: false, error: err.code || 'PROCESSING_ERROR' });
     }
   }
-
-  return res.status(200).send('Webhook processed');
+  return res.status(200).json({ received: true, processed: true });
 }));
 
 module.exports = router;

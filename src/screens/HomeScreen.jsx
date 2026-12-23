@@ -148,8 +148,8 @@ export function HomeScreen() {
             </div>
             <div className="text-center sm:text-left">
               <p className="text-[13px] text-muted">
-                <span className="text-[#c9cbcf] font-semibold block sm:inline mr-1">Your payment is held for the job.</span>
-                Completion confirmation starts payout processing.
+                <span className="text-[#c9cbcf] font-semibold block sm:inline mr-1">Your payment is held by the platform for the job.</span>
+                Confirming completion starts payout processing.
               </p>
             </div>
           </div>

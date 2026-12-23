@@ -7,7 +7,7 @@ import { LockKeyhole, MessageCircle, ShieldCheck } from 'lucide-react';
 const safeguards = [
   ['Reviewed profiles', 'Clients see artisans only after their submitted identity evidence and profile have been reviewed and approved.'],
   ['In-app communication', 'Keep job conversations inside Artiva after payment confirmation.'],
-  ['Pay-per-job protection', 'Payment is held for the specific job. Approval submits the payout, whose final status is confirmed by Paystack.'],
+  ['Pay-per-job protection', 'Payment is collected via Paystack and held by the platform for the specific job until completion is confirmed. Approval submits the payout, whose final status is confirmed by Paystack.'],
 ];
 
 export function SafetyPage() {

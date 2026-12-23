@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
-import { ApiService } from '../services';
+import { ApiService, normalizeTrade } from '../services';
 import { ArtisanCard } from '../components/ArtisanCard';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { OfflineBanner } from '../components/OfflineBanner';
@@ -13,14 +13,19 @@ export function MatchListScreen({ job }) {
 
   const [matches, setMatches] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null);
 
   useEffect(() => {
     fetchMatches();
   }, [targetJob?.job_id]);
 
   const fetchMatches = async () => {
-    if (!targetJob?.job_id) return;
+    if (!targetJob?.job_id) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
+    setLoadError(null);
 
     try {
       const res = await ApiService.getJobMatches(targetJob.job_id);
@@ -28,6 +33,7 @@ export function MatchListScreen({ job }) {
       setLoading(false);
     } catch (err) {
       setLoading(false);
+      setLoadError(err?.message || 'Matched artisans could not be loaded.');
       showToast('Failed to fetch matched artisans: ' + err.message, 'error');
     }
   };
@@ -76,6 +82,24 @@ export function MatchListScreen({ job }) {
 
         {loading ? (
           <SkeletonLoader type="card" count={3} />
+        ) : loadError ? (
+          <div role="alert" className="bg-white p-8 rounded-3xl border border-red-200 text-center space-y-4 shadow-sm animate-fade-in">
+            <div className="w-16 h-16 rounded-full bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mx-auto">
+              <AlertTriangle className="w-8 h-8" />
+            </div>
+            <div className="space-y-1">
+              <h3 className="text-lg font-bold text-[#0E3B40] font-['Outfit']">
+                Couldn&apos;t load matched artisans
+              </h3>
+              <p className="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed">{loadError}</p>
+            </div>
+            <button
+              onClick={fetchMatches}
+              className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl shadow-sm btn-press"
+            >
+              Try Again
+            </button>
+          </div>
         ) : matches.length === 0 ? (
           <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-4 shadow-sm animate-fade-in">
             <div className="w-16 h-16 rounded-full bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
@@ -92,7 +116,7 @@ export function MatchListScreen({ job }) {
 
             <div className="pt-2 space-y-2 max-w-xs mx-auto">
               <button
-                onClick={() => navigateTo('post_job', { initialTrade: targetJob?.trade })}
+                onClick={() => navigateTo('post_job', { initialTrade: normalizeTrade(targetJob?.trade) || targetJob?.trade })}
                 className="w-full py-3 bg-[#16858F] text-white text-xs font-bold rounded-xl shadow-sm btn-press"
               >
                 Modify Job Details / Expand Radius

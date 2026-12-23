@@ -9,6 +9,8 @@ export function AdminQueueScreen() {
   const { showToast } = useApp();
   const [queue, setQueue] = useState([]);
   const [flags, setFlags] = useState([]);
+  const [flagsError, setFlagsError] = useState(null);
+  const [queueError, setQueueError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [rejectId, setRejectId] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
@@ -20,16 +22,23 @@ export function AdminQueueScreen() {
 
   const fetchQueue = async () => {
     setLoading(true);
+    setQueueError(null);
+    setFlagsError(null);
     try {
       const [list, flagged] = await Promise.all([
         ApiService.getAdminQueue(),
-        ApiService.getAdminFlags().catch(() => []),
+        // A flags failure must not look like "no flagged artisans".
+        ApiService.getAdminFlags().catch((flagsLoadError) => {
+          setFlagsError(flagsLoadError?.message || 'Non-response flags could not be loaded.');
+          return [];
+        }),
       ]);
       setQueue(list);
       setFlags(flagged);
       setLoading(false);
     } catch (err) {
       setLoading(false);
+      setQueueError(err?.message || 'Verification queue could not be loaded.');
       showToast('Failed to fetch verification queue: ' + err.message, 'error');
     }
   };
@@ -90,6 +99,17 @@ export function AdminQueueScreen() {
           </div>
         </div>
 
+        {flagsError && (
+          <div role="alert" className="bg-red-50 border border-red-200 p-4 rounded-3xl shadow-sm">
+            <p className="text-xs font-bold text-red-700">
+              Couldn&apos;t load non-response flags: {flagsError}
+            </p>
+            <p className="text-xs text-red-600 mt-1">
+              This does not mean there are no flagged artisans. Use Refresh to try again.
+            </p>
+          </div>
+        )}
+
         {/* No-Response Flags (PRD AD-004) */}
         {flags.length > 0 && (
           <div className="bg-red-50 border border-red-200 p-4 rounded-3xl shadow-sm space-y-2">
@@ -116,6 +136,14 @@ export function AdminQueueScreen() {
 
         {loading ? (
           <SkeletonLoader type="card" count={2} />
+        ) : queueError ? (
+          <div role="alert" className="bg-white p-8 rounded-3xl border border-red-200 text-center space-y-3">
+            <h3 className="font-bold text-[#0E3B40]">Couldn&apos;t load the verification queue</h3>
+            <p className="text-xs text-slate-500">{queueError}</p>
+            <button onClick={fetchQueue} className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl">
+              Try Again
+            </button>
+          </div>
         ) : queue.length === 0 ? (
           <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-3">
             <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />

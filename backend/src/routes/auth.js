@@ -1,109 +1,132 @@
 const express = require('express');
 const router = express.Router();
-const { auth, db, FieldValue } = require('../config/firebase');
+const fb = require('../config/firebase');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
-const { otpLimiter } = require('../middleware/security');
+const { otpLimiter, authLimiter } = require('../middleware/security');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
+const { isAdminUser } = require('../utils/helpers');
 
-/**
- * PRD Section 7.1 & 9.1: Phone OTP Simulation / Verification
- */
-router.post('/phone/send-otp', otpLimiter, asyncHandler(async (req, res) => {
-  const { phone } = req.body;
-  if (!phone) {
-    throw new ApiError(400, 'Phone number is required');
+const now = () => fb.FieldValue.serverTimestamp();
+const VALID_ROLES = ['client', 'artisan', 'admin'];
+
+/** Role is derived server-side only — never from the request body. */
+async function deriveRole(decoded) {
+  if (isAdminUser(decoded)) return 'admin';
+  if (['client', 'artisan'].includes(decoded.role)) return decoded.role; // 'admin' claim alone never suffices
+  const [userSnap, profileSnap] = await Promise.all([
+    fb.db.collection('users').doc(decoded.uid).get(),
+    fb.db.collection('artisanProfiles').doc(decoded.uid).get(),
+  ]);
+  const stored = userSnap.exists ? userSnap.data().role : null;
+  if (VALID_ROLES.includes(stored)) return stored;
+  if (profileSnap.exists) return 'artisan';
+  return null;
+}
+
+async function userView(decoded, role) {
+  const snap = await fb.db.collection('users').doc(decoded.uid).get();
+  const u = snap.exists ? snap.data() : {};
+  const phone = u.phone || decoded.phone_number || '';
+  return {
+    uid: decoded.uid,
+    first_name: u.first_name || u.firstName || '',
+    last_name: u.last_name || u.lastName || '',
+    email: u.email || decoded.email || '',
+    phone, phone_number: phone,
+    role,
+  };
+}
+
+async function verifyBodyOrHeaderToken(req) {
+  const idToken = req.body?.idToken || (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (!idToken) throw new ApiError(400, 'Firebase ID token is required', 'TOKEN_REQUIRED');
+  try {
+    return await fb.auth.verifyIdToken(idToken);
+  } catch (err) {
+    if (err.status === 503) throw err;
+    throw new ApiError(401, 'Invalid or expired authentication token.', 'UNAUTHENTICATED');
   }
+}
 
-  // In production with Firebase Auth, SMS OTP is sent client-side via Firebase SDK
-  // This endpoint serves as the backend verification and rate-limit guard
-  Logger.info(`OTP requested for phone: ${phone}`);
-  return res.json({
-    success: true,
-    message: 'OTP dispatch initiated'
-  });
+/** Login / token exchange. Requested role is ignored for privilege purposes. */
+async function loginHandler(req, res) {
+  const decoded = await verifyBodyOrHeaderToken(req);
+  let role = await deriveRole(decoded);
+  if (!role) {
+    role = 'client'; // brand-new account defaults to client; artisan only via artisan registration
+    await fb.db.collection('users').doc(decoded.uid).set({
+      uid: decoded.uid, role, phone: decoded.phone_number || null, email: decoded.email || null,
+      createdAt: now(), updatedAt: now(),
+    }, { merge: true });
+  }
+  const user = await userView(decoded, role);
+  return res.json({ success: true, user, data: user });
+}
+
+router.post('/login', authLimiter, asyncHandler(loginHandler));
+router.post('/phone/verify-otp', otpLimiter, asyncHandler(loginHandler));
+
+/** Phone OTP is sent by the Firebase client SDK; there is no server SMS sender. */
+router.post('/phone/send-otp', otpLimiter, asyncHandler(async () => {
+  throw new ApiError(501, 'OTP is sent by Firebase phone sign-in in the app; this endpoint does not send SMS.', 'NOT_IMPLEMENTED');
 }));
 
-router.post('/phone/verify-otp', asyncHandler(async (req, res) => {
-  const { idToken, role = 'client' } = req.body;
-  if (!idToken) {
-    throw new ApiError(400, 'Firebase ID token is required');
-  }
-
-  const decoded = await auth.verifyIdToken(idToken);
-  const userRef = db.collection('users').doc(decoded.uid);
-  const userSnap = await userRef.get();
-
-  let user = null;
-  if (!userSnap.exists) {
-    user = {
-      uid: decoded.uid,
-      phone: decoded.phone_number || null,
-      email: decoded.email || null,
-      role,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp()
-    };
-    await userRef.set(user);
-  } else {
-    user = userSnap.data();
-  }
-
-  return res.json({
-    token: idToken,
-    user: {
-      uid: decoded.uid,
-      phone: decoded.phone_number,
-      role: user.role
-    }
-  });
-}));
-
-/**
- * PRD Section 6.3 & 7.1: Bootstrap Admin
- */
-router.post('/bootstrap-admin', requireAuth, asyncHandler(async (req, res) => {
-  const adminUid = process.env.ADMIN_UID || '';
-  if (!adminUid) {
-    throw new ApiError(500, 'ADMIN_UID environment variable is not configured');
-  }
-
-  if (req.user.uid !== adminUid) {
-    throw new ApiError(403, 'Your UID does not match the configured ADMIN_UID');
-  }
-
-  await auth.setCustomUserClaims(req.user.uid, { admin: true });
-  await db.collection('users').doc(req.user.uid).set({
-    role: 'admin',
-    isAdmin: true,
-    updatedAt: FieldValue.serverTimestamp()
+router.post('/register/client', authLimiter, asyncHandler(async (req, res) => {
+  const decoded = await verifyBodyOrHeaderToken(req);
+  const firstName = String(req.body.first_name || req.body.firstName || '').trim();
+  const lastName = String(req.body.last_name || req.body.lastName || '').trim();
+  if (!firstName) throw new ApiError(400, 'first_name is required');
+  const existingRole = await deriveRole(decoded);
+  const role = existingRole && existingRole !== 'client' ? existingRole : 'client'; // never downgrade artisan/admin
+  await fb.db.collection('users').doc(decoded.uid).set({
+    uid: decoded.uid, first_name: firstName, last_name: lastName, role,
+    phone: decoded.phone_number || null, email: decoded.email || null, updatedAt: now(),
   }, { merge: true });
+  const user = await userView(decoded, role);
+  return res.status(existingRole ? 200 : 201).json({ success: true, user, data: user });
+}));
 
-  Logger.info(`Admin custom claim granted to UID: ${req.user.uid}`);
-  return res.json({
-    success: true,
-    message: 'Admin claim set. Please refresh token or re-login.'
-  });
+router.get('/me', requireAuth, asyncHandler(async (req, res) => {
+  const role = await deriveRole(req.user);
+  if (!role) throw new ApiError(403, 'Account setup is incomplete.', 'ACCOUNT_SETUP_INCOMPLETE');
+  const user = await userView(req.user, role);
+  return res.json({ success: true, user, data: user });
 }));
 
 /**
- * Grant admin claim to another user
+ * Password reset email must be sent by Firebase client SDK
+ * (sendPasswordResetEmail). Generating a link server-side and returning it
+ * would hand account takeover to anyone who knows an email; we have no mailer
+ * configured to deliver it privately, so this is honestly not implemented.
  */
+router.post('/reset-password', authLimiter, asyncHandler(async () => {
+  throw new ApiError(501, 'Password reset is handled by Firebase in the app (sendPasswordResetEmail).', 'NOT_IMPLEMENTED');
+}));
+
+router.post('/bootstrap-admin', requireAuth, asyncHandler(async (req, res) => {
+  if (!process.env.ADMIN_UID) throw new ApiError(500, 'ADMIN_UID environment variable is not configured');
+  if (req.user.uid !== process.env.ADMIN_UID) throw new ApiError(403, 'Your UID does not match the configured ADMIN_UID');
+  const existing = await fb.auth.getUser(req.user.uid);
+  await fb.auth.setCustomUserClaims(req.user.uid, { ...(existing.customClaims || {}), admin: true });
+  await fb.db.collection('users').doc(req.user.uid).set({ role: 'admin', isAdmin: true, updatedAt: now() }, { merge: true });
+  Logger.info(`Admin custom claim granted to UID: ${req.user.uid}`);
+  return res.json({ success: true, message: 'Admin claim set. Please refresh token or re-login.' });
+}));
+
 router.post('/set-admin-claim', requireAdmin, asyncHandler(async (req, res) => {
   const { targetUid, isAdmin } = req.body;
   if (!targetUid) throw new ApiError(400, 'targetUid is required');
-
-  await auth.setCustomUserClaims(targetUid, { admin: Boolean(isAdmin) });
-  await db.collection('users').doc(targetUid).set({
-    role: isAdmin ? 'admin' : 'client',
-    isAdmin: Boolean(isAdmin),
-    updatedAt: FieldValue.serverTimestamp()
-  }, { merge: true });
-
-  return res.json({
-    success: true,
-    message: `Admin claim updated for ${targetUid}`
-  });
+  const target = await fb.auth.getUser(targetUid);
+  await fb.auth.setCustomUserClaims(targetUid, { ...(target.customClaims || {}), admin: Boolean(isAdmin) });
+  let role = 'admin';
+  if (!isAdmin) {
+    const profileSnap = await fb.db.collection('artisanProfiles').doc(targetUid).get();
+    role = profileSnap.exists ? 'artisan' : 'client';
+  }
+  await fb.db.collection('users').doc(targetUid).set({ role, isAdmin: Boolean(isAdmin), updatedAt: now() }, { merge: true });
+  return res.json({ success: true, message: `Admin claim updated for ${targetUid}` });
 }));
 
 module.exports = router;
+module.exports.deriveRole = deriveRole;

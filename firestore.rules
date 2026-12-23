@@ -1,0 +1,39 @@
+rules_version = '2';
+
+// Artiva Firestore rules.
+//
+// The cPanel Express backend accesses Firestore through the Firebase Admin
+// SDK, which bypasses these rules. The browser client uses Firebase Auth and
+// reads/updates only its own notifications directly; every other collection
+// (users, artisanProfiles, privateArtisans, jobs, payments, proformas,
+// messages, ratings, analyticsEvents, ...) is backend-only and denied to
+// clients. Do not loosen this to make a frontend query work — add a backend
+// endpoint instead.
+//
+// Deploy (owner action, Firebase CLI logged in):
+//   npx firebase deploy --only firestore:rules,storage
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Own notifications: read, and mark-read updates only.
+    match /notifications/{notificationId} {
+      allow read: if signedIn()
+        && resource.data.recipient_uid == request.auth.uid;
+      allow update: if signedIn()
+        && resource.data.recipient_uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['read'])
+        && request.resource.data.read == true;
+      allow create, delete: if false;
+    }
+
+    // Everything else is backend-only (Admin SDK bypasses rules).
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

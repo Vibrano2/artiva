@@ -1,85 +1,57 @@
 const express = require('express');
 const router = express.Router();
-const { db, FieldValue } = require('../config/firebase');
+const fb = require('../config/firebase');
 const { requireAuth } = require('../middleware/auth');
+const { uploadDocument, removeUpload } = require('../middleware/upload');
+const { ProformaService } = require('../services/proforma');
 const { ApiError, asyncHandler } = require('../utils/errors');
-const { Logger } = require('../utils/logger');
+const { proformaView, isAdminUser } = require('../utils/helpers');
 
-/**
- * PRD Section 7.6 & 9.4: Artisan Submits Supplier Proforma Invoice
- */
+const now = () => fb.FieldValue.serverTimestamp();
+
+/** Invoice upload: assigned artisan only, private storage, random name. */
+router.post('/upload/:jobId', requireAuth, uploadDocument('proforma'), asyncHandler(async (req, res) => {
+  const { jobId } = req.params;
+  try {
+    const jobSnap = await fb.db.collection('jobs').doc(jobId).get();
+    if (!jobSnap.exists) throw new ApiError(404, 'Job not found', 'JOB_NOT_FOUND');
+    const job = jobSnap.data();
+    if (job.artisanId !== req.user.uid && !isAdminUser(req.user)) {
+      throw new ApiError(403, 'Only the assigned artisan can upload proforma documents for this job.', 'PERMISSION_DENIED');
+    }
+    await fb.db.collection('uploads').add({
+      path: req.uploadPath, uid: req.user.uid, jobId, kind: 'proforma-invoice', createdAt: now(),
+    });
+    return res.status(201).json({ success: true, data: { path: req.uploadPath } });
+  } catch (err) {
+    removeUpload(req.uploadPath);
+    throw err;
+  }
+}));
+
 router.post('/submit', requireAuth, asyncHandler(async (req, res) => {
-  const artisanUid = req.user.uid;
-  const {
-    jobId,
-    supplierName,
-    totalAmount,
-    invoiceUrl,
-    supplierAccount = {}
-  } = req.body;
-
-  if (!jobId) throw new ApiError(400, 'jobId is required');
-  if (!supplierName) throw new ApiError(400, 'supplierName is required');
-  if (!totalAmount || Number(totalAmount) <= 0) {
-    throw new ApiError(400, 'A valid totalAmount is required');
-  }
-
-  const jobRef = db.collection('jobs').doc(jobId);
-  const jobSnap = await jobRef.get();
-  if (!jobSnap.exists) throw new ApiError(404, 'Job not found');
-
-  const job = jobSnap.data();
-  if (job.artisanId !== artisanUid && !req.user.admin) {
-    throw new ApiError(403, 'Only the assigned artisan can submit proforma invoices');
-  }
-
-  const proformaData = {
-    jobId,
-    artisanId: artisanUid,
-    supplier_name: supplierName,
-    total_amount: Number(totalAmount),
-    invoice_url: invoiceUrl || null,
-    supplierAccount: {
-      accountNumber: supplierAccount.accountNumber || '',
-      bankCode: supplierAccount.bankCode || '',
-      accountName: supplierAccount.accountName || supplierName
-    },
-    status: 'pending',
-    payoutStatus: 'pending',
-    createdAt: FieldValue.serverTimestamp(),
-    updatedAt: FieldValue.serverTimestamp()
-  };
-
-  const docRef = await db.collection('proformas').add(proformaData);
-
-  // Notify admin queue
-  await db.collection('notifications').add({
-    userId: process.env.ADMIN_UID || 'admin',
-    type: 'proforma_submitted',
-    message: `New proforma invoice submitted for ₦${totalAmount} on job ${jobId}.`,
-    jobId,
-    proformaId: docRef.id,
-    read: false,
-    createdAt: FieldValue.serverTimestamp()
+  const created = await ProformaService.submit({
+    artisanUid: req.user.uid, isAdmin: isAdminUser(req.user), body: req.body || {},
   });
-
-  Logger.info(`Proforma submitted: ${docRef.id} for job ${jobId} (Amount: ₦${totalAmount})`);
+  const view = proformaView(created.id, created);
   return res.status(201).json({
-    success: true,
-    message: 'Proforma invoice submitted for admin verification',
-    data: { id: docRef.id, ...proformaData }
+    success: true, message: 'Proforma invoice submitted for admin verification',
+    data: { invoice: view, ...view },
   });
 }));
 
-/**
- * List Proforma Invoices for a Job
- */
+/** Participants or admin only — supplier details are not public. */
 router.get('/job/:jobId', requireAuth, asyncHandler(async (req, res) => {
   const { jobId } = req.params;
-  const snap = await db.collection('proformas').where('jobId', '==', jobId).get();
-  const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-
-  return res.json({ success: true, count: list.length, data: list });
+  const jobSnap = await fb.db.collection('jobs').doc(jobId).get();
+  if (!jobSnap.exists) throw new ApiError(404, 'Job not found', 'JOB_NOT_FOUND');
+  const job = jobSnap.data();
+  if (job.clientId !== req.user.uid && job.artisanId !== req.user.uid && !isAdminUser(req.user)) {
+    throw new ApiError(403, 'You are not a participant in this job.', 'PERMISSION_DENIED');
+  }
+  const snap = await fb.db.collection('proformas').where('jobId', '==', jobId).get();
+  const invoices = snap.docs.map((d) => proformaView(d.id, d.data()));
+  return res.json({ success: true, count: invoices.length, data: { invoices } });
 }));
 
 module.exports = router;

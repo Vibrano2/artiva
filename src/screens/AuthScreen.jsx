@@ -37,8 +37,8 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
 
   const completeSignIn = (user) => {
     const effectiveRole = user?.role;
-    if (!['client', 'artisan', 'admin'].includes(effectiveRole)) {
-      throw new Error('Your account role could not be verified.');
+    if (!user?.uid || !['client', 'artisan', 'admin'].includes(effectiveRole)) {
+      throw new Error('Your account could not be verified.');
     }
     setCurrentUser(user);
     setUserRole(effectiveRole);
@@ -74,11 +74,19 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
     }, 1000);
   };
 
+  // Social sign-in requires the same NDPR consent as the OTP path.
+  const requireNdprConsent = () => {
+    if (ndprConsent) return true;
+    setError('You must accept the Terms and Privacy Policy to proceed.');
+    return false;
+  };
+
   /**
    * Handle Google Sign-In
    */
   const handleGoogleSignIn = async () => {
     setError(null);
+    if (!requireNdprConsent()) return;
     setLoading(true);
     try {
       const provider = new GoogleAuthProvider();
@@ -101,6 +109,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
    */
   const handleAppleSignIn = async () => {
     setError(null);
+    if (!requireNdprConsent()) return;
     setLoading(true);
     try {
       const provider = new OAuthProvider('apple.com');
