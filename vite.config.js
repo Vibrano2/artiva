@@ -44,7 +44,7 @@ export default defineConfig(({ mode }) => {
   ],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
   server: {
@@ -55,12 +55,15 @@ export default defineConfig(({ mode }) => {
     emptyOutDir: true,
     rollupOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom'],
-          'firebase-auth': ['firebase/app', 'firebase/auth'],
-          'firebase-data': ['firebase/firestore'],
-          'firebase-analytics': ['firebase/analytics'],
-          'ui-vendor': ['lucide-react']
+        // Vite 8 / Rolldown: object form removed, use codeSplitting groups.
+        codeSplitting: {
+          groups: [
+            { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            { name: 'firebase-auth', test: /node_modules[\\/](@firebase[\\/](app|auth)|firebase[\\/](app|auth))[\\/]/ },
+            { name: 'firebase-data', test: /node_modules[\\/](@firebase[\\/]firestore|firebase[\\/]firestore)[\\/]/ },
+            { name: 'firebase-analytics', test: /node_modules[\\/](@firebase[\\/]analytics|firebase[\\/]analytics)[\\/]/ },
+            { name: 'ui-vendor', test: /node_modules[\\/]lucide-react[\\/]/ },
+          ],
         }
       }
     }

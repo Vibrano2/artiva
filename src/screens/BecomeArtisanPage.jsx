@@ -120,7 +120,7 @@ export function BecomeArtisanPage() {
           <div className="text-center pt-4">
             <button
               onClick={handleStartSignup}
-              className="px-8 py-4 bg-[#16858F] hover:bg-[#0E5C63] text-white font-extrabold text-base rounded-2xl inline-flex items-center gap-2 shadow-sm btn-press touch-target"
+              className="px-8 py-4 bg-[#16858F] hover:bg-[#0E5C63] text-white font-extrabold text-base rounded-2xl inline-flex items-center gap-2 shadow-xs btn-press touch-target"
             >
               <span>Start Artisan Signup Flow</span>
               <ArrowRight className="w-5 h-5 stroke-[2.5]" />

@@ -93,7 +93,7 @@ export function ClientDashboardScreen() {
               {activeJobs.slice(0, 2).map((job) => (
                 <div 
                   key={job.job_id} 
-                  className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between gap-3 cursor-pointer hover:border-[#16858F] transition-all"
+                  className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 cursor-pointer hover:border-[#16858F] transition-all"
                   onClick={() => {
                     if (['in_progress', 'completed'].includes(job.status)) {
                       navigateTo('chat_screen', { job });
@@ -148,7 +148,7 @@ export function ClientDashboardScreen() {
                 onClick={() => handleTradeSelect(t)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all btn-press ${
                   selectedTrade === t
-                    ? 'bg-[#16858F] text-white shadow-sm'
+                    ? 'bg-[#16858F] text-white shadow-xs'
                     : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
                 }`}
               >

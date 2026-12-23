@@ -100,7 +100,7 @@ export function AdminQueueScreen() {
         </div>
 
         {flagsError && (
-          <div role="alert" className="bg-red-50 border border-red-200 p-4 rounded-3xl shadow-sm">
+          <div role="alert" className="bg-red-50 border border-red-200 p-4 rounded-3xl shadow-xs">
             <p className="text-xs font-bold text-red-700">
               Couldn&apos;t load non-response flags: {flagsError}
             </p>
@@ -112,7 +112,7 @@ export function AdminQueueScreen() {
 
         {/* No-Response Flags (PRD AD-004) */}
         {flags.length > 0 && (
-          <div className="bg-red-50 border border-red-200 p-4 rounded-3xl shadow-sm space-y-2">
+          <div className="bg-red-50 border border-red-200 p-4 rounded-3xl shadow-xs space-y-2">
             <div className="flex items-center gap-2 text-red-700">
               <Flag className="w-5 h-5" />
               <h2 className="font-bold font-['Outfit'] text-sm">Non-Response Flags ({flags.length})</h2>
@@ -153,7 +153,7 @@ export function AdminQueueScreen() {
         ) : (
           <div className="space-y-3.5">
             {queue.map((artisan) => (
-              <div key={artisan.uid} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div key={artisan.uid} className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
 
                 {/* Header row */}
                 <div className="p-4 flex items-center justify-between">
@@ -229,7 +229,7 @@ export function AdminQueueScreen() {
                       onChange={(e) => setRejectReason(e.target.value)}
                       placeholder="Rejection reason (required)"
                       autoFocus
-                      className="w-full bg-red-50 border border-red-200 rounded-xl px-3 py-2.5 text-xs text-[#0E3B40] focus:outline-none focus:border-red-400"
+                      className="w-full bg-red-50 border border-red-200 rounded-xl px-3 py-2.5 text-xs text-[#0E3B40] focus:outline-hidden focus:border-red-400"
                     />
                   </div>
                 )}

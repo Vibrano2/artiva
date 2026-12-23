@@ -155,7 +155,7 @@ export function ChatScreen({ job, artisan }) {
             <div className="flex gap-2">
               <button 
                 onClick={() => navigateTo('live_tracking')}
-                className="flex items-center gap-1 bg-slate-100 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm hover:bg-slate-200 transition-colors"
+                className="flex items-center gap-1 bg-slate-100 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold shadow-xs hover:bg-slate-200 transition-colors"
               >
                 <MapPin className="w-3.5 h-3.5" />
                 Track
@@ -163,7 +163,7 @@ export function ChatScreen({ job, artisan }) {
               {isClient && (
                 <button 
                   onClick={() => navigateTo('complete_rating', { job })}
-                  className="flex items-center gap-1 bg-[#16858F] text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm hover:bg-[#0E5C63] transition-colors"
+                  className="flex items-center gap-1 bg-[#16858F] text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow-xs hover:bg-[#0E5C63] transition-colors"
                 >
                   <CheckSquare className="w-3.5 h-3.5" />
                   Mark Complete
@@ -206,7 +206,7 @@ export function ChatScreen({ job, artisan }) {
                       ? 'bg-red-50 border border-red-300 text-red-900 rounded-br-sm'
                       : isMe
                         ? 'bg-[#16858F] text-white rounded-br-sm'
-                        : 'bg-white border border-slate-200 text-[#0E3B40] rounded-bl-sm shadow-sm'
+                        : 'bg-white border border-slate-200 text-[#0E3B40] rounded-bl-sm shadow-xs'
                   }`}
                 >
                   <p className="text-sm leading-relaxed">{msg.content || msg.text}</p>
@@ -239,7 +239,7 @@ export function ChatScreen({ job, artisan }) {
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             placeholder="Type a message..."
-            className="flex-1 bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-sm text-[#0E3B40] focus:border-[#16858F] focus:ring-1 focus:ring-[#16858F] focus:outline-none"
+            className="flex-1 bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-sm text-[#0E3B40] focus:border-[#16858F] focus:ring-1 focus:ring-[#16858F] focus:outline-hidden"
           />
           <button
             type="submit"

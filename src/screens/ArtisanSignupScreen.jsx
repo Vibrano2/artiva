@@ -15,7 +15,7 @@ function Field({ label, children }) {
   return <label className="block text-xs font-bold text-[#0E3B40]">{label}{children}</label>;
 }
 
-const inputClass = 'mt-2 w-full p-3 border border-slate-200 rounded-xl bg-white font-normal focus:outline-none focus:border-[#16858F]';
+const inputClass = 'mt-2 w-full p-3 border border-slate-200 rounded-xl bg-white font-normal focus:outline-hidden focus:border-[#16858F]';
 
 export function ArtisanSignupScreen() {
   const { currentUser, navigateTo, setCurrentUser, setUserRole, showToast } = useApp();

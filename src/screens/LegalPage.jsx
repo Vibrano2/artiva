@@ -36,7 +36,7 @@ export function LegalPage({ type }) {
         </section>
         <section className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-4">
           {page.sections.map(([title, description]) => (
-            <article key={title} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+            <article key={title} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
               <h2 className="font-bold text-[#0E3B40] font-['Outfit']">{title}</h2>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mt-2">{description}</p>
             </article>

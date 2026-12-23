@@ -14,7 +14,7 @@ export function ArtisanCard({ artisan, onSelect, selected = false, showSelectBut
             <img
               src={artisan.work_photos[0]}
               alt={`${artisan.first_name} ${artisan.last_name}`}
-              className="w-14 h-14 rounded-2xl object-cover border border-slate-100 shadow-sm"
+              className="w-14 h-14 rounded-2xl object-cover border border-slate-100 shadow-xs"
             />
           ) : (
             <div className="w-14 h-14 rounded-2xl bg-slate-200 border border-slate-100" aria-hidden="true" />
@@ -102,7 +102,7 @@ export function ArtisanCard({ artisan, onSelect, selected = false, showSelectBut
 
           <button
             onClick={() => onSelect && onSelect(artisan)}
-            className="px-4 py-2 bg-[#16858F] hover:bg-[#0E5C63] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm transition-all btn-press touch-target"
+            className="px-4 py-2 bg-[#16858F] hover:bg-[#0E5C63] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-xs transition-all btn-press touch-target"
           >
             <span>Select Artisan</span>
             <ChevronRight className="w-4 h-4" />

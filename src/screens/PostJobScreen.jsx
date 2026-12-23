@@ -90,7 +90,7 @@ export function PostJobScreen({ initialTrade }) {
               <select
                 value={trade}
                 onChange={(e) => setTrade(e.target.value)}
-                className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:ring-2 focus:ring-[#16858F]/20 focus:outline-none"
+                className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:ring-2 focus:ring-[#16858F]/20 focus:outline-hidden"
               >
                 {trades.map((t) => (
                   <option key={t} value={t}>{t}</option>
@@ -106,7 +106,7 @@ export function PostJobScreen({ initialTrade }) {
                 <select
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  className="w-full p-3.5 pl-10 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium text-[#0E3B40] focus:border-[#16858F] focus:ring-2 focus:ring-[#16858F]/20 focus:outline-none"
+                  className="w-full p-3.5 pl-10 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium text-[#0E3B40] focus:border-[#16858F] focus:ring-2 focus:ring-[#16858F]/20 focus:outline-hidden"
                 >
                   {TARGET_LOCATIONS.map((loc) => (
                     <option key={loc} value={loc}>{loc}</option>
@@ -128,7 +128,7 @@ export function PostJobScreen({ initialTrade }) {
                     onClick={() => setUrgency(u)}
                     className={`py-2.5 px-2 rounded-xl text-xs font-bold transition-all border ${
                       urgency === u
-                        ? 'bg-[#16858F] text-white border-[#16858F] shadow-sm'
+                        ? 'bg-[#16858F] text-white border-[#16858F] shadow-xs'
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
                     }`}
                   >
@@ -150,7 +150,7 @@ export function PostJobScreen({ initialTrade }) {
                   value={budget}
                   onChange={(e) => setBudget(e.target.value)}
                   placeholder="e.g. 15000"
-                  className="w-full p-3.5 pl-8 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-[#0E3B40] focus:border-[#16858F] focus:ring-2 focus:ring-[#16858F]/20 focus:outline-none"
+                  className="w-full p-3.5 pl-8 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-[#0E3B40] focus:border-[#16858F] focus:ring-2 focus:ring-[#16858F]/20 focus:outline-hidden"
                   required
                 />
               </div>
@@ -166,7 +166,7 @@ export function PostJobScreen({ initialTrade }) {
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="e.g. Water leak under kitchen sink in Life Camp flat. Needs urgent pipe repair."
                 rows={3}
-                className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-[#0E3B40] focus:border-[#16858F] focus:ring-2 focus:ring-[#16858F]/20 focus:outline-none"
+                className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-[#0E3B40] focus:border-[#16858F] focus:ring-2 focus:ring-[#16858F]/20 focus:outline-hidden"
                 required
               />
             </div>
@@ -174,7 +174,7 @@ export function PostJobScreen({ initialTrade }) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-4 bg-[#16858F] hover:bg-[#0E5C63] text-white font-extrabold text-base rounded-2xl flex items-center justify-center gap-2 shadow-sm transition-all btn-press touch-target disabled:opacity-50"
+              className="w-full py-4 bg-[#16858F] hover:bg-[#0E5C63] text-white font-extrabold text-base rounded-2xl flex items-center justify-center gap-2 shadow-xs transition-all btn-press touch-target disabled:opacity-50"
             >
               {loading ? (
                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />

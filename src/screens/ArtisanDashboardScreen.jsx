@@ -73,7 +73,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
 
           <button
             onClick={handleToggleAvailability}
-            className={`px-3 py-2 rounded-2xl text-xs font-bold flex items-center gap-1.5 transition-all btn-press shadow-sm ${
+            className={`px-3 py-2 rounded-2xl text-xs font-bold flex items-center gap-1.5 transition-all btn-press shadow-xs ${
               available
                 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                 : 'bg-slate-100 text-slate-500 border border-slate-200'
@@ -88,7 +88,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
           <SkeletonLoader type="metrics" />
         ) : (
           <div className="grid grid-cols-2 gap-3">
-            <div className="bg-amber-50 p-4 rounded-2xl border border-amber-200/80 shadow-sm space-y-1">
+            <div className="bg-amber-50 p-4 rounded-2xl border border-amber-200/80 shadow-xs space-y-1">
               <div className="flex items-center gap-1 text-xs font-bold text-amber-900 uppercase">
                 <Lock className="w-3.5 h-3.5" />
                 <span>Held in Escrow</span>
@@ -99,7 +99,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
               <p className="text-[10px] text-amber-800 font-medium">Releases on client confirmation</p>
             </div>
 
-            <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-200/80 shadow-sm space-y-1">
+            <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-200/80 shadow-xs space-y-1">
               <div className="flex items-center gap-1 text-xs font-bold text-emerald-900 uppercase">
                 <DollarSign className="w-3.5 h-3.5" />
                 <span>Released Total</span>
@@ -110,7 +110,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
               <p className="text-[10px] text-emerald-800 font-medium">Direct bank payout</p>
             </div>
 
-            <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-1">
+            <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-1">
               <div className="flex items-center gap-1 text-xs font-bold text-[#0E3B40] uppercase">
                 <Award className="w-3.5 h-3.5 text-[#16858F]" />
                 <span>Jobs Done</span>
@@ -121,7 +121,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
               <p className="text-[10px] text-slate-400 font-medium">Verified completed</p>
             </div>
 
-            <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-1">
+            <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-1">
               <div className="flex items-center gap-1 text-xs font-bold text-[#0E3B40] uppercase">
                 <Star className="w-3.5 h-3.5 fill-[#FAB804] text-[#D59F0F]" />
                 <span>Rating</span>
@@ -155,7 +155,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
               jobs.map((j) => (
                 <div
                   key={j.job_id}
-                  className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm space-y-3 transition-all"
+                  className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-3 transition-all"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0 flex-1">

@@ -36,7 +36,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
                 <img
                   src={artisan.work_photos[0]}
                   alt={`${artisan.first_name} ${artisan.last_name}`}
-                  className="w-24 h-24 rounded-3xl object-cover border-2 border-slate-100 shadow-sm"
+                  className="w-24 h-24 rounded-3xl object-cover border-2 border-slate-100 shadow-xs"
                 />
               ) : (
                 <div className="w-24 h-24 rounded-3xl bg-slate-200 border-2 border-slate-100" aria-hidden="true" />
@@ -90,7 +90,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
 
         {/* Services & Skills */}
         <div className="p-4 space-y-4">
-          <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+          <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-xs space-y-4">
             <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit']">Specialized Services</h3>
             <div className="flex flex-wrap gap-2">
               {(artisan.services || []).map((service, index) => (
@@ -107,7 +107,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
 
           {/* Work Gallery */}
           {(artisan.work_photos && artisan.work_photos.length > 0) && (
-            <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+            <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-xs space-y-4">
               <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit']">Work Gallery</h3>
               <div className="grid grid-cols-2 gap-2">
                 {artisan.work_photos.map((photo, index) => (
@@ -134,7 +134,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
           
           <button
             onClick={handleMatchNow}
-            className="flex-1 py-4 bg-[#16858F] hover:bg-[#0E5C63] text-white font-extrabold text-base rounded-2xl flex items-center justify-center gap-2 shadow-sm transition-all btn-press touch-target"
+            className="flex-1 py-4 bg-[#16858F] hover:bg-[#0E5C63] text-white font-extrabold text-base rounded-2xl flex items-center justify-center gap-2 shadow-xs transition-all btn-press touch-target"
           >
             <span>Match Now</span>
             <ArrowRight className="w-5 h-5" />

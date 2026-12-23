@@ -62,7 +62,7 @@ export function HelpCenterPage() {
               return (
                 <div
                   key={topic.id}
-                  className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition-all"
+                  className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden transition-all"
                 >
                   <button
                     type="button"
@@ -116,7 +116,7 @@ export function HelpCenterPage() {
           <button
             type="button"
             onClick={() => navigateTo('find_artisans')}
-            className="w-full py-3.5 bg-[#16858F] hover:bg-[#0E5C63] text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all btn-press"
+            className="w-full py-3.5 bg-[#16858F] hover:bg-[#0E5C63] text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 shadow-xs transition-all btn-press"
           >
             <span>Find an Artisan Now</span>
             <ArrowRight className="w-4 h-4" />

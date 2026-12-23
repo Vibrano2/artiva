@@ -25,7 +25,7 @@ export function SafetyPage() {
 
         <section className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-4">
           {safeguards.map(([title, description], index) => (
-            <article key={title} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex gap-4">
+            <article key={title} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex gap-4">
               <div className="w-10 h-10 rounded-xl bg-[#E8F5F6] text-[#16858F] flex items-center justify-center flex-shrink-0">
                 {index === 1 ? <MessageCircle className="w-5 h-5" /> : index === 2 ? <LockKeyhole className="w-5 h-5" /> : <ShieldCheck className="w-5 h-5" />}
               </div>

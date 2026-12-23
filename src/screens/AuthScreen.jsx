@@ -241,11 +241,11 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
           </div>
 
           {step === 1 && (
-            <div className="flex bg-white/40 p-1 rounded-xl mb-6 shadow-sm border border-white/50">
+            <div className="flex bg-white/40 p-1 rounded-xl mb-6 shadow-xs border border-white/50">
               <button
                 onClick={() => setAuthMode('signup')}
                 className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-                  authMode === 'signup' ? 'bg-[#16858F] text-white shadow-sm' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
+                  authMode === 'signup' ? 'bg-[#16858F] text-white shadow-xs' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
                 }`}
                 type="button"
               >
@@ -254,7 +254,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
               <button
                 onClick={() => setAuthMode('login')}
                 className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-                  authMode === 'login' ? 'bg-[#16858F] text-white shadow-sm' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
+                  authMode === 'login' ? 'bg-[#16858F] text-white shadow-xs' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
                 }`}
                 type="button"
               >
@@ -269,7 +269,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                 type="button"
                 onClick={handleAppleSignIn}
                 disabled={loading}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-[#1f1f1f] hover:bg-black text-white text-[13px] font-bold rounded-xl transition-all shadow-sm disabled:opacity-50"
+                className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-[#1f1f1f] hover:bg-black text-white text-[13px] font-bold rounded-xl transition-all shadow-xs disabled:opacity-50"
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M16.636 12.008c0-3.033 2.47-4.49 2.584-4.568-1.423-2.083-3.626-2.368-4.407-2.4-1.879-.191-3.676 1.106-4.636 1.106-.962 0-2.441-1.077-3.987-1.047-2.016.03-3.882 1.171-4.918 2.975-2.093 3.625-.536 8.988 1.503 11.936 1.004 1.442 2.183 3.06 3.743 3.003 1.498-.059 2.062-.969 3.864-.969 1.796 0 2.308.97 3.867.94 1.603-.027 2.61-1.465 3.593-2.923 1.144-1.677 1.614-3.3 1.637-3.385-.035-.015-3.178-1.218-3.178-4.664M11.979 4.398c.816-1.004 1.365-2.404 1.215-3.805-1.205.048-2.673.811-3.518 1.815-.758.88-1.421 2.3-1.245 3.68 1.346.104 2.73-.708 3.548-1.69" /></svg>
                 Apple
@@ -278,7 +278,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                 type="button"
                 onClick={handleGoogleSignIn}
                 disabled={loading}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white hover:bg-gray-50 text-[#1f1f1f] text-[13px] font-bold rounded-xl transition-all shadow-sm border border-[#e0e0e0] disabled:opacity-50"
+                className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white hover:bg-gray-50 text-[#1f1f1f] text-[13px] font-bold rounded-xl transition-all shadow-xs border border-[#e0e0e0] disabled:opacity-50"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
                 Google
@@ -287,7 +287,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
           )}
 
           {error && (
-            <div className="mb-4 p-3.5 bg-red-50/90 border border-red-200 text-red-800 text-xs font-semibold rounded-xl text-left shadow-sm">
+            <div className="mb-4 p-3.5 bg-red-50/90 border border-red-200 text-red-800 text-xs font-semibold rounded-xl text-left shadow-xs">
               <p>{error}</p>
             </div>
           )}
@@ -304,7 +304,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                       onChange={(e) => setFirstName(e.target.value)}
                       autoComplete="given-name"
                       maxLength={80}
-                      className="mt-1.5 w-full p-[13px_14px] text-[15px] text-[#222] border-[1.5px] border-[#e0e0e0] rounded-[10px] outline-none bg-[#fafafa] focus:border-[#16858F] focus:bg-white focus:ring-4 focus:ring-[#16858F]/25"
+                      className="mt-1.5 w-full p-[13px_14px] text-[15px] text-[#222] border-[1.5px] border-[#e0e0e0] rounded-[10px] outline-hidden bg-[#fafafa] focus:border-[#16858F] focus:bg-white focus:ring-4 focus:ring-[#16858F]/25"
                       required
                     />
                   </label>
@@ -316,7 +316,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                       onChange={(e) => setLastName(e.target.value)}
                       autoComplete="family-name"
                       maxLength={80}
-                      className="mt-1.5 w-full p-[13px_14px] text-[15px] text-[#222] border-[1.5px] border-[#e0e0e0] rounded-[10px] outline-none bg-[#fafafa] focus:border-[#16858F] focus:bg-white focus:ring-4 focus:ring-[#16858F]/25"
+                      className="mt-1.5 w-full p-[13px_14px] text-[15px] text-[#222] border-[1.5px] border-[#e0e0e0] rounded-[10px] outline-hidden bg-[#fafafa] focus:border-[#16858F] focus:bg-white focus:ring-4 focus:ring-[#16858F]/25"
                       required
                     />
                   </label>
@@ -335,7 +335,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
                     placeholder="803 123 4567"
-                    className="w-full p-[13px_14px] text-[15px] text-[#222] outline-none bg-transparent"
+                    className="w-full p-[13px_14px] text-[15px] text-[#222] outline-hidden bg-transparent"
                     maxLength={11}
                     autoFocus
                   />
@@ -347,7 +347,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                 className="flex items-start gap-3 cursor-pointer select-none p-2 rounded-xl hover:bg-white/30 transition-colors text-left"
               >
                 <div className="flex items-center justify-center h-5">
-                  <div className={`w-5 h-5 rounded flex items-center justify-center border transition-colors ${ndprConsent ? 'bg-[#16858F] border-[#16858F]' : 'bg-[#fafafa] border-[#e0e0e0]'}`}>
+                  <div className={`w-5 h-5 rounded-sm flex items-center justify-center border transition-colors ${ndprConsent ? 'bg-[#16858F] border-[#16858F]' : 'bg-[#fafafa] border-[#e0e0e0]'}`}>
                     {ndprConsent && <Check className="w-3.5 h-3.5 text-white stroke-[3]" />}
                   </div>
                 </div>
@@ -382,7 +382,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                   placeholder="• • • • • •"
-                  className="w-full p-[13px_14px] text-center text-2xl tracking-[0.4em] font-bold text-[#222] border-[1.5px] border-[#e0e0e0] rounded-[10px] outline-none bg-[#fafafa] transition-all focus:border-[#16858F] focus:bg-white focus:ring-4 focus:ring-[#16858F]/25"
+                  className="w-full p-[13px_14px] text-center text-2xl tracking-[0.4em] font-bold text-[#222] border-[1.5px] border-[#e0e0e0] rounded-[10px] outline-hidden bg-[#fafafa] transition-all focus:border-[#16858F] focus:bg-white focus:ring-4 focus:ring-[#16858F]/25"
                   maxLength={6}
                   autoFocus
                 />

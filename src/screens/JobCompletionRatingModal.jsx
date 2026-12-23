@@ -76,7 +76,7 @@ export function JobCompletionRatingModal({ job, artisan }) {
                   onChange={(event) => setReview(event.target.value.slice(0, 1000))}
                   rows={4}
                   maxLength={1000}
-                  className="mt-2 w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-normal focus:outline-none focus:border-[#16858F]"
+                  className="mt-2 w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-normal focus:outline-hidden focus:border-[#16858F]"
                 />
               </label>
 

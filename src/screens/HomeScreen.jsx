@@ -142,7 +142,7 @@ export function HomeScreen() {
             </div>
           </div>
 
-          <div className="mt-12 mx-auto w-full max-w-[676px] min-h-[57px] bg-dark-surface border border-[#16858F] rounded-[6px] p-4 flex items-center justify-center gap-4 shadow-sm">
+          <div className="mt-12 mx-auto w-full max-w-[676px] min-h-[57px] bg-dark-surface border border-[#16858F] rounded-[6px] p-4 flex items-center justify-center gap-4 shadow-xs">
             <div className="w-8 h-8 rounded-full bg-dark-bg flex items-center justify-center flex-shrink-0">
               <LockKeyhole aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 text-[#16D4C6]" />
             </div>

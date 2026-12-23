@@ -46,12 +46,12 @@ export function HowItWorksPage() {
 
         <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
           <div className="flex justify-center">
-            <div className="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-1">
+            <div className="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-1">
               <button
                 onClick={() => setActiveTab('client')}
                 className={`px-6 py-3 rounded-xl text-xs sm:text-sm font-bold transition-all ${
                   activeTab === 'client'
-                    ? 'bg-[#16858F] text-white shadow-sm'
+                    ? 'bg-[#16858F] text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -61,7 +61,7 @@ export function HowItWorksPage() {
                 onClick={() => setActiveTab('artisan')}
                 className={`px-6 py-3 rounded-xl text-xs sm:text-sm font-bold transition-all ${
                   activeTab === 'artisan'
-                    ? 'bg-[#16858F] text-white shadow-sm'
+                    ? 'bg-[#16858F] text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -74,7 +74,7 @@ export function HowItWorksPage() {
             {(activeTab === 'client' ? clientSteps : artisanSteps).map((s, idx) => (
               <div 
                 key={`${activeTab}-${s.num}`} 
-                className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex items-start gap-4 animate-slide-up hover:shadow-md transition-shadow"
+                className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-start gap-4 animate-slide-up hover:shadow-md transition-shadow"
                 style={{ animationDelay: `${idx * 100}ms` }}
               >
                 <div className="w-10 h-10 rounded-xl bg-[#E8F5F6] text-[#16858F] font-extrabold text-sm flex items-center justify-center flex-shrink-0">

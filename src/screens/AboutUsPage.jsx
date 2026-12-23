@@ -49,7 +49,7 @@ export function AboutUsPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-sm space-y-2 text-center">
+            <div className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs space-y-2 text-center">
               <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-2">
                 <ShieldCheck className="w-5 h-5 stroke-[2.5]" />
               </div>
@@ -57,7 +57,7 @@ export function AboutUsPage() {
               <p className="text-xs text-slate-500">Identity evidence and work samples reviewed before approval.</p>
             </div>
 
-            <div className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-sm space-y-2 text-center">
+            <div className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs space-y-2 text-center">
               <div className="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-2">
                 <Award className="w-5 h-5 stroke-[2.5]" />
               </div>
@@ -65,7 +65,7 @@ export function AboutUsPage() {
               <p className="text-xs text-slate-500">Funds reserved per job order and released on completion.</p>
             </div>
 
-            <div className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-sm space-y-2 text-center">
+            <div className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs space-y-2 text-center">
               <div className="w-10 h-10 rounded-2xl bg-[#E8F5F6] text-[#16858F] flex items-center justify-center mx-auto mb-2">
                 <Heart className="w-5 h-5 stroke-[2.5]" />
               </div>

@@ -48,7 +48,7 @@ export function MatchListScreen({ job }) {
       <OfflineBanner onRetry={fetchMatches} />
 
       <main className="max-w-md mx-auto px-4 py-4 space-y-4">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-center justify-between gap-3">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-1.5 text-xs text-[#16858F] font-bold">
               <MapPin className="w-3.5 h-3.5" />
@@ -83,7 +83,7 @@ export function MatchListScreen({ job }) {
         {loading ? (
           <SkeletonLoader type="card" count={3} />
         ) : loadError ? (
-          <div role="alert" className="bg-white p-8 rounded-3xl border border-red-200 text-center space-y-4 shadow-sm animate-fade-in">
+          <div role="alert" className="bg-white p-8 rounded-3xl border border-red-200 text-center space-y-4 shadow-xs animate-fade-in">
             <div className="w-16 h-16 rounded-full bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-8 h-8" />
             </div>
@@ -95,13 +95,13 @@ export function MatchListScreen({ job }) {
             </div>
             <button
               onClick={fetchMatches}
-              className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl shadow-sm btn-press"
+              className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl shadow-xs btn-press"
             >
               Try Again
             </button>
           </div>
         ) : matches.length === 0 ? (
-          <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-4 shadow-sm animate-fade-in">
+          <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-4 shadow-xs animate-fade-in">
             <div className="w-16 h-16 rounded-full bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-8 h-8" />
             </div>
@@ -117,7 +117,7 @@ export function MatchListScreen({ job }) {
             <div className="pt-2 space-y-2 max-w-xs mx-auto">
               <button
                 onClick={() => navigateTo('post_job', { initialTrade: normalizeTrade(targetJob?.trade) || targetJob?.trade })}
-                className="w-full py-3 bg-[#16858F] text-white text-xs font-bold rounded-xl shadow-sm btn-press"
+                className="w-full py-3 bg-[#16858F] text-white text-xs font-bold rounded-xl shadow-xs btn-press"
               >
                 Modify Job Details / Expand Radius
               </button>
@@ -134,7 +134,7 @@ export function MatchListScreen({ job }) {
             {matches.map((artisan, index) => (
               <div key={artisan.uid} className="relative">
                 {index === 0 && (
-                  <span className="absolute -top-2.5 left-4 z-10 bg-[#FAB804] text-[#0E3B40] text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-sm border border-[#D59F0F]">
+                  <span className="absolute -top-2.5 left-4 z-10 bg-[#FAB804] text-[#0E3B40] text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-xs border border-[#D59F0F]">
                     Best Match Choice
                   </span>
                 )}

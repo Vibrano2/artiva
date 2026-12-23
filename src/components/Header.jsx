@@ -9,7 +9,7 @@ export function Header({ title, backTo, showLogo = true }) {
   const canGoBack = backTo || (currentScreen !== 'onboarding' && currentScreen !== 'client_dash' && currentScreen !== 'artisan_dash');
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 shadow-sm transition-all">
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 shadow-xs transition-all">
       <div className="max-w-md mx-auto flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           {canGoBack ? (

@@ -78,7 +78,7 @@ export function FindArtisansPage() {
                   <select
                     value={selectedTrade}
                     onChange={(e) => setSelectedTrade(e.target.value)}
-                    className="w-full p-3.5 bg-slate-50/50 hover:bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:ring-4 focus:ring-[#16858F]/10 transition-all appearance-none cursor-pointer outline-none"
+                    className="w-full p-3.5 bg-slate-50/50 hover:bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:ring-4 focus:ring-[#16858F]/10 transition-all appearance-none cursor-pointer outline-hidden"
                   >
                     {trades.map((t) => (
                       <option key={t} value={t}>{t}</option>
@@ -96,7 +96,7 @@ export function FindArtisansPage() {
                   <select
                     value={selectedLocation}
                     onChange={(e) => setSelectedLocation(e.target.value)}
-                    className="w-full p-3.5 bg-slate-50/50 hover:bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:ring-4 focus:ring-[#16858F]/10 transition-all appearance-none cursor-pointer outline-none"
+                    className="w-full p-3.5 bg-slate-50/50 hover:bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:ring-4 focus:ring-[#16858F]/10 transition-all appearance-none cursor-pointer outline-hidden"
                   >
                     {locations.map((loc) => (
                       <option key={loc} value={loc}>{loc}</option>
@@ -144,7 +144,7 @@ export function FindArtisansPage() {
           {loading ? (
             <SkeletonLoader type="card" count={6} />
           ) : loadError ? (
-            <div role="alert" className="bg-white p-12 rounded-3xl border border-red-200 text-center space-y-4 shadow-sm max-w-md mx-auto">
+            <div role="alert" className="bg-white p-12 rounded-3xl border border-red-200 text-center space-y-4 shadow-xs max-w-md mx-auto">
               <Wrench className="w-12 h-12 text-red-300 mx-auto" />
               <div className="space-y-1">
                 <h3 className="text-base font-bold text-[#0E3B40]">Couldn&apos;t load artisans</h3>
@@ -158,7 +158,7 @@ export function FindArtisansPage() {
               </button>
             </div>
           ) : artisans.length === 0 ? (
-            <div className="bg-white p-12 rounded-3xl border border-slate-200 text-center space-y-4 shadow-sm max-w-md mx-auto">
+            <div className="bg-white p-12 rounded-3xl border border-slate-200 text-center space-y-4 shadow-xs max-w-md mx-auto">
               <Wrench className="w-12 h-12 text-slate-300 mx-auto" />
               <div className="space-y-1">
                 <h3 className="text-base font-bold text-[#0E3B40]">No matching artisans found</h3>

@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 const express = require('express');
 const { validateConfig } = require('./src/config/env');
 const { helmetMiddleware, corsMiddleware, requestId, apiLimiter } = require('./src/middleware/security');
