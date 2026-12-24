@@ -88,7 +88,21 @@ export default {
     "already": "Kana da asusu tuni?",
     "needAccount": "Sabon shiga Artiva?",
     "otpSent": "An aika lambar. Duba SMS ɗinka.",
-    "invalidPhone": "Shigar da lambar wayar Najeriya mai inganci."
+    "invalidPhone": "Shigar da lambar wayar Najeriya mai inganci.",
+    "invalidEmail": "Don Allah shigar da adireshin imel mai inganci.",
+    "methodPhone": "Waya",
+    "methodEmail": "Imel",
+    "emailPlaceholder": "kai@example.com",
+    "passwordHint": "Akalla haruffa 6",
+    "forgotPassword": "Ka manta kalmar sirri?",
+    "resetSent": "Idan akwai asusu da wannan imel, hanyar sake saita kalmar sirri na zuwa.",
+    "verifyEmailTitle": "Tabbatar da imel ɗinka",
+    "verifyEmailBody": "Mun aika hanyar tabbatarwa zuwa {email}. Za ka iya amfani da Artiva yanzu — don Allah ka tabbatar idan ka samu dama.",
+    "resendVerification": "Sake aika imel na tabbatarwa",
+    "verificationResent": "An sake aika imel na tabbatarwa. Duba akwatin saƙonka.",
+    "continueToApp": "Ci gaba",
+    "showPassword": "Nuna kalmar sirri",
+    "hidePassword": "Ɓoye kalmar sirri"
   },
   "postJob": {
     "title": "Sanya aiki",

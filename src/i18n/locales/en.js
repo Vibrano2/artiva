@@ -88,7 +88,21 @@ export default {
     "already": "Already have an account?",
     "needAccount": "New to Artiva?",
     "otpSent": "Code sent. Check your SMS.",
-    "invalidPhone": "Enter a valid Nigerian phone number."
+    "invalidPhone": "Enter a valid Nigerian phone number.",
+    "invalidEmail": "Please enter a valid email address.",
+    "methodPhone": "Phone",
+    "methodEmail": "Email",
+    "emailPlaceholder": "you@example.com",
+    "passwordHint": "At least 6 characters",
+    "forgotPassword": "Forgot password?",
+    "resetSent": "If an account exists for that email, a password reset link is on its way.",
+    "verifyEmailTitle": "Verify your email",
+    "verifyEmailBody": "We sent a verification link to {email}. You can use Artiva now — please verify when you can.",
+    "resendVerification": "Resend verification email",
+    "verificationResent": "Verification email sent again. Check your inbox.",
+    "continueToApp": "Continue",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password"
   },
   "postJob": {
     "title": "Post a Job",

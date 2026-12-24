@@ -88,7 +88,21 @@ export default {
     "already": "Ṣé o ní àkọọ́lẹ̀ tẹ́lẹ̀?",
     "needAccount": "Ṣé o ṣẹ̀ṣẹ̀ dé Artiva?",
     "otpSent": "A ti fi kóòdù ránṣẹ́. Wo SMS rẹ.",
-    "invalidPhone": "Tẹ nọ́mbà fóònù Nàìjíríà tí ó tọ́."
+    "invalidPhone": "Tẹ nọ́mbà fóònù Nàìjíríà tí ó tọ́.",
+    "invalidEmail": "Jọ̀wọ́ tẹ àdírẹ́sì ìmẹ́lì tí ó tọ́.",
+    "methodPhone": "Fóònù",
+    "methodEmail": "Ìmẹ́lì",
+    "emailPlaceholder": "iwọ@example.com",
+    "passwordHint": "Ó kéré tán lẹ́tà 6",
+    "forgotPassword": "Ṣé o gbàgbé ọ̀rọ̀ aṣínà?",
+    "resetSent": "Tí àkọọ́lẹ̀ bá wà fún ìmẹ́lì yẹn, ìjápọ̀ àtúnṣe ọ̀rọ̀ aṣínà ń bọ̀.",
+    "verifyEmailTitle": "Jẹ́rìí sí ìmẹ́lì rẹ",
+    "verifyEmailBody": "A ti fi ìjápọ̀ ìjẹ́rìí ránṣẹ́ sí {email}. O lè lo Artiva nísinsìnyí — jọ̀wọ́ jẹ́rìí nígbà tí o bá lè.",
+    "resendVerification": "Fi ìmẹ́lì ìjẹ́rìí ránṣẹ́ lẹ́ẹ̀kan sí i",
+    "verificationResent": "A ti fi ìmẹ́lì ìjẹ́rìí ránṣẹ́ lẹ́ẹ̀kan sí i. Wo àpótí ìfiranṣẹ́ rẹ.",
+    "continueToApp": "Tẹ̀síwájú",
+    "showPassword": "Fi ọ̀rọ̀ aṣínà hàn",
+    "hidePassword": "Fi ọ̀rọ̀ aṣínà pamọ́"
   },
   "postJob": {
     "title": "Fi iṣẹ́ ránṣẹ́",

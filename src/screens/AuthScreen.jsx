@@ -5,13 +5,17 @@ import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { Turnstile } from '../components/Turnstile';
-import { ShieldCheck, ArrowRight, RefreshCw } from 'lucide-react';
+import { ShieldCheck, ArrowRight, RefreshCw, Eye, EyeOff, MailCheck } from 'lucide-react';
 import { VideoOverlay } from '../components/VideoOverlay';
-import { 
-  signInWithPhoneNumber, 
-  GoogleAuthProvider, 
-  OAuthProvider, 
-  signInWithPopup 
+import {
+  signInWithPhoneNumber,
+  GoogleAuthProvider,
+  OAuthProvider,
+  signInWithPopup,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendEmailVerification,
+  updateProfile
 } from 'firebase/auth';
 import { auth } from '../config/firebase';
 import { 
@@ -35,6 +39,14 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
   const [timer, setTimer] = useState(30);
   const [cardVisible, setCardVisible] = useState(true);
   const [confirmationResult, setConfirmationResult] = useState(null);
+  const [method, setMethod] = useState('phone');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [notice, setNotice] = useState(null);
+  // Set after email sign-up / unverified email sign-in: the account is
+  // already synced and usable; this only offers resend + continue.
+  const [verifyNotice, setVerifyNotice] = useState(null);
 
   const completeSignIn = (user) => {
     const effectiveRole = user?.role;
@@ -200,6 +212,153 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
     }
   };
 
+  /**
+   * Handle email + password sign-up / sign-in. Lands in the exact same
+   * syncFirebaseUser profile/role path as phone and Google. Email
+   * verification is sent but never blocks access (nothing in the app or
+   * backend gates on email_verified); unverified users get a notice with
+   * resend + continue instead.
+   */
+  const handleEmailAuth = async (e) => {
+    if (e) e.preventDefault();
+    setError(null);
+    setNotice(null);
+    const address = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+      setError(t('auth.invalidEmail') || 'Please enter a valid email address.');
+      return;
+    }
+    if (authMode === 'signup' && (!firstName.trim() || !lastName.trim())) {
+      setError('Enter your first and last name before creating an account.');
+      return;
+    }
+    if (authMode === 'signup' && password.length < 6) {
+      setError('That password is too weak. Use at least 6 characters.');
+      return;
+    }
+    if (!password) {
+      setError('Please enter your password.');
+      return;
+    }
+    if (!requireNdprConsent()) return;
+
+    setLoading(true);
+    try {
+      let firebaseUser;
+      if (authMode === 'signup') {
+        const result = await createUserWithEmailAndPassword(auth, address, password);
+        firebaseUser = result.user;
+        try {
+          await updateProfile(firebaseUser, {
+            displayName: `${firstName.trim()} ${lastName.trim()}`,
+          });
+        } catch { /* display name is cosmetic; profile doc carries the name */ }
+        try {
+          await sendEmailVerification(firebaseUser);
+        } catch { /* resend is offered on the notice screen */ }
+      } else {
+        const result = await signInWithEmailAndPassword(auth, address, password);
+        firebaseUser = result.user;
+      }
+      const syncRes = await syncFirebaseUser(firebaseUser);
+      setLoading(false);
+      if (!firebaseUser.emailVerified) {
+        setVerifyNotice({ user: syncRes.user, email: address });
+      } else {
+        completeSignIn(syncRes.user);
+        showToast('Authentication successful!', 'success');
+      }
+    } catch (err) {
+      setLoading(false);
+      setError(formatAuthError(err));
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setError(null);
+    setLoading(true);
+    try {
+      if (auth.currentUser) await sendEmailVerification(auth.currentUser);
+      setNotice(t('auth.verificationResent'));
+    } catch (err) {
+      setError(formatAuthError(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setError(null);
+    setNotice(null);
+    const address = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+      setError('Enter your email address first, then tap Forgot password.');
+      return;
+    }
+    setLoading(true);
+    try {
+      await ApiService.resetPassword(address);
+    } catch (err) {
+      // Same message either way: never reveal whether the email exists.
+      if (err?.code && err.code !== 'auth/user-not-found') {
+        setLoading(false);
+        setError(formatAuthError(err));
+        return;
+      }
+    }
+    setLoading(false);
+    setNotice(t('auth.resetSent'));
+  };
+
+  const consentBlock = (
+    <>
+      <label className="flex items-start gap-3 cursor-pointer select-none p-2 min-h-[44px] rounded-xl hover:bg-white/30 transition-colors text-left">
+        <input
+          type="checkbox"
+          checked={ndprConsent}
+          onChange={(e) => setNdprConsent(e.target.checked)}
+          className="w-5 h-5 mt-0.5 accent-[#147A84] flex-shrink-0"
+        />
+        <span className="text-[13px] text-[#444] leading-5">
+          I agree to{' '}
+          <a href="/terms" onClick={(e) => { e.preventDefault(); navigateTo('terms'); }} className="font-bold underline">Artiva's Terms</a>
+          {' '}and{' '}
+          <a href="/privacy" onClick={(e) => { e.preventDefault(); navigateTo('privacy'); }} className="font-bold underline">Privacy Policy</a>.
+        </span>
+      </label>
+      <Turnstile action="auth" />
+    </>
+  );
+
+  const nameFields = authMode === 'signup' && (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+      <label className="text-[13px] font-semibold text-[#444]">
+        {t('auth.firstName')}
+        <input
+          type="text"
+          value={firstName}
+          onChange={(e) => setFirstName(e.target.value)}
+          autoComplete="given-name"
+          maxLength={80}
+          className="mt-1.5 w-full p-[13px_14px] text-[15px] text-[#222] border-[1.5px] border-[#e0e0e0] rounded-[10px] outline-hidden bg-[#fafafa] focus:border-[#147A84] focus:bg-white focus:ring-4 focus:ring-[#147A84]/25"
+          required
+        />
+      </label>
+      <label className="text-[13px] font-semibold text-[#444]">
+        {t('auth.lastName')}
+        <input
+          type="text"
+          value={lastName}
+          onChange={(e) => setLastName(e.target.value)}
+          autoComplete="family-name"
+          maxLength={80}
+          className="mt-1.5 w-full p-[13px_14px] text-[15px] text-[#222] border-[1.5px] border-[#e0e0e0] rounded-[10px] outline-hidden bg-[#fafafa] focus:border-[#147A84] focus:bg-white focus:ring-4 focus:ring-[#147A84]/25"
+          required
+        />
+      </label>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-[#0E3B40] flex flex-col justify-between relative overflow-hidden">
       <VideoOverlay onCardShowTrigger={() => setCardVisible(true)} />
@@ -293,36 +452,143 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
             </div>
           )}
 
-          {step === 1 ? (
-            <form onSubmit={handleSendOtp} className="space-y-[18px]">
-              {authMode === 'signup' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
-                  <label className="text-[13px] font-semibold text-[#444]">
-                    {t('auth.firstName')}
-                    <input
-                      type="text"
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                      autoComplete="given-name"
-                      maxLength={80}
-                      className="mt-1.5 w-full p-[13px_14px] text-[15px] text-[#222] border-[1.5px] border-[#e0e0e0] rounded-[10px] outline-hidden bg-[#fafafa] focus:border-[#147A84] focus:bg-white focus:ring-4 focus:ring-[#147A84]/25"
-                      required
-                    />
-                  </label>
-                  <label className="text-[13px] font-semibold text-[#444]">
-                    {t('auth.lastName')}
-                    <input
-                      type="text"
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                      autoComplete="family-name"
-                      maxLength={80}
-                      className="mt-1.5 w-full p-[13px_14px] text-[15px] text-[#222] border-[1.5px] border-[#e0e0e0] rounded-[10px] outline-hidden bg-[#fafafa] focus:border-[#147A84] focus:bg-white focus:ring-4 focus:ring-[#147A84]/25"
-                      required
-                    />
-                  </label>
+          {notice && (
+            <div role="status" className="mb-4 p-3.5 bg-emerald-50/90 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-xl text-left shadow-xs">
+              <p>{notice}</p>
+            </div>
+          )}
+
+          {verifyNotice ? (
+            <div className="space-y-[18px]">
+              <div className="flex flex-col items-center gap-2 text-center">
+                <MailCheck className="w-10 h-10 text-[#147A84]" />
+                <h2 className="text-[18px] font-semibold text-[#1f1f1f]">{t('auth.verifyEmailTitle')}</h2>
+                <p className="text-[14px] text-[#595959]">
+                  {t('auth.verifyEmailBody', { email: verifyNotice.email })}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleResendVerification}
+                disabled={loading}
+                className="w-full p-[14px] text-[15px] font-bold text-[#147A84] bg-white border-[1.5px] border-[#147A84] rounded-[10px] cursor-pointer transition-all hover:bg-[#147A84]/5 disabled:opacity-50 flex justify-center items-center gap-2"
+              >
+                {loading ? (
+                  <div className="w-5 h-5 border-2 border-[#147A84] border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <span>{t('auth.resendVerification')}</span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => { completeSignIn(verifyNotice.user); showToast('Authentication successful!', 'success'); }}
+                disabled={loading}
+                className="w-full p-[14px] text-[15px] font-bold text-white bg-[#147A84] border-none rounded-[10px] cursor-pointer transition-all hover:bg-[#0E5C63] active:translate-y-px disabled:opacity-50 flex justify-center items-center gap-2 shadow-[0_4px_10px_rgba(22,133,143,0.3)]"
+              >
+                <span>{t('auth.continueToApp')}</span>
+                <ArrowRight className="w-5 h-5" />
+              </button>
+            </div>
+          ) : step === 1 ? (
+            <>
+            <div className="flex bg-white/40 p-1 rounded-xl mb-6 shadow-xs border border-white/50" role="tablist" aria-label="Sign-in method">
+              <button
+                onClick={() => { setMethod('phone'); setError(null); setNotice(null); }}
+                className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
+                  method === 'phone' ? 'bg-[#147A84] text-white shadow-xs' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
+                }`}
+                type="button"
+                role="tab"
+                aria-selected={method === 'phone'}
+              >
+                {t('auth.methodPhone')}
+              </button>
+              <button
+                onClick={() => { setMethod('email'); setError(null); setNotice(null); }}
+                className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
+                  method === 'email' ? 'bg-[#147A84] text-white shadow-xs' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
+                }`}
+                type="button"
+                role="tab"
+                aria-selected={method === 'email'}
+              >
+                {t('auth.methodEmail')}
+              </button>
+            </div>
+            {method === 'email' ? (
+            <form onSubmit={handleEmailAuth} className="space-y-[18px]">
+              {nameFields}
+              <div className="text-left">
+                <label htmlFor="auth-email" className="block text-[13px] font-semibold text-[#444] mb-1.5">
+                  {t('auth.email')}
+                </label>
+                <input
+                  id="auth-email"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder={t('auth.emailPlaceholder')}
+                  className="w-full p-[13px_14px] text-[15px] text-[#222] border-[1.5px] border-[#e0e0e0] rounded-[10px] outline-hidden bg-[#fafafa] focus:border-[#147A84] focus:bg-white focus:ring-4 focus:ring-[#147A84]/25"
+                  required
+                />
+              </div>
+              <div className="text-left">
+                <label htmlFor="auth-password" className="block text-[13px] font-semibold text-[#444] mb-1.5">
+                  {t('auth.password')}
+                </label>
+                <div className="flex items-center rounded-[10px] border-[1.5px] border-[#e0e0e0] bg-[#fafafa] focus-within:border-[#147A84] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#147A84]/25 overflow-hidden transition-all">
+                  <input
+                    id="auth-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full p-[13px_14px] text-[15px] text-[#222] outline-hidden bg-transparent"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
+                    className="px-3 py-[13px] text-[#6b6b6b] hover:text-[#1f1f1f] transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </button>
                 </div>
-              )}
+                {authMode === 'signup' && (
+                  <p className="mt-1.5 text-[12px] text-[#6b6b6b]">{t('auth.passwordHint')}</p>
+                )}
+                {authMode === 'login' && (
+                  <button
+                    type="button"
+                    onClick={handleForgotPassword}
+                    disabled={loading}
+                    className="mt-2 text-[13px] font-bold text-[#147A84] hover:underline disabled:opacity-50"
+                  >
+                    {t('auth.forgotPassword')}
+                  </button>
+                )}
+              </div>
+              {consentBlock}
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full p-[14px] text-[15px] font-bold text-white bg-[#147A84] border-none rounded-[10px] cursor-pointer transition-all hover:bg-[#0E5C63] active:translate-y-px disabled:opacity-50 mt-1.5 flex justify-center items-center gap-2 shadow-[0_4px_10px_rgba(22,133,143,0.3)]"
+              >
+                {loading ? (
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <>
+                    <span>{authMode === 'signup' ? t('common.signup') : t('common.login')}</span>
+                    <ArrowRight className="w-5 h-5" />
+                  </>
+                )}
+              </button>
+            </form>
+            ) : (
+            <form onSubmit={handleSendOtp} className="space-y-[18px]">
+              {nameFields}
               <div className="text-left">
                 <label htmlFor="auth-phone" className="block text-[13px] font-semibold text-[#444] mb-1.5">
                   {t('auth.phone')}
@@ -345,21 +611,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                 </div>
               </div>
 
-              <label className="flex items-start gap-3 cursor-pointer select-none p-2 min-h-[44px] rounded-xl hover:bg-white/30 transition-colors text-left">
-                <input
-                  type="checkbox"
-                  checked={ndprConsent}
-                  onChange={(e) => setNdprConsent(e.target.checked)}
-                  className="w-5 h-5 mt-0.5 accent-[#147A84] flex-shrink-0"
-                />
-                <span className="text-[13px] text-[#444] leading-5">
-                  I agree to{' '}
-                  <a href="/terms" onClick={(e) => { e.preventDefault(); navigateTo('terms'); }} className="font-bold underline">Artiva's Terms</a>
-                  {' '}and{' '}
-                  <a href="/privacy" onClick={(e) => { e.preventDefault(); navigateTo('privacy'); }} className="font-bold underline">Privacy Policy</a>.
-                </span>
-              </label>
-              <Turnstile action="auth" />
+              {consentBlock}
 
               <button
                 type="submit"
@@ -376,6 +628,8 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                 )}
               </button>
             </form>
+            )}
+            </>
           ) : (
             <form onSubmit={handleVerifyOtp} className="space-y-[18px]">
               <div className="text-left">

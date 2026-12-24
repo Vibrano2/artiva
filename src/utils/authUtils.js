@@ -106,8 +106,29 @@ export function formatAuthError(error) {
       return 'Security verification check failed. Please refresh the page and try again.';
 
     case 'auth/quota-exceeded':
-    case 'auth/too-many-requests':
       return 'SMS verification is temporarily unavailable. Please try again later.';
+
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please wait a bit and try again.';
+
+    case 'auth/email-already-in-use':
+      return 'An account with this email already exists. Try signing in instead — if you originally joined with Google, use the Google button above.';
+
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      // One message for all three: never reveal whether the email exists.
+      return 'Email or password is incorrect. Please check both and try again.';
+
+    case 'auth/weak-password':
+      return 'That password is too weak. Use at least 6 characters.';
+
+    case 'auth/invalid-email':
+    case 'auth/missing-email':
+      return 'Please enter a valid email address.';
+
+    case 'auth/missing-password':
+      return 'Please enter your password.';
 
     case 'auth/error-code:-39':
     case 'auth/billing-not-enabled':

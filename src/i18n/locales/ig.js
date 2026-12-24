@@ -88,7 +88,21 @@ export default {
     "already": "Ị nweburu akaụntụ?",
     "needAccount": "Ị bụ onye ọhụrụ na Artiva?",
     "otpSent": "Ezipụla koodu. Lee SMS gị.",
-    "invalidPhone": "Tinye nọmba ekwentị Naịjirịa ziri ezi."
+    "invalidPhone": "Tinye nọmba ekwentị Naịjirịa ziri ezi.",
+    "invalidEmail": "Biko tinye adreesị ozi-e ziri ezi.",
+    "methodPhone": "Ekwentị",
+    "methodEmail": "Ozi-e",
+    "emailPlaceholder": "gị@example.com",
+    "passwordHint": "Opekata mpe mkpụrụedemede 6",
+    "forgotPassword": "Ị chefuru okwuntughe?",
+    "resetSent": "Ọ bụrụ na akaụntụ dị maka ozi-e ahụ, njikọ ịtọgharịa okwuntughe na-abịa.",
+    "verifyEmailTitle": "Kwadoo ozi-e gị",
+    "verifyEmailBody": "Anyị ezigara njikọ nkwado na {email}. Ị nwere ike iji Artiva ugbu a — biko kwadoo mgbe ị nwere ike.",
+    "resendVerification": "Zigharịa ozi-e nkwado",
+    "verificationResent": "Ezigarịala ozi-e nkwado ọzọ. Lelee igbe ozi gị.",
+    "continueToApp": "Gaa n'ihu",
+    "showPassword": "Gosi okwuntughe",
+    "hidePassword": "Zoo okwuntughe"
   },
   "postJob": {
     "title": "Zipụ ọrụ",
