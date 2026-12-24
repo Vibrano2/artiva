@@ -20,7 +20,7 @@ import {
 } from '../utils/authUtils';
 
 export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
-  const { navigateTo, setCurrentUser, setUserRole, showToast } = useApp();
+  const { navigateTo, setCurrentUser, setUserRole, showToast, t } = useApp();
 
   const [authMode, setAuthMode] = useState(initialMode);
   const [step, setStep] = useState(1);
@@ -229,14 +229,14 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
               <ArtivaLogo size="md" showWordmark={false} />
             </div>
             <h1 className="text-[26px] text-[#1f1f1f] mb-1.5 tracking-[0.5px] font-semibold">
-              {step === 1 
-                ? (authMode === 'signup' ? 'Create Account' : 'Welcome back') 
-                : 'Verify Security Code'}
+              {step === 1
+                ? (authMode === 'signup' ? t('auth.signupTitle') : t('auth.loginTitle'))
+                : t('auth.enterCode')}
             </h1>
             <p className="text-[14px] text-[#8a8a8a] mb-[30px]">
-              {step === 1 
-                ? (authMode === 'signup' ? 'Sign up to continue' : 'Sign in to continue')
-                : `We sent a 6-digit OTP code to your phone`}
+              {step === 1
+                ? (authMode === 'signup' ? t('auth.needAccount') : t('auth.already'))
+                : t('auth.otpSent')}
             </p>
           </div>
 
@@ -249,7 +249,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                 }`}
                 type="button"
               >
-                Sign Up
+                {t('common.signup')}
               </button>
               <button
                 onClick={() => setAuthMode('login')}
@@ -258,7 +258,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                 }`}
                 type="button"
               >
-                Log In
+                {t('common.login')}
               </button>
             </div>
           )}
@@ -297,7 +297,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
               {authMode === 'signup' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
                   <label className="text-[13px] font-semibold text-[#444]">
-                    First name
+                    {t('auth.firstName')}
                     <input
                       type="text"
                       value={firstName}
@@ -309,7 +309,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                     />
                   </label>
                   <label className="text-[13px] font-semibold text-[#444]">
-                    Last name
+                    {t('auth.lastName')}
                     <input
                       type="text"
                       value={lastName}
@@ -324,7 +324,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
               )}
               <div className="text-left">
                 <label className="block text-[13px] font-semibold text-[#444] mb-1.5">
-                  Nigerian Phone Number
+                  {t('auth.phone')}
                 </label>
                 <div className="flex items-center rounded-[10px] border-[1.5px] border-[#e0e0e0] bg-[#fafafa] focus-within:border-[#16858F] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#16858F]/25 overflow-hidden transition-all">
                   <span className="px-3 py-[13px] text-[#444] font-semibold text-[15px] border-r border-[#e0e0e0] flex items-center gap-1.5 bg-gray-50/50">
@@ -334,7 +334,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
-                    placeholder="803 123 4567"
+                    placeholder={t('auth.phonePlaceholder')}
                     className="w-full p-[13px_14px] text-[15px] text-[#222] outline-hidden bg-transparent"
                     maxLength={11}
                     autoFocus
@@ -365,7 +365,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 ) : (
                   <>
-                    <span>{authMode === 'signup' ? 'Send Verification Code' : 'Log In With OTP'}</span>
+                    <span>{t('auth.sendCode')}</span>
                     <ArrowRight className="w-5 h-5" />
                   </>
                 )}
@@ -418,7 +418,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 ) : (
                   <>
-                    <span>Verify & Continue</span>
+                    <span>{t('auth.verify')}</span>
                     <ShieldCheck className="w-5 h-5" />
                   </>
                 )}

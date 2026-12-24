@@ -3,6 +3,7 @@ import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
 import { ShieldCheck, Star, MapPin, CheckCircle, Award, ArrowRight } from 'lucide-react';
 import { FavoriteButton, useFavoriteIds } from '../components/FavoriteButton';
+import { TrustChips } from '../components/TrustBadges';
 
 export function ClientArtisanProfileScreen({ artisan, job }) {
   const { navigateTo, setActiveArtisan, setActiveJob } = useApp();
@@ -69,6 +70,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
                 <MapPin className="w-3.5 h-3.5" />
                 <span>{artisan.location}</span>
               </div>
+              <TrustChips artisan={artisan} maxBadges={6} className="mt-2.5" />
             </div>
           </div>
 

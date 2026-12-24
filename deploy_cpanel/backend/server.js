@@ -55,6 +55,41 @@ app.use('/api/clients', require('./src/routes/clients'));
 app.use('/api/favorites', require('./src/routes/favorites'));
 app.use('/api/referrals', require('./src/routes/referrals'));
 app.use('/api/recurring-plans', require('./src/routes/recurring'));
+app.use('/api/wallet', require('./src/routes/wallet'));
+app.use('/api/promos', require('./src/routes/promos'));
+app.use('/api/catalogue', require('./src/routes/catalogue'));
+app.use('/api/public', require('./src/routes/public'));
+app.use('/api/safety', require('./src/routes/safety'));
+
+// SEO endpoints for crawlers (the frontend .htaccess routes bots here and
+// everyone else to the SPA; canonical URLs come from FRONTEND_URL).
+const PublicProfiles = require('./src/services/publicProfiles');
+const seoHtml = (render) => async (req, res, next) => {
+  try {
+    const result = await render(req);
+    if (result.redirect) return res.redirect(result.status || 301, result.redirect);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return res.status(result.status || 200).send(result.html);
+  } catch (err) { return next(err); }
+};
+app.get('/sitemap.xml', async (req, res, next) => {
+  try {
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.send(await PublicProfiles.sitemapXml());
+  } catch (err) { return next(err); }
+});
+app.get('/robots.txt', (req, res) => {
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  return res.send(PublicProfiles.robotsTxt());
+});
+app.get(['/seo/artisan/:slug', '/artisan/:slug'],
+  seoHtml((req) => PublicProfiles.renderArtisanHtml(req.params.slug)));
+app.get(['/seo/services/:trade/:city', '/services/:trade/:city'],
+  seoHtml((req) => PublicProfiles.renderLandingHtml(req.params.trade, req.params.city)));
+app.get(['/seo/catalogue/:slug', '/catalogue/:slug'],
+  seoHtml((req) => PublicProfiles.renderCatalogueHtml(req.params.slug)));
 
 app.use((req, res) => {
   res.status(404).json({

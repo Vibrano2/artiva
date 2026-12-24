@@ -21,25 +21,48 @@ export default defineConfig(({ mode }) => {
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
-      devOptions: {
-        enabled: false
+      // Hand-rolled SW (src/sw.js) with injected precache manifest.
+      // registerType 'prompt': updates never reload silently mid-checkout;
+      // src/pwa/registerServiceWorker.js registers in production only.
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.js',
+      registerType: 'prompt',
+      injectRegister: false,
+      devOptions: { enabled: false },
+      injectManifest: {
+        // App shell only: hashed bundles, manifest, icons, offline page.
+        // Never precache video or the multi-MB decorative SVGs in public/.
+        globPatterns: [
+          'index.html',
+          'offline.html',
+          'manifest.webmanifest',
+          'assets/**/*.{js,css}',
+          'icons/pwa/*.png',
+          'favicon/apple-touch-icon.png',
+          'favicon/favicon-32x32.png',
+        ],
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },
       manifest: {
-        name: 'Artiva',
+        name: 'Artiva — Verified Local Artisans',
         short_name: 'Artiva',
-        description: 'Find reviewed artisan profiles and manage local service jobs.',
-        theme_color: '#16858F',
-        background_color: '#ffffff',
+        description: 'Find verified local artisans, post jobs and pay into protected escrow.',
+        id: '/',
+        start_url: '/',
+        scope: '/',
         display: 'standalone',
+        orientation: 'portrait',
+        lang: 'en-NG',
+        theme_color: '#16858F',
+        background_color: '#F4F8F8',
+        categories: ['business', 'productivity', 'utilities'],
         icons: [
-          {
-            src: '/logo.svg',
-            sizes: 'any',
-            type: 'image/svg+xml'
-          }
-        ]
-      }
+          { src: '/icons/pwa/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/pwa/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/pwa/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
     })
   ],
   resolve: {

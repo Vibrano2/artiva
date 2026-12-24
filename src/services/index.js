@@ -11,6 +11,11 @@ import { EarningsService } from './earningsService';
 import { GrowthService } from './growthService';
 import { SchedulingService } from './schedulingService';
 import { QuoteService } from './quoteService';
+import { WalletService } from './walletService';
+import { CatalogueService } from './catalogueService';
+import { PublicProfileService } from './publicProfileService';
+import { TrustService } from './trustService';
+import { SafetyService } from './safetyService';
 
 export * from './apiConfig';
 export * from './authService';
@@ -26,6 +31,11 @@ export * from './earningsService';
 export * from './growthService';
 export * from './schedulingService';
 export * from './quoteService';
+export * from './walletService';
+export * from './catalogueService';
+export * from './publicProfileService';
+export * from './trustService';
+export * from './safetyService';
 export * from './normalizers';
 export * from './constants';
 
@@ -44,6 +54,11 @@ export const ApiService = {
   ...GrowthService,
   ...SchedulingService,
   ...QuoteService,
+  ...WalletService,
+  ...CatalogueService,
+  ...PublicProfileService,
+  ...TrustService,
+  ...SafetyService,
   init: () => {},
 };
 

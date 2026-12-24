@@ -5,6 +5,7 @@ const { requireAuth } = require('../middleware/auth');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 const { isAdminUser, notify, toIso } = require('../utils/helpers');
+const Safety = require('../services/safety');
 
 const now = () => fb.FieldValue.serverTimestamp();
 
@@ -43,6 +44,15 @@ async function sendMessage(req, res, jobId) {
   if (!content) throw new ApiError(400, 'Message content is required');
   if (content.length > 4000) throw new ApiError(400, 'Message is too long');
   const isClient = job.clientId === req.user.uid;
+  // Blocking prevents starting a NEW conversation between the pair; an
+  // existing conversation on an active job is unaffected.
+  const counterpartyId = isClient ? job.artisanId : job.clientId;
+  if (counterpartyId && await Safety.isBlockedPair(req.user.uid, counterpartyId)) {
+    const existingSnap = await ref.collection('messages').limit(1).get();
+    if (existingSnap.empty) {
+      throw new ApiError(403, 'You cannot start a chat with this user because one of you has blocked the other.', 'BLOCKED');
+    }
+  }
   const messageData = {
     jobId, senderUid: req.user.uid,
     senderRole: isClient ? 'client' : 'artisan',

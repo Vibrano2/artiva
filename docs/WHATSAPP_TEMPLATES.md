@@ -158,6 +158,11 @@ Params: `{{1}}` artisan first name, `{{2}}` trade, `{{3}}` agreed amount, `{{4}}
 > Hi {{1}}, your quote of {{3}} for the {{2}} job on Artiva was accepted. Open the app to message the client: {{4}}
 > Reply STOP to stop WhatsApp alerts.
 
+### `artiva_safety_alert` — SOS pressed; sent to the user's emergency contacts (not account holders)
+Params: `{{1}}` emergency contact name, `{{2}}` first name of the person who pressed SOS, `{{3}}` trade, `{{4}}` job area/city (never exact address), `{{5}}` app link
+> Hi {{1}}, safety alert from Artiva: {{2}} pressed SOS during a {{3}} job ({{4}}). Please try to reach them now. If you believe they are in immediate danger, call 112. Artiva has also alerted its admin team; Artiva is not an emergency service. Details: {{5}}
+> Reply STOP to stop WhatsApp alerts.
+
 
 ## Behaviour notes
 
@@ -172,8 +177,24 @@ Params: `{{1}}` artisan first name, `{{2}}` trade, `{{3}}` agreed amount, `{{4}}
   reserved for the day-before / 2-hours-before job reminder above, deduped
   per reminder kind + scheduled instant.
 - Multi-quote notices: invitation, first quote received, and quote accepted
-  use the templates above (20 templates total). Later quotes, quote
+  use the templates above (21 templates total, including the SOS safety alert to emergency contacts). Later quotes, quote
   declined/closed/expired/extended, round-expired and deadline reminders are
   in-app only, so a busy round never spams WhatsApp.
 - A WhatsApp failure never blocks or rolls back a payment, release, refund,
   or job transition; it is logged as `failed` with the provider error.
+- Safety SOS: emergency contacts are not Artiva account holders, so there is
+  no in-app copy for them — delivery status (`sent` / `failed` /
+  `skipped-unconfigured` / `skipped-no-optin`) is recorded on the incident
+  and in `notificationLog` (phone last-4 only). A STOP reply from an
+  emergency contact opts that contact out of future safety alerts. There is
+  no false-alarm template: cancelling an SOS notifies admins in-app only,
+  and the app tells the user to inform their contacts directly.
+- Template languages: Meta approves each template per language. The bodies
+  above are English (`en`). Hausa/Yoruba/Igbo/Pidgin versions must be
+  submitted and approved separately; only then set
+  `WHATSAPP_APPROVED_TEMPLATE_LANGUAGES` (comma-separated, e.g. `ha,yo`) so
+  the backend requests that language for recipients whose Artiva profile
+  language matches. Unlisted languages fall back to
+  `WHATSAPP_TEMPLATE_LANGUAGE` (default `en`) — the backend never requests
+  an unapproved language. In-app notification messages for core events are
+  localized independently of WhatsApp approval (see `docs/I18N.md`).

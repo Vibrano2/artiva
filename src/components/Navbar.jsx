@@ -2,18 +2,19 @@ import React, { useState } from 'react';
 import { ArtivaLogo } from './ArtivaLogo';
 import { useApp } from '../context/AppContext';
 import { Menu, X } from 'lucide-react';
+import { LanguagePicker } from './LanguagePicker';
 
 export function Navbar({ activeTab = 'home' }) {
-  const { navigateTo, currentUser, logout, userRole } = useApp();
+  const { navigateTo, currentUser, logout, userRole, t } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
-    { id: 'home', label: 'Home', screen: 'home' },
-    { id: 'jobs', label: 'My Jobs', screen: 'jobs' },
-    { id: 'find', label: 'Find Artisans', screen: 'find_artisans' },
-    { id: 'how', label: 'How It Works', screen: 'how_it_works' },
-    { id: 'become', label: 'Become an Artisan', screen: 'become_artisan' },
-    { id: 'about', label: 'About Us', screen: 'about_us' },
+    { id: 'home', label: t('nav.home'), screen: 'home' },
+    { id: 'jobs', label: t('nav.myJobs'), screen: 'jobs' },
+    { id: 'find', label: t('nav.findArtisans'), screen: 'find_artisans' },
+    { id: 'how', label: t('nav.howItWorks'), screen: 'how_it_works' },
+    { id: 'become', label: t('nav.becomeArtisan'), screen: 'become_artisan' },
+    { id: 'about', label: t('nav.about'), screen: 'about_us' },
   ];
 
   const handleNavClick = (screen) => {
@@ -63,19 +64,20 @@ export function Navbar({ activeTab = 'home' }) {
         </nav>
 
         <div className="hidden lg:flex items-center gap-4 flex-shrink-0">
+          <LanguagePicker variant="dark" />
           {currentUser ? (
             <div className="flex items-center gap-3">
               <button
                 onClick={() => navigateTo(userRole === 'artisan' ? 'artisan_dash' : 'client_dash')}
                 className="px-4 py-2 bg-[#00A3C4] text-white text-xs font-bold rounded-xl hover:bg-cyan-500 transition-all btn-press"
               >
-                Dashboard ({userRole})
+                {t('common.dashboard')} ({userRole})
               </button>
               <button
                 onClick={logout}
                 className="text-xs text-slate-300 hover:text-white underline font-medium"
               >
-                Log Out
+                {t('common.logout')}
               </button>
             </div>
           ) : (
@@ -108,6 +110,7 @@ export function Navbar({ activeTab = 'home' }) {
       {mobileMenuOpen && (
         <div className="lg:hidden bg-[#0E3B40] border-b border-white/10 px-4 pt-3 pb-6 space-y-3 animate-slide-up">
           <div className="flex flex-col space-y-1">
+            <LanguagePicker variant="dark" className="self-start" />
             {navLinks.map((link) => (
               <button
                 key={link.id}
@@ -128,13 +131,13 @@ export function Navbar({ activeTab = 'home' }) {
                   onClick={() => { setMobileMenuOpen(false); navigateTo('login'); }}
                   className="w-full py-3 border border-white/30 text-white font-bold text-sm rounded-xl text-center"
                 >
-                  Log in
+                  {t('common.login')}
                 </button>
                 <button
                   onClick={() => { setMobileMenuOpen(false); navigateTo('signup'); }}
                   className="w-full py-3 bg-[#16858F] text-white font-extrabold text-sm rounded-xl text-center shadow-md"
                 >
-                  Sign up
+                  {t('common.signup')}
                 </button>
               </>
             ) : (
@@ -142,7 +145,7 @@ export function Navbar({ activeTab = 'home' }) {
                 onClick={() => { setMobileMenuOpen(false); navigateTo(userRole === 'artisan' ? 'artisan_dash' : 'client_dash'); }}
                 className="w-full py-3 bg-[#16858F] text-white font-extrabold text-sm rounded-xl text-center"
               >
-                Go to Dashboard
+                {t('common.dashboard')}
               </button>
             )}
           </div>

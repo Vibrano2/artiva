@@ -18,14 +18,24 @@ router.post('/initialize', requireAuth, asyncHandler(async (req, res) => {
     const userSnap = await fb.db.collection('users').doc(req.user.uid).get();
     email = userSnap.exists ? userSnap.data().email : null;
   }
-  const result = await EscrowService.initializeEscrow({ matchId, jobId, clientUid: req.user.uid, email });
+  const result = await EscrowService.initializeEscrow({
+    matchId, jobId, clientUid: req.user.uid, email,
+    promoCode: req.body.promo_code || req.body.promoCode || null,
+    walletAmountKobo: req.body.wallet_amount_kobo ?? req.body.walletAmountKobo ?? null,
+    useWallet: Boolean(req.body.use_wallet ?? req.body.useWallet),
+  });
   return res.json({
     success: true,
-    message: 'Payment initialized successfully',
+    message: result.funded
+      ? 'Payment funded from wallet/promo and held in escrow'
+      : 'Payment initialized successfully',
     authorization_url: result.authorization_url,
     access_code: result.access_code,
     reference: result.reference,
     transaction_id: result.transaction_id,
+    funded: Boolean(result.funded),
+    escrow_status: result.escrow_status || null,
+    breakdown: result.breakdown,
     data: result,
   });
 }));
@@ -55,6 +65,25 @@ router.get('/verify/:reference', requireAuth, asyncHandler(async (req, res) => {
   const payment = paySnap.data();
   if (payment.clientId !== req.user.uid && payment.artisanId !== req.user.uid && !isAdminUser(req.user)) {
     throw new ApiError(403, 'You do not have access to this payment.', 'PERMISSION_DENIED');
+  }
+  const funding = EscrowService.fundingOf(payment);
+  if (funding.cashDueKobo === 0) {
+    // Wallet/promo-funded checkout: no Paystack transaction exists.
+    const marked = await EscrowService.confirmZeroCashCheckout(reference);
+    return res.json({
+      success: true, message: 'Transaction verified',
+      data: {
+        status: 'success',
+        reference,
+        amount: 0,
+        currency: 'NGN',
+        escrow_status: marked.escrowStatus, escrowStatus: marked.escrowStatus,
+        job_id: payment.jobId,
+        funding_source: payment.fundingSource || 'wallet',
+        wallet_applied_kobo: funding.walletAppliedKobo,
+        promo_discount_kobo: funding.promoDiscountKobo,
+      },
+    });
   }
   const paystackData = await PaystackService.verifyTransaction(reference);
   let escrowStatus = payment.escrowStatus;

@@ -7,6 +7,7 @@ const { ApiError } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 const { round2, toIso, jobView } = require('../utils/helpers');
 const { signFilePath } = require('../utils/fileLinks');
+const { WalletService } = require('./wallet');
 
 /**
  * Dispute resolution. While a dispute is open/under_review/pending_execution
@@ -53,12 +54,19 @@ async function moneyContext(jobId, payment) {
   const disbursed = await EscrowService.proformaDisbursed(jobId, payment);
   const breakdown = EscrowService.calculateBreakdown(payment.jobValue);
   const distributableKobo = Math.max(kobo(breakdown.artisanLabor) - kobo(disbursed), 0);
-  const refundKobo = Math.max(kobo(payment.amount) - kobo(disbursed), 0);
+  // Refund returns what the client actually paid: gross − disbursed − promo
+  // (promo extinguished, never cash). Split shares are unchanged by promo.
+  const funding = EscrowService.fundingOf(payment);
+  const refundKobo = Math.max(funding.grossTotalKobo - kobo(disbursed) - funding.promoDiscountKobo, 0);
   return {
     jobValue: breakdown.jobValue,
     platformFee: breakdown.platformFee,
     commission: breakdown.commission,
     totalPaid: round2(payment.amount),
+    cashPaidKobo: Number(payment.cashPaidKobo ?? funding.cashDueKobo),
+    walletAppliedKobo: funding.walletAppliedKobo,
+    promoDiscountKobo: funding.promoDiscountKobo,
+    promoCode: payment.promoCode || null,
     proformaDisbursed: disbursed,
     distributable: naira(distributableKobo),
     distributableKobo,
@@ -223,6 +231,8 @@ const DisputeService = {
         extra: { disputeId },
       });
     }
+    // An open dispute counts toward the artisan's dispute rate immediately.
+    await require('./trust').recomputeQuietly(created.artisanId, 'dispute_opened');
     Logger.info(`Dispute ${disputeId} opened on job ${jobId} by ${created.openedByRole}`);
     return disputeView(disputeId, created, await contextFor(created));
   },
@@ -383,6 +393,8 @@ const DisputeService = {
         extra: { disputeId: ref.id },
       });
     }
+    // Dismissed/withdrawn disputes stop counting against the artisan.
+    await require('./trust').recomputeQuietly(updated.artisanId, 'dispute_closed');
     return disputeView(ref.id, updated, money);
   },
 
@@ -461,10 +473,19 @@ const DisputeService = {
         clientAmount: naira(clientKobo), clientAmountKobo: clientKobo,
         distributable: money0.distributable, proformaDisbursed: money0.proformaDisbursed,
         commission: money0.commission, platformFee: money0.platformFee,
+        promoDiscountKobo: money0.promoDiscountKobo,
+        walletAppliedKobo: money0.walletAppliedKobo,
       };
+      const allocation = EscrowService.refundAllocation(payment, {
+        outcome, clientAmountKobo: clientKobo,
+        disbursedKobo: kobo(money0.proformaDisbursed),
+      });
       const execution = {
         artisanTransferDone: artisanKobo === 0,
         clientRefundDone: clientKobo === 0,
+        clientCashRefundKobo: allocation.cashRefundKobo,
+        clientWalletRefundKobo: allocation.walletRefundKobo,
+        promoExtinguishedKobo: allocation.promoExtinguishedKobo,
         transferReference: `dispute_${id}_release`,
         refundNote: `Artiva dispute ${id} ${outcome} refund for job ${d.jobId}`,
       };
@@ -504,15 +525,54 @@ const DisputeService = {
         });
       }
       if (!execution.clientRefundDone) {
-        await PaystackService.refundTransaction({
-          reference: d.paymentReference,
-          // Full refund omits amount (Paystack refunds the whole transaction);
-          // partial/split refunds send the exact kobo amount.
-          amountInKobo: outcome === 'refund' && decision.proformaDisbursed === 0
-            ? undefined : decision.clientAmountKobo,
-          merchantNote: execution.refundNote,
+        // Split the client amount across funding sources. Legacy executions
+        // claimed before wallet/promo have no stored allocation: derive it.
+        let { clientCashRefundKobo, clientWalletRefundKobo } = execution;
+        if (clientCashRefundKobo === undefined || clientWalletRefundKobo === undefined) {
+          const payment = (await payRef.get()).data();
+          const allocation = EscrowService.refundAllocation(
+            { reference: d.paymentReference, ...payment },
+            {
+              outcome, clientAmountKobo: decision.clientAmountKobo,
+              disbursedKobo: kobo(decision.proformaDisbursed || 0),
+            },
+          );
+          clientCashRefundKobo = allocation.cashRefundKobo;
+          clientWalletRefundKobo = allocation.walletRefundKobo;
+          execution = {
+            ...execution, clientCashRefundKobo, clientWalletRefundKobo,
+            promoExtinguishedKobo: allocation.promoExtinguishedKobo,
+          };
+        }
+        // Wallet re-credit first (idempotent): if the cash refund then fails,
+        // retrying never double-credits or double-refunds cash.
+        if (clientWalletRefundKobo > 0) {
+          await WalletService.grantCredit({
+            uid: d.clientId,
+            amountKobo: clientWalletRefundKobo,
+            reason: `Dispute ${outcome} refund to wallet for job ${d.jobId}`,
+            source: 'refund',
+            refType: 'dispute',
+            refId: id,
+            idempotencyKey: `dispute_${id}_client_refund`,
+          });
+        }
+        if (clientCashRefundKobo > 0) {
+          const mixedFunding = Number(decision.promoDiscountKobo || 0) > 0
+            || Number(decision.walletAppliedKobo || 0) > 0;
+          await PaystackService.refundTransaction({
+            reference: d.paymentReference,
+            // Legacy all-cash full refund omits amount (whole transaction);
+            // partial/split/mixed refunds send the exact cash kobo.
+            amountInKobo: outcome === 'refund' && decision.proformaDisbursed === 0 && !mixedFunding
+              ? undefined : clientCashRefundKobo,
+            merchantNote: execution.refundNote,
+          });
+        }
+        await recordStep({
+          clientRefundDone: true, clientCashRefundKobo, clientWalletRefundKobo,
+          promoExtinguishedKobo: execution.promoExtinguishedKobo || 0,
         });
-        await recordStep({ clientRefundDone: true });
       }
     } catch (err) {
       await ref.update({ executionError: err.message, updatedAt: now() }).catch(() => {});
@@ -543,7 +603,15 @@ const DisputeService = {
         escrowStatus,
         ...(outcome === 'refund' ? { status: 'refunded', refundedAt: now(), refundReason: `dispute_${id}` } : {}),
         ...(outcome === 'release' ? { releasedAt: now(), artisanNetLabor: decision.artisanAmount } : {}),
-        disputeSettlement: { disputeId: id, ...decision },
+        refundCashKobo: execution.clientCashRefundKobo || 0,
+        refundWalletKobo: execution.clientWalletRefundKobo || 0,
+        promoExtinguishedKobo: execution.promoExtinguishedKobo || 0,
+        disputeSettlement: {
+          disputeId: id, ...decision,
+          clientCashRefundKobo: execution.clientCashRefundKobo || 0,
+          clientWalletRefundKobo: execution.clientWalletRefundKobo || 0,
+          promoExtinguishedKobo: execution.promoExtinguishedKobo || 0,
+        },
         updatedAt: now(),
       });
       tx.update(jobRef, {
@@ -577,6 +645,8 @@ const DisputeService = {
         extra: { disputeId: id },
       }),
     ]);
+    // Dispute resolution (and possible completion) can move trust tiers.
+    await require('./trust').recomputeQuietly(d.artisanId, 'dispute_resolved');
     Logger.info(`Dispute ${id} ${finalStatus}: artisan ₦${decision.artisanAmount}, client ₦${decision.clientAmount}`);
     return disputeView(id, finalDispute, await contextFor(finalDispute));
   },

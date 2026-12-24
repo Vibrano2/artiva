@@ -7,6 +7,7 @@ const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 const { isAdminUser } = require('../utils/helpers');
 const ReferralsService = require('../services/referrals');
+const LanguageService = require('../services/language');
 
 const referralCodeFrom = (req) => req.body?.referral_code || req.body?.referralCode || null;
 
@@ -39,6 +40,7 @@ async function userView(decoded, role) {
     phone, phone_number: phone,
     role,
     referral_code: u.referralCode || null,
+    language: LanguageService.normalizeLanguage(u.language) || 'en',
   };
 }
 
@@ -94,6 +96,16 @@ router.post('/register/client', authLimiter, asyncHandler(async (req, res) => {
   const referral = await ReferralsService.attributeReferral(decoded.uid, referralCodeFrom(req));
   const user = await userView(decoded, role);
   return res.status(existingRole ? 200 : 201).json({ success: true, user, data: user, referral });
+}));
+
+/** Own language preference (en/ha/yo/ig/pcm); drives UI + notifications. */
+router.patch('/me/language', requireAuth, asyncHandler(async (req, res) => {
+  const language = LanguageService.normalizeLanguage(req.body?.language);
+  if (!language) {
+    throw new ApiError(400, `language must be one of: ${LanguageService.SUPPORTED_LANGUAGES.join(', ')}`, 'INVALID_LANGUAGE');
+  }
+  await LanguageService.setLanguage(req.user.uid, language);
+  return res.json({ success: true, data: { language } });
 }));
 
 router.get('/me', requireAuth, asyncHandler(async (req, res) => {

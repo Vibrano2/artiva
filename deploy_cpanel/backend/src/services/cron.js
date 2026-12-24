@@ -5,6 +5,9 @@ const { Logger } = require('../utils/logger');
 const { notify, analytics } = require('../utils/helpers');
 const Scheduling = require('./scheduling');
 const Quotes = require('./quotes');
+const { WalletService } = require('./wallet');
+const { PromoService } = require('./promos');
+const Catalogue = require('./catalogue');
 
 let cronStarted = false;
 const now = () => fb.FieldValue.serverTimestamp();
@@ -125,6 +128,67 @@ const CronService = {
     return Quotes.runQuoteTasks(nowDate);
   },
 
+  /** Catalogue bookings nobody accepted in time: expire + notify. Idempotent. */
+  async runCatalogueTasks(nowDate = new Date()) {
+    return Catalogue.runCatalogueTasks(nowDate);
+  },
+
+  /**
+   * Wallet/promo maintenance: expire due credit lots, and release expired
+   * checkout holds/reservations so abandoned checkouts never trap funds or
+   * promo slots. The pending payment is marked expired and the job returns
+   * to unfunded (only if this checkout is still the job's current one).
+   */
+  async runWalletPromoTasks(nowDate = new Date()) {
+    const wallet = await WalletService.runWalletMaintenance(nowDate)
+      .catch((err) => ({ expiredKobo: 0, usersExpired: 0, expiredReservationReferences: [], error: err.message }));
+    const expiredHoldRefs = await PromoService.expiredHoldReferences(nowDate).catch(() => []);
+    const references = [...new Set([...(wallet.expiredReservationReferences || []), ...expiredHoldRefs])];
+    let released = 0;
+    const errors = [];
+    for (const reference of references) {
+      try {
+        const payRef = fb.db.collection('payments').doc(reference);
+        const paySnap = await payRef.get();
+        if (!paySnap.exists) continue;
+        const payment = paySnap.data();
+        if (payment.status !== 'pending' || payment.escrowStatus !== 'pending') continue;
+        await WalletService.releaseReservation(reference, 'expired');
+        await PromoService.releaseHold(reference, 'expired');
+        await payRef.update({ status: 'expired', escrowStatus: 'expired', updatedAt: now() });
+        const jobRef = fb.db.collection('jobs').doc(payment.jobId);
+        const jobSnap = await jobRef.get();
+        if (jobSnap.exists && jobSnap.data().paymentInitializationReference === reference
+          && jobSnap.data().escrowStatus === 'pending') {
+          await jobRef.update({ escrowStatus: 'unfunded', escrow_status: 'unfunded', updatedAt: now() });
+        }
+        released++;
+      } catch (err) {
+        errors.push({ reference, error: err.message });
+      }
+    }
+    return {
+      expired_credit_kobo: wallet.expiredKobo || 0,
+      users_expired: wallet.usersExpired || 0,
+      checkouts_released: released,
+      errors,
+    };
+  },
+
+  /**
+   * Daily trust recompute for every artisan: promotions, demotions,
+   * background-check expiry and tier-override expiry all apply here even
+   * when no job/rating/dispute event fired.
+   */
+  async runTrustTasks(nowDate = new Date()) {
+    return require('./trust').recomputeAll({ nowDate });
+  },
+
+  /** Safety maintenance: delete expired job-scoped live locations. */
+  async runSafetyTasks(nowDate = new Date()) {
+    return require('./safety').runSafetyTasks(nowDate);
+  },
+
   async runDailyMaintenance() {
     const cutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
     const snap = await fb.db.collection('analyticsEvents').where('timestamp', '<', cutoff).limit(200).get();
@@ -146,7 +210,11 @@ const CronService = {
       cron.schedule('*/5 * * * *', () => { this.checkNoResponseTimers().catch((e) => Logger.error(e.message)); }),
       cron.schedule('*/5 * * * *', () => { this.runSchedulingTasks().catch((e) => Logger.error(e.message)); }),
       cron.schedule('*/5 * * * *', () => { this.runQuoteTasks().catch((e) => Logger.error(e.message)); }),
+      cron.schedule('*/5 * * * *', () => { this.runWalletPromoTasks().catch((e) => Logger.error(e.message)); }),
+      cron.schedule('*/5 * * * *', () => { this.runCatalogueTasks().catch((e) => Logger.error(e.message)); }),
       cron.schedule('0 2 * * *', () => { this.runDailyMaintenance().catch((e) => Logger.error(e.message)); }),
+      cron.schedule('15 3 * * *', () => { this.runTrustTasks().catch((e) => Logger.error(e.message)); }),
+      cron.schedule('*/15 * * * *', () => { this.runSafetyTasks().catch((e) => Logger.error(e.message)); }),
     ];
     Logger.info('In-process background schedulers initialized.');
   },

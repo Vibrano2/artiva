@@ -9,20 +9,46 @@ function assertPaystackCheckoutUrl(value) {
 }
 
 export const PaymentService = {
-  async initializePayment(matchId, email) {
+  async initializePayment(matchId, email, { promoCode, walletAmountKobo, useWallet } = {}) {
     if (!matchId) throw new Error('Select a valid artisan match before payment.');
     const response = await fetchWithAuth('/api/payments/initialize', {
       method: 'POST',
-      body: JSON.stringify({ match_id: matchId, ...(email ? { email } : {}) }),
+      body: JSON.stringify({
+        match_id: matchId,
+        ...(email ? { email } : {}),
+        ...(promoCode ? { promo_code: promoCode } : {}),
+        ...(walletAmountKobo !== undefined && walletAmountKobo !== null
+          ? { wallet_amount_kobo: walletAmountKobo } : {}),
+        ...(useWallet ? { use_wallet: true } : {}),
+      }),
     });
+    // Zero-cash checkout: wallet/promo covered everything, escrow is already
+    // HELD and there is no Paystack URL to open.
+    if (response.funded) {
+      return {
+        success: true,
+        message: response.message || 'Payment funded and held in escrow',
+        data: {
+          funded: true,
+          authorization_url: null,
+          access_code: null,
+          reference: response.reference,
+          transaction_id: response.transaction_id,
+          escrow_status: response.escrow_status,
+          breakdown: response.breakdown,
+        },
+      };
+    }
     return {
       success: true,
       message: response.message || 'Payment initialized successfully',
       data: {
+        funded: false,
         authorization_url: assertPaystackCheckoutUrl(response.authorization_url),
         access_code: response.access_code,
         reference: response.reference,
         transaction_id: response.transaction_id,
+        breakdown: response.breakdown,
       },
     };
   },

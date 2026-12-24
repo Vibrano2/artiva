@@ -37,6 +37,16 @@ const quoteLimiter = rateLimit({
   message: { success: false, status: 429, error: 'Too many quote submissions, please try again later.', message: 'Too many quote submissions, please try again later.', code: 'QUOTE_RATE_LIMIT_EXCEEDED' },
 });
 
+// Public share-link views: generous for a trusted person refreshing,
+// tight enough to blunt token guessing/scraping.
+const shareLinkLimiter = limiter(15 * 60 * 1000, 120, 'RATE_LIMIT_EXCEEDED');
+// SOS triggers per IP+uid (service also caps 3/hour/user + one open/job).
+const sosLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip)}:${req.user?.uid || 'anon'}`,
+  message: { success: false, status: 429, error: 'Too many SOS requests. If you are in immediate danger, call 112.', message: 'Too many SOS requests. If you are in immediate danger, call 112.', code: 'SOS_RATE_LIMITED' },
+});
+
 function requestId(req, res, next) {
   req.id = req.headers['x-request-id'] || randomUUID();
   res.setHeader('X-Request-Id', req.id);
@@ -62,5 +72,6 @@ function requireCronOrAdmin(req, res, next) {
 
 module.exports = {
   helmetMiddleware: helmet(),
-  corsMiddleware, apiLimiter, otpLimiter, authLimiter, quoteLimiter, requestId, requireCronOrAdmin, allowedOrigins,
+  corsMiddleware, apiLimiter, otpLimiter, authLimiter, quoteLimiter,
+  shareLinkLimiter, sosLimiter, requestId, requireCronOrAdmin, allowedOrigins,
 };

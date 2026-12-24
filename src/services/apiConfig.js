@@ -5,6 +5,9 @@ const emulatorBaseUrl = import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true'
   ? `http://127.0.0.1:5005/${import.meta.env.VITE_FIREBASE_PROJECT_ID}/us-central1`
   : '';
 const BASE_URL = configuredBaseUrl || emulatorBaseUrl;
+
+/** API origin ('' when same-origin); for resolving API-relative media URLs. */
+export const API_BASE_URL = BASE_URL;
 const REQUEST_TIMEOUT_MS = 20_000;
 
 export class ApiError extends Error {
@@ -33,7 +36,7 @@ async function parseResponse(response) {
   return response.json();
 }
 
-async function makeRequest(path, options, forceRefresh = false) {
+async function rawRequest(path, options, forceRefresh = false) {
   const headers = new Headers(options.headers || {});
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   if (options.body !== undefined && !isFormData && !headers.has('Content-Type')) {
@@ -57,17 +60,9 @@ async function makeRequest(path, options, forceRefresh = false) {
       signal: options.signal || controller.signal,
     });
     if (response.status === 401 && user && !forceRefresh) {
-      return makeRequest(path, options, true);
+      return rawRequest(path, options, true);
     }
-    const body = await parseResponse(response);
-    if (!response.ok) {
-      throw new ApiError(
-        body?.error || body?.message || `Request failed (${response.status})`,
-        response.status,
-        body?.code
-      );
-    }
-    return body;
+    return response;
   } catch (error) {
     if (error?.name === 'AbortError') {
       throw new ApiError('The request timed out. Please try again.', 408, 'TIMEOUT');
@@ -78,8 +73,39 @@ async function makeRequest(path, options, forceRefresh = false) {
   }
 }
 
+async function makeRequest(path, options) {
+  const response = await rawRequest(path, options);
+  let body;
+  try {
+    body = await parseResponse(response);
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw new ApiError('The request timed out. Please try again.', 408, 'TIMEOUT');
+    }
+    throw error;
+  }
+  if (!response.ok) {
+    throw new ApiError(
+      body?.error || body?.message || `Request failed (${response.status})`,
+      response.status,
+      body?.code
+    );
+  }
+  return body;
+}
+
 export async function fetchWithAuth(path, options = {}) {
   return makeRequest(path, options);
+}
+
+/**
+ * Same auth header, timeout, and one 401 force-refresh retry as
+ * fetchWithAuth, but returns the raw Response untouched — for non-JSON
+ * payloads such as CSV downloads, where the caller reads the body and
+ * response headers itself. HTTP error statuses do not throw here.
+ */
+export async function fetchRawWithAuth(path, options = {}) {
+  return rawRequest(path, options);
 }
 
 export function encodePath(value) {

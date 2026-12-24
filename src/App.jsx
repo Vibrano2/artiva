@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from './context/AppContext';
-import { Toast } from './components';
+import { PwaPrompts, Toast } from './components';
 import { ApiService } from './services';
 import {
   HomeScreen,
@@ -30,6 +30,8 @@ import {
   AdminDashboardScreen,
   AdminProformaQueueScreen,
   AdminDisputeQueueScreen,
+  AdminAnalyticsScreen,
+  AdminOpsScreen,
   DisputeScreen,
   ClientArtisanProfileScreen,
   ArtisanProformaScreen,
@@ -39,7 +41,21 @@ import {
   RecurringPlansScreen,
   ClientQuotesScreen,
   ArtisanQuoteInboxScreen,
+  WalletScreen,
+  AdminPromosScreen,
+  CatalogueScreen,
+  ArtisanCatalogueScreen,
+  AdminCatalogueScreen,
+  AdminTrustScreen,
+  PublicArtisanProfileScreen,
+  ArtisanDirectoryScreen,
+  ServiceLandingScreen,
+  ArtisanPublicProfileScreen,
+  SafetyCentreScreen,
+  SharedJobStatusScreen,
+  AdminSafetyScreen,
 } from './screens';
+import { PENDING_PROFILE_HIRE_KEY } from './screens/PublicArtisanProfileScreen';
 
 const PROTECTED_SCREENS = new Set([
   'client_dash',
@@ -54,6 +70,16 @@ const PROTECTED_SCREENS = new Set([
   'admin_dash',
   'admin_proforma',
   'admin_disputes',
+  'admin_analytics',
+  'admin_ops',
+  'admin_promos',
+  'admin_catalogue',
+  'admin_trust',
+  'admin_safety',
+  'safety_centre',
+  'artisan_catalogue',
+  'artisan_public_profile',
+  'wallet',
   'dispute_screen',
   'artisan_earnings',
   'client_payments',
@@ -112,6 +138,7 @@ export function AppContent() {
     activeArtisan,
     authReady,
     postJobInitialTrade,
+    routeParams,
     navigateTo,
     showToast,
   } = useApp();
@@ -241,6 +268,20 @@ export function AppContent() {
     })();
   }, [authReady, currentUser, navigateTo, showToast]);
 
+  // A signed-out visitor who tapped Hire on a public profile returns to
+  // that profile after signing in.
+  useEffect(() => {
+    if (!authReady || !currentUser || currentUser.role === 'artisan') return;
+    let slug = null;
+    try { slug = window.sessionStorage.getItem(PENDING_PROFILE_HIRE_KEY); } catch { /* ignore */ }
+    if (!slug) return;
+    try { window.sessionStorage.removeItem(PENDING_PROFILE_HIRE_KEY); } catch { /* ignore */ }
+    navigateTo('public_artisan_profile', {
+      path: `/artisan/${slug}`,
+      routeParams: { slug },
+    });
+  }, [authReady, currentUser, navigateTo]);
+
   const renderScreen = () => {
     if (!authReady) {
       return <div className="min-h-screen bg-[#F4F8F8] flex items-center justify-center"><div className="w-10 h-10 border-4 border-[#16858F] border-t-transparent rounded-full animate-spin" /></div>;
@@ -331,6 +372,36 @@ export function AppContent() {
         return <AdminProformaQueueScreen />;
       case 'admin_disputes':
         return <AdminDisputeQueueScreen />;
+      case 'admin_analytics':
+        return <AdminAnalyticsScreen />;
+      case 'admin_ops':
+        return <AdminOpsScreen />;
+      case 'admin_promos':
+        return <AdminPromosScreen />;
+      case 'admin_catalogue':
+        return <AdminCatalogueScreen />;
+      case 'admin_trust':
+        return <AdminTrustScreen />;
+      case 'admin_safety':
+        return <AdminSafetyScreen />;
+      case 'safety_centre':
+        return <SafetyCentreScreen />;
+      case 'shared_job_status':
+        return <SharedJobStatusScreen token={routeParams.token} />;
+      case 'catalogue':
+        return <CatalogueScreen initialSlug={routeParams.slug} />;
+      case 'public_directory':
+        return <ArtisanDirectoryScreen />;
+      case 'public_artisan_profile':
+        return <PublicArtisanProfileScreen slug={routeParams.slug} />;
+      case 'service_landing':
+        return <ServiceLandingScreen trade={routeParams.trade} city={routeParams.city} />;
+      case 'artisan_public_profile':
+        return <ArtisanPublicProfileScreen />;
+      case 'artisan_catalogue':
+        return <ArtisanCatalogueScreen />;
+      case 'wallet':
+        return <WalletScreen />;
       case 'dispute_screen':
         return <DisputeScreen job={activeJob} />;
       case 'artisan_earnings':
@@ -376,6 +447,7 @@ export function AppContent() {
         </div>
       )}
       {renderScreen()}
+      <PwaPrompts />
       <Toast />
     </div>
   );

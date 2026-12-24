@@ -5,9 +5,12 @@ import { useApp } from '../context/AppContext';
 import { LockKeyhole, MessageCircle, ShieldCheck } from 'lucide-react';
 
 const safeguards = [
-  ['Reviewed profiles', 'Clients see artisans only after their submitted identity evidence and profile have been reviewed and approved.'],
-  ['In-app communication', 'Keep job conversations inside Artiva after payment confirmation.'],
+  ['Reviewed profiles', 'Clients see artisans only after their submitted identity evidence and profile have been reviewed and approved. Trust tiers and badges are computed from real job history — never bought or faked.'],
+  ['In-app communication', 'Keep job conversations inside Artiva after payment confirmation. You can report or block a user from any job chat; blocked pairs are never matched again.'],
   ['Pay-per-job protection', 'Payment is collected via Paystack and held by the platform for the specific job until completion is confirmed. Approval submits the payout, whose final status is confirmed by Paystack.'],
+  ['Arrival code & check-out', 'Once payment is held, the client gets a 4-digit arrival code. The artisan enters it on arrival to confirm start; work-done and client confirmation are recorded on a safety timeline.'],
+  ['Share job status & live location', 'Send a trusted person an expiring, limited status link (no exact address, phone, or amounts), and optionally share your live location for one job only — it expires an hour after the job ends and is then deleted.'],
+  ['SOS alerts', 'Pressing SOS on an active job alerts the Artiva admin team and your saved emergency contacts on WhatsApp. The other party is not told you triggered it.'],
 ];
 
 export function SafetyPage() {
@@ -35,6 +38,18 @@ export function SafetyPage() {
               </div>
             </article>
           ))}
+          <article className="bg-amber-50 p-5 rounded-2xl border border-amber-200">
+            <h2 className="font-bold text-amber-900 font-['Outfit']">In immediate danger, call 112</h2>
+            <p className="text-xs text-amber-900 leading-relaxed mt-1">
+              Artiva is <strong>not connected to police or emergency services</strong> and
+              cannot send help itself. SOS alerts our admin team and your emergency
+              contacts only. Nigeria&apos;s emergency number is{' '}
+              <a href="tel:112" className="font-extrabold underline">112</a>.
+            </p>
+          </article>
+          <button type="button" onClick={() => navigateTo('safety_centre')} className="w-full py-3.5 bg-[#16858F] text-white font-bold text-sm rounded-xl btn-press">
+            Open Safety Centre (emergency contacts, blocks, reports)
+          </button>
           <button type="button" onClick={() => navigateTo('how_it_works')} className="w-full py-3.5 border border-[#16858F] text-[#16858F] font-bold text-sm rounded-xl btn-press">
             See how Artiva works
           </button>

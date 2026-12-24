@@ -1,6 +1,7 @@
 import React from 'react';
 import { ShieldCheck, Star, MapPin, CheckCircle, Award, ChevronRight } from 'lucide-react';
 import { FavoriteButton } from './FavoriteButton';
+import { TrustChips } from './TrustBadges';
 
 export function ArtisanCard({ artisan, onSelect, selected = false, showSelectButton = true, isFavorite, onToggleFavorite }) {
   return (
@@ -77,6 +78,8 @@ export function ArtisanCard({ artisan, onSelect, selected = false, showSelectBut
           {Number(artisan.completed_jobs || 0)} Jobs Completed
         </span>
       </div>
+
+      <TrustChips artisan={artisan} className="mt-2.5" />
 
       {Array.isArray(artisan.services) && artisan.services.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mt-2.5">

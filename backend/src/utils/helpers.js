@@ -53,6 +53,16 @@ function publicArtisan(id, d = {}) {
     verification_status: d.verificationStatus || d.verification_status || (verified ? 'approved' : 'pending'),
     reputation_score: Number(d.reputation_score ?? d.reputationScore ?? 0),
     completed_jobs: Number(d.completed_jobs ?? d.completedJobs ?? 0),
+    // Trust tier + earned badges (computed from real records / admin
+    // attestation; see services/trust). Lazy require avoids a load cycle.
+    ...(() => {
+      const trust = require('../services/trust').storedTrust(d);
+      return {
+        trust_tier: trust.tier,
+        trust_tier_label: trust.tier_label,
+        trust_badges: trust.badges,
+      };
+    })(),
     priority_score: Number(d.priority_score ?? d.priorityScore ?? 0),
     no_response_flags: Number(d.no_response_flags ?? 0),
     created_at: toIso(d.createdAt || d.created_at),
@@ -83,6 +93,9 @@ function jobView(id, j = {}) {
     open_dispute_id: j.openDisputeId || null,
     dispute_status: j.disputeStatus || null,
     rebooked_from_job_id: j.rebookedFromJobId || null,
+    source: j.source || null,
+    source_artisan_id: j.sourceArtisanId || null,
+    source_artisan_slug: j.sourceArtisanSlug || null,
     scheduled_for: toIso(j.scheduledFor || j.scheduled_for),
     scheduledFor: toIso(j.scheduledFor || j.scheduled_for),
     scheduled_local: j.scheduledLocal || null,
@@ -101,6 +114,13 @@ function jobView(id, j = {}) {
     quote_invite_limit: j.quoteInviteLimit != null ? Number(j.quoteInviteLimit) : null,
     quote_extended: Boolean(j.quoteExtended),
     accepted_quote_id: j.acceptedQuoteId || null,
+    catalogue_status: j.catalogueStatus || null,
+    catalogueStatus: j.catalogueStatus || null,
+    catalogue_service_id: j.catalogueServiceId || null,
+    catalogue_slug: j.catalogueSlug || null,
+    catalogue_snapshot: j.catalogueSnapshot || null,
+    catalogue_deadline: toIso(j.catalogueDeadline),
+    catalogue_city: j.catalogueCity || null,
     recurring_plan_id: j.recurringPlanId || null,
     occurrence_date: j.occurrenceDate || null,
     payment_deadline: toIso(j.paymentDeadline),

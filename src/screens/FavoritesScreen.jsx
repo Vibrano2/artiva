@@ -7,7 +7,7 @@ import { ApiService, normalizeTrade } from '../services';
 import { Heart } from 'lucide-react';
 
 export function FavoritesScreen() {
-  const { navigateTo, showToast } = useApp();
+  const { navigateTo, showToast, t } = useApp();
   const [favorites, setFavorites] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -41,7 +41,7 @@ export function FavoritesScreen() {
 
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
-      <Header title="Favorite Artisans" backTo="client_dash" />
+      <Header title={t('dashboard.favorites')} backTo="client_dash" />
       <main className="max-w-md mx-auto px-4 py-4 space-y-4 animate-fade-in">
         {loading ? (
           <SkeletonLoader type="card" count={3} />

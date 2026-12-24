@@ -125,6 +125,15 @@ function normalizePayment(id, p, disbursedKoboFromProformas) {
 
   const distributableKobo = Math.max(artisanLaborKobo - proformaDisbursedKobo, 0);
   const settlement = base.disputeSettlement;
+  // Funding split (legacy payments are all-cash): gross `amount` is the
+  // escrow obligation; cash/wallet/promo say how the client funded it.
+  const promoDiscountKobo = Math.max(Number(p.promoDiscountKobo || 0), 0);
+  const walletAppliedKobo = Math.max(Number(p.walletAppliedKobo || 0), 0);
+  const cashPaidKobo = p.cashPaidKobo === undefined || p.cashPaidKobo === null
+    ? Math.max(totalPaidKobo - promoDiscountKobo - walletAppliedKobo, 0)
+    : Number(p.cashPaidKobo);
+  // Client refund entitlement excludes the extinguished promo portion.
+  const refundEntitlementKobo = Math.max(totalPaidKobo - proformaDisbursedKobo - promoDiscountKobo, 0);
 
   // Artisan outcome by escrow state.
   let payoutStatus;
@@ -146,7 +155,7 @@ function normalizePayment(id, p, disbursedKoboFromProformas) {
       break;
     case 'REFUNDING':
       payoutStatus = 'refunding';
-      clientRefundKobo = Math.max(totalPaidKobo - proformaDisbursedKobo, 0);
+      clientRefundKobo = refundEntitlementKobo;
       break;
     case 'RELEASED':
       payoutStatus = 'paid';
@@ -167,8 +176,7 @@ function normalizePayment(id, p, disbursedKoboFromProformas) {
     }
     case 'REFUNDED':
       payoutStatus = 'refunded';
-      clientRefundKobo = koboOf(settlement?.clientAmount)
-        ?? Math.max(totalPaidKobo - proformaDisbursedKobo, 0);
+      clientRefundKobo = koboOf(settlement?.clientAmount) ?? refundEntitlementKobo;
       break;
     case 'pending':
       payoutStatus = 'pending';
@@ -186,6 +194,14 @@ function normalizePayment(id, p, disbursedKoboFromProformas) {
     artisanLaborKobo,
     proformaDisbursedKobo,
     distributableKobo,
+    promoDiscountKobo,
+    promoCode: p.promoCode || null,
+    walletAppliedKobo,
+    cashPaidKobo,
+    refundCashKobo: Number(p.refundCashKobo ?? settlement?.clientCashRefundKobo
+      ?? Math.max(clientRefundKobo - Math.min(walletAppliedKobo, clientRefundKobo), 0)),
+    refundWalletKobo: Number(p.refundWalletKobo ?? settlement?.clientWalletRefundKobo
+      ?? Math.min(walletAppliedKobo, clientRefundKobo)),
     payoutStatus,
     earnedKobo,
     earnedAt,
@@ -471,11 +487,17 @@ const EarningsService = {
       artisan_name: fullNameOf(data.artisanProfiles.get(payment.artisanId), data.artisanUsers.get(payment.artisanId)),
       budget: money(payment.jobValueKobo),
       platform_fee: money(payment.platformFeeKobo),
+      promo_discount: money(payment.promoDiscountKobo || 0),
+      promo_code: payment.promoCode || null,
+      wallet_applied: money(payment.walletAppliedKobo || 0),
+      cash_paid: money(payment.cashPaidKobo ?? payment.totalPaidKobo),
       total_paid: money(payment.totalPaidKobo),
       commission: money(payment.commissionKobo),
       proforma_disbursed: money(payment.proformaDisbursedKobo),
       artisan_net: money(['paid', 'split'].includes(payment.payoutStatus) ? payment.earnedKobo : payment.distributableKobo),
       refund_amount: money(payment.clientRefundKobo),
+      refund_cash: money(payment.refundCashKobo || 0),
+      refund_wallet: money(payment.refundWalletKobo || 0),
       escrow_status: payment.escrowStatus,
       payment_status: payment.status,
       outcome,
@@ -543,6 +565,10 @@ function clientPaymentRow(p, data) {
     disputed: Boolean(job.openDisputeId),
     budget: money(p.jobValueKobo),
     platform_fee: money(p.platformFeeKobo),
+    promo_discount: money(p.promoDiscountKobo || 0),
+    promo_code: p.promoCode || null,
+    wallet_applied: money(p.walletAppliedKobo || 0),
+    cash_paid: money(p.cashPaidKobo ?? p.totalPaidKobo),
     total_paid: money(p.totalPaidKobo),
     proforma_disbursed: money(p.proformaDisbursedKobo),
     refund_amount: money(p.clientRefundKobo),

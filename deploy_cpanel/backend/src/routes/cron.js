@@ -33,6 +33,34 @@ const quotes = asyncHandler(async (req, res) => {
 });
 router.get('/quotes', requireCronOrAdmin, quotes);
 router.post('/quotes', requireCronOrAdmin, quotes);
+const walletPromo = asyncHandler(async (req, res) => {
+  Logger.info('Cron trigger: runWalletPromoTasks');
+  const result = await CronService.runWalletPromoTasks();
+  return res.json({ success: true, data: result, ...result });
+});
+router.get('/wallet-promo', requireCronOrAdmin, walletPromo);
+router.post('/wallet-promo', requireCronOrAdmin, walletPromo);
+const catalogue = asyncHandler(async (req, res) => {
+  Logger.info('Cron trigger: runCatalogueTasks');
+  const result = await CronService.runCatalogueTasks();
+  return res.json({ success: true, data: result, ...result });
+});
+router.get('/catalogue', requireCronOrAdmin, catalogue);
+router.post('/catalogue', requireCronOrAdmin, catalogue);
+const trust = asyncHandler(async (req, res) => {
+  Logger.info('Cron trigger: runTrustTasks');
+  const result = await CronService.runTrustTasks();
+  return res.json({ success: true, data: result, ...result });
+});
+router.get('/trust', requireCronOrAdmin, trust);
+router.post('/trust', requireCronOrAdmin, trust);
+const safety = asyncHandler(async (req, res) => {
+  Logger.info('Cron trigger: runSafetyTasks');
+  const result = await CronService.runSafetyTasks();
+  return res.json({ success: true, data: result, ...result });
+});
+router.get('/safety', requireCronOrAdmin, safety);
+router.post('/safety', requireCronOrAdmin, safety);
 router.get('/daily-maintenance', requireCronOrAdmin, dailyMaintenance);
 router.post('/daily-maintenance', requireCronOrAdmin, dailyMaintenance);
 

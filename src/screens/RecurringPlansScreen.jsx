@@ -21,7 +21,7 @@ const STATUS_LABEL = {
  * is never auto-charged, and an unpaid visit auto-cancels at its deadline.
  */
 export function RecurringPlansScreen() {
-  const { currentUser, navigateTo, showToast } = useApp();
+  const { currentUser, navigateTo, showToast, t } = useApp();
   const isClient = currentUser?.role !== 'artisan';
   const [plans, setPlans] = useState([]);
   const [jobs, setJobs] = useState([]);
@@ -111,7 +111,7 @@ export function RecurringPlansScreen() {
 
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
-      <Header title="Recurring Plans" backTo={isClient ? 'client_dash' : 'artisan_dash'} />
+      <Header title={t('dashboard.recurring')} backTo={isClient ? 'client_dash' : 'artisan_dash'} />
       <main className="max-w-md mx-auto px-4 py-4 space-y-4 animate-fade-in">
         <div className="bg-[#E8F5F6] border border-[#16858F]/20 rounded-2xl p-3.5 text-xs text-[#0E3B40]">
           <strong>How it works:</strong> each visit is booked automatically ahead of time, but

@@ -84,7 +84,7 @@ export function ReferralCard() {
           <h3 className="font-bold text-xs text-[#0E3B40]">Invite &amp; Earn Referrals</h3>
           <p className="text-[11px] text-slate-500 leading-relaxed">
             {rewardConfigured
-              ? `Earn ${formatNaira(referral.reward)} when someone you invite completes their first paid job. Rewards are paid manually by Artiva.`
+              ? `Earn ${formatNaira(referral.reward)} in wallet credit when someone you invite completes their first paid job. It lands in your Artiva wallet automatically.`
               : 'Share Artiva with friends and neighbours. Referrals are tracked — no reward amount is currently offered.'}
           </p>
         </div>

@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import { AlertCircle, Lock, ShieldCheck } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { AlertCircle, Check, Lock, ShieldCheck, Tag, Wallet, X } from 'lucide-react';
 import { Header } from '../components/Header';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { useApp } from '../context/AppContext';
-import { ApiService } from '../services';
+import { ApiService, formatKobo } from '../services';
 
 export function PaystackCheckoutModal({ job, artisan }) {
   const {
@@ -12,15 +12,131 @@ export function PaystackCheckoutModal({ job, artisan }) {
     activeMatchId,
     setActiveMatchId,
     currentUser,
+    navigateTo,
+    showToast,
+    t,
+    formatCurrency,
   } = useApp();
   const targetJob = job || activeJob;
   const targetArtisan = artisan || activeArtisan;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   // Paystack needs a receipt email; phone-only accounts may not have one.
+  // Not required when wallet/promo cover the full amount.
   const [email, setEmail] = useState(currentUser?.email || '');
+  const [wallet, setWallet] = useState(null);
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState(null); // { code, discount_kobo }
+  const [promoBusy, setPromoBusy] = useState(false);
+  const [useWallet, setUseWallet] = useState(false);
+  const [walletAmount, setWalletAmount] = useState(''); // naira, blank = use max
+  const [preview, setPreview] = useState(null);
 
-  const total = Number(targetJob?.budget || 0) + 500;
+  const jobValueKobo = Math.round(Number(targetJob?.budget || 0) * 100);
+  const grossKobo = jobValueKobo + 50000;
+  const promoDiscountKobo = preview?.breakdown?.promoDiscountKobo
+    ?? appliedPromo?.discount_kobo ?? 0;
+  const walletAppliedKobo = preview?.breakdown?.walletAppliedKobo ?? 0;
+  const cashDueKobo = preview?.cash_due_kobo
+    ?? Math.max(grossKobo - promoDiscountKobo - walletAppliedKobo, 0);
+
+  useEffect(() => {
+    let cancelled = false;
+    ApiService.getMyWallet()
+      .then((data) => { if (!cancelled) setWallet(data); })
+      .catch(() => { if (!cancelled) setWallet(null); });
+    return () => { cancelled = true; };
+  }, []);
+
+  const ensureMatch = useCallback(async () => {
+    let matchId = activeMatchId || targetArtisan?.match_id;
+    if (!matchId || targetArtisan?.match_status !== 'accepted') {
+      const selection = await ApiService.selectArtisan(targetJob.job_id, targetArtisan.uid);
+      matchId = selection.match_id;
+    }
+    if (!matchId) throw new Error('The server did not return a valid match.');
+    setActiveMatchId(matchId);
+    return matchId;
+  }, [activeMatchId, targetArtisan, targetJob, setActiveMatchId]);
+
+  const walletRequest = useCallback(() => {
+    if (!useWallet) return {};
+    const amount = Number(walletAmount);
+    if (walletAmount.trim() !== '' && Number.isFinite(amount) && amount >= 0) {
+      return { walletAmountKobo: Math.round(amount * 100) };
+    }
+    return { useWallet: true };
+  }, [useWallet, walletAmount]);
+
+  const refreshPreview = useCallback(async (promoCode) => {
+    const matchId = await ensureMatch();
+    const data = await ApiService.checkoutPreview({
+      matchId,
+      promoCode: promoCode || undefined,
+      ...walletRequest(),
+    });
+    setPreview(data);
+    if (data?.wallet) {
+      setWallet((prev) => ({
+        ...(prev || {}),
+        available_kobo: data.wallet.available_kobo,
+        available_naira: data.wallet.available_naira,
+        reserved_kobo: data.wallet.reserved_kobo,
+      }));
+    }
+    return data;
+  }, [ensureMatch, walletRequest]);
+
+  const applyPromo = async () => {
+    const code = promoInput.trim().toUpperCase();
+    if (!code) return;
+    setPromoBusy(true);
+    setError('');
+    try {
+      const data = await refreshPreview(code);
+      setAppliedPromo(data.promo);
+      showToast(`Promo applied: −${formatKobo(data.promo.discount_kobo)}`, 'success');
+    } catch (promoError) {
+      setAppliedPromo(null);
+      setError(promoError.message || 'That promo code could not be applied.');
+    } finally {
+      setPromoBusy(false);
+    }
+  };
+
+  const removePromo = async () => {
+    setAppliedPromo(null);
+    setPromoInput('');
+    setError('');
+    try {
+      await refreshPreview(null);
+    } catch {
+      setPreview(null);
+    }
+  };
+
+  const toggleWallet = async (checked) => {
+    setUseWallet(checked);
+    setError('');
+    // Preview needs the new toggle value; compute request inline.
+    try {
+      const matchId = await ensureMatch();
+      const amount = Number(walletAmount);
+      const request = !checked
+        ? {}
+        : (walletAmount.trim() !== '' && Number.isFinite(amount) && amount >= 0
+          ? { walletAmountKobo: Math.round(amount * 100) }
+          : { useWallet: true });
+      const data = await ApiService.checkoutPreview({
+        matchId,
+        promoCode: appliedPromo?.code,
+        ...request,
+      });
+      setPreview(data);
+    } catch (previewError) {
+      setError(previewError.message || 'Wallet amount could not be applied.');
+    }
+  };
 
   const startPayment = async () => {
     setLoading(true);
@@ -29,19 +145,27 @@ export function PaystackCheckoutModal({ job, artisan }) {
       if (!targetJob?.job_id || !targetArtisan?.uid) {
         throw new Error('Choose a valid job and artisan before payment.');
       }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      const matchId = await ensureMatch();
+      // Re-preview so the cash-due decision uses fresh server numbers.
+      const fresh = await ApiService.checkoutPreview({
+        matchId,
+        promoCode: appliedPromo?.code,
+        ...walletRequest(),
+      }).catch(() => preview);
+      if (fresh) setPreview(fresh);
+      const due = fresh?.cash_due_kobo ?? cashDueKobo;
+      if (due > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
         throw new Error('Enter a valid email address for your payment receipt.');
       }
-
-      let matchId = activeMatchId || targetArtisan.match_id;
-      if (!matchId || targetArtisan.match_status !== 'accepted') {
-        const selection = await ApiService.selectArtisan(targetJob.job_id, targetArtisan.uid);
-        matchId = selection.match_id;
+      const payment = await ApiService.initializePayment(matchId, email.trim() || undefined, {
+        promoCode: appliedPromo?.code,
+        ...walletRequest(),
+      });
+      if (payment.data.funded) {
+        showToast('Paid from your wallet/promo — funds held in escrow.', 'success');
+        navigateTo('chat_screen', { job: targetJob, artisan: targetArtisan });
+        return;
       }
-      if (!matchId) throw new Error('The server did not return a valid match.');
-
-      setActiveMatchId(matchId);
-      const payment = await ApiService.initializePayment(matchId, email.trim());
       window.location.assign(payment.data.authorization_url);
     } catch (paymentError) {
       setError(paymentError.message || 'Payment could not be initialized.');
@@ -51,13 +175,13 @@ export function PaystackCheckoutModal({ job, artisan }) {
 
   return (
     <div className="min-h-screen bg-[#F4F8F8]">
-      <Header title="Secure payment" backTo="match_list" />
+      <Header title={t('checkout.title')} backTo="match_list" />
       <OfflineBanner onRetry={startPayment} />
       <main className="max-w-md mx-auto px-4 py-10">
         <section className="bg-white p-6 rounded-3xl border border-slate-200 shadow-card space-y-5">
           <div className="flex items-center gap-2 text-[#0E3B40]">
             <ShieldCheck className="w-5 h-5 text-[#16858F]" />
-            <h1 className="font-extrabold">Paystack escrow checkout</h1>
+            <h1 className="font-extrabold">{t('checkout.title')}</h1>
           </div>
 
           <div className="bg-[#F4F8F8] rounded-2xl p-4 space-y-3">
@@ -75,18 +199,114 @@ export function PaystackCheckoutModal({ job, artisan }) {
               </div>
             </div>
             <div className="border-t border-slate-200 pt-3 text-sm space-y-2">
-              <div className="flex justify-between"><span>Job value</span><span>₦{Number(targetJob?.budget || 0).toLocaleString()}</span></div>
-              <div className="flex justify-between"><span>Platform fee</span><span>₦500</span></div>
-              <div className="flex justify-between font-extrabold"><span>Expected total</span><span>₦{total.toLocaleString()}</span></div>
+              <div className="flex justify-between"><span>{t('checkout.jobValue')}</span><span>{formatKobo(jobValueKobo)}</span></div>
+              <div className="flex justify-between"><span>{t('checkout.platformFee')}</span><span>₦500</span></div>
+              {promoDiscountKobo > 0 && (
+                <div className="flex justify-between text-emerald-700 font-semibold">
+                  <span>Promo {appliedPromo?.code ? `(${appliedPromo.code})` : ''}</span>
+                  <span>−{formatKobo(promoDiscountKobo)}</span>
+                </div>
+              )}
+              {walletAppliedKobo > 0 && (
+                <div className="flex justify-between text-emerald-700 font-semibold">
+                  <span>{t('checkout.wallet')}</span>
+                  <span>−{formatKobo(walletAppliedKobo)}</span>
+                </div>
+              )}
+              <div className="flex justify-between font-extrabold border-t border-slate-200 pt-2">
+                <span>{t('checkout.totalDue')}</span>
+                <span>{formatKobo(cashDueKobo)}</span>
+              </div>
             </div>
           </div>
 
+          {/* Promo code */}
+          {appliedPromo ? (
+            <div className="flex items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-2xl px-4 py-3">
+              <span className="flex items-center gap-2 text-sm font-bold text-emerald-800">
+                <Tag className="w-4 h-4" /> {appliedPromo.code}
+                <span className="font-semibold">−{formatKobo(appliedPromo.discount_kobo)}</span>
+              </span>
+              <button
+                type="button"
+                onClick={removePromo}
+                className="flex items-center gap-1 text-xs font-bold text-emerald-800 underline"
+              >
+                <X className="w-3.5 h-3.5" /> Remove
+              </button>
+            </div>
+          ) : (
+            <div className="flex gap-2">
+              <label className="flex-1">
+                <span className="sr-only">{t('checkout.promoCode')}</span>
+                <input
+                  type="text"
+                  value={promoInput}
+                  onChange={(event) => setPromoInput(event.target.value.toUpperCase())}
+                  placeholder={t('checkout.promoCode')}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm uppercase"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={applyPromo}
+                disabled={promoBusy || !promoInput.trim()}
+                className="px-4 py-2.5 bg-[#E8F5F6] text-[#0E5C63] text-sm font-extrabold rounded-xl disabled:opacity-50"
+              >
+                {promoBusy ? t('common.loading') : t('checkout.applyPromo')}
+              </button>
+            </div>
+          )}
+
+          {/* Wallet */}
+          <div className="border border-slate-200 rounded-2xl p-4 space-y-3">
+            <label className="flex items-center justify-between gap-3 cursor-pointer">
+              <span className="flex items-center gap-2 text-sm font-bold text-[#0E3B40]">
+                <Wallet className="w-4 h-4 text-[#16858F]" />
+                {t('checkout.wallet')}
+                <span className="text-xs font-semibold text-slate-500">
+                  {wallet ? `${formatKobo(wallet.available_kobo)} available` : 'Loading…'}
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                checked={useWallet}
+                disabled={!wallet || wallet.available_kobo <= 0}
+                onChange={(event) => toggleWallet(event.target.checked)}
+                className="w-5 h-5 accent-[#16858F]"
+              />
+            </label>
+            {useWallet && (
+              <label className="block text-xs font-bold text-slate-600">
+                Amount to use (₦, blank = as much as possible)
+                <input
+                  type="number"
+                  min="0"
+                  inputMode="decimal"
+                  value={walletAmount}
+                  onChange={(event) => setWalletAmount(event.target.value)}
+                  onBlur={() => refreshPreview(appliedPromo?.code).catch((e) => setError(e.message))}
+                  placeholder={wallet ? String(Math.floor(wallet.available_kobo / 100)) : ''}
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal"
+                />
+              </label>
+            )}
+            {wallet?.expiring_soon_kobo > 0 && (
+              <p className="text-[11px] text-amber-700 font-semibold">
+                {formatKobo(wallet.expiring_soon_kobo)} of your credit expires within 14 days.
+              </p>
+            )}
+          </div>
+
           <p className="text-xs text-slate-500">
-            The server calculates the final amount from the stored job and selected match. Paystack will display the authoritative charge before you approve it.
+            The server calculates the final amount from the stored job, promo and wallet.
+            {cashDueKobo > 0
+              ? ' Paystack will display the authoritative card charge before you approve it.'
+              : ' No card charge is needed — escrow funds immediately.'}
           </p>
 
           <label className="block text-xs font-bold text-slate-600">
-            Email for payment receipt
+            Email for payment receipt{cashDueKobo === 0 ? ' (optional)' : ''}
             <input
               type="email"
               value={email}
@@ -109,8 +329,16 @@ export function PaystackCheckoutModal({ job, artisan }) {
             disabled={loading || !targetJob?.job_id || !targetArtisan?.uid}
             className="w-full py-4 bg-[#16858F] hover:bg-[#0E5C63] text-white font-extrabold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50"
           >
-            {loading ? <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <Lock className="w-4 h-4" />}
-            <span>{loading ? 'Opening Paystack…' : 'Continue to Paystack'}</span>
+            {loading
+              ? <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              : cashDueKobo > 0 ? <Lock className="w-4 h-4" /> : <Check className="w-4 h-4" />}
+            <span>
+              {loading
+                ? 'Processing…'
+                : cashDueKobo > 0
+                  ? t('checkout.payNow', { amount: formatCurrency(cashDueKobo / 100) })
+                  : t('checkout.payWithWallet')}
+            </span>
           </button>
         </section>
       </main>

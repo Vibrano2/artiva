@@ -2,8 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
-import { Send, CheckCircle2, MapPin, CheckSquare, Scale } from 'lucide-react';
+import { Send, CheckCircle2, MapPin, CheckSquare, Scale, ShieldCheck } from 'lucide-react';
 import { DisputePanel } from '../components/DisputePanel';
+import { JobSafetyPanel } from '../components/JobSafetyPanel';
 
 // Only a status reported by the server may be shown as held/refunded/etc.
 // Job workflow status (matched / in_progress / completed) is not payment
@@ -25,12 +26,13 @@ function serverPaymentStatus(job) {
 }
 
 export function ChatScreen({ job, artisan }) {
-  const { currentUser, navigateTo, showToast } = useApp();
+  const { currentUser, navigateTo, showToast, t } = useApp();
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [showDispute, setShowDispute] = useState(false);
+  const [showSafety, setShowSafety] = useState(false);
   const messagesEndRef = useRef(null);
 
   const jobId = job?.job_id;
@@ -163,6 +165,13 @@ export function ChatScreen({ job, artisan }) {
                 Track
               </button>
               <button
+                onClick={() => setShowSafety((v) => !v)}
+                className="flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold shadow-xs hover:bg-emerald-100 transition-colors"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Safety
+              </button>
+              <button
                 onClick={() => setShowDispute((v) => !v)}
                 className="flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-xl text-xs font-bold shadow-xs hover:bg-amber-100 transition-colors"
               >
@@ -175,7 +184,7 @@ export function ChatScreen({ job, artisan }) {
                   className="flex items-center gap-1 bg-[#16858F] text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow-xs hover:bg-[#0E5C63] transition-colors"
                 >
                   <CheckSquare className="w-3.5 h-3.5" />
-                  Mark Complete
+                  {t('chat.markDone')}
                 </button>
               )}
             </div>
@@ -183,9 +192,45 @@ export function ChatScreen({ job, artisan }) {
         )}
       </div>
 
+      {job && !artisan && (
+        <div className="px-4 pt-3 max-w-md mx-auto w-full flex gap-2">
+          <button
+            onClick={() => setShowSafety((v) => !v)}
+            className="flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold shadow-xs hover:bg-emerald-100 transition-colors"
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            Safety
+          </button>
+          <button
+            onClick={() => setShowDispute((v) => !v)}
+            className="flex items-center gap-1 bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-xl text-xs font-bold shadow-xs hover:bg-amber-100 transition-colors"
+          >
+            <Scale className="w-3.5 h-3.5" />
+            Dispute
+          </button>
+        </div>
+      )}
+
+      {job?.mode === 'catalogue' && (
+        <div className="px-4 pt-3 max-w-md mx-auto w-full">
+          <p className="text-[11px] leading-relaxed bg-[#E8F5F6] border border-[#16858F]/30 text-[#0E3B40] rounded-2xl px-3.5 py-2.5">
+            <strong>Fixed-price booking:</strong> {job.title}
+            {job.budget ? <> at <strong>₦{Number(job.budget).toLocaleString('en-NG')}</strong></> : null}.
+            The price covers the catalogue scope and is not renegotiated here — extra work or
+            materials are agreed through a proforma before purchase.
+          </p>
+        </div>
+      )}
+
       {showDispute && job && (
         <div className="px-4 pt-3 max-w-md mx-auto w-full">
           <DisputePanel job={job} />
+        </div>
+      )}
+
+      {showSafety && job && (
+        <div className="px-4 pt-3 max-w-md mx-auto w-full">
+          <JobSafetyPanel job={job} />
         </div>
       )}
 
@@ -239,7 +284,7 @@ export function ChatScreen({ job, artisan }) {
         )}
         {messages.length === 0 && !loading && !loadError && (
           <div className="text-center text-slate-400 text-sm mt-10">
-            No messages yet. Send a message to start!
+            {t('chat.noMessages')}
           </div>
         )}
         <div ref={messagesEndRef} />
@@ -253,7 +298,7 @@ export function ChatScreen({ job, artisan }) {
             type="text"
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
-            placeholder="Type a message..."
+            placeholder={t('chat.typeMessage')}
             className="flex-1 bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-sm text-[#0E3B40] focus:border-[#16858F] focus:ring-1 focus:ring-[#16858F] focus:outline-hidden"
           />
           <button

@@ -3,9 +3,10 @@ import { ArtivaLogo } from './ArtivaLogo';
 import { useApp } from '../context/AppContext';
 import { ArrowLeft, LogOut } from 'lucide-react';
 import { NotificationBell } from './NotificationBell';
+import { LanguagePicker } from './LanguagePicker';
 
 export function Header({ title, backTo, showLogo = true }) {
-  const { currentScreen, navigateTo, userRole, currentUser, logout } = useApp();
+  const { currentScreen, navigateTo, userRole, currentUser, logout, t } = useApp();
 
   const canGoBack = backTo || (currentScreen !== 'onboarding' && currentScreen !== 'client_dash' && currentScreen !== 'artisan_dash');
 
@@ -21,7 +22,7 @@ export function Header({ title, backTo, showLogo = true }) {
                 else navigateTo('client_dash');
               }}
               className="touch-target rounded-full p-2 text-[#0E3B40] hover:bg-slate-100 btn-press"
-              aria-label="Go Back"
+              aria-label={t('common.back')}
             >
               <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
             </button>
@@ -46,6 +47,7 @@ export function Header({ title, backTo, showLogo = true }) {
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0">
+          <LanguagePicker />
           {currentUser && (
             <div className="flex items-center gap-1.5 pl-1">
               <NotificationBell />
@@ -62,7 +64,7 @@ export function Header({ title, backTo, showLogo = true }) {
               <button
                 onClick={logout}
                 className="p-1.5 text-slate-400 hover:text-red-600 rounded-full hover:bg-slate-100 transition-colors"
-                title="Log Out"
+                title={t('common.logout')}
               >
                 <LogOut className="w-4 h-4" />
               </button>

@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { AppProvider } from './context/AppContext'
 import { AppContent } from './App'
 import './index.css'
+import { registerServiceWorker } from './pwa/registerServiceWorker'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -11,3 +12,5 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     </AppProvider>
   </React.StrictMode>,
 )
+
+registerServiceWorker();

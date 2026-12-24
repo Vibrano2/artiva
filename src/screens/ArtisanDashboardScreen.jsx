@@ -8,10 +8,11 @@ import { WhatsAppAlertsToggle } from '../components/WhatsAppAlertsToggle';
 import { ReferralCard } from '../components/ReferralCard';
 import { AvailabilityEditor } from '../components/AvailabilityEditor';
 import { UpcomingJobs } from '../components/UpcomingJobs';
-import { Lock, DollarSign, Award, Star, ShieldCheck, Power, MessageSquare, FileText, MapPin, Scale, Wallet, ChevronRight, Repeat, Inbox } from 'lucide-react';
+import { TrustProgress } from '../components/TrustProgress';
+import { Lock, DollarSign, Award, Star, ShieldCheck, Power, MessageSquare, FileText, MapPin, Scale, Wallet, ChevronRight, Repeat, Inbox, Tag, Globe } from 'lucide-react';
 
 export function ArtisanDashboardScreen({ artisanId }) {
-  const { navigateTo, currentUser, showToast } = useApp();
+  const { navigateTo, currentUser, showToast, t } = useApp();
   const targetUid = artisanId || currentUser?.uid;
 
   const [stats, setStats] = useState(null);
@@ -20,6 +21,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
   const [jobs, setJobs] = useState([]);
   const [loadError, setLoadError] = useState(null);
   const [pendingQuoteInvites, setPendingQuoteInvites] = useState(null);
+  const [pendingCatalogueInvites, setPendingCatalogueInvites] = useState(null);
 
   useEffect(() => {
     loadDashboard();
@@ -42,6 +44,11 @@ export function ArtisanDashboardScreen({ artisanId }) {
           invitations.filter((inv) => inv.quote_status === 'open' && !inv.my_quote).length
         ))
         .catch(() => setPendingQuoteInvites(null));
+      ApiService.getCatalogueInbox()
+        .then((invitations) => setPendingCatalogueInvites(
+          invitations.filter((inv) => inv.status === 'invited' && inv.catalogue_status === 'open').length
+        ))
+        .catch(() => setPendingCatalogueInvites(null));
       setLoading(false);
     } catch (err) {
       setLoading(false);
@@ -64,7 +71,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
 
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
-      <Header title="Artisan Dashboard" />
+      <Header title={t('common.dashboard')} />
       <OfflineBanner onRetry={loadDashboard} />
 
       <main className="max-w-md mx-auto px-4 py-4 space-y-5 animate-fade-in">
@@ -95,6 +102,8 @@ export function ArtisanDashboardScreen({ artisanId }) {
           </button>
         </div>
 
+        <TrustProgress />
+
         <WhatsAppAlertsToggle />
 
         <button
@@ -104,7 +113,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
           <span className="flex items-center gap-2.5">
             <span className="p-2 bg-[#E8F5F6] rounded-xl"><Repeat className="w-4 h-4 text-[#16858F]" /></span>
             <span>
-              <span className="block font-bold text-xs text-[#0E3B40]">Recurring Plans</span>
+              <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.recurring')}</span>
               <span className="block text-[11px] text-slate-500">Accept and manage recurring clients</span>
             </span>
           </span>
@@ -132,9 +141,73 @@ export function ArtisanDashboardScreen({ artisanId }) {
           <ChevronRight className="w-4 h-4 text-slate-400" />
         </button>
 
+
+        <button
+          onClick={() => navigateTo('artisan_catalogue')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Tag className="w-4 h-4 text-[#16858F]" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">
+                Fixed-Price Bookings
+                {pendingCatalogueInvites > 0 && (
+                  <span className="ml-2 px-2 py-0.5 bg-amber-100 text-amber-900 text-[10px] font-extrabold rounded-full">
+                    {pendingCatalogueInvites} awaiting accept
+                  </span>
+                )}
+              </span>
+              <span className="block text-[11px] text-slate-500">Opt in and accept catalogue jobs at the set price</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+        <button
+          onClick={() => navigateTo('artisan_public_profile')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Globe className="w-4 h-4 text-[#16858F]" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.publicProfile')}</span>
+              <span className="block text-[11px] text-slate-500">Share your link, add work photos, get hired directly</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
         <UpcomingJobs jobs={jobs} onChanged={loadDashboard} />
 
         <AvailabilityEditor />
+
+        <button
+          onClick={() => navigateTo('wallet')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-emerald-50 rounded-xl"><Wallet className="w-4 h-4 text-emerald-700" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.wallet')}</span>
+              <span className="block text-[11px] text-slate-500">Credit balance, expiry and history</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+        <button
+          onClick={() => navigateTo('safety_centre')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-red-50 rounded-xl"><ShieldCheck className="w-4 h-4 text-red-600" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.safetyCentre')}</span>
+              <span className="block text-[11px] text-slate-500">Emergency contacts, blocked users, reports & SOS</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
 
         <ReferralCard />
 
@@ -145,7 +218,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
             <div className="bg-amber-50 p-4 rounded-2xl border border-amber-200/80 shadow-xs space-y-1">
               <div className="flex items-center gap-1 text-xs font-bold text-amber-900 uppercase">
                 <Lock className="w-3.5 h-3.5" />
-                <span>Held in Escrow</span>
+                <span>{t('chat.heldInEscrow')}</span>
               </div>
               <p className="text-xl font-extrabold text-amber-950 font-['Outfit']">
                 {stats ? `₦${Number(stats.held_total ?? 0).toLocaleString()}` : '—'}
@@ -195,7 +268,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
           <span className="flex items-center gap-2.5">
             <span className="p-2 bg-[#E8F5F6] rounded-xl"><Wallet className="w-4 h-4 text-[#16858F]" /></span>
             <span>
-              <span className="block font-bold text-xs text-[#0E3B40]">Earnings & Payouts</span>
+              <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.earnings')}</span>
               <span className="block text-[11px] text-slate-500">Held, pending and paid amounts with history</span>
             </span>
           </span>

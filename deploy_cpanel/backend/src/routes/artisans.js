@@ -123,9 +123,15 @@ router.post('/', requireAuth, asyncHandler(async (req, res) => {
   });
 }));
 
-/** Public list: verified artisans only (admin sees all), sensitive fields stripped. */
+/**
+ * Public list: verified artisans only (admin sees all), sensitive fields
+ * stripped. ?tier=trusted|top_pro|elite|verified filters by trust tier;
+ * ?sort=recommended|tier|rating|completed (default recommended: tier,
+ * then priority score, rating, completed jobs).
+ */
 router.get('/', optionalAuth, asyncHandler(async (req, res) => {
-  const { trade, available, location } = req.query;
+  const { trade, available, location, tier, sort } = req.query;
+  const Trust = require('../services/trust');
   const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
   const snap = await fb.db.collection('artisanProfiles').get();
   const admin = isAdminUser(req.user);
@@ -139,6 +145,26 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
   if (location && location !== 'All') {
     const needle = String(location).toLowerCase();
     list = list.filter(({ data }) => JSON.stringify(data.location_details || data.location || '').toLowerCase().includes(needle.split('(')[0].trim()));
+  }
+  if (tier && tier !== 'All') {
+    if (!Trust.TIERS.includes(tier)) {
+      throw new ApiError(400, `tier must be one of: ${Trust.TIERS.join(', ')}`, 'INVALID_TIER');
+    }
+    list = list.filter(({ data }) => Trust.storedTrust(data).tier === tier);
+  }
+  const tierOf = (data) => Trust.tierRank(Trust.storedTrust(data).tier);
+  const byTier = (a, b) => tierOf(b.data) - tierOf(a.data);
+  const byRating = (a, b) => Number(b.data.reputation_score || 0) - Number(a.data.reputation_score || 0);
+  const byCompleted = (a, b) => Number(b.data.completed_jobs || 0) - Number(a.data.completed_jobs || 0);
+  if (sort === 'tier') list.sort((a, b) => byTier(a, b) || byRating(a, b) || byCompleted(a, b));
+  else if (sort === 'rating') list.sort((a, b) => byRating(a, b) || byCompleted(a, b));
+  else if (sort === 'completed') list.sort((a, b) => byCompleted(a, b) || byRating(a, b));
+  else if (!sort || sort === 'recommended') {
+    list.sort((a, b) => byTier(a, b)
+      || Number(b.data.priority_score || 0) - Number(a.data.priority_score || 0)
+      || byRating(a, b) || byCompleted(a, b));
+  } else {
+    throw new ApiError(400, 'sort must be one of: recommended, tier, rating, completed', 'INVALID_SORT');
   }
   // Heart state for a signed-in client (one favorites query; ids endpoint
   // also exists for hydration). Anonymous/artisan viewers get false.
@@ -161,6 +187,21 @@ router.get('/me/earnings', requireAuth, asyncHandler(async (req, res) => {
 router.get('/me/payouts', requireAuth, asyncHandler(async (req, res) => {
   const data = await EarningsService.artisanPayouts(req.user.uid, req.query);
   return res.json({ success: true, data });
+}));
+
+/**
+ * Own trust tier + badges, recomputed fresh: stats, criteria checklist for
+ * the current and next tier, earned/locked badges, tier history.
+ * Admin-internal detail (override reason, provider note) is never included.
+ */
+router.get('/me/trust', requireAuth, asyncHandler(async (req, res) => {
+  const Trust = require('../services/trust');
+  const trust = await Trust.recompute(req.user.uid, { reason: 'own_view', notifyArtisan: false });
+  const record = await Trust.loadRecord(req.user.uid);
+  return res.json({
+    success: true,
+    data: { trust: { ...trust, ...Trust.ownAttestationView(record) } },
+  });
 }));
 
 router.get('/:uid/reviews', optionalAuth, asyncHandler(async (req, res) => {

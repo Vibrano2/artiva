@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Header } from '../components/Header';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { SkeletonLoader } from '../components/SkeletonLoader';
+import { TrustChips } from '../components/TrustBadges';
 import { useApp } from '../context/AppContext';
 import {
   ApiService, formatNaira, formatScheduled, formatDurationMinutes,
@@ -47,7 +48,7 @@ function artisanName(artisan) {
 }
 
 export function ClientQuotesScreen() {
-  const { navigateTo, activeJob, showToast } = useApp();
+  const { navigateTo, activeJob, showToast, t } = useApp();
   const jobId = activeJob?.job_id || activeJob?.id || null;
 
   const [round, setRound] = useState(null);
@@ -115,7 +116,7 @@ export function ClientQuotesScreen() {
   if (!jobId) {
     return (
       <div className="min-h-screen bg-[#F4F8F8] pb-12">
-        <Header title="Quotes" backTo="client_dash" />
+        <Header title={t('dashboard.quotes')} backTo="client_dash" />
         <main className="max-w-md mx-auto px-4 py-10">
           <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-3">
             <FileText className="w-10 h-10 text-slate-300 mx-auto" />
@@ -249,7 +250,7 @@ export function ClientQuotesScreen() {
 
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
-      <Header title="Compare Quotes" backTo="client_dash" />
+      <Header title={t('dashboard.quotes')} backTo="client_dash" />
       <OfflineBanner onRetry={() => load()} />
 
       <main className="max-w-md mx-auto px-4 py-4 space-y-4">
@@ -459,6 +460,7 @@ export function ClientQuotesScreen() {
                         </span>
                         {(artisan.is_verified || artisan.verified) && <span>Identity reviewed</span>}
                       </div>
+                      <TrustChips artisan={artisan} className="mt-1.5" />
                     </div>
                   </div>
 

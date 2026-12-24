@@ -43,8 +43,17 @@ function ReceiptView({ receipt, onBack }) {
   const rows = [
     ['Job budget', formatNaira(receipt.budget)],
     ['Platform fee', formatNaira(receipt.platform_fee)],
-    ['Total paid', formatNaira(receipt.total_paid)],
   ];
+  if (receipt.promo_discount?.kobo > 0) {
+    rows.push([`Promo discount${receipt.promo_code ? ` (${receipt.promo_code})` : ''}`, `−${formatNaira(receipt.promo_discount)}`]);
+  }
+  if (receipt.wallet_applied?.kobo > 0) {
+    rows.push(['Wallet credit applied', `−${formatNaira(receipt.wallet_applied)}`]);
+  }
+  if (receipt.promo_discount?.kobo > 0 || receipt.wallet_applied?.kobo > 0) {
+    rows.push(['Paid by card', formatNaira(receipt.cash_paid)]);
+  }
+  rows.push(['Total escrow value', formatNaira(receipt.total_paid)]);
   if (receipt.proforma_disbursed?.kobo > 0) {
     rows.push(['Paid to suppliers (materials)', formatNaira(receipt.proforma_disbursed)]);
   }
@@ -53,6 +62,12 @@ function ReceiptView({ receipt, onBack }) {
   }
   if (receipt.refund_amount?.kobo > 0) {
     rows.push(['Refunded to you', formatNaira(receipt.refund_amount)]);
+    if (receipt.refund_wallet?.kobo > 0) {
+      rows.push(['  of which back to wallet', formatNaira(receipt.refund_wallet)]);
+    }
+    if (receipt.refund_cash?.kobo > 0) {
+      rows.push(['  of which to your card', formatNaira(receipt.refund_cash)]);
+    }
   }
 
   return (

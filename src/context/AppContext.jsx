@@ -1,13 +1,20 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState, useEffect } from 'react';
 import { ApiService } from '../services';
 import { auth } from '../config/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
+import {
+  LANGUAGE_STORAGE_KEY, detectLanguage, formatCurrency, formatDate,
+  formatDateTime, formatNumber, isSupportedLanguage, makeTranslator,
+} from '../i18n';
 
 const AppContext = createContext();
 
 const screenPaths = {
   home: '/',
   find_artisans: '/find-artisans',
+  public_directory: '/artisans',
+  catalogue: '/catalogue',
+  artisan_public_profile: '/my-public-profile',
   how_it_works: '/how-it-works',
   become_artisan: '/become-an-artisan',
   jobs_board: '/jobs',
@@ -16,6 +23,7 @@ const screenPaths = {
   signup: '/signup',
   help_center: '/help-center',
   safety: '/safety-security',
+  safety_centre: '/safety-centre',
   terms: '/terms',
   privacy: '/privacy',
 };
@@ -23,6 +31,29 @@ const screenPaths = {
 const pathScreens = Object.fromEntries(
   Object.entries(screenPaths).map(([screen, path]) => [path, screen])
 );
+
+/**
+ * Dynamic public routes (SEO pages, reachable without login):
+ * /artisan/:slug, /services/:trade/:city, /catalogue/:slug.
+ */
+export function parseRoute(pathname) {
+  const parts = pathname.split('/').filter(Boolean).map((part) => {
+    try { return decodeURIComponent(part); } catch { return part; }
+  });
+  if (parts.length === 2 && parts[0] === 'artisan') {
+    return { screen: 'public_artisan_profile', params: { slug: parts[1] } };
+  }
+  if (parts.length === 3 && parts[0] === 'services') {
+    return { screen: 'service_landing', params: { trade: parts[1], city: parts[2] } };
+  }
+  if (parts.length === 2 && parts[0] === 'catalogue') {
+    return { screen: 'catalogue', params: { slug: parts[1] } };
+  }
+  if (parts.length === 2 && parts[0] === 'job-status') {
+    return { screen: 'shared_job_status', params: { token: parts[1] } };
+  }
+  return { screen: pathScreens[pathname] || 'home', params: {} };
+}
 
 const screenMetadata = {
   home: {
@@ -109,6 +140,18 @@ const screenMetadata = {
     title: 'Quote Invitations | Artiva',
     description: 'Jobs you are invited to quote on, with sealed pricing.'
   },
+  public_directory: {
+    title: 'Verified Artisans | Artiva',
+    description: 'Browse verified local artisans on Artiva — ratings, completed jobs and protected escrow payment.'
+  },
+  catalogue: {
+    title: 'Fixed-Price Services | Artiva',
+    description: 'Book fixed-price home services on Artiva with protected escrow payment.'
+  },
+  artisan_public_profile: {
+    title: 'My Public Profile | Artiva',
+    description: 'Share your verified Artiva profile link and get hired directly.'
+  },
   not_found: {
     title: 'Page Not Found (404) | Artiva',
     description: 'The requested page could not be found. Return to Artiva home.'
@@ -116,7 +159,12 @@ const screenMetadata = {
 };
 
 export function AppProvider({ children }) {
-  const [currentScreen, setCurrentScreen] = useState(() => pathScreens[window.location.pathname] || 'home');
+  const [currentScreen, setCurrentScreen] = useState(
+    () => parseRoute(window.location.pathname).screen,
+  );
+  const [routeParams, setRouteParams] = useState(
+    () => parseRoute(window.location.pathname).params,
+  );
   const [currentUser, setCurrentUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
   const [userRole, setUserRole] = useState('client');
@@ -124,8 +172,11 @@ export function AppProvider({ children }) {
   const [activeArtisan, setActiveArtisan] = useState(null);
   const [activeMatchId, setActiveMatchId] = useState(null);
   const [postJobInitialTrade, setPostJobInitialTrade] = useState(null);
-  const [isOffline, setIsOffline] = useState(false);
+  const [isOffline, setIsOffline] = useState(() => navigator.onLine === false);
   const [toast, setToast] = useState(null);
+  const [language, setLanguageState] = useState(
+    () => detectLanguage(window.localStorage, window.navigator?.language),
+  );
 
   useEffect(() => {
     // Capture a referral share-link code (?ref=ART-...) for signup
@@ -152,6 +203,18 @@ export function AppProvider({ children }) {
         const user = await ApiService.getMe();
         setCurrentUser(user);
         setUserRole(user.role);
+        // Language: an explicit stored choice on this device wins and is
+        // synced to the profile; otherwise adopt the profile language.
+        let stored = null;
+        try { stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY); } catch { /* ignore */ }
+        if (isSupportedLanguage(stored)) {
+          if (user.language !== stored) {
+            ApiService.setLanguage(stored).catch(() => { /* retried on next change */ });
+          }
+        } else if (isSupportedLanguage(user.language)) {
+          setLanguageState(user.language);
+          try { window.localStorage.setItem(LANGUAGE_STORAGE_KEY, user.language); } catch { /* ignore */ }
+        }
       } catch {
         setCurrentUser(null);
         setUserRole('client');
@@ -162,6 +225,8 @@ export function AppProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    // Dynamic public pages set their own title/meta from loaded data.
+    if (['public_artisan_profile', 'service_landing'].includes(currentScreen)) return;
     const meta = screenMetadata[currentScreen] || screenMetadata.home;
     document.title = meta.title;
     let metaDesc = document.querySelector('meta[name="description"]');
@@ -175,7 +240,9 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     const handlePopState = () => {
-      setCurrentScreen(pathScreens[window.location.pathname] || 'home');
+      const route = parseRoute(window.location.pathname);
+      setRouteParams(route.params);
+      setCurrentScreen(route.screen);
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -192,8 +259,9 @@ export function AppProvider({ children }) {
     if (params.artisan) setActiveArtisan(params.artisan);
     if (params.matchId) setActiveMatchId(params.matchId);
     if (params.initialTrade) setPostJobInitialTrade(params.initialTrade);
+    setRouteParams(params.routeParams || {});
     setCurrentScreen(screen);
-    const path = screenPaths[screen];
+    const path = params.path || screenPaths[screen];
     if (path && window.location.pathname !== path) {
       window.history.pushState({}, '', path);
     }
@@ -250,9 +318,41 @@ export function AppProvider({ children }) {
     }
   }, [currentUser]);
 
+  useEffect(() => {
+    const onOnline = () => setIsOffline(false);
+    const onOffline = () => setIsOffline(true);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+
+  const setLanguage = useCallback((code) => {
+    if (!isSupportedLanguage(code)) return;
+    setLanguageState(code);
+    try { window.localStorage.setItem(LANGUAGE_STORAGE_KEY, code); } catch { /* ignore */ }
+    // Persist to the profile too (best-effort; local choice already applied).
+    if (auth.currentUser) ApiService.setLanguage(code).catch(() => { /* local only until next sign-in */ });
+  }, []);
+
+  const t = useMemo(() => makeTranslator(language), [language]);
+  const formatters = useMemo(() => ({
+    formatCurrency: (amount) => formatCurrency(language, amount),
+    formatNumber: (value, options) => formatNumber(language, value, options),
+    formatDate: (value, options) => formatDate(language, value, options),
+    formatDateTime: (value) => formatDateTime(language, value),
+  }), [language]);
+
   const value = {
     currentScreen,
     setCurrentScreen,
+    routeParams,
     navigateTo,
     currentUser,
     setCurrentUser,
@@ -271,7 +371,11 @@ export function AppProvider({ children }) {
     setIsOffline,
     toast,
     showToast,
-    logout
+    logout,
+    language,
+    setLanguage,
+    t,
+    ...formatters
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

@@ -4,12 +4,13 @@ const { Logger } = require('../utils/logger');
 const { toIso } = require('../utils/helpers');
 
 /**
- * Referral tracking only. No money moves automatically: a referral
- * "qualifies" when the referred client's first job completes with payment
- * released (or split-settled); admins see qualified referrals and decide
- * payouts manually. REFERRAL_REWARD_KOBO (default 0) is the owner-configured
- * reward snapshot recorded at qualification time — 0 means tracking only
- * and the UI must not promise an amount.
+ * Referrals qualify when the referred client's first job completes with
+ * payment released (or split-settled). REFERRAL_REWARD_KOBO (default 0) is
+ * the owner-configured reward snapshot at qualification time:
+ * - > 0: the reward auto-credits the referrer's Artiva wallet (idempotent
+ *   lot, status 'credited'); no manual payout.
+ * - 0: tracking only — no reward promised or paid (status 'tracking_only').
+ * Admins still see qualified referrals either way.
  */
 
 const now = () => fb.FieldValue.serverTimestamp();
@@ -130,7 +131,7 @@ async function referralSummary(uid) {
       configured: reward > 0,
       // Tracking only until the owner configures a reward; UI copy keys off this.
       note: reward > 0
-        ? 'Reward is paid manually by Artiva after a referred client completes their first paid job.'
+        ? 'Reward is credited to your Artiva wallet when someone you invite completes their first paid job.'
         : 'Referrals are tracked; no reward amount is currently offered.',
     },
   };
@@ -149,7 +150,16 @@ async function maybeQualifyReferral(clientUid, jobId) {
     if (!userSnap.exists) return { qualified: false, reason: 'no_user' };
     const user = userSnap.data();
     if (!user.referredByUid) return { qualified: false, reason: 'not_referred' };
-    if (user.referralQualifiedAt) return { qualified: false, reason: 'already_qualified' };
+    if (user.referralQualifiedAt) {
+      // Recovery: a previous qualification may have crashed before the
+      // wallet credit landed. The grant is idempotent, so retry it.
+      const snapshotReward = Number(user.referralRewardKobo || 0);
+      if (snapshotReward > 0 && user.referralRewardStatus !== 'credited') {
+        await creditReferralReward(user, clientUid, snapshotReward);
+        return { qualified: false, reason: 'already_qualified', rewardCredited: true };
+      }
+      return { qualified: false, reason: 'already_qualified' };
+    }
 
     // Confirm a released/split payment exists; the earliest one is the
     // qualifying job even if this hook fires late.
@@ -177,31 +187,67 @@ async function maybeQualifyReferral(clientUid, jobId) {
         referralQualifiedAt: now(),
         referralQualifyingJobId: qualifyingJobId,
         referralRewardKobo: reward,
-        referralRewardStatus: reward > 0 ? 'pending_manual_payout' : 'tracking_only',
+        referralRewardStatus: reward > 0 ? 'pending_wallet_credit' : 'tracking_only',
         updatedAt: now(),
       }, { merge: true });
       qualified = true;
     });
     if (!qualified) return { qualified: false, reason: 'already_qualified' };
 
-    Logger.info(`Referral qualified: client ${clientUid} (job ${qualifyingJobId}), referrer ${user.referredByUid}, reward ${reward} kobo`);
+    let rewardCredited = false;
+    if (reward > 0) {
+      rewardCredited = await creditReferralReward(
+        { ...user, referralQualifyingJobId: qualifyingJobId }, clientUid, reward,
+      );
+    }
+    Logger.info(`Referral qualified: client ${clientUid} (job ${qualifyingJobId}), referrer ${user.referredByUid}, reward ${reward} kobo${rewardCredited ? ' credited to wallet' : ''}`);
     // In-app only (no WhatsApp template for referrals by design).
     await require('./notifications').notifyUser({
       uid: user.referredByUid,
       event: 'referral_qualified',
       jobId: qualifyingJobId,
       message: reward > 0
-        ? 'Someone you referred completed their first paid job. Your referral reward is pending manual payout.'
+        ? `Someone you referred completed their first paid job. ₦${(reward / 100).toLocaleString()} has been credited to your Artiva wallet.`
         : 'Someone you referred completed their first paid job. Thanks for spreading the word!',
     }).catch(() => {});
-    return { qualified: true, qualifyingJobId, rewardKobo: reward };
+    return { qualified: true, qualifyingJobId, rewardKobo: reward, rewardCredited };
   } catch (err) {
     Logger.warn(`Referral qualification check failed for ${clientUid}: ${err.message}`);
     return { qualified: false, reason: 'error' };
   }
 }
 
-/** Admin: qualified referrals for manual payout decisions, newest first. */
+/**
+ * Credit the referrer's wallet exactly once (deterministic lot keyed by the
+ * referred client) and mark the reward credited. Never throws into the
+ * money path that triggered qualification; a failure leaves
+ * 'pending_wallet_credit' for the recovery retry above.
+ */
+async function creditReferralReward(referredUser, referredUid, rewardKoboAmount) {
+  try {
+    const { WalletService } = require('./wallet');
+    await WalletService.grantCredit({
+      uid: referredUser.referredByUid,
+      amountKobo: rewardKoboAmount,
+      reason: 'Referral reward: invited client completed their first paid job',
+      source: 'referral_reward',
+      refType: 'referral',
+      refId: referredUid,
+      idempotencyKey: `referral_reward_${referredUid}`,
+    });
+    await fb.db.collection('users').doc(referredUid).set({
+      referralRewardStatus: 'credited',
+      referralRewardCreditedAt: now(),
+      updatedAt: now(),
+    }, { merge: true });
+    return true;
+  } catch (err) {
+    Logger.warn(`Referral wallet credit failed for referrer ${referredUser.referredByUid}: ${err.message}`);
+    return false;
+  }
+}
+
+/** Admin: qualified referrals (wallet-credited or tracking-only), newest first. */
 async function adminQualifiedReferrals() {
   const snap = await fb.db.collection('users').limit(1000).get();
   const qualified = snap.docs

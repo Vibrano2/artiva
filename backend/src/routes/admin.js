@@ -8,6 +8,11 @@ const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 const { publicArtisan, proformaView, notify } = require('../utils/helpers');
 const { signFilePath, verifyFileLink } = require('../utils/fileLinks');
+const { AdminAnalyticsService } = require('../services/adminAnalytics');
+const { PromoService } = require('../services/promos');
+const { WalletService } = require('../services/wallet');
+const Catalogue = require('../services/catalogue');
+const PublicProfiles = require('../services/publicProfiles');
 const { serveUpload } = require('../middleware/upload');
 
 const now = () => fb.FieldValue.serverTimestamp();
@@ -69,7 +74,15 @@ async function setVerification(uid, approved, reason) {
     ...(approved ? { verifiedAt: now() } : { rejectionReason: reason || '' }),
     updatedAt: now(),
   });
-  if (approved) await MatchingService.recalcReputation(uid).catch(() => {});
+  if (approved) {
+    await MatchingService.recalcReputation(uid).catch(() => {});
+    // Verified artisans get their public profile slug immediately
+    // (public by default; they can opt out in the profile editor).
+    await PublicProfiles.ensureSlug(uid).catch((err) => Logger.warn(`Slug generation failed for ${uid}: ${err.message}`));
+  } else {
+    // Losing verification drops the trust tier to Unverified immediately.
+    await require('../services/trust').recomputeQuietly(uid, 'verification_rejected');
+  }
   await notify(uid, {
     type: approved ? 'verification_approved' : 'verification_rejected',
     dedupeState: `${approved ? 'approved' : 'rejected'}_from_${snap.data().verificationStatus || 'pending'}`,
@@ -97,44 +110,200 @@ router.post('/reject/:uid', asyncHandler(async (req, res) => {
   return res.json({ success: true, message: 'Artisan rejected', data: { artisan, verified: false } });
 }));
 
-/** Analytics: shape per adminService.getAdminStats. */
+/**
+ * Analytics: KPIs/series/breakdowns for ?from=&to= (inclusive Africa/Lagos
+ * dates, default last 30 days, max 366) with previous-period deltas.
+ * Legacy users/jobs/revenue/total_match_fees fields are kept for the
+ * existing admin dashboard (revenue = fees + commission actually kept).
+ */
 router.get('/analytics', asyncHandler(async (req, res) => {
-  const [usersSnap, jobsSnap, paymentsSnap, artisansSnap] = await Promise.all([
-    fb.db.collection('users').get(),
-    fb.db.collection('jobs').get(),
-    fb.db.collection('payments').get(),
-    fb.db.collection('artisanProfiles').get(),
+  const data = await AdminAnalyticsService.getAnalytics(req.query);
+  return res.json({ success: true, data });
+}));
+
+/** CSV export: type=jobs|payments|payouts, same date range as analytics. */
+router.get('/analytics/export.csv', asyncHandler(async (req, res) => {
+  const result = await AdminAnalyticsService.exportCsv(req.query);
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`);
+  res.setHeader('X-Export-Truncated', String(result.truncated));
+  res.setHeader('X-Export-Row-Count', String(result.rowCount));
+  res.setHeader('X-Export-Total-Rows', String(result.totalRows));
+  return res.send(result.csv);
+}));
+
+/** Operations queues: stuck escrows, failed executions, pending work. */
+router.get('/ops', asyncHandler(async (req, res) => {
+  const data = await AdminAnalyticsService.getOps(req.query);
+  return res.json({ success: true, data });
+}));
+
+/** Retry a failed release/refund/dispute/proforma execution. */
+router.post('/ops/retry', asyncHandler(async (req, res) => {
+  const result = await AdminAnalyticsService.retryOps(req.user.uid, req.body || {});
+  return res.json({ success: true, data: result });
+}));
+
+/** Promo codes: list / create / update (code immutable, limits guarded). */
+router.get('/promos', asyncHandler(async (req, res) => {
+  const promos = await PromoService.listPromos();
+  return res.json({ success: true, count: promos.length, data: { promos } });
+}));
+
+router.post('/promos', asyncHandler(async (req, res) => {
+  const promo = await PromoService.createPromo(req.body || {}, req.user.uid);
+  return res.json({ success: true, message: 'Promo created', data: { promo } });
+}));
+
+router.patch('/promos/:code', asyncHandler(async (req, res) => {
+  const promo = await PromoService.updatePromo(req.params.code, req.body || {}, req.user.uid);
+  return res.json({ success: true, message: 'Promo updated', data: { promo } });
+}));
+
+/**
+ * Grant wallet credit (reason required, audit-logged in the ledger).
+ * Body: { uid, amount_kobo | amount_naira, reason, expiry_days? }
+ */
+router.post('/wallet/grant', asyncHandler(async (req, res) => {
+  const uid = String(req.body.uid || req.body.user_id || '').trim();
+  if (!uid) throw new ApiError(400, 'uid is required');
+  const [userSnap, artisanSnap] = await Promise.all([
+    fb.db.collection('users').doc(uid).get(),
+    fb.db.collection('artisanProfiles').doc(uid).get(),
   ]);
-  const jobs = { open: 0, matched: 0, in_progress: 0, completed: 0, refunded: 0, total: jobsSnap.size };
-  jobsSnap.forEach((d) => { const s = d.data().status; if (s in jobs) jobs[s]++; });
-  let clients = 0; let admins = 0;
-  usersSnap.forEach((d) => {
-    if (d.data().role === 'client') clients++;
-    if (d.data().role === 'admin') admins++;
-  });
-  let verifiedArtisans = 0;
-  artisansSnap.forEach((d) => { if (d.data().isVerified || d.data().verified) verifiedArtisans++; });
-
-  let totalHeld = 0; let totalMatchFees = 0; let totalCommission = 0; let totalVolume = 0;
-  paymentsSnap.forEach((doc) => {
-    const p = doc.data();
-    if (['HELD', 'DISBURSED_PARTIAL', 'RELEASING'].includes(p.escrowStatus)) totalHeld += Number(p.amount || 0);
-    if (p.status === 'paid') {
-      totalMatchFees += Number(p.platformFee || 500);
-      totalVolume += Number(p.amount || 0);
+  if (!userSnap.exists && !artisanSnap.exists) {
+    throw new ApiError(404, 'User not found', 'USER_NOT_FOUND');
+  }
+  let amountKobo = req.body.amount_kobo ?? req.body.amountKobo;
+  if (amountKobo === undefined || amountKobo === null) {
+    const naira = Number(req.body.amount_naira ?? req.body.amountNaira);
+    if (!Number.isFinite(naira) || naira <= 0) {
+      throw new ApiError(400, 'amount_kobo (or amount_naira) must be positive');
     }
-    if (p.escrowStatus === 'RELEASED') totalCommission += Number(p.commission || 0);
+    amountKobo = Math.round(naira * 100);
+  }
+  const result = await WalletService.grantCredit({
+    uid,
+    amountKobo: Number(amountKobo),
+    reason: req.body.reason,
+    source: 'admin_grant',
+    refType: 'admin',
+    refId: req.user.uid,
+    actorUid: req.user.uid,
+    expiryDays: req.body.expiry_days ?? req.body.expiryDays ?? null,
+    idempotencyKey: req.body.idempotency_key || req.body.idempotencyKey || null,
   });
-
+  Logger.info(`Admin ${req.user.uid} granted ${amountKobo} kobo wallet credit to ${uid}`);
   return res.json({
     success: true,
+    message: 'Wallet credit granted',
     data: {
-      users: { total: usersSnap.size, clients, artisans: artisansSnap.size, admins, verified_artisans: verifiedArtisans },
-      jobs,
-      revenue: { total_held: totalHeld, total_commission: totalCommission, gross_volume: totalVolume },
-      total_match_fees: totalMatchFees,
+      uid,
+      amount_kobo: result.amount_kobo,
+      amount_naira: result.amount_naira,
+      expires_at: result.expires_at,
+      already_credited: result.alreadyCredited,
     },
   });
+}));
+
+/**
+ * Fixed-price catalogue: admin CRUD (slug immutable), reorder, and seeding
+ * example drafts (always inactive — owner reviews price/scope, then activates).
+ */
+router.get('/catalogue', asyncHandler(async (req, res) => {
+  const { services, total } = await Catalogue.listServices({
+    admin: true,
+    trade: req.query.trade, category: req.query.category, city: req.query.city,
+    search: req.query.search || req.query.q, sort: req.query.sort,
+    limit: req.query.limit || 100, offset: req.query.offset,
+  });
+  return res.json({ success: true, count: services.length, total, data: { services } });
+}));
+
+router.post('/catalogue/seed-examples', asyncHandler(async (req, res) => {
+  const result = await Catalogue.seedExamples(req.user.uid);
+  return res.json({
+    success: true,
+    message: result.created.length
+      ? `${result.created.length} example service draft(s) created inactive. Review each price and scope, then activate.`
+      : 'Example drafts already exist; nothing was overwritten.',
+    data: result,
+  });
+}));
+
+router.post('/catalogue/reorder', asyncHandler(async (req, res) => {
+  const { services, total } = await Catalogue.reorderServices(req.body?.order, req.user.uid);
+  return res.json({ success: true, message: 'Catalogue order updated', count: services.length, total, data: { services } });
+}));
+
+router.post('/catalogue', asyncHandler(async (req, res) => {
+  const service = await Catalogue.createService(req.body || {}, req.user.uid);
+  return res.status(201).json({
+    success: true,
+    message: service.active ? 'Catalogue service created and live' : 'Catalogue service created as an inactive draft',
+    data: { service },
+  });
+}));
+
+router.patch('/catalogue/:id', asyncHandler(async (req, res) => {
+  const service = await Catalogue.updateService(req.params.id, req.body || {}, req.user.uid);
+  return res.json({ success: true, message: 'Catalogue service updated', data: { service } });
+}));
+
+router.delete('/catalogue/:id', asyncHandler(async (req, res) => {
+  const result = await Catalogue.deleteService(req.params.id);
+  return res.json({
+    success: true,
+    message: 'Catalogue service deleted. Existing bookings keep their frozen price snapshot.',
+    data: result,
+  });
+}));
+
+/**
+ * Trust tiers + badges (docs/TRUST_TIERS.md): distribution, artisan list,
+ * near-promotion / near-demotion lists, background-check attestation and
+ * manual tier override (reason + expiry, audit-logged, internal detail).
+ */
+const Trust = require('../services/trust');
+
+router.get('/trust', asyncHandler(async (req, res) => {
+  const data = await Trust.adminOverview(req.query);
+  return res.json({ success: true, data });
+}));
+
+router.get('/trust/:uid', asyncHandler(async (req, res) => {
+  const data = await Trust.adminDetail(req.params.uid);
+  return res.json({ success: true, data });
+}));
+
+router.post('/trust/:uid/recompute', asyncHandler(async (req, res) => {
+  const trust = await Trust.recompute(req.params.uid, { reason: 'admin_recompute' });
+  return res.json({ success: true, message: 'Trust tier recomputed', data: { trust } });
+}));
+
+router.post('/trust/:uid/background-check', asyncHandler(async (req, res) => {
+  const result = await Trust.grantBackgroundCheck(req.params.uid, req.body || {}, req.user.uid);
+  return res.json({
+    success: true,
+    message: 'Background check attestation recorded by admin',
+    data: result,
+  });
+}));
+
+router.post('/trust/:uid/background-check/revoke', asyncHandler(async (req, res) => {
+  const result = await Trust.revokeBackgroundCheck(req.params.uid, req.body || {}, req.user.uid);
+  return res.json({ success: true, message: 'Background check attestation revoked', data: result });
+}));
+
+router.post('/trust/:uid/tier-override', asyncHandler(async (req, res) => {
+  const result = await Trust.setTierOverride(req.params.uid, req.body || {}, req.user.uid);
+  return res.json({ success: true, message: 'Tier override set', data: result });
+}));
+
+router.delete('/trust/:uid/tier-override', asyncHandler(async (req, res) => {
+  const result = await Trust.clearTierOverride(req.params.uid, req.body || {}, req.user.uid);
+  return res.json({ success: true, message: 'Tier override cleared', data: result });
 }));
 
 /** No-response flags: data is the artisan array (adminService accepts that shape). */
@@ -162,6 +331,49 @@ router.post('/proforma/:id/approve', asyncHandler(async (req, res) => {
 router.post('/proforma/:id/reject', asyncHandler(async (req, res) => {
   const result = await ProformaService.reject(req.params.id, String(req.body.reason || '').trim());
   return res.json({ success: true, message: 'Proforma rejected', data: result });
+}));
+
+/**
+ * Safety queue: SOS incidents + user reports, oldest first, with
+ * acknowledge/resolve (notes required to resolve) and a suspend shortcut.
+ * Every action is audit-logged (safetyAuditLog). Artiva alerts admins and
+ * emergency contacts only — no police/emergency-services integration.
+ */
+const Safety = require('../services/safety');
+
+router.get('/safety', asyncHandler(async (req, res) => {
+  const data = await Safety.adminSafetyQueue();
+  return res.json({ success: true, data });
+}));
+
+router.post('/safety/incidents/:id/acknowledge', asyncHandler(async (req, res) => {
+  const incident = await Safety.adminUpdateIncident(req.user.uid, req.params.id, 'acknowledge', req.body || {});
+  return res.json({ success: true, message: 'Incident acknowledged', data: { incident } });
+}));
+
+router.post('/safety/incidents/:id/resolve', asyncHandler(async (req, res) => {
+  const incident = await Safety.adminUpdateIncident(req.user.uid, req.params.id, 'resolve', req.body || {});
+  return res.json({ success: true, message: 'Incident resolved', data: { incident } });
+}));
+
+router.post('/safety/reports/:id/acknowledge', asyncHandler(async (req, res) => {
+  const report = await Safety.adminUpdateReport(req.user.uid, req.params.id, 'acknowledge', req.body || {});
+  return res.json({ success: true, message: 'Report acknowledged', data: { report } });
+}));
+
+router.post('/safety/reports/:id/resolve', asyncHandler(async (req, res) => {
+  const report = await Safety.adminUpdateReport(req.user.uid, req.params.id, 'resolve', req.body || {});
+  return res.json({ success: true, message: 'Report resolved', data: { report } });
+}));
+
+router.post('/safety/users/:uid/suspend', asyncHandler(async (req, res) => {
+  const result = await Safety.adminSuspendUser(req.user.uid, req.params.uid, req.body || {});
+  return res.json({ success: true, message: 'User suspended', data: result });
+}));
+
+router.post('/safety/users/:uid/unsuspend', asyncHandler(async (req, res) => {
+  const result = await Safety.adminUnsuspendUser(req.user.uid, req.params.uid, req.body || {});
+  return res.json({ success: true, message: 'User unsuspended', data: result });
 }));
 
 module.exports = router;

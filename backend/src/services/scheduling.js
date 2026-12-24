@@ -20,6 +20,7 @@ const HORIZON_DAYS = 90;
 const GENERATE_AHEAD_DAYS = 7;
 const nowTs = () => fb.FieldValue.serverTimestamp();
 const notify = (uid, opts) => require('../utils/helpers').notify(uid, opts).catch(() => {});
+const Safety = require('./safety');
 
 /* ---------------- Lagos time helpers ---------------- */
 
@@ -356,6 +357,10 @@ async function createPlan(clientUid, body = {}) {
   const artisanId = body.artisan_id || body.artisanId;
   if (!artisanId) throw new ApiError(400, 'artisan_id is required');
   if (artisanId === clientUid) throw new ApiError(400, 'You cannot create a recurring plan with yourself.');
+  await Safety.assertNotSuspended(clientUid);
+  if (await Safety.isBlockedPair(clientUid, artisanId)) {
+    throw new ApiError(403, 'You cannot create a recurring plan with this artisan because one of you has blocked the other.', 'BLOCKED');
+  }
   const cadence = String(body.cadence || '').toLowerCase();
   if (!CADENCES.includes(cadence)) throw new ApiError(400, `cadence must be one of: ${CADENCES.join(', ')}`);
   const startDate = parseDateStr(body.start_date || body.startDate, 'start_date').str;
@@ -564,7 +569,10 @@ async function generateOccurrences(nowDate = new Date()) {
           await planDoc.ref.update({ nextOccurrenceIndex: next.index + 1, updatedAt: nowTs() });
           continue; // slot already passed today; never create a past job
         }
-        const slot = await checkArtisanSlot(plan.artisanId, scheduledFor, plan.durationMinutes || 120);
+        const blockedPair = await Safety.isBlockedPair(plan.clientId, plan.artisanId).catch(() => false);
+        const slot = blockedPair
+          ? { ok: false, message: 'the client and artisan have blocked each other' }
+          : await checkArtisanSlot(plan.artisanId, scheduledFor, plan.durationMinutes || 120);
         if (!slot.ok) {
           await planDoc.ref.update({
             nextOccurrenceIndex: next.index + 1,

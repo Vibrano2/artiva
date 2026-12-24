@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const fb = require('../config/firebase');
 const { Logger } = require('../utils/logger');
+const LanguageService = require('./language');
 
 /**
  * Transactional notifications: in-app (Firestore `notifications`, the shape the
@@ -48,6 +49,7 @@ const TEMPLATES = {
   quote_invited: 'artiva_quote_invited',
   quote_received: 'artiva_quote_received',
   quote_accepted: 'artiva_quote_accepted',
+  safety_alert: 'artiva_safety_alert',
 };
 
 // Legacy notify() type names -> canonical event. Types absent here (e.g.
@@ -138,6 +140,7 @@ function templateParams(event, ctx) {
     case 'quote_invited': return [name, trade, amount, ctx.when || 'soon', link];
     case 'quote_received': return [name, trade, amount, link];
     case 'quote_accepted': return [name, trade, amount, link];
+    case 'safety_alert': return [name, ctx.person || 'An Artiva user', trade, ctx.area || 'their job area', link];
     default: return [name, link];
   }
 }
@@ -188,11 +191,12 @@ async function resolveRecipient(uid) {
       || (prof.name ? String(prof.name).split(' ')[0] : null)
       || (user.name ? String(user.name).split(' ')[0] : null),
     trade: prof.trade || null,
+    language: LanguageService.normalizeLanguage(user.language) || 'en',
     whatsappOptIn: optIn,
   };
 }
 
-async function sendWhatsAppTemplate({ to, templateName, params }) {
+async function sendWhatsAppTemplate({ to, templateName, params, language }) {
   const c = whatsappConfig();
   const res = await fetchImpl(`https://graph.facebook.com/${c.apiVersion}/${c.phoneNumberId}/messages`, {
     method: 'POST',
@@ -207,7 +211,7 @@ async function sendWhatsAppTemplate({ to, templateName, params }) {
       type: 'template',
       template: {
         name: templateName,
-        language: { code: c.language },
+        language: { code: language || c.language },
         components: [{
           type: 'body',
           parameters: params.map((text) => ({ type: 'text', text: String(text) })),
@@ -232,6 +236,7 @@ async function sendWhatsAppTemplate({ to, templateName, params }) {
 async function notifyUser({
   uid, event, message, jobId = null, entityId = null, amount = null,
   trade = null, supplier = null, outcome = null, when = null, dedupeState = null, extra = {},
+  person = null, area = null,
 }) {
   try {
     if (!uid || !event) return { status: 'error', error: 'uid and event are required' };
@@ -252,12 +257,28 @@ async function notifyUser({
     });
     if (!claimed) return { status: 'deduped', deduped: true };
 
+    // Localized in-app message for core events when the recipient chose a
+    // non-English language; otherwise the caller's English message stands.
+    const recipientLanguage = await LanguageService.getLanguage(uid).catch(() => 'en');
+    let messageTrade = trade;
+    if (!messageTrade && jobId && LanguageService.MESSAGE_TEMPLATES[event]) {
+      const jobSnap = await fb.db.collection('jobs').doc(jobId).get().catch(() => null);
+      if (jobSnap?.exists) messageTrade = jobSnap.data().trade || jobSnap.data().trade_needed || null;
+    }
+    const localized = LanguageService.localizedMessage(event, recipientLanguage, {
+      trade: messageTrade,
+      amountText: amount === null || amount === undefined ? '' : formatNaira(amount),
+    });
+
     // In-app notification (deterministic id = dedupe key, same shape the
     // frontend subscribes to: recipient_uid, type, message, read, created_at).
     await fb.db.collection('notifications').doc(dedupeKey).set({
+      ...extra,
       recipient_uid: uid, userId: uid,
-      type: event, message: message || '', jobId, job_id: jobId,
-      read: false, ...extra,
+      type: event, message: localized || message || '', jobId, job_id: jobId,
+      message_language: localized ? recipientLanguage : 'en',
+      ...(localized && message ? { message_en: message } : {}),
+      read: false,
       created_at: now(), createdAt: now(),
     }, { merge: true });
 
@@ -291,15 +312,17 @@ async function notifyUser({
     }
 
     try {
+      const templateLanguage = LanguageService.whatsappLanguageFor(recipient.language);
       const providerMessageId = await sendWhatsAppTemplate({
         to,
         templateName,
+        language: templateLanguage,
         params: templateParams(event, {
-          name: recipient.name, trade: jobTrade || recipient.trade, amount, supplier, outcome, when,
+          name: recipient.name, trade: jobTrade || recipient.trade, amount, supplier, outcome, when, person, area,
         }),
       });
       return finish('sent', {
-        template: templateName, providerMessageId,
+        template: templateName, templateLanguage, providerMessageId,
         phoneLast4: to.slice(-4), sentAt: now(),
       });
     } catch (err) {
@@ -332,9 +355,83 @@ async function notify(recipientUid, { type, message, jobId = null, extra = {}, .
   });
 }
 
+
+/**
+ * WhatsApp template to a phone that is NOT an Artiva account (an emergency
+ * contact). No in-app notification is possible; the result is logged in
+ * notificationLog (phone last-4 only) and returned honestly:
+ * sent | failed | skipped-unconfigured | skipped-no-optin |
+ * skipped-invalid-phone | deduped. Never throws.
+ */
+async function notifyExternalPhone({
+  phone, event, jobId = null, entityId = null, dedupeState = null,
+  name = null, person = null, trade = null, area = null, amount = null, when = null,
+  optedOut = false,
+}) {
+  try {
+    const to = normalizePhoneNG(phone);
+    const phoneKey = to
+      ? crypto.createHash('sha256').update(to).digest('hex').slice(0, 16)
+      : 'invalid';
+    const dedupeKey = dedupeKeyFor({
+      event, uid: `ext:${phoneKey}`, jobId, entityId, dedupeState,
+    });
+    const logRef = fb.db.collection('notificationLog').doc(dedupeKey);
+    let claimed = false;
+    await fb.db.runTransaction(async (tx) => {
+      const snap = await tx.get(logRef);
+      if (snap.exists) return;
+      tx.set(logRef, {
+        dedupeKey, event, recipientUid: null, external: true,
+        jobId: jobId || null, entityId: entityId || null, channel: 'whatsapp',
+        status: 'queued', createdAt: now(), updatedAt: now(),
+      });
+      claimed = true;
+    });
+    if (!claimed) return { status: 'deduped', deduped: true };
+    const finish = async (status, fields = {}) => {
+      await logRef.update({ status, updatedAt: now(), ...fields }).catch(() => {});
+      return { status, ...fields };
+    };
+    const templateName = templateNameFor(event);
+    if (!templateName) return finish('in-app-only');
+    if (!to) return finish('skipped-invalid-phone', { template: templateName });
+    if (optedOut) {
+      return finish('skipped-no-optin', { template: templateName, phoneLast4: to.slice(-4) });
+    }
+    if (!isConfigured()) {
+      if (!loggedUnconfigured) {
+        loggedUnconfigured = true;
+        Logger.info('WhatsApp notifications not configured (WHATSAPP_ACCESS_TOKEN/WHATSAPP_PHONE_NUMBER_ID unset); in-app only.');
+      }
+      return finish('skipped-unconfigured', { template: templateName, phoneLast4: to.slice(-4) });
+    }
+    try {
+      const providerMessageId = await sendWhatsAppTemplate({
+        to,
+        templateName,
+        params: templateParams(event, { name, person, trade, area, amount, when }),
+      });
+      return finish('sent', {
+        template: templateName, providerMessageId, phoneLast4: to.slice(-4), sentAt: now(),
+      });
+    } catch (err) {
+      Logger.warn(`WhatsApp ${event} to external phone ...${to.slice(-4)} failed: ${err.message}`);
+      return finish('failed', {
+        template: templateName, phoneLast4: to.slice(-4),
+        error: String(err.message).slice(0, 500),
+      });
+    }
+  } catch (err) {
+    Logger.warn(`External notification ${event} failed: ${err.message}`);
+    return { status: 'error', error: err.message };
+  }
+}
+
 async function getPreferences(uid) {
   const recipient = await resolveRecipient(uid);
   return {
+    language: recipient.language,
     whatsappOptIn: recipient.whatsappOptIn,
     whatsappConfigured: isConfigured(),
     hasPhone: Boolean(normalizePhoneNG(recipient.phone)),
@@ -423,6 +520,16 @@ async function handleInboundMessages(messages = []) {
         toggled++;
       }
     }
+    // Emergency contacts are not account holders, but a STOP reply to a
+    // safety alert must still stop future safety-alert WhatsApps to them.
+    const contactSnap = await fb.db.collection('emergencyContacts')
+      .where('phone', '==', normalized).get().catch(() => null);
+    for (const doc of contactSnap?.docs || []) {
+      await doc.ref.set({
+        whatsappOptOut: !optIn, whatsappOptOutAt: now(), updatedAt: now(),
+      }, { merge: true });
+      toggled++;
+    }
   }
   return toggled;
 }
@@ -449,6 +556,7 @@ module.exports = {
   TEMPLATES,
   notify,
   notifyUser,
+  notifyExternalPhone,
   getPreferences,
   setPreferences,
   normalizePhoneNG,

@@ -6,7 +6,7 @@ import { useApp } from '../context/AppContext';
 import { ArrowRight, FilePenLine, HardHat, LockKeyhole, ShieldCheck, Tag, UsersRound } from 'lucide-react';
 
 export function HomeScreen() {
-  const { navigateTo, setUserRole } = useApp();
+  const { navigateTo, setUserRole, t } = useApp();
 
   return (
     <div className="artiva-dark-canvas min-h-screen flex flex-col justify-between text-[#e0e2e4] relative overflow-hidden">
@@ -17,16 +17,15 @@ export function HomeScreen() {
           <div className="w-full lg:w-1/2 space-y-8 z-10">
             <div className="space-y-4">
               <p className="text-[#16D4C6] font-semibold text-[11px] sm:text-[13px] tracking-wide uppercase">
-                Abuja’s trusted home-repair marketplace
+                {t('home.eyebrow')}
               </p>
               <h1 className="text-4xl sm:text-5xl lg:text-[50px] font-extrabold font-sans tracking-tight leading-[1.1] text-white">
-                Get quality work<br />
-                done by <span className="text-[#16858F]">trusted<br />artisans.</span>
+{t('home.title')}
               </h1>
             </div>
             
             <p className="text-lg text-muted max-w-lg leading-relaxed">
-              Artiva connects you with reviewed artisan profiles for local service jobs in Abuja.
+              {t('home.subtitle')}
             </p>
 
             <div className="flex flex-col sm:flex-row items-center gap-4 pt-2">
@@ -37,7 +36,7 @@ export function HomeScreen() {
                 }}
                 className="w-full sm:w-[211px] h-[44px] bg-[#16858F] hover:bg-[#0E5C63] text-white font-normal text-[15px] rounded-lg flex items-center justify-center gap-2 transition-all btn-press"
               >
-                <span>Find an Artisan</span>
+                <span>{t('home.findArtisan')}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
@@ -53,11 +52,20 @@ export function HomeScreen() {
               </button>
             </div>
 
+            <button
+              onClick={() => navigateTo('catalogue')}
+              className="flex items-center gap-2 text-sm font-semibold text-[#16D4C6] hover:text-white transition-colors btn-press"
+            >
+              <Tag className="w-4 h-4" />
+              <span>{t('home.browseFixed')}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+
             <div className="flex flex-wrap items-center gap-x-6 gap-y-5 pt-5">
               <div className="flex items-start gap-3">
                 <ShieldCheck aria-hidden="true" className="w-5 h-5 mt-0.5 flex-shrink-0 text-[#16D4C6]" strokeWidth={1.75} />
                 <div className="text-left">
-                  <h4 className="text-[13px] font-semibold text-white">Reviewed Profiles</h4>
+                  <h4 className="text-[13px] font-semibold text-white">{t('home.verified')}</h4>
                   <p className="text-[11px] text-muted">Identity evidence reviewed</p>
                 </div>
               </div>
@@ -65,8 +73,8 @@ export function HomeScreen() {
               <div className="flex items-start gap-3">
                 <LockKeyhole aria-hidden="true" className="w-5 h-5 mt-0.5 flex-shrink-0 text-[#16D4C6]" strokeWidth={1.75} />
                 <div className="text-left">
-                  <h4 className="text-[13px] font-semibold text-white">Secure Payments</h4>
-                  <p className="text-[11px] text-muted">Escrow protected</p>
+                  <h4 className="text-[13px] font-semibold text-white">{t('home.protectedPayment')}</h4>
+                  <p className="text-[11px] text-muted">{t('chat.heldInEscrow')}</p>
                 </div>
               </div>
               <div className="hidden sm:block w-px h-8 bg-[#2b3340]"></div>
@@ -89,7 +97,7 @@ export function HomeScreen() {
 
         <section className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
           <div className="text-center space-y-3 mb-12">
-            <h2 className="text-[23px] font-bold font-sans text-[#e0e2e4]">How Artiva Works</h2>
+            <h2 className="text-[23px] font-bold font-sans text-[#e0e2e4]">{t('home.howTitle')}</h2>
             <p className="text-[13px] text-muted">Getting your job done is simple in just 3 easy steps.</p>
           </div>
 
@@ -102,10 +110,10 @@ export function HomeScreen() {
                 <div className="flex flex-col">
                   <div className="flex items-center justify-center md:justify-start gap-2 mb-1">
                     <span className="w-5 h-5 rounded-full bg-[#16858F] flex items-center justify-center text-[10px] font-bold text-white">1</span>
-                    <h3 className="text-[14px] font-bold text-white">Post a Job</h3>
+                    <h3 className="text-[14px] font-bold text-white">{t('home.step1Title')}</h3>
                   </div>
                   <p className="text-[12px] text-muted leading-relaxed">
-                    Tell us what you need and when.
+                    {t('home.step1Body')}
                   </p>
                 </div>
               </div>
@@ -117,10 +125,10 @@ export function HomeScreen() {
                 <div className="flex flex-col">
                   <div className="flex items-center justify-center md:justify-start gap-2 mb-1">
                     <span className="w-5 h-5 rounded-full bg-[#16858F] flex items-center justify-center text-[10px] font-bold text-white">2</span>
-                    <h3 className="text-[14px] font-bold text-white">Get Matched</h3>
+                    <h3 className="text-[14px] font-bold text-white">{t('home.step2Title')}</h3>
                   </div>
                   <p className="text-[12px] text-muted leading-relaxed">
-                    Review approved artisan profiles matched to your job.
+                    {t('home.step2Body')}
                   </p>
                 </div>
               </div>
@@ -132,10 +140,10 @@ export function HomeScreen() {
                 <div className="flex flex-col">
                   <div className="flex items-center justify-center md:justify-start gap-2 mb-1">
                     <span className="w-5 h-5 rounded-full bg-[#16858F] flex items-center justify-center text-[10px] font-bold text-white">3</span>
-                    <h3 className="text-[14px] font-bold text-white">Job Done</h3>
+                    <h3 className="text-[14px] font-bold text-white">{t('home.step3Title')}</h3>
                   </div>
                   <p className="text-[12px] text-muted leading-relaxed">
-                    Confirm completion to submit the artisan payout.
+                    {t('home.step3Body')}
                   </p>
                 </div>
               </div>
@@ -148,7 +156,7 @@ export function HomeScreen() {
             </div>
             <div className="text-center sm:text-left">
               <p className="text-[13px] text-muted">
-                <span className="text-[#c9cbcf] font-semibold block sm:inline mr-1">Your payment is held by the platform for the job.</span>
+                <span className="text-[#c9cbcf] font-semibold block sm:inline mr-1">{t('checkout.protectedNote')}</span>
                 Confirming completion starts payout processing.
               </p>
             </div>
@@ -168,7 +176,7 @@ export function HomeScreen() {
                 onClick={() => navigateTo('become_artisan')}
                 className="px-8 py-3 bg-[#16858F] hover:bg-[#0E5C63] text-white font-medium rounded-lg transition-all btn-press"
               >
-                Become an Artisan
+                {t('nav.becomeArtisan')}
               </button>
             </div>
           </div>

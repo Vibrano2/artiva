@@ -20,6 +20,8 @@ export const ArtisanService = {
     if (filter.trade && filter.trade !== 'All') query.set('trade', filter.trade);
     if (filter.location && filter.location !== 'All') query.set('location', filter.location);
     if (filter.available !== undefined) query.set('available', String(Boolean(filter.available)));
+    if (filter.tier && filter.tier !== 'All') query.set('tier', filter.tier);
+    if (filter.sort) query.set('sort', filter.sort);
     query.set('limit', String(Math.min(Math.max(Number(filter.limit) || 50, 1), 100)));
     const response = await fetchWithAuth(`/api/artisans?${query}`);
     return arrayFrom(response, ['data.data', 'data.artisans', 'artisans', 'data']).map(normalizeArtisan);

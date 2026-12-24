@@ -9,6 +9,8 @@ const { Logger } = require('../utils/logger');
 const { jobView, publicArtisan, isAdminUser, notify, analytics, requirePositiveAmount } = require('../utils/helpers');
 const Scheduling = require('../services/scheduling');
 const Quotes = require('../services/quotes');
+const Catalogue = require('../services/catalogue');
+const Safety = require('../services/safety');
 
 const now = () => fb.FieldValue.serverTimestamp();
 const matchIdFor = (jobId, artisanId) => `${jobId}_${artisanId}`;
@@ -44,6 +46,7 @@ async function storeMatches(jobId, job, matches) {
 }
 
 router.post('/', requireAuth, asyncHandler(async (req, res) => {
+  await Safety.assertNotSuspended(req.user.uid);
   const body = req.body || {};
   const trade = String(body.trade_needed || body.trade || '').trim();
   const description = String(body.description || '').trim();
@@ -162,6 +165,9 @@ router.post('/:id/match', requireAuth, asyncHandler(async (req, res) => {
   if (job.quoteStatus === 'open') {
     throw new ApiError(409, 'This job has an open quote round. Accept a quote, or close/convert the round before matching.', 'QUOTE_ROUND_OPEN');
   }
+  if (job.catalogueStatus === 'open') {
+    throw new ApiError(409, 'This is a fixed-price catalogue booking awaiting an artisan accept. Wait for an accept, or cancel/convert it before matching.', 'CATALOGUE_OPEN');
+  }
   const matches = await storeMatches(id, job, await MatchingService.getMatchingArtisans(id));
   await analytics('artisan_matched', req.user.uid, { jobId: id, matchCount: matches.length });
   return res.json({ success: true, count: matches.length, data: { matches } });
@@ -196,6 +202,9 @@ router.post('/:id/select-artisan', requireAuth, asyncHandler(async (req, res) =>
   if (job.quoteStatus === 'open') {
     throw new ApiError(409, 'This job has an open quote round. Accept a quote, or close/convert the round before selecting an artisan.', 'QUOTE_ROUND_OPEN');
   }
+  if (job.catalogueStatus === 'open') {
+    throw new ApiError(409, 'This is a fixed-price catalogue booking awaiting an artisan accept. Wait for an accept, or cancel/convert it before matching.', 'CATALOGUE_OPEN');
+  }
   if (!['open', 'matched'].includes(job.status) || !['unfunded', 'pending'].includes(job.escrowStatus || 'unfunded')) {
     throw new ApiError(409, 'Artisan cannot be changed after payment or once work has started.', 'JOB_LOCKED');
   }
@@ -206,6 +215,10 @@ router.post('/:id/select-artisan', requireAuth, asyncHandler(async (req, res) =>
   const profileSnap = await fb.db.collection('artisanProfiles').doc(artisanId).get();
   if (!profileSnap.exists) throw new ApiError(404, 'Artisan not found', 'ARTISAN_NOT_FOUND');
   const profile = profileSnap.data();
+  if (await Safety.isBlockedPair(req.user.uid, artisanId)) {
+    throw new ApiError(403, 'You cannot select this artisan because one of you has blocked the other. Unblock them in the Safety Centre first.', 'BLOCKED');
+  }
+  if (profile.suspended === true) throw new ApiError(409, 'This artisan is currently unavailable.', 'ARTISAN_UNAVAILABLE');
   if (!(profile.isVerified || profile.verified)) throw new ApiError(409, 'This artisan is not verified yet.', 'ARTISAN_NOT_VERIFIED');
   const scheduledFor = Scheduling.toDate(job.scheduledFor || job.scheduled_for);
   if (scheduledFor) {
@@ -263,8 +276,14 @@ router.post('/:id/progress', requireAuth, asyncHandler(async (req, res) => {
   const allowed = ['materials_purchased', 'work_started', 'in_progress', 'work_done'];
   const progressStatus = req.body.progress_status || req.body.progressStatus || 'in_progress';
   if (!allowed.includes(progressStatus)) throw new ApiError(400, `progress_status must be one of: ${allowed.join(', ')}`);
-  await ref.update({ progressStatus, progress_status: progressStatus, lastProgressNote: String(req.body.note || '').slice(0, 1000), updatedAt: now() });
+  await ref.update({
+    progressStatus, progress_status: progressStatus,
+    lastProgressNote: String(req.body.note || '').slice(0, 1000),
+    ...(progressStatus === 'work_done' ? { workDoneAt: now() } : {}),
+    updatedAt: now(),
+  });
   if (progressStatus === 'work_done') {
+    await Safety.recordCheckoutEvent(id, 'work_done', req.user.uid);
     await notify(job.clientId, {
       type: 'job_completed_awaiting_confirmation',
       message: 'The artisan has marked your job done. Please confirm completion to release payment.',
@@ -287,6 +306,7 @@ async function trackingTransition(req, res, target) {
   if (target === 'en_route') update.trackingStartedAt = now();
   if (target === 'arrived') { update.trackingArrivedAt = now(); update.status = 'in_progress'; }
   await ref.update(update);
+  if (target === 'arrived') await Safety.recordSafetyEvent(id, 'artisan_arrived', req.user.uid);
   await notify(job.clientId, {
     type: target === 'arrived' ? 'artisan_arrived' : 'artisan_en_route',
     message: target === 'arrived' ? 'The artisan has arrived.' : 'The artisan is on the way.',
@@ -324,6 +344,7 @@ router.post('/:id/complete', requireAuth, asyncHandler(async (req, res) => {
       ratingRecorded = true;
     }
   }
+  await Safety.recordCheckoutEvent(id, 'client_confirmed_completion', req.user.uid);
   await analytics('job_completed', req.user.uid, { jobId: id, artisanNetLabor: result.artisanNetLabor });
   return res.json({
     success: true, message: 'Job marked complete and escrow payout released',
@@ -389,7 +410,9 @@ router.post('/:id/rebook', requireAuth, asyncHandler(async (req, res) => {
   const profileSnap = await fb.db.collection('artisanProfiles').doc(original.artisanId).get();
   const profile = profileSnap.exists ? profileSnap.data() : null;
   const verified = Boolean(profile && (profile.isVerified || profile.verified));
-  const available = Boolean(profile && (profile.is_available ?? profile.available));
+  const blockedPair = await Safety.isBlockedPair(req.user.uid, original.artisanId);
+  const available = Boolean(profile && (profile.is_available ?? profile.available))
+    && !blockedPair && profile?.suspended !== true;
   let slotCheck = { ok: true };
   if (profile && verified && available && scheduledFor) {
     slotCheck = await Scheduling.checkArtisanSlot(
@@ -399,8 +422,9 @@ router.post('/:id/rebook', requireAuth, asyncHandler(async (req, res) => {
   const artisanReady = Boolean(profile && verified && available && slotCheck.ok);
   if (!artisanReady && !postAsOpen) {
     const reason = !profile ? 'artisan_not_found'
-      : !verified ? 'artisan_not_verified'
-        : !available ? 'artisan_unavailable' : slotCheck.reason;
+      : blockedPair ? 'blocked'
+        : !verified ? 'artisan_not_verified'
+          : !available ? 'artisan_unavailable' : slotCheck.reason;
     throw new ApiError(
       409,
       slotCheck.ok === false
@@ -544,6 +568,12 @@ router.post('/:id/reschedule/respond', requireAuth, asyncHandler(async (req, res
     update.noResponseWarningSentAt = fb.FieldValue.delete();
   }
   await ref.update(update);
+  // Arrival code is derived from the scheduled slot, so it rotates with
+  // the reschedule; clear any failed attempts against the old code.
+  await fb.db.collection('safetyJobs').doc(id).set(
+    { jobId: id, codeAttempts: 0, codeLockedUntil: null, updatedAt: now() }, { merge: true },
+  ).catch(() => {});
+  await Safety.recordSafetyEvent(id, 'job_rescheduled', req.user.uid);
   await notify(proposal.proposedBy, {
     type: 'reschedule_accepted',
     message: `Your ${job.trade} job was rescheduled to ${Scheduling.formatLagos(scheduledFor)}.`,
@@ -586,6 +616,11 @@ router.post('/:id/cancel', requireAuth, asyncHandler(async (req, res) => {
     await Quotes.closeRound(id, job, {
       action: 'cancel', actorUid: req.user.uid, jobAlreadyCancelled: true,
     }).catch((err) => Logger.error(`Quote round close on cancel failed for job ${id}: ${err.message}`));
+  }
+  // Cancelling an unaccepted catalogue booking closes its invitations.
+  if (['open', 'expired'].includes(job.catalogueStatus)) {
+    await Catalogue.closeForCancel(id, job, req.user.uid)
+      .catch((err) => Logger.error(`Catalogue close on cancel failed for job ${id}: ${err.message}`));
   }
   const other = req.user.uid === job.clientId ? job.artisanId : job.clientId;
   if (other) {

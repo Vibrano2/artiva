@@ -4,7 +4,7 @@ import { useApp } from '../context/AppContext';
 import { Mail, MapPin } from 'lucide-react';
 
 export function Footer() {
-  const { navigateTo, setUserRole } = useApp();
+  const { navigateTo, setUserRole, t } = useApp();
 
   return (
     <footer className="bg-dark-footer text-muted border-t border-[#161f2d] pt-16 pb-8">
@@ -15,49 +15,49 @@ export function Footer() {
               <ArtivaLogo size="md" showWordmark={true} lightMode={true} />
             </div>
             <p className="text-[13px] text-muted max-w-sm leading-relaxed">
-              Connecting you with reviewed artisan profiles for local service jobs in Abuja.
+              {t('nav.tagline')}
             </p>
           </div>
 
           <div className="space-y-4">
             <h4 className="text-sm font-semibold text-white font-sans">
-              Quick Links
+              {t('nav.quickLinks')}
             </h4>
             <ul className="space-y-3 text-[13px] text-muted">
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('home'); }} className="hover:text-white transition-colors">Home</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('find_artisans'); }} className="hover:text-white transition-colors">Find Artisans</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('how_it_works'); }} className="hover:text-white transition-colors">How It Works</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('become_artisan'); }} className="hover:text-white transition-colors">Become an Artisan</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('jobs_board'); }} className="hover:text-white transition-colors">Jobs</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('about_us'); }} className="hover:text-white transition-colors">About Us</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('home'); }} className="hover:text-white transition-colors">{t('nav.home')}</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('find_artisans'); }} className="hover:text-white transition-colors">{t('nav.findArtisans')}</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('how_it_works'); }} className="hover:text-white transition-colors">{t('nav.howItWorks')}</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('become_artisan'); }} className="hover:text-white transition-colors">{t('nav.becomeArtisan')}</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('jobs_board'); }} className="hover:text-white transition-colors">{t('nav.myJobs')}</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('about_us'); }} className="hover:text-white transition-colors">{t('nav.about')}</a></li>
             </ul>
           </div>
 
           <div className="space-y-4">
             <h4 className="text-sm font-semibold text-white font-sans">
-              For Artisans
+              {t('nav.forArtisans')}
             </h4>
             <ul className="space-y-3 text-[13px] text-muted">
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('how_it_works'); }} className="hover:text-white transition-colors">How It Works</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('become_artisan'); }} className="hover:text-white transition-colors">Become an Artisan</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('help_center'); }} className="hover:text-white transition-colors">Help Center</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('how_it_works'); }} className="hover:text-white transition-colors">{t('nav.howItWorks')}</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('become_artisan'); }} className="hover:text-white transition-colors">{t('nav.becomeArtisan')}</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('help_center'); }} className="hover:text-white transition-colors">{t('nav.help')}</a></li>
             </ul>
           </div>
 
           <div className="space-y-4">
             <h4 className="text-sm font-semibold text-white font-sans">
-              For Clients
+              {t('nav.forClients')}
             </h4>
             <ul className="space-y-3 text-[13px] text-muted">
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('how_it_works'); }} className="hover:text-white transition-colors">How It Works</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('safety'); }} className="hover:text-white transition-colors">Safety & Security</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('help_center'); }} className="hover:text-white transition-colors">Help Center</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('how_it_works'); }} className="hover:text-white transition-colors">{t('nav.howItWorks')}</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('safety'); }} className="hover:text-white transition-colors">{t('nav.safety')}</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('help_center'); }} className="hover:text-white transition-colors">{t('nav.help')}</a></li>
             </ul>
           </div>
 
           <div className="lg:col-span-1 space-y-4">
             <h4 className="text-sm font-semibold text-white font-sans">
-              Contact Us
+              {t('nav.contact')}
             </h4>
             <ul className="space-y-3 text-[13px] text-muted">
               <li className="flex items-center gap-3">
@@ -78,8 +78,8 @@ export function Footer() {
           <p>© {new Date().getFullYear()} Artiva. All rights reserved.</p>
           
           <div className="flex items-center gap-6">
-            <a href="#" onClick={(e) => { e.preventDefault(); navigateTo('terms'); }} className="hover:text-white transition-colors">Terms of Service</a>
-            <a href="#" onClick={(e) => { e.preventDefault(); navigateTo('privacy'); }} className="hover:text-white transition-colors">Privacy Policy</a>
+            <a href="#" onClick={(e) => { e.preventDefault(); navigateTo('terms'); }} className="hover:text-white transition-colors">{t('nav.terms')}</a>
+            <a href="#" onClick={(e) => { e.preventDefault(); navigateTo('privacy'); }} className="hover:text-white transition-colors">{t('nav.privacy')}</a>
             <a href="#" onClick={(e) => { e.preventDefault(); setUserRole('client'); navigateTo('login'); }} className="hover:text-white transition-colors">Admin Login</a>
           </div>
         </div>

@@ -6,15 +6,18 @@ import { ApiService, ALL_TRADES, LifeCampLocations, normalizeTrade } from '../se
 import { ArtisanCard } from '../components/ArtisanCard';
 import { useFavoriteIds } from '../components/FavoriteButton';
 import { SkeletonLoader } from '../components/SkeletonLoader';
-import { Search, MapPin, Wrench } from 'lucide-react';
+import { Search, MapPin, Wrench, Trophy } from 'lucide-react';
+import { TIER_OPTIONS } from '../components/TrustBadges';
 
 export function FindArtisansPage() {
-  const { navigateTo } = useApp();
+  const { navigateTo, t } = useApp();
   const { favoriteIds, toggleFavorite, favoritesEnabled } = useFavoriteIds();
 
   const [selectedTrade, setSelectedTrade] = useState('All');
   const [selectedLocation, setSelectedLocation] = useState('All');
   const [availableOnly, setAvailableOnly] = useState(true);
+  const [selectedTier, setSelectedTier] = useState('All');
+  const [sortBy, setSortBy] = useState('recommended');
   const [artisans, setArtisans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -24,14 +27,15 @@ export function FindArtisansPage() {
 
   useEffect(() => {
     handleSearch();
-  }, [selectedTrade, selectedLocation, availableOnly]);
+  }, [selectedTrade, selectedLocation, availableOnly, selectedTier, sortBy]);
 
   const handleSearch = async () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const filter = {};
+      const filter = { sort: sortBy };
       if (selectedTrade !== 'All') filter.trade = selectedTrade;
+      if (selectedTier !== 'All') filter.tier = selectedTier;
       if (availableOnly) filter.available = true;
 
       let list = await ApiService.getArtisans(filter);
@@ -62,10 +66,10 @@ export function FindArtisansPage() {
         <section className="bg-splash-radial text-white py-12 px-4 sm:px-6 lg:px-8 text-center space-y-3">
           <div className="max-w-4xl mx-auto space-y-2">
             <h1 className="text-2xl sm:text-4xl font-extrabold font-['Outfit']">
-              Find a trusted artisan for your job.
+              {t('find.title')}
             </h1>
             <p className="text-xs sm:text-sm text-slate-200 max-w-xl mx-auto">
-              Search approved local plumber, electrician, and technician profiles in Life Camp by trade and area.
+              {t('find.subtitle')}
             </p>
           </div>
         </section>
@@ -92,7 +96,7 @@ export function FindArtisansPage() {
 
               <div className="w-full sm:flex-1">
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 ml-2">
-                  Location Area
+                  {t('postJob.location')}
                 </label>
                 <div className="relative">
                   <select
@@ -106,6 +110,40 @@ export function FindArtisansPage() {
                   </select>
                   <MapPin className="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
+              </div>
+
+              <div className="w-full sm:flex-1">
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 ml-2">
+                  Trust Tier
+                </label>
+                <div className="relative">
+                  <select
+                    value={selectedTier}
+                    onChange={(e) => setSelectedTier(e.target.value)}
+                    className="w-full p-3.5 bg-slate-50/50 hover:bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:ring-4 focus:ring-[#16858F]/10 transition-all appearance-none cursor-pointer outline-hidden"
+                  >
+                    {TIER_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
+                  <Trophy className="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              </div>
+
+              <div className="w-full sm:flex-1">
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 ml-2">
+                  Sort By
+                </label>
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="w-full p-3.5 bg-slate-50/50 hover:bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:ring-4 focus:ring-[#16858F]/10 transition-all appearance-none cursor-pointer outline-hidden"
+                >
+                  <option value="recommended">{t('find.sortRecommended')}</option>
+                  <option value="tier">Trust tier</option>
+                  <option value="rating">{t('find.sortRating')}</option>
+                  <option value="completed">{t('find.sortJobs')}</option>
+                </select>
               </div>
 
               <div className="w-full sm:w-[160px]">
@@ -129,7 +167,7 @@ export function FindArtisansPage() {
                   className="w-full h-[50px] px-6 bg-gradient-to-r from-[#16858F] to-[#0E5C63] hover:from-[#0E5C63] hover:to-[#093e43] text-white font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all focus:ring-4 focus:ring-[#16858F]/30"
                 >
                   <Search className="w-4 h-4 stroke-[2.5]" />
-                  <span>Search</span>
+                  <span>{t('common.search')}</span>
                 </button>
               </div>
           </div>
@@ -138,7 +176,7 @@ export function FindArtisansPage() {
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-[#0E3B40] font-['Outfit']">
-              Approved Artisans ({artisans.length})
+              {t('find.title')} ({artisans.length})
             </h2>
             <span className="text-xs text-slate-400 font-medium">Profile Review Required</span>
           </div>
@@ -156,18 +194,18 @@ export function FindArtisansPage() {
                 onClick={handleSearch}
                 className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl btn-press"
               >
-                Try Again
+                {t('common.retry')}
               </button>
             </div>
           ) : artisans.length === 0 ? (
             <div className="bg-white p-12 rounded-3xl border border-slate-200 text-center space-y-4 shadow-xs max-w-md mx-auto">
               <Wrench className="w-12 h-12 text-slate-300 mx-auto" />
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-[#0E3B40]">No matching artisans found</h3>
+                <h3 className="text-base font-bold text-[#0E3B40]">{t('find.noResults')}</h3>
                 <p className="text-xs text-slate-500">Try selecting "All" categories or expanding your location search.</p>
               </div>
               <button
-                onClick={() => { setSelectedTrade('All'); setSelectedLocation('All'); setAvailableOnly(false); }}
+                onClick={() => { setSelectedTrade('All'); setSelectedLocation('All'); setAvailableOnly(false); setSelectedTier('All'); setSortBy('recommended'); }}
                 className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl btn-press"
               >
                 Reset Filters

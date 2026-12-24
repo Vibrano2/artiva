@@ -11,10 +11,10 @@ import { ReferralCard } from '../components/ReferralCard';
 import { RebookSheet } from '../components/RebookSheet';
 import { UpcomingJobs } from '../components/UpcomingJobs';
 import { useFavoriteIds } from '../components/FavoriteButton';
-import { Plus, MapPin, Wrench, ChevronRight, Clock, Scale, Receipt, Heart, Repeat, FileText } from 'lucide-react';
+import { Plus, MapPin, Wrench, ChevronRight, Clock, Scale, Receipt, Heart, Repeat, FileText, Wallet, Tag, Users, ShieldCheck } from 'lucide-react';
 
 export function ClientDashboardScreen() {
-  const { navigateTo, currentUser, showToast } = useApp();
+  const { navigateTo, currentUser, showToast, t } = useApp();
   const [selectedTrade, setSelectedTrade] = useState('All');
   const [artisans, setArtisans] = useState([]);
   const [activeJobs, setActiveJobs] = useState([]);
@@ -94,13 +94,41 @@ export function ClientDashboardScreen() {
         <WhatsAppAlertsToggle />
 
         <button
+          onClick={() => navigateTo('catalogue')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Tag className="w-4 h-4 text-[#16858F]" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">{t('nav.fixedPrice')}</span>
+              <span className="block text-[11px] text-slate-500">Book AC servicing, cleaning and more at a known price</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+        <button
+          onClick={() => navigateTo('public_directory')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Users className="w-4 h-4 text-[#16858F]" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">Verified Artisans</span>
+              <span className="block text-[11px] text-slate-500">Browse public profiles, ratings and work photos</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+        <button
           onClick={() => navigateTo('client_payments')}
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
             <span className="p-2 bg-[#E8F5F6] rounded-xl"><Receipt className="w-4 h-4 text-[#16858F]" /></span>
             <span>
-              <span className="block font-bold text-xs text-[#0E3B40]">Payments & Receipts</span>
+              <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.payments')}</span>
               <span className="block text-[11px] text-slate-500">Escrow status, refunds and printable receipts</span>
             </span>
           </span>
@@ -114,7 +142,7 @@ export function ClientDashboardScreen() {
           <span className="flex items-center gap-2.5">
             <span className="p-2 bg-red-50 rounded-xl"><Heart className="w-4 h-4 text-red-500" /></span>
             <span>
-              <span className="block font-bold text-xs text-[#0E3B40]">Favorite Artisans</span>
+              <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.favorites')}</span>
               <span className="block text-[11px] text-slate-500">Saved artisans for quick rebooking</span>
             </span>
           </span>
@@ -128,7 +156,7 @@ export function ClientDashboardScreen() {
           <span className="flex items-center gap-2.5">
             <span className="p-2 bg-[#E8F5F6] rounded-xl"><Repeat className="w-4 h-4 text-[#16858F]" /></span>
             <span>
-              <span className="block font-bold text-xs text-[#0E3B40]">Recurring Plans</span>
+              <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.recurring')}</span>
               <span className="block text-[11px] text-slate-500">Weekly/monthly visits, pay per visit</span>
             </span>
           </span>
@@ -164,6 +192,35 @@ export function ClientDashboardScreen() {
 
         <UpcomingJobs jobs={activeJobs} onChanged={loadDashboardData} />
 
+        <button
+          onClick={() => navigateTo('wallet')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-emerald-50 rounded-xl"><Wallet className="w-4 h-4 text-emerald-700" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.wallet')}</span>
+              <span className="block text-[11px] text-slate-500">Credit balance, expiry and history</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+
+        <button
+          onClick={() => navigateTo('safety_centre')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-red-50 rounded-xl"><ShieldCheck className="w-4 h-4 text-red-600" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.safetyCentre')}</span>
+              <span className="block text-[11px] text-slate-500">Emergency contacts, blocked users, reports & SOS</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
         <ReferralCard />
 
         {activeJobs.length > 0 && (
@@ -183,6 +240,8 @@ export function ClientDashboardScreen() {
                   onClick={() => {
                     if (['in_progress', 'completed'].includes(job.status)) {
                       navigateTo('chat_screen', { job });
+                    } else if (job.mode === 'catalogue' || job.catalogue_service_id) {
+                      navigateTo('catalogue');
                     } else if (job.mode === 'quotes' && job.quote_status && job.quote_status !== 'converted') {
                       navigateTo('client_quotes', { job });
                     } else {
@@ -196,9 +255,11 @@ export function ClientDashboardScreen() {
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
                         job.status === 'completed' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
                       }`}>
-                        {job.mode === 'quotes' && job.quote_status
-                          ? `quotes ${job.quote_status}`
-                          : job.status}
+                        {job.mode === 'catalogue' && job.catalogue_status
+                          ? `fixed-price ${job.catalogue_status}`
+                          : job.mode === 'quotes' && job.quote_status
+                            ? `quotes ${job.quote_status}`
+                            : job.status}
                       </span>
                     </div>
                     {job.status === 'matched' && job.noResponseDeadline && (

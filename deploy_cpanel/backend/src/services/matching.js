@@ -37,8 +37,13 @@ function locationText(location) {
 const MatchingService = {
   normalizeTrade,
 
-  /** Normalised 0..1 priority score. */
-  calculatePriorityScore({ avgRating = 0, completedJobs = 0, responseSpeedMinutes = null, isVerified = false }) {
+  /**
+   * Normalised 0..1 priority score. Trust tier adds a documented boost
+   * (Trusted +0.03, Top Pro +0.06, Elite +0.10 — see docs/TRUST_TIERS.md);
+   * it only reorders eligible artisans, never overrides eligibility,
+   * availability or slot checks.
+   */
+  calculatePriorityScore({ avgRating = 0, completedJobs = 0, responseSpeedMinutes = null, isVerified = false, trustTier = null }) {
     let speed = 0.5;
     if (responseSpeedMinutes !== null && responseSpeedMinutes !== undefined) {
       if (responseSpeedMinutes < 30) speed = 1.0;
@@ -46,11 +51,13 @@ const MatchingService = {
       else if (responseSpeedMinutes < 1440) speed = 0.2;
       else speed = 0;
     }
+    const tierBoost = require('./trust').TIER_RANKING_BOOST[trustTier] || 0;
     const score =
       (Math.min(Math.max(Number(avgRating) || 0, 0), 5) / 5) * 0.40 +
       (Math.min(Number(completedJobs) || 0, 50) / 50) * 0.30 +
       speed * 0.20 +
-      (isVerified ? 1.0 : 0.3) * 0.10;
+      (isVerified ? 1.0 : 0.3) * 0.10 +
+      tierBoost;
     return parseFloat(Math.min(1, Math.max(0, score)).toFixed(4));
   },
 
@@ -65,9 +72,14 @@ const MatchingService = {
     const snap = await fb.db.collection('artisanProfiles').get();
 
     const scheduledFor = Scheduling.toDate(job.scheduledFor || job.scheduled_for);
+    // Blocked pairs (either direction) never match again.
+    const blockedIds = await require('./safety').blockedCounterpartIds(job.clientId)
+      .catch(() => new Set());
     const candidates = [];
     snap.forEach((doc) => {
       const d = doc.data();
+      if (blockedIds.has(doc.id)) return;
+      if (d.suspended === true) return;
       if (!(d.isVerified || d.verified)) return;
       const available = d.is_available ?? d.available;
       if (available !== true) return;
@@ -77,6 +89,7 @@ const MatchingService = {
         completedJobs: d.completed_jobs || 0,
         responseSpeedMinutes: d.avgResponseMinutes,
         isVerified: true,
+        trustTier: d.trustTier || null,
       });
       const sameArea = jobLocation && locationText(d.location_details || d.location).toLowerCase().includes('life camp') && jobLocation.includes('life camp');
       candidates.push({
@@ -121,10 +134,13 @@ const MatchingService = {
         avgRating, completedJobs: jobsSnap.size,
         responseSpeedMinutes: artisan.avgResponseMinutes,
         isVerified: Boolean(artisan.isVerified || artisan.verified),
+        trustTier: artisan.trustTier || null,
       }),
       updatedAt: fb.FieldValue.serverTimestamp(),
     };
     await fb.db.collection('artisanProfiles').doc(artisanId).update(updateData);
+    // Ratings/completion/verification changes also move trust tiers.
+    await require('./trust').recomputeQuietly(artisanId, 'reputation_recalc');
     return updateData;
   },
 };

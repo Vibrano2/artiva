@@ -35,6 +35,8 @@ async function addFavorite(clientUid, artisanId) {
   const existing = await ref.get();
   if (!existing.exists) {
     await ref.set({ clientId: clientUid, artisanId, createdAt: now(), updatedAt: now() });
+    // Favorite count feeds the Client Favourite badge.
+    await require('./trust').recomputeQuietly(artisanId, 'favorite_added');
   }
   return { artisan_id: artisanId, is_favorite: true, created: !existing.exists };
 }
@@ -44,7 +46,10 @@ async function removeFavorite(clientUid, artisanId) {
   await assertClient(clientUid);
   const ref = fb.db.collection('favorites').doc(favoriteId(clientUid, artisanId));
   const existing = await ref.get();
-  if (existing.exists) await ref.delete();
+  if (existing.exists) {
+    await ref.delete();
+    await require('./trust').recomputeQuietly(artisanId, 'favorite_removed');
+  }
   return { artisan_id: artisanId, is_favorite: false, removed: existing.exists };
 }
 

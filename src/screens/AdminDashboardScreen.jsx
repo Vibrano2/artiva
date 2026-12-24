@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Activity, Briefcase, DollarSign, FileText, Scale, ShieldCheck, UserCheck, Users } from 'lucide-react';
+import { Activity, BarChart3, Briefcase, DollarSign, FileText, ListChecks, Scale, ShieldCheck, Siren, Tag, Trophy, UserCheck, Users } from 'lucide-react';
 import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
-import { ApiService } from '../services';
+import { ApiService, formatNaira } from '../services';
 
 export function AdminDashboardScreen() {
   const { navigateTo, showToast } = useApp();
@@ -26,8 +26,8 @@ export function AdminDashboardScreen() {
   const metrics = [
     ['Total artisans', stats?.total_artisans, Users],
     ['Active jobs', stats?.active_jobs, Briefcase],
-    ['Escrow held', stats ? `₦${Number(stats.total_escrow_held).toLocaleString()}` : null, DollarSign],
-    ['Revenue', stats ? `₦${Number(stats.revenue).toLocaleString()}` : null, Activity],
+    ['Escrow held', stats ? formatNaira(stats.total_escrow_held) : null, DollarSign],
+    ['Revenue (30 days)', stats ? formatNaira(stats.revenue) : null, Activity],
   ];
 
   return (
@@ -47,6 +47,24 @@ export function AdminDashboardScreen() {
             </div>
           ))}
         </div>
+        <button type="button" onClick={() => navigateTo('admin_analytics')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+          <BarChart3 className="w-6 h-6 text-[#16858F]" /><span><strong className="block text-[#0E3B40]">Analytics</strong><small className="text-slate-500">GMV, revenue, jobs and growth by period, with CSV exports.</small></span>
+        </button>
+        <button type="button" onClick={() => navigateTo('admin_ops')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+          <ListChecks className="w-6 h-6 text-amber-600" /><span><strong className="block text-[#0E3B40]">Ops queues</strong><small className="text-slate-500">Stuck escrows, failed executions and expiring items, with retries.</small></span>
+        </button>
+        <button type="button" onClick={() => navigateTo('admin_promos')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+          <Tag className="w-6 h-6 text-emerald-600" /><span><strong className="block text-[#0E3B40]">Promos &amp; wallet</strong><small className="text-slate-500">Create promo codes and grant wallet credit.</small></span>
+        </button>
+        <button type="button" onClick={() => navigateTo('admin_catalogue')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+          <Tag className="w-6 h-6 text-[#16858F]" /><span><strong className="block text-[#0E3B40]">Service catalogue</strong><small className="text-slate-500">Fixed-price services, example drafts, activation and ordering.</small></span>
+        </button>
+        <button type="button" onClick={() => navigateTo('admin_trust')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+          <Trophy className="w-6 h-6 text-amber-600" /><span><strong className="block text-[#0E3B40]">Trust tiers</strong><small className="text-slate-500">Tier distribution, near promotion/demotion, background checks and overrides.</small></span>
+        </button>
+        <button type="button" onClick={() => navigateTo('admin_safety')} className="w-full bg-white p-5 rounded-2xl border border-red-200 text-left flex gap-3">
+          <Siren className="w-6 h-6 text-red-600" /><span><strong className="block text-[#0E3B40]">Safety queue</strong><small className="text-slate-500">SOS incidents and user reports, oldest first, with suspend shortcut.</small></span>
+        </button>
         <button type="button" onClick={() => navigateTo('admin_queue')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <UserCheck className="w-6 h-6 text-purple-600" /><span><strong className="block text-[#0E3B40]">Verification queue</strong><small className="text-slate-500">Review submitted identity evidence.</small></span>
         </button>

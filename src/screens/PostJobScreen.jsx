@@ -7,7 +7,7 @@ import { Wrench, MapPin, ArrowRight, Zap, FileText } from 'lucide-react';
 import { ScheduleFields, schedulePayload } from '../components/ScheduleFields';
 
 export function PostJobScreen({ initialTrade }) {
-  const { navigateTo, showToast } = useApp();
+  const { navigateTo, showToast, t } = useApp();
 
   const [trade, setTrade] = useState(() => normalizeTrade(initialTrade) || 'Plumbers');
 
@@ -81,7 +81,7 @@ export function PostJobScreen({ initialTrade }) {
 
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
-      <Header title="Post a Job Request" backTo="client_dash" />
+      <Header title={t('postJob.title')} backTo="client_dash" />
       <OfflineBanner onRetry={handleSubmitJob} />
 
       <main className="max-w-md mx-auto px-4 py-6">
@@ -92,12 +92,10 @@ export function PostJobScreen({ initialTrade }) {
             </div>
             <div>
               <h1 className="text-lg font-bold font-['Outfit'] text-[#0E3B40]">
-                Describe What You Need Done
+                {t('postJob.title')}
               </h1>
               <p className="text-xs text-slate-500">
-                {mode === 'quotes'
-                  ? 'Takes less than 60 seconds • Compare sealed quotes, then pick'
-                  : 'Takes less than 60 seconds • Matched instantly'}
+                {t('postJob.subtitle')}
               </p>
             </div>
           </div>
@@ -125,7 +123,7 @@ export function PostJobScreen({ initialTrade }) {
                   }`}
                 >
                   <Zap className="w-4 h-4" />
-                  Get matched
+                  {t('postJob.getMatched')}
                 </button>
                 <button
                   type="button"
@@ -138,7 +136,7 @@ export function PostJobScreen({ initialTrade }) {
                   }`}
                 >
                   <FileText className="w-4 h-4" />
-                  Get quotes
+                  {t('postJob.getQuotes')}
                 </button>
               </div>
               <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
@@ -174,7 +172,7 @@ export function PostJobScreen({ initialTrade }) {
 
             <div>
               <label className="block text-xs font-bold text-[#0E3B40] uppercase tracking-wider mb-2">
-                2. Select Trade
+                2. {t('postJob.trade')}
               </label>
               <select
                 value={trade}
@@ -189,7 +187,7 @@ export function PostJobScreen({ initialTrade }) {
 
             <div>
               <label className="block text-xs font-bold text-[#0E3B40] uppercase tracking-wider mb-2">
-                3. Location
+                3. {t('postJob.location')}
               </label>
               <div className="relative">
                 <select
@@ -207,7 +205,7 @@ export function PostJobScreen({ initialTrade }) {
 
             <div>
               <label className="block text-xs font-bold text-[#0E3B40] uppercase tracking-wider mb-2">
-                4. When Do You Need It?
+                4. {t('postJob.when')}
               </label>
               <div className="mb-3">
                 <ScheduleFields value={schedule} onChange={setSchedule} />
@@ -234,7 +232,7 @@ export function PostJobScreen({ initialTrade }) {
 
             <div>
               <label className="block text-xs font-bold text-[#0E3B40] uppercase tracking-wider mb-2">
-                {mode === 'quotes' ? '5. Your Target Budget (₦)' : '5. Estimated Job Value (₦)'}
+                5. {t('postJob.budget')}
               </label>
               <div className="relative">
                 <span className="absolute left-3.5 top-3.5 text-sm font-bold text-slate-500">₦</span>
@@ -257,12 +255,12 @@ export function PostJobScreen({ initialTrade }) {
 
             <div>
               <label className="block text-xs font-bold text-[#0E3B40] uppercase tracking-wider mb-2">
-                6. Job Details / Issue Description
+                6. {t('postJob.description')}
               </label>
               <textarea
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="e.g. Water leak under kitchen sink in Life Camp flat. Needs urgent pipe repair."
+                placeholder={t('postJob.descriptionPlaceholder')}
                 rows={3}
                 className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-[#0E3B40] focus:border-[#16858F] focus:ring-2 focus:ring-[#16858F]/20 focus:outline-hidden"
                 required
@@ -278,7 +276,7 @@ export function PostJobScreen({ initialTrade }) {
                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
                 <>
-                  <span>{mode === 'quotes' ? 'Invite Artisans To Quote' : 'Find Matched Artisans'}</span>
+                  <span>{mode === 'quotes' ? t('postJob.getQuotes') : t('postJob.submit')}</span>
                   <ArrowRight className="w-5 h-5" />
                 </>
               )}

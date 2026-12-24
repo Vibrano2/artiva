@@ -14,6 +14,19 @@
   RewriteCond %{HTTPS} off
   RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
+  # SEO: sitemap/robots always come from the backend (canonical URLs are
+  # built from FRONTEND_URL). Replace api.yourdomain.com with the real API
+  # origin (same placeholder as the CSP connect-src below). Requires
+  # mod_proxy; if your host disables it, change [P,L] to [R=302,L] —
+  # crawlers still get the content, just on the API origin.
+  RewriteRule ^(sitemap\.xml|robots\.txt)$ https://api.yourdomain.com/$1 [P,L]
+
+  # SEO: crawlers/social scrapers get prerendered HTML (meta/OG/JSON-LD)
+  # from the backend for public profile, trade/city and catalogue pages;
+  # everyone else gets the SPA below.
+  RewriteCond %{HTTP_USER_AGENT} (googlebot|bingbot|duckduckbot|facebookexternalhit|twitterbot|linkedinbot|whatsapp|telegrambot|slackbot|discordbot|applebot|yandexbot|baiduspider) [NC]
+  RewriteRule ^(artisan/[^/]+|services/[^/]+/[^/]+|catalogue/[^/]+)$ https://api.yourdomain.com/$1 [P,L]
+
   # SPA fallback: don't rewrite existing files or directories
   RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
@@ -50,8 +63,14 @@
   # --- Cache-Control ---
   # HTML, service worker and manifest: always revalidate so a new deploy
   # (and its new hashed assets) is picked up immediately.
-  <FilesMatch "(index\.html|sw\.js|registerSW\.js|manifest\.webmanifest)$">
+  <FilesMatch "(index\.html|offline\.html|sw\.js|manifest\.webmanifest)$">
     Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </FilesMatch>
+
+  # PWA: correct manifest MIME type; service worker may control the root.
+  AddType application/manifest+json .webmanifest
+  <FilesMatch "^sw\.js$">
+    Header set Service-Worker-Allowed "/"
   </FilesMatch>
 
   # Non-hashed static files from public/ (logo, icons, images, video):

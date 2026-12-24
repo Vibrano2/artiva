@@ -5,6 +5,7 @@ const { jobView, publicArtisan, toIso, round2, notify, analytics } = require('..
 const { MatchingService, normalizeTrade } = require('./matching');
 const { favoriteIds } = require('./favorites');
 const Scheduling = require('./scheduling');
+const Safety = require('./safety');
 
 /**
  * Multi-quote ("get quotes") mode.
@@ -126,9 +127,11 @@ function parseQuoteRequest(body = {}, schedule = {}, nowDate = new Date()) {
  */
 async function inviteIneligibility(jobId, job, artisanId) {
   if (artisanId === job.clientId) return 'self';
+  if (await Safety.isBlockedPair(job.clientId, artisanId)) return 'blocked';
   const snap = await fb.db.collection('artisanProfiles').doc(artisanId).get();
   if (!snap.exists) return 'artisan_not_found';
   const profile = snap.data();
+  if (profile.suspended === true) return 'suspended';
   if (!isVerified(profile)) return 'not_verified';
   if (!isAvailable(profile)) return 'unavailable';
   if (normalizeTrade(profile.trade) !== normalizeTrade(job.trade || job.trade_needed)) return 'wrong_trade';
@@ -408,9 +411,15 @@ async function assertCanQuote(jobId, job, uid) {
   if (!inviteSnap.exists || !['invited', 'quoted'].includes(inviteSnap.data().status)) {
     throw new ApiError(403, 'You were not invited to quote on this job.', 'NOT_INVITED');
   }
+  if (await Safety.isBlockedPair(job.clientId, uid)) {
+    throw new ApiError(403, 'You cannot quote on this job.', 'BLOCKED');
+  }
   const profileSnap = await fb.db.collection('artisanProfiles').doc(uid).get();
   if (!profileSnap.exists || !isVerified(profileSnap.data())) {
     throw new ApiError(409, 'Only verified artisans can submit quotes.', 'ARTISAN_NOT_VERIFIED');
+  }
+  if (profileSnap.data().suspended === true) {
+    throw new ApiError(403, 'Your account is suspended. Contact Artiva support.', 'ACCOUNT_SUSPENDED');
   }
   const scheduledFor = scheduledOf(job);
   if (scheduledFor) {
@@ -580,6 +589,9 @@ async function acceptQuote(jobId, quoteId, uid) {
   const winner = quoteSnap.data();
   if (winner.status !== 'active') {
     throw new ApiError(409, `This quote is ${winner.status} and cannot be accepted.`, 'QUOTE_NOT_ACTIVE');
+  }
+  if (await Safety.isBlockedPair(uid, winner.artisanId)) {
+    throw new ApiError(403, 'You have blocked this artisan (or they blocked you), so this quote cannot be accepted. Unblock them in the Safety Centre first.', 'BLOCKED');
   }
   const profileSnap = await fb.db.collection('artisanProfiles').doc(winner.artisanId).get();
   if (!profileSnap.exists || !isVerified(profileSnap.data())) {

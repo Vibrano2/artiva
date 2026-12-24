@@ -3,13 +3,18 @@ import { useApp } from '../context/AppContext';
 import { WifiOff, RefreshCw } from 'lucide-react';
 
 export function OfflineBanner({ onRetry }) {
-  const { isOffline, setIsOffline, showToast } = useApp();
+  const { isOffline, setIsOffline, showToast, t } = useApp();
 
   if (!isOffline) return null;
 
   const handleRetry = () => {
+    if (navigator.onLine === false) {
+      // Honest: still offline, nothing was submitted or queued.
+      showToast(t('errors.offlineAction'), 'error');
+      return;
+    }
     setIsOffline(false);
-    showToast('Reconnected! Retrying request...', 'success');
+    showToast(t('common.onlineBack'), 'success');
     if (onRetry) onRetry();
   };
 
@@ -20,10 +25,10 @@ export function OfflineBanner({ onRetry }) {
           <WifiOff className="w-5 h-5 flex-shrink-0 animate-pulse" />
           <div>
             <p className="text-xs font-bold leading-tight uppercase tracking-wider text-red-100">
-              Network Connection Interrupted
+              {t('common.offlineTitle')}
             </p>
             <p className="text-xs text-white/90">
-              Retrying over Life Camp 3G mobile data...
+              {t('common.offlineBody')}
             </p>
           </div>
         </div>
@@ -33,7 +38,7 @@ export function OfflineBanner({ onRetry }) {
           className="px-3 py-1.5 bg-white text-red-700 text-xs font-bold rounded-lg hover:bg-red-50 flex items-center gap-1.5 transition-all btn-press shadow-xs flex-shrink-0"
         >
           <RefreshCw className="w-3.5 h-3.5" />
-          Retry
+          {t('common.retry')}
         </button>
       </div>
     </div>

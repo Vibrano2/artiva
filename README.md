@@ -22,6 +22,24 @@ There are client, artisan, and admin experiences in one React app.
   Firebase Storage is unused (`storage.rules` is deny-all).
 - **Paystack** — hosted checkout and transfers; webhook endpoint
   `POST /api/payments/webhook`.
+- **Promo codes + wallet credits** — platform-funded discounts and a
+  ledger-first wallet (expiring credit lots, checkout reservations,
+  referral rewards auto-credited when configured). Money model:
+  [docs/PROMO_WALLET.md](docs/PROMO_WALLET.md).
+- **Fixed-price catalogue** — admin-defined services clients book in one tap
+  at a frozen price; opted-in artisans are invited, first accept wins, then
+  normal escrow checkout. Example services seed as inactive drafts for the
+  owner to price and activate. Details: [docs/CATALOGUE.md](docs/CATALOGUE.md).
+- **Public artisan profiles + SEO** — verified artisans get a shareable
+  `/artisan/:slug` profile (opt-out anytime), a public directory,
+  trade/city landing pages, sitemap/robots and crawler HTML with JSON-LD;
+  direct hire from a profile flows into normal escrow. Details:
+  [docs/PUBLIC_PROFILES_SEO.md](docs/PUBLIC_PROFILES_SEO.md).
+- **Safety toolkit** — emergency contacts, expiring share-status links,
+  arrival codes, SOS alerts to admins + emergency contacts (Artiva is not
+  connected to police/emergency services; 112 shown as static info),
+  report/block, opt-in job-scoped live location, admin safety queue.
+  Details: [docs/SAFETY.md](docs/SAFETY.md).
 
 ## Local development
 

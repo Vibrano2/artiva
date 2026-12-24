@@ -15,7 +15,9 @@
     "server:dev": "node --watch backend/server.js",
     "backend:test": "npm --prefix backend test",
     "backend:check": "npm --prefix backend run check",
-    "rules:deploy": "firebase deploy --only firestore:rules,storage"
+    "rules:deploy": "firebase deploy --only firestore:rules,storage",
+    "test:i18n": "node scripts/check-i18n.mjs",
+    "test:pwa": "node scripts/check-pwa.mjs"
   },
   "engines": {
     "node": "^20.19.0 || ^22.12.0"

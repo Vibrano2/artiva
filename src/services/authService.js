@@ -27,6 +27,7 @@ function publicUser(value) {
     phone: value.phone || value.phone_number || auth.currentUser?.phoneNumber || '',
     phoneNumber: value.phone_number || value.phone || auth.currentUser?.phoneNumber || '',
     role: value.role,
+    language: value.language || 'en',
   };
 }
 
@@ -182,6 +183,14 @@ export const AuthService = {
   async getMe() {
     const response = await fetchWithAuth('/api/auth/me');
     return persistUser(userFromResponse(response));
+  },
+
+  async setLanguage(language) {
+    const response = await fetchWithAuth('/api/auth/me/language', {
+      method: 'PATCH',
+      body: JSON.stringify({ language }),
+    });
+    return response.data?.language || language;
   },
 
   async logout() {
