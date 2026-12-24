@@ -7,10 +7,10 @@ import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 
-const inputCls = 'w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden';
+const inputCls = 'w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden';
 const labelCls = 'block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5';
 const cardCls = 'bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-3';
-const btnCls = 'px-4 py-2.5 bg-[#16858F] text-white text-xs font-extrabold rounded-xl btn-press disabled:opacity-50';
+const btnCls = 'px-4 py-2.5 bg-[#147A84] text-white text-xs font-extrabold rounded-xl btn-press disabled:opacity-50';
 const ghostCls = 'px-3 py-2 bg-slate-100 text-[#0E3B40] text-xs font-bold rounded-xl btn-press disabled:opacity-50';
 
 const naira = (kobo) => `₦${(Number(kobo || 0) / 100).toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
@@ -155,7 +155,7 @@ export function OrganizationScreen({ inviteToken = null }) {
         <Header title={t('org.title')} backTo="home" />
         <main className="max-w-md mx-auto px-4 py-8 space-y-4">
           <div className={cardCls}>
-            <Building2 className="w-8 h-8 text-[#16858F]" />
+            <Building2 className="w-8 h-8 text-[#147A84]" />
             {inviteError && <p className="text-sm text-red-600 font-semibold">{inviteError}</p>}
             {invitePreview && (
               <>
@@ -211,7 +211,7 @@ export function OrganizationScreen({ inviteToken = null }) {
       <Header title={t('org.title')} backTo="client_dash" />
       <main className="max-w-3xl mx-auto px-4 py-5 space-y-4">
         <div className="flex items-center gap-3">
-          <Building2 className="w-7 h-7 text-[#16858F]" />
+          <Building2 className="w-7 h-7 text-[#147A84]" />
           <div>
             <h1 className="text-xl font-extrabold text-[#0E3B40]">{t('org.title')}</h1>
             <p className="text-xs text-slate-500">{t('org.subtitle')}</p>
@@ -289,7 +289,7 @@ export function OrganizationScreen({ inviteToken = null }) {
               {tabs.map(([key, label, Icon]) => (
                 <button
                   key={key} type="button" onClick={() => setTab(key)}
-                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap ${tab === key ? 'bg-[#16858F] text-white' : 'bg-white text-slate-700 border border-slate-200'}`}
+                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap ${tab === key ? 'bg-[#147A84] text-white' : 'bg-white text-slate-700 border border-slate-200'}`}
                 >
                   <Icon className="w-3.5 h-3.5" /> {label}
                 </button>
@@ -462,7 +462,7 @@ export function OrganizationScreen({ inviteToken = null }) {
                       <div key={member.uid} className="border-b border-slate-100 last:border-0 py-2.5 space-y-2">
                         <div className="flex justify-between gap-3 text-sm">
                           <span className="font-bold text-[#0E3B40]">{member.name || member.email || member.uid}</span>
-                          <span className="text-xs font-bold uppercase text-[#16858F]">{member.role}</span>
+                          <span className="text-xs font-bold uppercase text-[#147A84]">{member.role}</span>
                         </div>
                         <p className="text-xs text-slate-500">
                           {member.email || ''} {member.phone || ''}
@@ -626,7 +626,7 @@ export function OrganizationScreen({ inviteToken = null }) {
                       <p className="font-bold text-sm text-[#0E3B40]">
                         {approval.mode} · {naira(approval.amount_kobo)}
                       </p>
-                      <span className="text-xs font-extrabold uppercase text-[#16858F]">{approval.status}</span>
+                      <span className="text-xs font-extrabold uppercase text-[#147A84]">{approval.status}</span>
                     </div>
                     <p className="text-xs text-slate-500">
                       {t('org.requestedBy')}: {approval.requested_by}

@@ -40,7 +40,7 @@ function DecisionForm({ dispute, onDone }) {
         {[['release', 'Release to artisan'], ['refund', 'Refund client'], ['split', 'Split']].map(([value, label]) => (
           <button key={value} type="button" onClick={() => { setOutcome(value); setConfirming(false); }}
             className={`py-2 rounded-xl text-xs font-bold border ${
-              outcome === value ? 'bg-[#16858F] text-white border-[#16858F]' : 'bg-slate-50 text-slate-700 border-slate-200'
+              outcome === value ? 'bg-[#147A84] text-white border-[#147A84]' : 'bg-slate-50 text-slate-700 border-slate-200'
             }`}>
             {label}
           </button>
@@ -51,7 +51,7 @@ function DecisionForm({ dispute, onDone }) {
           Artisan share of distributable: {percent}%
           <input type="range" min="0" max="100" step="1" value={percent}
             onChange={(e) => { setPercent(e.target.value); setConfirming(false); }}
-            className="w-full accent-[#16858F]" />
+            className="w-full accent-[#147A84]" />
         </label>
       )}
       <div className="bg-slate-50 rounded-xl p-2.5 text-xs text-slate-700 space-y-0.5">
@@ -62,11 +62,11 @@ function DecisionForm({ dispute, onDone }) {
       </div>
       <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} required
         placeholder="Decision reason (sent to both parties)…"
-        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm focus:border-[#16858F] focus:outline-hidden" />
+        className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm focus:border-[#147A84] focus:outline-hidden" />
       {!confirming ? (
         <div className="flex gap-2">
           <button type="button" disabled={busy || !reason.trim()} onClick={() => setConfirming(true)}
-            className="flex-1 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl disabled:opacity-50">
+            className="flex-1 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl disabled:opacity-50">
             Execute decision
           </button>
           <button type="button" disabled={busy || !reason.trim()}
@@ -132,7 +132,7 @@ export function AdminDisputeQueueScreen() {
       <Header title="Dispute queue" backTo="admin_dash" />
       <main className="max-w-md mx-auto px-4 py-6 space-y-4">
         <div className="flex items-center gap-2">
-          <Scale className="w-5 h-5 text-[#16858F]" />
+          <Scale className="w-5 h-5 text-[#147A84]" />
           <h1 className="text-lg font-bold text-[#0E3B40]">Open disputes, oldest first</h1>
         </div>
         {error && (
@@ -158,7 +158,7 @@ export function AdminDisputeQueueScreen() {
               </div>
               {d.status === 'open' && (
                 <button type="button" onClick={() => review(d.id)}
-                  className="px-3 py-1.5 bg-[#E8F5F6] text-[#16858F] text-xs font-bold rounded-xl shrink-0">
+                  className="px-3 py-1.5 bg-[#E8F5F6] text-[#147A84] text-xs font-bold rounded-xl shrink-0">
                   Pick up
                 </button>
               )}
@@ -176,7 +176,7 @@ export function AdminDisputeQueueScreen() {
               <div className="flex gap-2 flex-wrap">
                 {d.evidence.map((e) => (
                   <a key={e.index} href={e.url} target="_blank" rel="noopener noreferrer">
-                    <img src={e.url} alt={`Evidence ${e.index + 1}`} className="w-16 h-16 object-cover rounded-xl border border-slate-200" />
+                    <img loading="lazy" decoding="async" src={e.url} alt={`Evidence ${e.index + 1}`} className="w-16 h-16 object-cover rounded-xl border border-slate-200" />
                   </a>
                 ))}
               </div>

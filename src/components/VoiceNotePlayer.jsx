@@ -90,7 +90,7 @@ export function VoiceNotePlayer({ voice, isMe }) {
         disabled={failed}
         aria-label={playing ? t('chat.pauseVoice') : t('chat.playVoice')}
         className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center disabled:opacity-50 ${
-          isMe ? 'bg-white/20 text-white' : 'bg-[#E8F5F6] text-[#16858F]'
+          isMe ? 'bg-white/20 text-white' : 'bg-[#E8F5F6] text-[#147A84]'
         }`}
       >
         {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
@@ -103,7 +103,7 @@ export function VoiceNotePlayer({ voice, isMe }) {
           className={`block w-full h-1.5 rounded-full overflow-hidden ${isMe ? 'bg-white/30' : 'bg-slate-200'}`}
         >
           <span
-            className={`block h-full rounded-full ${isMe ? 'bg-white' : 'bg-[#16858F]'}`}
+            className={`block h-full rounded-full ${isMe ? 'bg-white' : 'bg-[#147A84]'}`}
             style={{ width: `${progress}%` }}
           />
         </button>

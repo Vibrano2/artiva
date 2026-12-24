@@ -8,6 +8,7 @@ const { normalizeTrade } = require('./matching');
 const Scheduling = require('./scheduling');
 const Catalogue = require('./catalogue');
 const Safety = require('./safety');
+const { sanitizeAttribution } = require('../utils/attribution');
 const Organizations = require('./organizations');
 
 /**
@@ -726,6 +727,7 @@ async function bookFromProfile(rawSlug, uid, body = {}) {
     escrowStatus: 'unfunded', escrow_status: 'unfunded',
     tracking_state: 'awaiting_departure',
     source: 'public_profile', sourceArtisanId: artisanId, sourceArtisanSlug: slug,
+    attribution: sanitizeAttribution(body),
     createdAt: now(), updatedAt: now(),
   };
   const docRef = await fb.db.collection('jobs').add(newJob);
@@ -868,15 +870,97 @@ async function ownPortfolioEntry(uid, index) {
 
 /* ---------------- SEO: sitemap, robots, crawler HTML ---------------- */
 
+// Mirrors public/robots.txt (30-point checklist #13/#17): private routes
+// disallowed for all; AI search crawlers allowed on public pages; AI
+// training crawlers disallowed. Keep both files in sync.
+const ROBOTS_POLICY = `User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /jobs
+Disallow: /support
+Disallow: /organizations
+Disallow: /org-invite/
+Disallow: /academy
+Disallow: /safety-centre
+Disallow: /my-public-profile
+Disallow: /job-status/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /support
+Disallow: /job-status/
+Disallow: /org-invite/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /support
+Disallow: /job-status/
+Disallow: /org-invite/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /support
+Disallow: /job-status/
+Disallow: /org-invite/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /support
+Disallow: /job-status/
+Disallow: /org-invite/
+
+User-agent: Applebot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /support
+Disallow: /job-status/
+Disallow: /org-invite/
+
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: Applebot-Extended
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: meta-externalagent
+Disallow: /`;
+
 function robotsTxt() {
-  const lines = [
-    'User-agent: *',
-    'Allow: /',
-    'Disallow: /api/',
-    'Disallow: /admin',
-    'Disallow: /login',
-    'Disallow: /signup',
-  ];
+  const lines = [ROBOTS_POLICY];
   if (frontendBase()) lines.push('', `Sitemap: ${canonicalUrl('/sitemap.xml')}`);
   return `${lines.join('\n')}\n`;
 }

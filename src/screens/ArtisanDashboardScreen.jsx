@@ -82,12 +82,12 @@ export function ArtisanDashboardScreen({ artisanId }) {
               <h2 className="font-bold text-[#0E3B40] text-base font-['Outfit']">
                 {currentUser?.first_name} {currentUser?.last_name}
               </h2>
-              <span className="p-0.5 bg-[#16858F] text-white rounded-full" title="Profile approved">
+              <span className="p-0.5 bg-[#147A84] text-white rounded-full" title="Profile approved">
                 <ShieldCheck className="w-3.5 h-3.5" />
               </span>
             </div>
 
-            <p className="text-xs text-[#16858F] font-semibold">{currentUser?.trade} • {currentUser?.location}</p>
+            <p className="text-xs text-[#147A84] font-semibold">{currentUser?.trade} • {currentUser?.location}</p>
           </div>
 
           <button
@@ -114,7 +114,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Repeat className="w-4 h-4 text-[#16858F]" /></span>
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Repeat className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.recurring')}</span>
               <span className="block text-[11px] text-slate-500">Accept and manage recurring clients</span>
@@ -128,7 +128,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Inbox className="w-4 h-4 text-[#16858F]" /></span>
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Inbox className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">
                 Quote Invitations
@@ -150,7 +150,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Tag className="w-4 h-4 text-[#16858F]" /></span>
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Tag className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">
                 Fixed-Price Bookings
@@ -171,7 +171,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Globe className="w-4 h-4 text-[#16858F]" /></span>
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Globe className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.publicProfile')}</span>
               <span className="block text-[11px] text-slate-500">Share your link, add work photos, get hired directly</span>
@@ -232,7 +232,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><ShieldCheck className="w-4 h-4 text-[#16858F]" /></span>
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><ShieldCheck className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('guarantee.myClaims')}</span>
               <span className="block text-[11px] text-slate-500">{t('guarantee.dashboardNote')}</span>
@@ -246,7 +246,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><LifeBuoy className="w-4 h-4 text-[#16858F]" /></span>
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><LifeBuoy className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('support.contactSupport')}</span>
               <span className="block text-[11px] text-slate-500">{t('support.myTickets')}</span>
@@ -285,7 +285,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
 
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-1">
               <div className="flex items-center gap-1 text-xs font-bold text-[#0E3B40] uppercase">
-                <Award className="w-3.5 h-3.5 text-[#16858F]" />
+                <Award className="w-3.5 h-3.5 text-[#147A84]" />
                 <span>Jobs Done</span>
               </div>
               <p className="text-xl font-extrabold text-[#0E3B40] font-['Outfit']">
@@ -312,7 +312,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Wallet className="w-4 h-4 text-[#16858F]" /></span>
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Wallet className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.earnings')}</span>
               <span className="block text-[11px] text-slate-500">Held, pending and paid amounts with history</span>
@@ -330,7 +330,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
             {loadError && !loading ? (
               <div role="alert" className="bg-white p-6 rounded-2xl border border-red-200 text-center text-xs text-red-700 space-y-3">
                 <p>Couldn&apos;t load your dashboard: {loadError}</p>
-                <button onClick={loadDashboard} className="px-4 py-2 bg-[#16858F] text-white font-bold rounded-xl">
+                <button onClick={loadDashboard} className="px-4 py-2 bg-[#147A84] text-white font-bold rounded-xl">
                   Try Again
                 </button>
               </div>
@@ -355,7 +355,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
                         </span>
                       </div>
                       <p className="text-xs text-slate-500 truncate mt-0.5">{j.description}</p>
-                      <p className="text-[11px] text-[#16858F] font-semibold mt-0.5">📍 {j.location}</p>
+                      <p className="text-[11px] text-[#147A84] font-semibold mt-0.5">📍 {j.location}</p>
                     </div>
                     <span className="text-sm font-bold text-[#0E3B40] flex-shrink-0">
                       ₦{(j.budget || 0).toLocaleString()}
@@ -366,7 +366,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
                     <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100">
                       <button
                         onClick={() => navigateTo('chat_screen', { job: j })}
-                        className="flex-1 py-2 bg-[#E8F5F6] text-[#16858F] text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-[#16858F] hover:text-white transition-colors"
+                        className="flex-1 py-2 bg-[#E8F5F6] text-[#147A84] text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-[#147A84] hover:text-white transition-colors"
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
                         Chat
@@ -380,7 +380,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
                       </button>
                       <button
                         onClick={() => navigateTo('artisan_materials', { job: j })}
-                        className="flex-1 py-2 bg-[#E8F5F6] text-[#16858F] text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-[#16858F] hover:text-white transition-colors"
+                        className="flex-1 py-2 bg-[#E8F5F6] text-[#147A84] text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-[#147A84] hover:text-white transition-colors"
                       >
                         <Package className="w-3.5 h-3.5" />
                         Materials

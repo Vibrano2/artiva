@@ -6,7 +6,7 @@ import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 import { BookOpen, LifeBuoy, Lock, RefreshCw } from 'lucide-react';
 
-const inputClass = 'w-full p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden';
+const inputClass = 'w-full p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden';
 const labelClass = 'block text-xs font-bold text-[#0E3B40] mb-1';
 const STATUSES = ['open', 'pending_user', 'pending_admin', 'resolved', 'closed'];
 const PRIORITIES = ['low', 'normal', 'high', 'urgent'];
@@ -160,7 +160,7 @@ export function AdminSupportScreen() {
               key={value}
               type="button"
               onClick={() => setTab(value)}
-              className={`px-4 py-2 rounded-full text-xs font-bold btn-press ${tab === value ? 'bg-[#16858F] text-white' : 'bg-white border border-slate-200 text-[#0E3B40]'}`}
+              className={`px-4 py-2 rounded-full text-xs font-bold btn-press ${tab === value ? 'bg-[#147A84] text-white' : 'bg-white border border-slate-200 text-[#0E3B40]'}`}
             >
               {label}
             </button>
@@ -192,13 +192,13 @@ export function AdminSupportScreen() {
 
             {detail ? (
               <section className="space-y-4">
-                <button type="button" onClick={() => setDetail(null)} className="text-xs font-bold text-[#16858F] btn-press">
+                <button type="button" onClick={() => setDetail(null)} className="text-xs font-bold text-[#147A84] btn-press">
                   ← Back to queue
                 </button>
                 <div className="bg-white rounded-2xl border border-slate-200 p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#16858F]">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#147A84]">
                         {detail.ticket.reference} · {categoryLabel(detail.ticket.category)} · {detail.ticket.priority}
                       </p>
                       <h2 className="font-bold text-[#0E3B40] mt-1">{detail.ticket.subject}</h2>
@@ -260,7 +260,7 @@ export function AdminSupportScreen() {
                         m.internal
                           ? 'bg-amber-50 border-amber-300'
                           : m.author_type === 'admin'
-                            ? 'bg-[#E8F5F6] border-[#16858F]/25'
+                            ? 'bg-[#E8F5F6] border-[#147A84]/25'
                             : 'bg-white border-slate-200'
                       }`}
                     >
@@ -287,7 +287,7 @@ export function AdminSupportScreen() {
                         void refreshDetail(detail.ticket.id);
                       }
                     }}
-                    className="px-4 py-2.5 bg-[#16858F] hover:bg-[#0E5C63] disabled:opacity-50 text-white text-xs font-bold rounded-xl btn-press"
+                    className="px-4 py-2.5 bg-[#147A84] hover:bg-[#0E5C63] disabled:opacity-50 text-white text-xs font-bold rounded-xl btn-press"
                   >
                     Send reply
                   </button>
@@ -337,7 +337,7 @@ export function AdminSupportScreen() {
                     className="w-full bg-white rounded-2xl border border-slate-200 p-4 text-left flex items-center justify-between gap-3 hover:bg-slate-50/60 btn-press"
                   >
                     <span>
-                      <span className="block text-[11px] font-bold uppercase tracking-wider text-[#16858F]">
+                      <span className="block text-[11px] font-bold uppercase tracking-wider text-[#147A84]">
                         {ticket.reference} · {categoryLabel(ticket.category)} · {ticket.priority} · {formatWhen(ticket.created_at)}
                       </span>
                       <span className="block font-bold text-[#0E3B40] text-sm mt-0.5">{ticket.subject}</span>
@@ -357,7 +357,7 @@ export function AdminSupportScreen() {
         {tab === 'articles' && (
           <section className="space-y-4">
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => startEdit(null)} className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl btn-press">
+              <button type="button" onClick={() => startEdit(null)} className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl btn-press">
                 New article
               </button>
               <button
@@ -402,7 +402,7 @@ export function AdminSupportScreen() {
                       key={code}
                       type="button"
                       onClick={() => setArticleLang(code)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-bold btn-press ${articleLang === code ? 'bg-[#16858F] text-white' : 'bg-slate-100 text-[#0E3B40]'}`}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold btn-press ${articleLang === code ? 'bg-[#147A84] text-white' : 'bg-slate-100 text-[#0E3B40]'}`}
                     >
                       {label}{articleForm.translations[code]?.title ? ' ✓' : ''}
                     </button>
@@ -425,7 +425,7 @@ export function AdminSupportScreen() {
                   Published (visible in the help centre)
                 </label>
                 <div className="flex gap-2">
-                  <button type="button" disabled={busy !== ''} onClick={saveArticle} className="px-4 py-2.5 bg-[#16858F] disabled:opacity-50 text-white text-xs font-bold rounded-xl btn-press">
+                  <button type="button" disabled={busy !== ''} onClick={saveArticle} className="px-4 py-2.5 bg-[#147A84] disabled:opacity-50 text-white text-xs font-bold rounded-xl btn-press">
                     Save article
                   </button>
                   <button type="button" onClick={() => { setEditing(null); setArticleForm(null); }} className="px-4 py-2.5 bg-slate-100 text-[#0E3B40] text-xs font-bold rounded-xl btn-press">
@@ -442,7 +442,7 @@ export function AdminSupportScreen() {
             ) : articles.map((article) => (
               <div key={article.slug} className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#16858F]">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#147A84]">
                     {helpCategoryLabel(article.category)} · {article.slug} · {article.published ? 'published' : 'draft'}
                     {article.available_languages?.length > 1 ? ` · ${article.available_languages.join(', ')}` : ''}
                   </p>

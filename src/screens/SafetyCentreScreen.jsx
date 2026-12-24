@@ -12,7 +12,7 @@ import { ApiService } from '../services';
  * emergency contacts; it is not connected to police/emergency services.
  */
 
-const inputClass = 'w-full p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden';
+const inputClass = 'w-full p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden';
 const labelClass = 'block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1';
 
 export function SafetyCentreScreen() {
@@ -88,7 +88,7 @@ export function SafetyCentreScreen() {
 
         {loading && !data ? (
           <div className="flex justify-center py-10">
-            <div className="w-8 h-8 border-4 border-[#16858F] border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" />
           </div>
         ) : loadError && !data ? (
           <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-center">
@@ -99,7 +99,7 @@ export function SafetyCentreScreen() {
           <>
             <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
               <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] flex items-center gap-1.5">
-                <PhoneCall className="w-4 h-4 text-[#16858F]" />
+                <PhoneCall className="w-4 h-4 text-[#147A84]" />
                 {t('safety.emergencyContacts')} ({contacts.length}/3)
               </h2>
               <p className="text-[11px] text-slate-500 leading-relaxed">
@@ -194,7 +194,7 @@ export function SafetyCentreScreen() {
                       type="button"
                       disabled={busy === 'contact' || !form.name.trim() || !form.phone.trim()}
                       onClick={saveContact}
-                      className="flex-1 py-3 bg-[#16858F] text-white text-xs font-extrabold rounded-xl disabled:opacity-50 btn-press flex items-center justify-center gap-1.5"
+                      className="flex-1 py-3 bg-[#147A84] text-white text-xs font-extrabold rounded-xl disabled:opacity-50 btn-press flex items-center justify-center gap-1.5"
                     >
                       <Plus className="w-4 h-4" />
                       {editingId ? 'Save changes' : 'Add emergency contact'}
@@ -218,7 +218,7 @@ export function SafetyCentreScreen() {
 
             <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
               <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] flex items-center gap-1.5">
-                <Ban className="w-4 h-4 text-[#16858F]" /> {t('safety.blockedUsers')} ({blocks.length})
+                <Ban className="w-4 h-4 text-[#147A84]" /> {t('safety.blockedUsers')} ({blocks.length})
               </h2>
               <p className="text-[11px] text-slate-500">
                 Blocked pairs are never matched again — no matching, quotes,
@@ -255,7 +255,7 @@ export function SafetyCentreScreen() {
 
             <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
               <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] flex items-center gap-1.5">
-                <Flag className="w-4 h-4 text-[#16858F]" /> {t('safety.reports')} ({reports.length})
+                <Flag className="w-4 h-4 text-[#147A84]" /> {t('safety.reports')} ({reports.length})
               </h2>
               {reports.length === 0 && (
                 <p className="text-xs text-slate-400 text-center py-2">
@@ -294,7 +294,7 @@ export function SafetyCentreScreen() {
             <button
               type="button"
               onClick={() => navigateTo('safety')}
-              className="w-full py-3 border border-[#16858F] text-[#16858F] font-bold text-xs rounded-xl btn-press flex items-center justify-center gap-1.5"
+              className="w-full py-3 border border-[#147A84] text-[#147A84] font-bold text-xs rounded-xl btn-press flex items-center justify-center gap-1.5"
             >
               <ShieldCheck className="w-4 h-4" /> Read how Artiva safety works
             </button>

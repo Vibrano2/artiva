@@ -10,12 +10,72 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Artiva" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#16858F" />
+    <meta name="theme-color" content="#147A84" />
     <meta name="description" content="Artiva connects clients with verified local artisans in Life Camp, Abuja, using protected payments and in-app coordination." />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://myartiva.app/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Artiva" />
+    <meta property="og:title" content="Artiva | Verified Local Artisans in Life Camp" />
+    <meta property="og:description" content="Artiva connects clients with verified local artisans in Life Camp, Abuja, using protected payments and in-app coordination." />
+    <meta property="og:url" content="https://myartiva.app/" />
+    <meta property="og:image" content="https://myartiva.app/social/og-image.webp" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Artiva | Verified Local Artisans in Life Camp" />
+    <meta name="twitter:description" content="Artiva connects clients with verified local artisans in Life Camp, Abuja, using protected payments and in-app coordination." />
+    <meta name="twitter:image" content="https://myartiva.app/social/og-image.webp" />
+    <!-- Verified facts only: name, domain, what it is. No address, phone,
+         ratings or reviews are claimed here because none are published. -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://myartiva.app/#organization",
+          "name": "Artiva",
+          "url": "https://myartiva.app/",
+          "logo": "https://myartiva.app/logo.svg",
+          "description": "Nigerian artisan marketplace connecting clients with identity-reviewed local artisans, with payment held in escrow until the job is confirmed done.",
+          "areaServed": { "@type": "Country", "name": "Nigeria" }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://myartiva.app/#website",
+          "name": "Artiva",
+          "url": "https://myartiva.app/",
+          "publisher": { "@id": "https://myartiva.app/#organization" },
+          "inLanguage": "en-NG"
+        },
+        {
+          "@type": "Service",
+          "@id": "https://myartiva.app/#service",
+          "name": "Artiva artisan marketplace",
+          "serviceType": "Artisan marketplace with escrow-protected job payments",
+          "provider": { "@id": "https://myartiva.app/#organization" },
+          "areaServed": { "@type": "Country", "name": "Nigeria" },
+          "url": "https://myartiva.app/"
+        }
+      ]
+    }
+    </script>
     <title>Artiva | Verified Local Artisans in Life Camp</title>
   </head>
-  <body class="bg-[#F4F8F8] text-[#0E3B40] antialiased selection:bg-[#16858F] selection:text-white min-h-screen">
+  <body class="bg-[#F4F8F8] text-[#0E3B40] antialiased selection:bg-[#147A84] selection:text-white min-h-screen">
     <div id="root"></div>
+    <noscript>
+      <main>
+        <h1>Artiva — verified local artisans in Nigeria</h1>
+        <p>Artiva connects clients with identity-reviewed local artisans in Life Camp, Abuja, using protected escrow payments and in-app coordination. JavaScript is required to use the app.</p>
+        <nav>
+          <a href="/artisans">Verified artisans</a>
+          <a href="/catalogue">Fixed-price services</a>
+          <a href="/how-it-works">How it works</a>
+          <a href="/become-an-artisan">Become an artisan</a>
+          <a href="/help-center">Help centre</a>
+        </nav>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

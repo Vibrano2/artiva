@@ -1,74 +1,72 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useApp } from './context/AppContext';
-import { PwaPrompts, Toast } from './components';
-import { ApiService } from './services';
-import {
-  HomeScreen,
-  FindArtisansPage,
-  HowItWorksPage,
-  BecomeArtisanPage,
-  AboutUsPage,
-  HelpCenterPage,
-  SafetyPage,
-  LegalPage,
-  NotFoundPage,
-  OnboardingScreen,
-  AuthScreen,
-  LoginPage,
-  SignUpPage,
-  ClientDashboardScreen,
-  PostJobScreen,
-  MatchListScreen,
-  PaystackCheckoutModal,
-  JobCompletionRatingModal,
-  LiveTrackingScreen,
-  ChatScreen,
-  ArtisanSignupScreen,
-  VerificationPendingScreen,
-  ArtisanDashboardScreen,
-  AdminQueueScreen,
-  AdminDashboardScreen,
-  AdminProformaQueueScreen,
-  AdminDisputeQueueScreen,
-  AdminAnalyticsScreen,
-  AdminOpsScreen,
-  DisputeScreen,
-  ClientArtisanProfileScreen,
-  ArtisanProformaScreen,
-  ArtisanEarningsScreen,
-  ClientPaymentsScreen,
-  FavoritesScreen,
-  RecurringPlansScreen,
-  ClientQuotesScreen,
-  ArtisanQuoteInboxScreen,
-  WalletScreen,
-  AdminPromosScreen,
-  CatalogueScreen,
-  ArtisanCatalogueScreen,
-  AdminCatalogueScreen,
-  AdminTrustScreen,
-  PublicArtisanProfileScreen,
-  ArtisanDirectoryScreen,
-  ServiceLandingScreen,
-  ArtisanPublicProfileScreen,
-  SafetyCentreScreen,
-  SharedJobStatusScreen,
-  AdminSafetyScreen,
-  SupportScreen,
-  AdminSupportScreen,
-  ArtisanProScreen,
-  AdminProScreen,
-  OrganizationScreen,
-  ArtisanMaterialsScreen,
-  ClientMaterialsScreen,
-  AdminMaterialsScreen,
-  GuaranteePage,
-  GuaranteeClaimsScreen,
-  AdminGuaranteeScreen,
-  AcademyScreen,
-  AdminAcademyScreen,
-  AdminAdminsScreen,
-} from './screens';
+import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { HomeScreen } from './screens/HomeScreen';
+import { FindArtisansPage } from './screens/FindArtisansPage';
+import { HowItWorksPage } from './screens/HowItWorksPage';
+import { BecomeArtisanPage } from './screens/BecomeArtisanPage';
+import { AboutUsPage } from './screens/AboutUsPage';
+import { HelpCenterPage } from './screens/HelpCenterPage';
+import { SafetyPage } from './screens/SafetyPage';
+import { LegalPage } from './screens/LegalPage';
+import { NotFoundPage } from './screens/NotFoundPage';
+import { OnboardingScreen } from './screens/OnboardingScreen';
+import { AuthScreen } from './screens/AuthScreen';
+import { LoginPage } from './screens/LoginPage';
+import { SignUpPage } from './screens/SignUpPage';
+import { CatalogueScreen } from './screens/CatalogueScreen';
+import { ArtisanDirectoryScreen } from './screens/ArtisanDirectoryScreen';
+import { ServiceLandingScreen } from './screens/ServiceLandingScreen';
+import { PublicArtisanProfileScreen } from './screens/PublicArtisanProfileScreen';
+import { GuaranteePage } from './screens/GuaranteePage';
+import { SupportScreen } from './screens/SupportScreen';
+
+// Admin + authenticated/heavy screens are code-split per file:
+// public visitors never download them (INP/bundle, checklist 18).
+const ClientDashboardScreen = lazy(() => import('./screens/ClientDashboardScreen').then((m) => ({ default: m.ClientDashboardScreen })));
+const PostJobScreen = lazy(() => import('./screens/PostJobScreen').then((m) => ({ default: m.PostJobScreen })));
+const MatchListScreen = lazy(() => import('./screens/MatchListScreen').then((m) => ({ default: m.MatchListScreen })));
+const PaystackCheckoutModal = lazy(() => import('./screens/PaystackCheckoutModal').then((m) => ({ default: m.PaystackCheckoutModal })));
+const JobCompletionRatingModal = lazy(() => import('./screens/JobCompletionRatingModal').then((m) => ({ default: m.JobCompletionRatingModal })));
+const LiveTrackingScreen = lazy(() => import('./screens/LiveTrackingScreen').then((m) => ({ default: m.LiveTrackingScreen })));
+const ChatScreen = lazy(() => import('./screens/ChatScreen').then((m) => ({ default: m.ChatScreen })));
+const ArtisanSignupScreen = lazy(() => import('./screens/ArtisanSignupScreen').then((m) => ({ default: m.ArtisanSignupScreen })));
+const VerificationPendingScreen = lazy(() => import('./screens/VerificationPendingScreen').then((m) => ({ default: m.VerificationPendingScreen })));
+const ArtisanDashboardScreen = lazy(() => import('./screens/ArtisanDashboardScreen').then((m) => ({ default: m.ArtisanDashboardScreen })));
+const AdminQueueScreen = lazy(() => import('./screens/AdminQueueScreen').then((m) => ({ default: m.AdminQueueScreen })));
+const AdminDashboardScreen = lazy(() => import('./screens/AdminDashboardScreen').then((m) => ({ default: m.AdminDashboardScreen })));
+const AdminProformaQueueScreen = lazy(() => import('./screens/AdminProformaQueueScreen').then((m) => ({ default: m.AdminProformaQueueScreen })));
+const AdminDisputeQueueScreen = lazy(() => import('./screens/AdminDisputeQueueScreen').then((m) => ({ default: m.AdminDisputeQueueScreen })));
+const AdminAnalyticsScreen = lazy(() => import('./screens/AdminAnalyticsScreen').then((m) => ({ default: m.AdminAnalyticsScreen })));
+const AdminOpsScreen = lazy(() => import('./screens/AdminOpsScreen').then((m) => ({ default: m.AdminOpsScreen })));
+const DisputeScreen = lazy(() => import('./screens/DisputeScreen').then((m) => ({ default: m.DisputeScreen })));
+const ClientArtisanProfileScreen = lazy(() => import('./screens/ClientArtisanProfileScreen').then((m) => ({ default: m.ClientArtisanProfileScreen })));
+const ArtisanProformaScreen = lazy(() => import('./screens/ArtisanProformaScreen').then((m) => ({ default: m.ArtisanProformaScreen })));
+const ArtisanEarningsScreen = lazy(() => import('./screens/ArtisanEarningsScreen').then((m) => ({ default: m.ArtisanEarningsScreen })));
+const ClientPaymentsScreen = lazy(() => import('./screens/ClientPaymentsScreen').then((m) => ({ default: m.ClientPaymentsScreen })));
+const FavoritesScreen = lazy(() => import('./screens/FavoritesScreen').then((m) => ({ default: m.FavoritesScreen })));
+const RecurringPlansScreen = lazy(() => import('./screens/RecurringPlansScreen').then((m) => ({ default: m.RecurringPlansScreen })));
+const ClientQuotesScreen = lazy(() => import('./screens/ClientQuotesScreen').then((m) => ({ default: m.ClientQuotesScreen })));
+const ArtisanQuoteInboxScreen = lazy(() => import('./screens/ArtisanQuoteInboxScreen').then((m) => ({ default: m.ArtisanQuoteInboxScreen })));
+const WalletScreen = lazy(() => import('./screens/WalletScreen').then((m) => ({ default: m.WalletScreen })));
+const AdminPromosScreen = lazy(() => import('./screens/AdminPromosScreen').then((m) => ({ default: m.AdminPromosScreen })));
+const ArtisanCatalogueScreen = lazy(() => import('./screens/ArtisanCatalogueScreen').then((m) => ({ default: m.ArtisanCatalogueScreen })));
+const AdminCatalogueScreen = lazy(() => import('./screens/AdminCatalogueScreen').then((m) => ({ default: m.AdminCatalogueScreen })));
+const AdminTrustScreen = lazy(() => import('./screens/AdminTrustScreen').then((m) => ({ default: m.AdminTrustScreen })));
+const ArtisanPublicProfileScreen = lazy(() => import('./screens/ArtisanPublicProfileScreen').then((m) => ({ default: m.ArtisanPublicProfileScreen })));
+const SafetyCentreScreen = lazy(() => import('./screens/SafetyCentreScreen').then((m) => ({ default: m.SafetyCentreScreen })));
+const SharedJobStatusScreen = lazy(() => import('./screens/SharedJobStatusScreen').then((m) => ({ default: m.SharedJobStatusScreen })));
+const AdminSafetyScreen = lazy(() => import('./screens/AdminSafetyScreen').then((m) => ({ default: m.AdminSafetyScreen })));
+const AdminSupportScreen = lazy(() => import('./screens/AdminSupportScreen').then((m) => ({ default: m.AdminSupportScreen })));
+const ArtisanProScreen = lazy(() => import('./screens/ArtisanProScreen').then((m) => ({ default: m.ArtisanProScreen })));
+const AdminProScreen = lazy(() => import('./screens/AdminProScreen').then((m) => ({ default: m.AdminProScreen })));
+const OrganizationScreen = lazy(() => import('./screens/OrganizationScreen').then((m) => ({ default: m.OrganizationScreen })));
+const ArtisanMaterialsScreen = lazy(() => import('./screens/ArtisanMaterialsScreen').then((m) => ({ default: m.ArtisanMaterialsScreen })));
+const ClientMaterialsScreen = lazy(() => import('./screens/ClientMaterialsScreen').then((m) => ({ default: m.ClientMaterialsScreen })));
+const AdminMaterialsScreen = lazy(() => import('./screens/AdminMaterialsScreen').then((m) => ({ default: m.AdminMaterialsScreen })));
+const GuaranteeClaimsScreen = lazy(() => import('./screens/GuaranteeClaimsScreen').then((m) => ({ default: m.GuaranteeClaimsScreen })));
+const AdminGuaranteeScreen = lazy(() => import('./screens/AdminGuaranteeScreen').then((m) => ({ default: m.AdminGuaranteeScreen })));
+const AcademyScreen = lazy(() => import('./screens/AcademyScreen').then((m) => ({ default: m.AcademyScreen })));
+const AdminAcademyScreen = lazy(() => import('./screens/AdminAcademyScreen').then((m) => ({ default: m.AdminAcademyScreen })));
+const AdminAdminsScreen = lazy(() => import('./screens/AdminAdminsScreen').then((m) => ({ default: m.AdminAdminsScreen })));
 import { canAccessAdminScreen, ADMIN_SCREEN_ROLES, ADMIN_ROLE_LABELS } from './utils/adminRoles';
 import { PENDING_PROFILE_HIRE_KEY } from './screens/PublicArtisanProfileScreen';
 
@@ -430,7 +428,7 @@ export function AppContent() {
 
   const renderScreen = () => {
     if (!authReady) {
-      return <div className="min-h-screen bg-[#F4F8F8] flex items-center justify-center"><div className="w-10 h-10 border-4 border-[#16858F] border-t-transparent rounded-full animate-spin" /></div>;
+      return <div className="min-h-screen bg-[#F4F8F8] flex items-center justify-center"><div className="w-10 h-10 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" /></div>;
     }
     if (PROTECTED_SCREENS.has(currentScreen) && !currentUser) {
       return <LoginPage />;
@@ -445,7 +443,7 @@ export function AppContent() {
           <div className="bg-white p-6 rounded-3xl border border-slate-200 max-w-sm text-center space-y-3">
             <h1 className="font-extrabold text-[#0E3B40]">403 — section not allocated to you</h1>
             <p className="text-sm text-slate-500">This admin section requires the {needed || 'super admin'} role. Ask a super admin to allocate it to your account.</p>
-            <button type="button" onClick={() => navigateTo('admin_dash')} className="bg-[#16858F] text-white font-bold px-4 py-2 rounded-xl">Back to my admin sections</button>
+            <button type="button" onClick={() => navigateTo('admin_dash')} className="bg-[#147A84] text-white font-bold px-4 py-2 rounded-xl">Back to my admin sections</button>
           </div>
         </div>
       );
@@ -616,11 +614,17 @@ export function AppContent() {
   const paymentReturnStyles = {
     success: 'bg-emerald-50 border-emerald-200 text-emerald-900',
     error: 'bg-red-50 border-red-200 text-red-900',
-    info: 'bg-[#E8F5F6] border-[#16858F]/30 text-[#0E3B40]',
+    info: 'bg-[#E8F5F6] border-[#147A84]/30 text-[#0E3B40]',
   };
 
   return (
     <div className="min-h-screen font-sans antialiased">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[80] focus:bg-white focus:text-[#0E3B40] focus:px-4 focus:py-2 focus:rounded-xl focus:font-bold"
+      >
+        Skip to main content
+      </a>
       {paymentReturn && (
         <div
           role="status"
@@ -636,8 +640,17 @@ export function AppContent() {
           </button>
         </div>
       )}
-      {renderScreen()}
+      <div id="main-content" tabIndex={-1}>
+        <Suspense fallback={(
+          <div className="min-h-screen bg-[#F4F8F8] flex items-center justify-center" role="status" aria-label="Loading">
+            <div className="w-10 h-10 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" aria-hidden="true" />
+          </div>
+        )}>
+          {renderScreen()}
+        </Suspense>
+      </div>
       <PwaPrompts />
+      <ConsentBanner />
       <Toast />
     </div>
   );

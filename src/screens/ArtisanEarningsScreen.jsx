@@ -82,7 +82,7 @@ export function ArtisanEarningsScreen() {
         ) : error && !earnings ? (
           <div role="alert" className="bg-white p-6 rounded-2xl border border-red-200 text-center text-xs text-red-700 space-y-3">
             <p>Couldn&apos;t load your earnings: {error}</p>
-            <button onClick={() => load(filter, 1)} className="px-4 py-2 bg-[#16858F] text-white font-bold rounded-xl">
+            <button onClick={() => load(filter, 1)} className="px-4 py-2 bg-[#147A84] text-white font-bold rounded-xl">
               Try Again
             </button>
           </div>
@@ -126,14 +126,14 @@ export function ArtisanEarningsScreen() {
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] flex items-center gap-1.5">
-              <Wallet className="w-4 h-4 text-[#16858F]" /> Payout History
+              <Wallet className="w-4 h-4 text-[#147A84]" /> Payout History
             </h3>
             <div className="flex gap-1">
               {[['all', 'All'], ['payout', 'Payouts'], ['proforma', 'Suppliers']].map(([value, label]) => (
                 <button
                   key={value}
                   onClick={() => setFilter(value)}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${filter === value ? 'bg-[#16858F] text-white' : 'bg-white text-slate-500 border border-slate-200'}`}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${filter === value ? 'bg-[#147A84] text-white' : 'bg-white text-slate-500 border border-slate-200'}`}
                 >
                   {label}
                 </button>
@@ -199,7 +199,7 @@ export function ArtisanEarningsScreen() {
                 <button
                   onClick={() => load(filter, pagination.page + 1)}
                   disabled={loadingMore}
-                  className="w-full py-2.5 bg-white border border-slate-200 text-[#16858F] text-xs font-bold rounded-xl disabled:opacity-50"
+                  className="w-full py-2.5 bg-white border border-slate-200 text-[#147A84] text-xs font-bold rounded-xl disabled:opacity-50"
                 >
                   {loadingMore ? 'Loading…' : `Load more (${rows.length} of ${pagination.total})`}
                 </button>

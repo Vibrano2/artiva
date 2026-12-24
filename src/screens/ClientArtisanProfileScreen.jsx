@@ -36,7 +36,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
           <div className="flex gap-4">
             <div className="relative">
               {artisan.work_photos?.[0] ? (
-                <img
+                <img loading="lazy" decoding="async"
                   src={artisan.work_photos[0]}
                   alt={`${artisan.first_name} ${artisan.last_name}`}
                   className="w-24 h-24 rounded-3xl object-cover border-2 border-slate-100 shadow-xs"
@@ -45,7 +45,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
                 <div className="w-24 h-24 rounded-3xl bg-slate-200 border-2 border-slate-100" aria-hidden="true" />
               )}
               {artisan.verified && (
-                <span className="absolute -bottom-2 -right-2 bg-[#16858F] text-white p-1 rounded-full ring-4 ring-white" title="Profile approved">
+                <span className="absolute -bottom-2 -right-2 bg-[#147A84] text-white p-1 rounded-full ring-4 ring-white" title="Profile approved">
                   <ShieldCheck className="w-5 h-5" />
                 </span>
               )}
@@ -64,7 +64,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
                   />
                 )}
               </div>
-              <p className="text-sm text-[#16858F] font-bold mt-0.5">{artisan.trade}</p>
+              <p className="text-sm text-[#147A84] font-bold mt-0.5">{artisan.trade}</p>
               
               <div className="flex items-center gap-1 mt-2 text-xs font-semibold text-slate-500">
                 <MapPin className="w-3.5 h-3.5" />
@@ -75,7 +75,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
           </div>
 
           {artisan.tagline && (
-            <p className="text-sm text-slate-600 italic border-l-2 border-[#16858F] pl-3 py-1">
+            <p className="text-sm text-slate-600 italic border-l-2 border-[#147A84] pl-3 py-1">
               "{artisan.tagline}"
             </p>
           )}
@@ -91,7 +91,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
             </div>
             
             <div className="bg-slate-50 p-2.5 rounded-2xl text-center">
-              <div className="flex items-center justify-center gap-1 text-[#16858F] mb-1">
+              <div className="flex items-center justify-center gap-1 text-[#147A84] mb-1">
                 <Award className="w-4 h-4" />
               </div>
               <p className="font-bold text-[#0E3B40] text-sm">{artisan.completed_jobs || 0}</p>
@@ -107,7 +107,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
             <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit']">Specialized Services</h3>
             <div className="flex flex-wrap gap-2">
               {(artisan.services || []).map((service, index) => (
-                <span key={index} className="px-3 py-1.5 bg-[#E8F5F6] text-[#16858F] text-xs font-bold rounded-xl flex items-center gap-1.5">
+                <span key={index} className="px-3 py-1.5 bg-[#E8F5F6] text-[#147A84] text-xs font-bold rounded-xl flex items-center gap-1.5">
                   <CheckCircle className="w-3.5 h-3.5" />
                   {service}
                 </span>
@@ -124,7 +124,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
               <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit']">Work Gallery</h3>
               <div className="grid grid-cols-2 gap-2">
                 {artisan.work_photos.map((photo, index) => (
-                  <img
+                  <img loading="lazy" decoding="async"
                     key={index}
                     src={photo}
                     alt={`Work sample ${index + 1}`}
@@ -147,7 +147,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
           
           <button
             onClick={handleMatchNow}
-            className="flex-1 py-4 bg-[#16858F] hover:bg-[#0E5C63] text-white font-extrabold text-base rounded-2xl flex items-center justify-center gap-2 shadow-xs transition-all btn-press touch-target"
+            className="flex-1 py-4 bg-[#147A84] hover:bg-[#0E5C63] text-white font-extrabold text-base rounded-2xl flex items-center justify-center gap-2 shadow-xs transition-all btn-press touch-target"
           >
             <span>Match Now</span>
             <ArrowRight className="w-5 h-5" />

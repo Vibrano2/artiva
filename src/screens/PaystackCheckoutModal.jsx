@@ -194,14 +194,14 @@ export function PaystackCheckoutModal({ job, artisan }) {
       <main className="max-w-md mx-auto px-4 py-10">
         <section className="bg-white p-6 rounded-3xl border border-slate-200 shadow-card space-y-5">
           <div className="flex items-center gap-2 text-[#0E3B40]">
-            <ShieldCheck className="w-5 h-5 text-[#16858F]" />
+            <ShieldCheck className="w-5 h-5 text-[#147A84]" />
             <h1 className="font-extrabold">{t('checkout.title')}</h1>
           </div>
 
           <div className="bg-[#F4F8F8] rounded-2xl p-4 space-y-3">
             <div className="flex items-center gap-3">
               {targetArtisan?.work_photos?.[0] ? (
-                <img src={targetArtisan.work_photos[0]} alt="" className="w-12 h-12 rounded-xl object-cover" />
+                <img loading="lazy" decoding="async" src={targetArtisan.work_photos[0]} alt="" className="w-12 h-12 rounded-xl object-cover" />
               ) : (
                 <div className="w-12 h-12 rounded-xl bg-slate-200" aria-hidden="true" />
               )}
@@ -226,7 +226,7 @@ export function PaystackCheckoutModal({ job, artisan }) {
                       cap: formatKobo(preview?.breakdown?.guaranteeCapKobo ?? guarantee?.cap_kobo),
                       days: preview?.breakdown?.guaranteeWindowDays ?? guarantee?.claim_window_days,
                     })}{' '}
-                    <button type="button" onClick={() => navigateTo('guarantee')} className="font-bold text-[#16858F] underline">
+                    <button type="button" onClick={() => navigateTo('guarantee')} className="font-bold text-[#147A84] underline">
                       {t('guarantee.title')}
                     </button>
                   </p>
@@ -293,7 +293,7 @@ export function PaystackCheckoutModal({ job, artisan }) {
           <div className="border border-slate-200 rounded-2xl p-4 space-y-3">
             <label className="flex items-center justify-between gap-3 cursor-pointer">
               <span className="flex items-center gap-2 text-sm font-bold text-[#0E3B40]">
-                <Wallet className="w-4 h-4 text-[#16858F]" />
+                <Wallet className="w-4 h-4 text-[#147A84]" />
                 {t('checkout.wallet')}
                 <span className="text-xs font-semibold text-slate-500">
                   {wallet ? `${formatKobo(wallet.available_kobo)} available` : 'Loading…'}
@@ -304,7 +304,7 @@ export function PaystackCheckoutModal({ job, artisan }) {
                 checked={useWallet}
                 disabled={!wallet || wallet.available_kobo <= 0}
                 onChange={(event) => toggleWallet(event.target.checked)}
-                className="w-5 h-5 accent-[#16858F]"
+                className="w-5 h-5 accent-[#147A84]"
               />
             </label>
             {useWallet && (
@@ -358,7 +358,7 @@ export function PaystackCheckoutModal({ job, artisan }) {
             type="button"
             onClick={startPayment}
             disabled={loading || !targetJob?.job_id || !targetArtisan?.uid}
-            className="w-full py-4 bg-[#16858F] hover:bg-[#0E5C63] text-white font-extrabold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full py-4 bg-[#147A84] hover:bg-[#0E5C63] text-white font-extrabold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading
               ? <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />

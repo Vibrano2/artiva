@@ -97,10 +97,10 @@ export function GuaranteePage() {
               </article>
             </>
           )}
-          <button type="button" onClick={() => navigateTo('guarantee_claims')} className="w-full py-3.5 bg-[#16858F] text-white font-bold text-sm rounded-xl btn-press">
+          <button type="button" onClick={() => navigateTo('guarantee_claims')} className="w-full py-3.5 bg-[#147A84] text-white font-bold text-sm rounded-xl btn-press">
             {t('guarantee.myClaims')}
           </button>
-          <button type="button" onClick={() => navigateTo('help_center')} className="w-full py-3.5 border border-[#16858F] text-[#16858F] font-bold text-sm rounded-xl btn-press">
+          <button type="button" onClick={() => navigateTo('help_center')} className="w-full py-3.5 border border-[#147A84] text-[#147A84] font-bold text-sm rounded-xl btn-press">
             {t('nav.help')}
           </button>
         </section>

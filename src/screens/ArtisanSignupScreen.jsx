@@ -3,6 +3,7 @@ import { ArrowRight, FileText, KeyRound, RefreshCw, ShieldCheck, Upload } from '
 import { signInWithPhoneNumber } from 'firebase/auth';
 import { Header } from '../components/Header';
 import { OfflineBanner } from '../components/OfflineBanner';
+import { Turnstile } from '../components/Turnstile';
 import { useApp } from '../context/AppContext';
 import { auth } from '../config/firebase';
 import { ApiService, ALL_TRADES, TARGET_LOCATIONS, TradeServicesMap } from '../services';
@@ -15,7 +16,7 @@ function Field({ label, children }) {
   return <label className="block text-xs font-bold text-[#0E3B40]">{label}{children}</label>;
 }
 
-const inputClass = 'mt-2 w-full p-3 border border-slate-200 rounded-xl bg-white font-normal focus:outline-hidden focus:border-[#16858F]';
+const inputClass = 'mt-2 w-full p-3 border border-slate-200 rounded-xl bg-white font-normal focus:outline-hidden focus:border-[#147A84]';
 
 export function ArtisanSignupScreen() {
   const { currentUser, navigateTo, setCurrentUser, setUserRole, showToast } = useApp();
@@ -225,8 +226,8 @@ export function ArtisanSignupScreen() {
       <main className="max-w-md mx-auto px-4 py-8">
         <section className="bg-white p-6 rounded-3xl shadow-card space-y-5">
           <div>
-            <div className="flex justify-between text-xs font-bold uppercase"><span>Step {step} of 4</span><span className="text-[#16858F]">Secure onboarding</span></div>
-            <div className="mt-2 h-2 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-[#16858F]" style={{ width: `${step * 25}%` }} /></div>
+            <div className="flex justify-between text-xs font-bold uppercase"><span>Step {step} of 4</span><span className="text-[#147A84]">Secure onboarding</span></div>
+            <div className="mt-2 h-2 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-[#147A84]" style={{ width: `${step * 25}%` }} /></div>
           </div>
           {error && <p role="alert" className="p-3 rounded-xl bg-red-50 text-red-800 text-xs font-semibold">{error}</p>}
 
@@ -239,7 +240,7 @@ export function ArtisanSignupScreen() {
             <Field label="Nigerian phone number"><input type="tel" value={phone} onChange={(event) => setPhone(event.target.value.replace(/[^\d+]/g, '').slice(0, 14))} autoComplete="tel" className={inputClass} /></Field>
             <Field label="Years of experience"><input type="number" min="0" max="100" step="1" value={experienceYears} onChange={(event) => setExperienceYears(event.target.value)} className={inputClass} /></Field>
             <Field label="Primary location"><select value={location} onChange={(event) => setLocation(event.target.value)} className={inputClass}>{TARGET_LOCATIONS.map((item) => <option key={item}>{item}</option>)}</select></Field>
-            <button type="button" onClick={sendOtp} disabled={loading} className="w-full py-3.5 bg-[#16858F] text-white font-bold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50">Send Firebase code <ArrowRight className="w-4 h-4" /></button>
+            <button type="button" onClick={sendOtp} disabled={loading} className="w-full py-3.5 bg-[#147A84] text-white font-bold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50">Send Firebase code <ArrowRight className="w-4 h-4" /></button>
           </div>}
 
           {step === 2 && <form onSubmit={verifyOtp} className="space-y-4">
@@ -248,30 +249,31 @@ export function ArtisanSignupScreen() {
             <input value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" className={`${inputClass} text-center text-2xl tracking-[0.35em]`} />
             <div className="flex justify-between text-xs">
               <button type="button" onClick={() => setStep(1)} className="font-bold text-slate-600">Change number</button>
-              {timer ? <span className="text-slate-500">Resend in {timer}s</span> : <button type="button" onClick={sendOtp} disabled={loading} className="font-bold text-[#16858F] flex gap-1"><RefreshCw className="w-3 h-3" /> Resend</button>}
+              {timer ? <span className="text-slate-500">Resend in {timer}s</span> : <button type="button" onClick={sendOtp} disabled={loading} className="font-bold text-[#147A84] flex gap-1"><RefreshCw className="w-3 h-3" /> Resend</button>}
             </div>
-            <button type="submit" disabled={loading || otp.length !== 6} className="w-full py-3.5 bg-[#16858F] text-white font-bold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50"><KeyRound className="w-4 h-4" /> Verify phone</button>
+            <button type="submit" disabled={loading || otp.length !== 6} className="w-full py-3.5 bg-[#147A84] text-white font-bold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50"><KeyRound className="w-4 h-4" /> Verify phone</button>
           </form>}
 
           {step === 3 && <div className="space-y-4">
             <h1 className="text-xl font-extrabold text-[#0E3B40]">Trade profile</h1>
             <Field label="Primary trade"><select value={trade} onChange={(event) => setTrade(event.target.value)} className={inputClass}>{ALL_TRADES.map((item) => <option key={item}>{item}</option>)}</select></Field>
-            <fieldset><legend className="text-xs font-bold text-[#0E3B40]">Services</legend><div className="flex flex-wrap gap-2 mt-2">{availableServices.map((service) => <button type="button" key={service} onClick={() => setServices((current) => current.includes(service) ? current.filter((item) => item !== service) : [...current, service])} className={`px-3 py-2 rounded-full text-xs font-bold border ${services.includes(service) ? 'bg-[#16858F] text-white border-[#16858F]' : 'bg-white text-slate-600 border-slate-200'}`}>{service}</button>)}</div></fieldset>
+            <fieldset><legend className="text-xs font-bold text-[#0E3B40]">Services</legend><div className="flex flex-wrap gap-2 mt-2">{availableServices.map((service) => <button type="button" key={service} onClick={() => setServices((current) => current.includes(service) ? current.filter((item) => item !== service) : [...current, service])} className={`px-3 py-2 rounded-full text-xs font-bold border ${services.includes(service) ? 'bg-[#147A84] text-white border-[#147A84]' : 'bg-white text-slate-600 border-slate-200'}`}>{service}</button>)}</div></fieldset>
             <Field label="Professional tagline"><textarea value={tagline} onChange={(event) => setTagline(event.target.value.slice(0, 100))} minLength={5} maxLength={100} rows={3} className={inputClass} /></Field>
-            <div className="flex gap-2"><button type="button" onClick={() => setStep(2)} className="w-1/3 py-3.5 bg-slate-100 rounded-2xl font-bold">Back</button><button type="button" onClick={continueProfile} className="w-2/3 py-3.5 bg-[#16858F] text-white rounded-2xl font-bold">Continue</button></div>
+            <div className="flex gap-2"><button type="button" onClick={() => setStep(2)} className="w-1/3 py-3.5 bg-slate-100 rounded-2xl font-bold">Back</button><button type="button" onClick={continueProfile} className="w-2/3 py-3.5 bg-[#147A84] text-white rounded-2xl font-bold">Continue</button></div>
           </div>}
 
           {step === 4 && <form onSubmit={submit} className="space-y-4">
             <h1 className="text-xl font-extrabold text-[#0E3B40]">Identity and payout</h1>
             <Field label="11-digit NIN"><input value={nin} onChange={(event) => setNin(event.target.value.replace(/\D/g, '').slice(0, 11))} inputMode="numeric" className={inputClass} /></Field>
-            <label className="block p-4 border-2 border-dashed border-[#16858F] rounded-2xl text-center text-[#16858F] cursor-pointer"><input type="file" accept="image/jpeg,image/png,application/pdf" onChange={selectId} className="hidden" />{idDocument ? <FileText className="w-5 h-5 mx-auto" /> : <Upload className="w-5 h-5 mx-auto" />}<span className="block text-xs font-bold mt-1">{idDocument?.name || 'Choose ID document'}</span></label>
-            <label className="block p-4 border-2 border-dashed border-[#16858F] rounded-2xl text-center text-[#16858F] cursor-pointer"><input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={selectWorkPhotos} className="hidden" /><Upload className="w-5 h-5 mx-auto" /><span className="block text-xs font-bold mt-1">{workPhotos.length ? `${workPhotos.length} work photos selected` : 'Choose 3 to 5 work photos'}</span></label>
+            <label className="block p-4 border-2 border-dashed border-[#147A84] rounded-2xl text-center text-[#147A84] cursor-pointer"><input type="file" accept="image/jpeg,image/png,application/pdf" onChange={selectId} className="hidden" />{idDocument ? <FileText className="w-5 h-5 mx-auto" /> : <Upload className="w-5 h-5 mx-auto" />}<span className="block text-xs font-bold mt-1">{idDocument?.name || 'Choose ID document'}</span></label>
+            <label className="block p-4 border-2 border-dashed border-[#147A84] rounded-2xl text-center text-[#147A84] cursor-pointer"><input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={selectWorkPhotos} className="hidden" /><Upload className="w-5 h-5 mx-auto" /><span className="block text-xs font-bold mt-1">{workPhotos.length ? `${workPhotos.length} work photos selected` : 'Choose 3 to 5 work photos'}</span></label>
             <Field label="Bank"><select value={bankCode} onChange={(event) => { setBankCode(event.target.value); setAccountName(''); }} className={inputClass}><option value="">Choose a bank</option>{banks.map((bank) => <option key={bank.code} value={bank.code}>{bank.name}</option>)}</select></Field>
             <Field label="10-digit account number"><input value={accountNumber} onChange={(event) => { setAccountNumber(event.target.value.replace(/\D/g, '').slice(0, 10)); setAccountName(''); }} inputMode="numeric" className={inputClass} /></Field>
             <button type="button" onClick={resolveAccount} disabled={loading || !bankCode || accountNumber.length !== 10} className="w-full py-3 bg-slate-100 text-[#0E3B40] rounded-xl font-bold disabled:opacity-50">Verify payout account</button>
             {accountName && <p className="p-3 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold"><ShieldCheck className="inline w-4 h-4 mr-1" /> {accountName}</p>}
             <label className="flex gap-3 text-xs text-slate-600"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-0.5" /><span>I accept the Terms and Privacy Policy and consent to identity and payout-account verification.</span></label>
-            <div className="flex gap-2"><button type="button" onClick={() => setStep(3)} className="w-1/3 py-3.5 bg-slate-100 rounded-2xl font-bold">Back</button><button type="submit" disabled={loading} className="w-2/3 py-3.5 bg-[#16858F] text-white rounded-2xl font-bold disabled:opacity-50">{loading ? 'Submitting…' : 'Submit for review'}</button></div>
+            <Turnstile action="artisan_signup" />
+            <div className="flex gap-2"><button type="button" onClick={() => setStep(3)} className="w-1/3 py-3.5 bg-slate-100 rounded-2xl font-bold">Back</button><button type="submit" disabled={loading} className="w-2/3 py-3.5 bg-[#147A84] text-white rounded-2xl font-bold disabled:opacity-50">{loading ? 'Submitting…' : 'Submit for review'}</button></div>
           </form>}
         </section>
       </main>

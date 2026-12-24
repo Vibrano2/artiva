@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
+import { PublicLinks } from '../components/PublicLinks';
 import { HeroGraphic } from '../components/HeroGraphic';
 import { useApp } from '../context/AppContext';
 import { ArrowRight, FilePenLine, HardHat, LockKeyhole, ShieldCheck, Sparkles, Tag, UsersRound } from 'lucide-react';
@@ -34,7 +35,7 @@ export function HomeScreen() {
                   setUserRole('client');
                   navigateTo('signup');
                 }}
-                className="w-full sm:w-[211px] h-[44px] bg-[#16858F] hover:bg-[#0E5C63] text-white font-normal text-[15px] rounded-lg flex items-center justify-center gap-2 transition-all btn-press"
+                className="w-full sm:w-[211px] h-[44px] bg-[#147A84] hover:bg-[#0E5C63] text-white font-normal text-[15px] rounded-lg flex items-center justify-center gap-2 transition-all btn-press"
               >
                 <span>{t('home.findArtisan')}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -119,12 +120,12 @@ export function HomeScreen() {
           <div className="relative">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center md:text-left relative z-10 max-w-4xl mx-auto">
               <div className="flex flex-col md:flex-row items-center md:items-start gap-4">
-                <div className="w-[50px] h-[50px] rounded-xl border border-[#16858F] bg-dark-surface flex items-center justify-center flex-shrink-0">
+                <div className="w-[50px] h-[50px] rounded-xl border border-[#147A84] bg-dark-surface flex items-center justify-center flex-shrink-0">
                   <FilePenLine aria-hidden="true" strokeWidth={1.75} className="w-6 h-6 text-[#16D4C6]" />
                 </div>
                 <div className="flex flex-col">
                   <div className="flex items-center justify-center md:justify-start gap-2 mb-1">
-                    <span className="w-5 h-5 rounded-full bg-[#16858F] flex items-center justify-center text-[10px] font-bold text-white">1</span>
+                    <span className="w-5 h-5 rounded-full bg-[#147A84] flex items-center justify-center text-[10px] font-bold text-white">1</span>
                     <h3 className="text-[14px] font-bold text-white">{t('home.step1Title')}</h3>
                   </div>
                   <p className="text-[12px] text-muted leading-relaxed">
@@ -134,12 +135,12 @@ export function HomeScreen() {
               </div>
 
               <div className="flex flex-col md:flex-row items-center md:items-start gap-4">
-                <div className="w-[50px] h-[50px] rounded-xl border border-[#16858F] bg-dark-surface flex items-center justify-center flex-shrink-0">
+                <div className="w-[50px] h-[50px] rounded-xl border border-[#147A84] bg-dark-surface flex items-center justify-center flex-shrink-0">
                   <UsersRound aria-hidden="true" strokeWidth={1.75} className="w-6 h-6 text-[#16D4C6]" />
                 </div>
                 <div className="flex flex-col">
                   <div className="flex items-center justify-center md:justify-start gap-2 mb-1">
-                    <span className="w-5 h-5 rounded-full bg-[#16858F] flex items-center justify-center text-[10px] font-bold text-white">2</span>
+                    <span className="w-5 h-5 rounded-full bg-[#147A84] flex items-center justify-center text-[10px] font-bold text-white">2</span>
                     <h3 className="text-[14px] font-bold text-white">{t('home.step2Title')}</h3>
                   </div>
                   <p className="text-[12px] text-muted leading-relaxed">
@@ -149,12 +150,12 @@ export function HomeScreen() {
               </div>
 
               <div className="flex flex-col md:flex-row items-center md:items-start gap-4">
-                <div className="w-[50px] h-[50px] rounded-xl border border-[#16858F] bg-dark-surface flex items-center justify-center flex-shrink-0">
+                <div className="w-[50px] h-[50px] rounded-xl border border-[#147A84] bg-dark-surface flex items-center justify-center flex-shrink-0">
                   <ShieldCheck aria-hidden="true" strokeWidth={1.75} className="w-6 h-6 text-[#16D4C6]" />
                 </div>
                 <div className="flex flex-col">
                   <div className="flex items-center justify-center md:justify-start gap-2 mb-1">
-                    <span className="w-5 h-5 rounded-full bg-[#16858F] flex items-center justify-center text-[10px] font-bold text-white">3</span>
+                    <span className="w-5 h-5 rounded-full bg-[#147A84] flex items-center justify-center text-[10px] font-bold text-white">3</span>
                     <h3 className="text-[14px] font-bold text-white">{t('home.step3Title')}</h3>
                   </div>
                   <p className="text-[12px] text-muted leading-relaxed">
@@ -165,7 +166,7 @@ export function HomeScreen() {
             </div>
           </div>
 
-          <div className="mt-12 mx-auto w-full max-w-[676px] min-h-[57px] bg-dark-surface border border-[#16858F] rounded-[6px] p-4 flex items-center justify-center gap-4 shadow-xs">
+          <div className="mt-12 mx-auto w-full max-w-[676px] min-h-[57px] bg-dark-surface border border-[#147A84] rounded-[6px] p-4 flex items-center justify-center gap-4 shadow-xs">
             <div className="w-8 h-8 rounded-full bg-dark-bg flex items-center justify-center flex-shrink-0">
               <LockKeyhole aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 text-[#16D4C6]" />
             </div>
@@ -178,7 +179,7 @@ export function HomeScreen() {
           </div>
         </section>
 
-        <section className="w-full bg-dark-surface border-t border-b border-[#16858F]/30 py-24 px-4 sm:px-6 lg:px-8 text-center mt-12">
+        <section className="w-full bg-dark-surface border-t border-b border-[#147A84]/30 py-24 px-4 sm:px-6 lg:px-8 text-center mt-12">
           <div className="max-w-2xl mx-auto space-y-6">
             <h2 className="text-3xl sm:text-4xl font-extrabold font-sans text-white">
               For skilled hands
@@ -189,7 +190,7 @@ export function HomeScreen() {
             <div className="pt-4">
               <button
                 onClick={() => navigateTo('become_artisan')}
-                className="px-8 py-3 bg-[#16858F] hover:bg-[#0E5C63] text-white font-medium rounded-lg transition-all btn-press"
+                className="px-8 py-3 bg-[#147A84] hover:bg-[#0E5C63] text-white font-medium rounded-lg transition-all btn-press"
               >
                 {t('nav.becomeArtisan')}
               </button>
@@ -198,6 +199,7 @@ export function HomeScreen() {
         </section>
       </main>
 
+      <PublicLinks exclude="home" dark />
       <Footer />
     </div>
   );

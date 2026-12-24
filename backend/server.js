@@ -1,7 +1,8 @@
 require('dotenv').config({ quiet: true });
 const express = require('express');
 const { validateConfig } = require('./src/config/env');
-const { helmetMiddleware, corsMiddleware, requestId, apiLimiter } = require('./src/middleware/security');
+const { helmetMiddleware, corsMiddleware, requestId, apiLimiter, httpsRedirect, trustProxySetting } = require('./src/middleware/security');
+const { captureException } = require('./src/utils/errorTracking');
 const { CronService } = require('./src/services/cron');
 const { Logger } = require('./src/utils/logger');
 
@@ -9,7 +10,12 @@ validateConfig(); // fail closed in production
 
 const app = express();
 app.disable('x-powered-by');
+// Behind cPanel/LiteSpeed set TRUST_PROXY=1 so req.ip (rate limiting) and
+// x-forwarded-proto (HTTPS redirect) reflect the real client. Unset =
+// no proxy trust (safe default for direct exposure).
+app.set('trust proxy', trustProxySetting());
 app.use(helmetMiddleware);
+app.use(httpsRedirect);
 app.use(corsMiddleware);
 app.use(requestId);
 app.use(apiLimiter);
@@ -114,7 +120,14 @@ app.use((err, req, res, _next) => {
   const message = status >= 500 && process.env.NODE_ENV === 'production'
     ? 'Internal Server Error'
     : (err.message || 'Internal Server Error');
-  if (status >= 500) Logger.error(`Unhandled server error on ${req.method} ${req.url}: ${err.stack || err.message}`);
+  if (status >= 500) {
+    Logger.error(`Unhandled server error on ${req.method} ${req.url}: ${err.stack || err.message}`);
+    // Structured, PII-scrubbed error tracking; Sentry envelope only when
+    // SENTRY_DSN is configured. Never blocks or alters the response.
+    captureException(err, {
+      route: req.path, method: req.method, status, requestId: req.id,
+    });
+  }
   res.status(status).json({
     success: false, status, error: message, message,
     code: err.code || 'INTERNAL_ERROR', requestId: req.id,

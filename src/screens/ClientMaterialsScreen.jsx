@@ -86,7 +86,7 @@ export function ClientMaterialsScreen() {
       <main className="max-w-md mx-auto px-4 py-6 space-y-5">
         <section className="bg-white p-5 rounded-3xl border border-slate-200 space-y-2">
           <h1 className="font-extrabold text-lg text-[#0E3B40] flex items-center gap-2">
-            <Package className="w-5 h-5 text-[#16858F]" /> {t('materials.title')}
+            <Package className="w-5 h-5 text-[#147A84]" /> {t('materials.title')}
           </h1>
           <p className="text-xs text-slate-500">{t('materials.clientIntro')}</p>
           {wallet && (
@@ -116,7 +116,7 @@ export function ClientMaterialsScreen() {
                   <p className="text-[11px] text-slate-500">{t('materials.noPromo')}</p>
                   <button type="button" disabled={busyOrder === order.id}
                     onClick={() => approvePay(order)}
-                    className="w-full py-3 bg-[#16858F] text-white text-sm font-extrabold rounded-2xl disabled:opacity-50">
+                    className="w-full py-3 bg-[#147A84] text-white text-sm font-extrabold rounded-2xl disabled:opacity-50">
                     {t('materials.approvePay')} · {formatKobo(order.total_kobo)}
                   </button>
                   <button type="button" disabled={busyOrder === order.id}

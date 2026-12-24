@@ -37,7 +37,7 @@ export function UpcomingJobs({ jobs, onChanged }) {
   return (
     <div className="space-y-2.5">
       <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] flex items-center gap-1.5">
-        <CalendarClock className="w-4 h-4 text-[#16858F]" /> Upcoming Scheduled Jobs
+        <CalendarClock className="w-4 h-4 text-[#147A84]" /> Upcoming Scheduled Jobs
       </h3>
       {upcoming.map((job) => {
         const proposal = job.reschedule_proposal;
@@ -52,7 +52,7 @@ export function UpcomingJobs({ jobs, onChanged }) {
               onClick={() => navigateTo('chat_screen', { job })}
             >
               <span className="block font-bold text-xs text-[#0E3B40]">
-                {job.trade} {job.recurring_plan_id && <span className="text-[#16858F]">· recurring visit</span>}
+                {job.trade} {job.recurring_plan_id && <span className="text-[#147A84]">· recurring visit</span>}
               </span>
               <span className="block text-[11px] text-slate-500">
                 {formatScheduled(job.scheduled_for)} (Africa/Lagos)
@@ -114,7 +114,7 @@ export function UpcomingJobs({ jobs, onChanged }) {
                     }),
                     'Reschedule proposed — the other party must accept.',
                   )}
-                  className="px-3 py-2 bg-[#16858F] text-white text-xs font-bold rounded-xl disabled:opacity-50 btn-press"
+                  className="px-3 py-2 bg-[#147A84] text-white text-xs font-bold rounded-xl disabled:opacity-50 btn-press"
                 >
                   Propose
                 </button>

@@ -20,7 +20,7 @@ export const TIER_OPTIONS = [
 
 const TIER_STYLES = {
   unverified: 'bg-slate-100 text-slate-600 border-slate-200',
-  verified: 'bg-[#E8F5F6] text-[#0E5C63] border-[#16858F]/30',
+  verified: 'bg-[#E8F5F6] text-[#0E5C63] border-[#147A84]/30',
   trusted: 'bg-emerald-50 text-emerald-800 border-emerald-200',
   top_pro: 'bg-amber-50 text-amber-900 border-amber-300',
   elite: 'bg-purple-50 text-purple-900 border-purple-300',
@@ -81,7 +81,7 @@ export function BadgeChips({ artisan, badges, max = 4, className = '' }) {
             title={badge.criteria || badge.label}
             className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white text-slate-700 border border-slate-200 text-[10px] font-bold"
           >
-            <Icon className="w-3 h-3 text-[#16858F]" />
+            <Icon className="w-3 h-3 text-[#147A84]" />
             {badge.label}
           </span>
         );

@@ -1,4 +1,5 @@
 import { auth } from '../config/firebase';
+import { consumeTurnstileToken } from '../utils/turnstile';
 
 const configuredBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
 const emulatorBaseUrl = import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true'
@@ -36,8 +37,28 @@ async function parseResponse(response) {
   return response.json();
 }
 
+// Public-form endpoints that carry a Turnstile token when the widget
+// is configured (VITE_TURNSTILE_SITE_KEY). Token is single-use.
+const TURNSTILE_PATHS = ['/api/auth/', '/api/support/tickets', '/api/artisans'];
+
 async function rawRequest(path, options, forceRefresh = false) {
   const headers = new Headers(options.headers || {});
+  if (!forceRefresh
+    && (options.method || 'GET').toUpperCase() === 'POST'
+    && TURNSTILE_PATHS.some((prefix) => path.startsWith(prefix))) {
+    const turnstileToken = consumeTurnstileToken();
+    if (turnstileToken) {
+      headers.set('X-Turnstile-Token', turnstileToken);
+      if (typeof options.body === 'string') {
+        try {
+          const parsed = JSON.parse(options.body);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            options = { ...options, body: JSON.stringify({ ...parsed, turnstileToken, turnstile_token: turnstileToken }) };
+          }
+        } catch { /* non-JSON body: header still carries the token */ }
+      }
+    }
+  }
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   if (options.body !== undefined && !isFormData && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');

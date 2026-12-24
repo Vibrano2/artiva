@@ -18,7 +18,7 @@ export function OnboardingScreen() {
 
   return (
     <div className="min-h-screen bg-[#06151F] text-white flex flex-col relative overflow-hidden">
-      <div className="absolute top-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full bg-[#16858F]/10 blur-[100px] pointer-events-none" />
+      <div className="absolute top-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full bg-[#147A84]/10 blur-[100px] pointer-events-none" />
       <div className="absolute bottom-[-10%] left-[-10%] w-[400px] h-[400px] rounded-full bg-[#16D4C6]/10 blur-[100px] pointer-events-none" />
 
       <div className="flex-1 flex items-center justify-center px-6 md:px-12 lg:px-20 py-12 md:py-20 z-10">
@@ -37,7 +37,7 @@ export function OnboardingScreen() {
             <div className="flex flex-col sm:flex-row items-center gap-4 mb-12 w-full sm:w-auto">
               <button
                 onClick={handleStartClient}
-                className="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-[#16858F] to-[#2DA5B0] hover:to-[#16D4C6] text-white font-semibold rounded-lg flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(22,133,143,0.4)] transition-all btn-press touch-target"
+                className="w-full sm:w-auto px-8 py-3.5 bg-gradient-to-r from-[#147A84] to-[#2DA5B0] hover:to-[#16D4C6] text-white font-semibold rounded-lg flex items-center justify-center gap-2 shadow-[0_4px_14px_rgba(22,133,143,0.4)] transition-all btn-press touch-target"
               >
                 Find an Artisan <ArrowRight className="w-4 h-4" />
               </button>
@@ -60,21 +60,21 @@ export function OnboardingScreen() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-slate-800 w-full max-w-2xl font-sans">
               <div className="flex items-start gap-3">
-                <ShieldCheck className="w-5 h-5 text-[#16858F] mt-0.5 shrink-0" />
+                <ShieldCheck className="w-5 h-5 text-[#147A84] mt-0.5 shrink-0" />
                 <div className="flex flex-col">
                   <span className="text-sm font-semibold text-slate-200">Reviewed Profiles</span>
                   <span className="text-xs text-slate-400">Identity evidence reviewed</span>
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <Lock className="w-5 h-5 text-[#16858F] mt-0.5 shrink-0" />
+                <Lock className="w-5 h-5 text-[#147A84] mt-0.5 shrink-0" />
                 <div className="flex flex-col">
                   <span className="text-sm font-semibold text-slate-200">Secure Payments</span>
                   <span className="text-xs text-slate-400">Escrow protected</span>
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 text-[#16858F] mt-0.5 shrink-0">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 text-[#147A84] mt-0.5 shrink-0">
                   <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
                   <line x1="7" y1="7" x2="7.01" y2="7"></line>
                 </svg>

@@ -98,7 +98,7 @@ function KpiCard({ icon: Icon, label, value, sub, delta }) {
   return (
     <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-1.5 min-w-0">
       <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">
-        <Icon className="w-3.5 h-3.5 text-[#16858F] shrink-0" />
+        <Icon className="w-3.5 h-3.5 text-[#147A84] shrink-0" />
         <span className="truncate">{label}</span>
       </div>
       <p className="text-lg sm:text-xl font-extrabold text-[#0E3B40] font-['Outfit'] break-words">{value}</p>
@@ -148,7 +148,7 @@ function MoneyLineChart({ series }) {
   return (
     <div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 mb-2">
-        <LegendDot color="#16858F" label="GMV (job value paid)" />
+        <LegendDot color="#147A84" label="GMV (job value paid)" />
         <LegendDot color="#F59E0B" label="Platform revenue" />
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" role="img"
@@ -165,16 +165,16 @@ function MoneyLineChart({ series }) {
             </g>
           );
         })}
-        {area && <path d={area} fill="#16858F" opacity="0.12" />}
+        {area && <path d={area} fill="#147A84" opacity="0.12" />}
         {series.length > 1 && (
           <>
-            <path d={line('gmv_naira')} fill="none" stroke="#16858F" strokeWidth="2.5" strokeLinejoin="round" />
+            <path d={line('gmv_naira')} fill="none" stroke="#147A84" strokeWidth="2.5" strokeLinejoin="round" />
             <path d={line('revenue_naira')} fill="none" stroke="#F59E0B" strokeWidth="2.5" strokeLinejoin="round" />
           </>
         )}
         {series.length === 1 && (
           <>
-            <circle cx={x(0)} cy={y(series[0].gmv_naira)} r="5" fill="#16858F" />
+            <circle cx={x(0)} cy={y(series[0].gmv_naira)} r="5" fill="#147A84" />
             <circle cx={x(0)} cy={y(series[0].revenue_naira)} r="5" fill="#F59E0B" />
           </>
         )}
@@ -235,7 +235,7 @@ function JobsBarChart({ series }) {
   return (
     <div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 mb-2">
-        <LegendDot color="#16858F" label="Jobs posted" />
+        <LegendDot color="#147A84" label="Jobs posted" />
         <LegendDot color="#34D399" label="Jobs completed" />
         {weekly && <span className="text-[11px] text-slate-400">Aggregated by week for readability</span>}
       </div>
@@ -259,7 +259,7 @@ function JobsBarChart({ series }) {
           return (
             <g key={`${bucket.label}-${i}`}>
               <rect x={cx - barW - 1} y={base - barH(bucket.posted)} width={barW}
-                height={barH(bucket.posted)} rx="2" fill="#16858F" />
+                height={barH(bucket.posted)} rx="2" fill="#147A84" />
               <rect x={cx + 1} y={base - barH(bucket.completed)} width={barW}
                 height={barH(bucket.completed)} rx="2" fill="#34D399" />
               {buckets.length <= 14 && bucket.posted > 0 && (
@@ -432,7 +432,7 @@ export function AdminAnalyticsScreen() {
       <Header title="Analytics" backTo="admin_dash" />
       <main className="max-w-3xl mx-auto px-4 py-6 space-y-5">
         <div className="flex items-center gap-2">
-          <BarChart3 className="w-5 h-5 text-[#16858F]" />
+          <BarChart3 className="w-5 h-5 text-[#147A84]" />
           <div>
             <h1 className="text-lg font-bold text-[#0E3B40] font-['Outfit']">Platform analytics</h1>
             <p className="text-[11px] text-slate-500">
@@ -449,13 +449,13 @@ export function AdminAnalyticsScreen() {
             {PRESETS.map((days) => (
               <button key={days} type="button" disabled={loading} onClick={() => applyPreset(days)}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold disabled:opacity-50 ${
-                  preset === days ? 'bg-[#16858F] text-white' : 'bg-slate-50 text-slate-600 border border-slate-200'
+                  preset === days ? 'bg-[#147A84] text-white' : 'bg-slate-50 text-slate-600 border border-slate-200'
                 }`}>
                 Last {days} days
               </button>
             ))}
             <button type="button" disabled={loading} onClick={() => void load(range)}
-              className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-[#E8F5F6] text-[#16858F] disabled:opacity-50">
+              className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-[#E8F5F6] text-[#147A84] disabled:opacity-50">
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
             </button>
           </div>
@@ -464,17 +464,17 @@ export function AdminAnalyticsScreen() {
               From
               <input type="date" value={customFrom} max={customTo || undefined}
                 onChange={(e) => setCustomFrom(e.target.value)}
-                className="mt-1 block bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden" />
+                className="mt-1 block bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden" />
             </label>
             <label className="text-[11px] font-bold text-slate-500">
               To
               <input type="date" value={customTo} min={customFrom || undefined}
                 onChange={(e) => setCustomTo(e.target.value)}
-                className="mt-1 block bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden" />
+                className="mt-1 block bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden" />
             </label>
             <button type="button" disabled={loading} onClick={applyCustom}
               className={`px-4 py-2 rounded-xl text-xs font-bold disabled:opacity-50 ${
-                preset === 'custom' ? 'bg-[#0E3B40] text-white' : 'bg-[#16858F] text-white'
+                preset === 'custom' ? 'bg-[#0E3B40] text-white' : 'bg-[#147A84] text-white'
               }`}>
               Apply range
             </button>
@@ -484,7 +484,7 @@ export function AdminAnalyticsScreen() {
               <button key={type} type="button" disabled={downloading !== null}
                 onClick={() => void downloadCsv(type)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-[#0E3B40] disabled:opacity-50">
-                <Download className="w-3.5 h-3.5 text-[#16858F]" />
+                <Download className="w-3.5 h-3.5 text-[#147A84]" />
                 {downloading === type ? 'Preparing…' : label}
               </button>
             ))}
@@ -501,7 +501,7 @@ export function AdminAnalyticsScreen() {
           <div role="alert" className="bg-white p-6 rounded-3xl border border-red-200 text-center text-xs text-red-700 space-y-3">
             <p>Couldn&apos;t load analytics: {error}</p>
             <button type="button" onClick={() => void load(range)}
-              className="px-4 py-2 bg-[#16858F] text-white font-bold rounded-xl">
+              className="px-4 py-2 bg-[#147A84] text-white font-bold rounded-xl">
               Try again
             </button>
           </div>

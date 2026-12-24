@@ -98,7 +98,7 @@ function ClaimCard({ claim, isClient, onChanged, showToast }) {
       {claim.evidence?.length > 0 && (
         <div className="flex gap-2 flex-wrap">
           {claim.evidence.map((item) => (
-            <a key={item.index} href={item.url} target="_blank" rel="noreferrer" className="text-xs font-bold text-[#16858F] underline">
+            <a key={item.index} href={item.url} target="_blank" rel="noreferrer" className="text-xs font-bold text-[#147A84] underline">
               Evidence {item.index + 1}
             </a>
           ))}
@@ -149,7 +149,7 @@ function ClaimCard({ claim, isClient, onChanged, showToast }) {
               type="button"
               onClick={respond}
               disabled={busy || message.trim().length < 2}
-              className="flex-1 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl disabled:opacity-50"
+              className="flex-1 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl disabled:opacity-50"
             >
               {busy ? 'Sending…' : 'Send response'}
             </button>
@@ -255,10 +255,10 @@ export function GuaranteeClaimsScreen({ initialJobId = null }) {
       <Header title={t('guarantee.myClaims')} backTo={isClient ? 'client_dash' : 'artisan_dash'} />
       <main className="max-w-md mx-auto px-4 py-4 space-y-4 animate-fade-in">
         <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex gap-3">
-          <ShieldCheck className="w-5 h-5 text-[#16858F] shrink-0" />
+          <ShieldCheck className="w-5 h-5 text-[#147A84] shrink-0" />
           <p className="text-xs text-slate-600 leading-relaxed">
             {t('guarantee.claimsIntro')}{' '}
-            <button type="button" onClick={() => navigateTo('guarantee')} className="font-bold text-[#16858F] underline">
+            <button type="button" onClick={() => navigateTo('guarantee')} className="font-bold text-[#147A84] underline">
               {t('guarantee.title')}
             </button>
           </p>
@@ -342,7 +342,7 @@ export function GuaranteeClaimsScreen({ initialJobId = null }) {
                   type="button"
                   onClick={submit}
                   disabled={busy || description.trim().length < 10 || !(Number(amountNaira) > 0) || files.length === 0}
-                  className="w-full py-3 bg-[#16858F] text-white text-sm font-extrabold rounded-xl disabled:opacity-50"
+                  className="w-full py-3 bg-[#147A84] text-white text-sm font-extrabold rounded-xl disabled:opacity-50"
                 >
                   {busy ? 'Opening…' : t('guarantee.submitClaim')}
                 </button>

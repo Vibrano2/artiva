@@ -20,7 +20,7 @@ export function ScheduleFields({ value, onChange }) {
           onClick={() => set({ mode: 'asap' })}
           className={`py-2.5 px-2 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 ${
             mode === 'asap'
-              ? 'bg-[#16858F] text-white border-[#16858F] shadow-xs'
+              ? 'bg-[#147A84] text-white border-[#147A84] shadow-xs'
               : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
           }`}
         >
@@ -31,7 +31,7 @@ export function ScheduleFields({ value, onChange }) {
           onClick={() => set({ mode: 'scheduled' })}
           className={`py-2.5 px-2 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 ${
             mode === 'scheduled'
-              ? 'bg-[#16858F] text-white border-[#16858F] shadow-xs'
+              ? 'bg-[#147A84] text-white border-[#147A84] shadow-xs'
               : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
           }`}
         >
@@ -48,7 +48,7 @@ export function ScheduleFields({ value, onChange }) {
               max={max}
               value={value.scheduledFor || ''}
               onChange={(e) => set({ scheduledFor: e.target.value })}
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden"
+              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
               required
             />
           </label>
@@ -57,7 +57,7 @@ export function ScheduleFields({ value, onChange }) {
             <select
               value={value.durationMinutes || 120}
               onChange={(e) => set({ durationMinutes: Number(e.target.value) })}
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden"
+              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
             >
               {[30, 60, 90, 120, 180, 240, 360, 480].map((m) => (
                 <option key={m} value={m}>{m < 60 ? `${m} mins` : `${m / 60} hr${m > 60 ? 's' : ''}`}</option>

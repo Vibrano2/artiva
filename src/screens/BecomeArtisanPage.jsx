@@ -21,8 +21,8 @@ export function BecomeArtisanPage() {
 
   const requirements = [
 
-    { icon: <FileText className="w-5 h-5 text-[#16858F]" />, title: 'Valid Photo ID', desc: 'Government driver license, voter card, or international passport.' },
-    { icon: <Camera className="w-5 h-5 text-[#16858F]" />, title: 'Portfolio Photos', desc: '3-5 photos showing your recent completed craft projects.' }
+    { icon: <FileText className="w-5 h-5 text-[#147A84]" />, title: 'Valid Photo ID', desc: 'Government driver license, voter card, or international passport.' },
+    { icon: <Camera className="w-5 h-5 text-[#147A84]" />, title: 'Portfolio Photos', desc: '3-5 photos showing your recent completed craft projects.' }
   ];
 
   const handleStartSignup = () => {
@@ -69,7 +69,7 @@ export function BecomeArtisanPage() {
             {benefits.map((b, i) => (
               <div key={i} className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-card space-y-2">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-5 h-5 text-[#16858F]" />
+                  <CheckCircle2 className="w-5 h-5 text-[#147A84]" />
                   <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit']">{b.title}</h3>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed pl-7">{b.desc}</p>
@@ -120,7 +120,7 @@ export function BecomeArtisanPage() {
           <div className="text-center pt-4">
             <button
               onClick={handleStartSignup}
-              className="px-8 py-4 bg-[#16858F] hover:bg-[#0E5C63] text-white font-extrabold text-base rounded-2xl inline-flex items-center gap-2 shadow-xs btn-press touch-target"
+              className="px-8 py-4 bg-[#147A84] hover:bg-[#0E5C63] text-white font-extrabold text-base rounded-2xl inline-flex items-center gap-2 shadow-xs btn-press touch-target"
             >
               <span>Start Artisan Signup Flow</span>
               <ArrowRight className="w-5 h-5 stroke-[2.5]" />

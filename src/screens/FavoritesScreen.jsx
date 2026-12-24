@@ -48,7 +48,7 @@ export function FavoritesScreen() {
         ) : error ? (
           <div role="alert" className="bg-white p-6 rounded-2xl border border-red-200 text-center text-xs text-red-700 space-y-3">
             <p>Couldn&apos;t load your favorites: {error}</p>
-            <button onClick={load} className="px-4 py-2 bg-[#16858F] text-white font-bold rounded-xl">Try Again</button>
+            <button onClick={load} className="px-4 py-2 bg-[#147A84] text-white font-bold rounded-xl">Try Again</button>
           </div>
         ) : favorites.length === 0 ? (
           <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-3">
@@ -59,7 +59,7 @@ export function FavoritesScreen() {
             </p>
             <button
               onClick={() => navigateTo('find_artisans')}
-              className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl"
+              className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl"
             >
               Find Artisans
             </button>

@@ -9,7 +9,7 @@ import { OnboardingChecklistCard } from '../components/OnboardingChecklistCard';
 import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 
-const inputClass = 'w-full p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden';
+const inputClass = 'w-full p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden';
 const labelClass = 'block text-xs font-bold text-[#0E3B40] mb-1';
 
 /**
@@ -133,7 +133,7 @@ export function AcademyScreen() {
         {loadError && (
           <div role="alert" className="bg-white p-5 rounded-2xl border border-red-200 text-center text-xs text-red-700 space-y-3">
             <p>{loadError}</p>
-            <button type="button" onClick={load} className="px-4 py-2 bg-[#16858F] text-white font-bold rounded-xl">
+            <button type="button" onClick={load} className="px-4 py-2 bg-[#147A84] text-white font-bold rounded-xl">
               {t('errors.tryAgain')}
             </button>
           </div>
@@ -141,7 +141,7 @@ export function AcademyScreen() {
 
         {!data && !loadError && (
           <div className="flex justify-center py-10">
-            <div className="w-9 h-9 border-4 border-[#16858F] border-t-transparent rounded-full animate-spin" />
+            <div className="w-9 h-9 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" />
           </div>
         )}
 
@@ -152,7 +152,7 @@ export function AcademyScreen() {
         {bankItem && !bankItem.complete && (
           <section className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs space-y-3">
             <h2 className="font-bold text-sm text-[#0E3B40] flex items-center gap-2">
-              <Landmark className="w-4 h-4 text-[#16858F]" /> {t('academy.bankTitle')}
+              <Landmark className="w-4 h-4 text-[#147A84]" /> {t('academy.bankTitle')}
             </h2>
             <p className="text-[11px] text-slate-500">{t('academy.bankNote')}</p>
             <div>
@@ -192,7 +192,7 @@ export function AcademyScreen() {
               type="button"
               disabled={busy === 'bank'}
               onClick={registerBank}
-              className="w-full py-3 bg-[#16858F] hover:bg-[#0E5C63] disabled:opacity-60 text-white text-sm font-bold rounded-xl"
+              className="w-full py-3 bg-[#147A84] hover:bg-[#0E5C63] disabled:opacity-60 text-white text-sm font-bold rounded-xl"
             >
               {t('academy.registerBank')}
             </button>
@@ -209,7 +209,7 @@ export function AcademyScreen() {
             <p className="text-xl font-extrabold text-[#0E3B40] font-['Outfit']">
               {certificate.artisan_name}
             </p>
-            {certificate.trade && <p className="text-xs font-semibold text-[#16858F]">{certificate.trade}</p>}
+            {certificate.trade && <p className="text-xs font-semibold text-[#147A84]">{certificate.trade}</p>}
             <ul className="text-left text-xs text-slate-600 space-y-1">
               {certificate.modules.map((mod) => (
                 <li key={mod.id} className="flex items-center gap-1.5">
@@ -256,7 +256,7 @@ export function AcademyScreen() {
                 className="w-full p-5 text-left space-y-1.5"
               >
                 <span className="flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-[#16858F] shrink-0" />
+                  <BookOpen className="w-4 h-4 text-[#147A84] shrink-0" />
                   <span className="flex-1 font-bold text-sm text-[#0E3B40]">{mod.title}</span>
                   {progress.passed && (
                     <span className="px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold rounded-full">
@@ -319,7 +319,7 @@ export function AcademyScreen() {
                                 href={lesson.video_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-bold text-[#16858F] underline"
+                                className="inline-flex items-center gap-1 text-xs font-bold text-[#147A84] underline"
                               >
                                 {t('academy.watchVideo')} <ExternalLink className="w-3 h-3" />
                               </a>
@@ -329,7 +329,7 @@ export function AcademyScreen() {
                                 type="button"
                                 disabled={busy === `lesson-${lesson.id}`}
                                 onClick={() => completeLesson(mod.id, lesson.id)}
-                                className="w-full py-2.5 bg-[#16858F] disabled:opacity-60 text-white text-xs font-bold rounded-xl"
+                                className="w-full py-2.5 bg-[#147A84] disabled:opacity-60 text-white text-xs font-bold rounded-xl"
                               >
                                 {t('academy.markComplete')}
                               </button>
@@ -341,7 +341,7 @@ export function AcademyScreen() {
                   })}
 
                   {!progress.passed && mod.quiz.question_count > 0 && (
-                    <div className="border border-[#16858F]/30 bg-[#F4F8F8] rounded-2xl p-4 space-y-3">
+                    <div className="border border-[#147A84]/30 bg-[#F4F8F8] rounded-2xl p-4 space-y-3">
                       <h3 className="text-xs font-extrabold text-[#0E3B40] uppercase tracking-wide">
                         {t('academy.takeQuiz')} · {t('academy.passMark', { mark: mod.quiz.pass_mark })}
                       </h3>

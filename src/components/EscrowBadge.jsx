@@ -30,7 +30,7 @@ export function EscrowBadge({ status }) {
       );
     case 'DISBURSED_PARTIAL':
       return (
-        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#E8F5F6] text-[#16858F] border border-[#16858F]/20 rounded-full">
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#E8F5F6] text-[#147A84] border border-[#147A84]/20 rounded-full">
           <AlertTriangle className="w-3.5 h-3.5" />
           <span className="text-[10px] font-extrabold uppercase tracking-wider">Partial Supplier Payout</span>
         </div>

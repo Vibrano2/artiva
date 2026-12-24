@@ -148,7 +148,7 @@ export function PublicArtisanProfileScreen({ slug }) {
       <div className="min-h-screen bg-[#F4F8F8]">
         <Header title="Artisan profile" backTo="public_directory" />
         <div className="flex justify-center py-20">
-          <div className="w-10 h-10 border-4 border-[#16858F] border-t-transparent rounded-full animate-spin" />
+          <div className="w-10 h-10 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" />
         </div>
       </div>
     );
@@ -164,7 +164,7 @@ export function PublicArtisanProfileScreen({ slug }) {
           <button
             type="button"
             onClick={() => navigateTo('public_directory')}
-            className="px-5 py-3 rounded-2xl bg-[#16858F] text-white text-sm font-bold btn-press"
+            className="px-5 py-3 rounded-2xl bg-[#147A84] text-white text-sm font-bold btn-press"
           >
             Browse verified artisans
           </button>
@@ -182,16 +182,16 @@ export function PublicArtisanProfileScreen({ slug }) {
         <section className="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs">
           <div className="flex items-start gap-4">
             {profile.photo_url ? (
-              <img src={profile.photo_url} alt={profile.name} className="w-20 h-20 rounded-2xl object-cover" />
+              <img loading="lazy" decoding="async" src={profile.photo_url} alt={profile.name} className="w-20 h-20 rounded-2xl object-cover" />
             ) : (
-              <div className="w-20 h-20 rounded-2xl bg-[#E8F5F6] flex items-center justify-center text-2xl font-bold text-[#16858F]">
+              <div className="w-20 h-20 rounded-2xl bg-[#E8F5F6] flex items-center justify-center text-2xl font-bold text-[#147A84]">
                 {profile.name.charAt(0)}
               </div>
             )}
             <div className="min-w-0 flex-1">
               <h1 className="text-xl font-bold text-[#0E3B40] flex items-center gap-1.5">
                 <span className="truncate">{profile.name}</span>
-                <BadgeCheck className="w-5 h-5 text-[#16858F] flex-shrink-0" aria-label="Verified" />
+                <BadgeCheck className="w-5 h-5 text-[#147A84] flex-shrink-0" aria-label="Verified" />
               </h1>
               <p className="text-sm font-semibold text-slate-600">{profile.trade}</p>
               {place && (
@@ -240,10 +240,10 @@ export function PublicArtisanProfileScreen({ slug }) {
           {(profile.response_time || profile.availability?.label) && (
             <div className="mt-4 space-y-1.5 text-xs text-slate-600">
               {profile.response_time && (
-                <p className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-[#16858F]" /> {profile.response_time.label}</p>
+                <p className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5 text-[#147A84]" /> {profile.response_time.label}</p>
               )}
               {profile.availability?.label && (
-                <p className="flex items-center gap-1.5"><CalendarClock className="w-3.5 h-3.5 text-[#16858F]" /> {profile.availability.label}</p>
+                <p className="flex items-center gap-1.5"><CalendarClock className="w-3.5 h-3.5 text-[#147A84]" /> {profile.availability.label}</p>
               )}
             </div>
           )}
@@ -308,7 +308,7 @@ export function PublicArtisanProfileScreen({ slug }) {
         {profile.catalogue_services?.length > 0 && (
           <section>
             <h2 className="text-sm font-bold text-[#0E3B40] mb-2.5 flex items-center gap-1.5">
-              <Tag className="w-4 h-4 text-[#16858F]" /> Fixed-price services
+              <Tag className="w-4 h-4 text-[#147A84]" /> Fixed-price services
             </h2>
             <div className="space-y-2">
               {profile.catalogue_services.map((service) => (
@@ -322,7 +322,7 @@ export function PublicArtisanProfileScreen({ slug }) {
                     <span className="block text-sm font-bold text-[#0E3B40]">{service.title}</span>
                     <span className="block text-[11px] text-slate-500">About {service.duration_minutes} mins</span>
                   </span>
-                  <span className="text-sm font-bold text-[#16858F]">{formatKobo(service.base_price_kobo)}</span>
+                  <span className="text-sm font-bold text-[#147A84]">{formatKobo(service.base_price_kobo)}</span>
                 </button>
               ))}
             </div>
@@ -354,7 +354,7 @@ export function PublicArtisanProfileScreen({ slug }) {
         </section>
 
         <p className="text-[11px] text-slate-500 flex items-start gap-1.5 px-1">
-          <ShieldCheck className="w-4 h-4 text-[#16858F] flex-shrink-0" />
+          <ShieldCheck className="w-4 h-4 text-[#147A84] flex-shrink-0" />
           Payment is held in escrow and only released when you confirm the job is done.
           Keep communication and payment inside Artiva.
         </p>
@@ -366,7 +366,7 @@ export function PublicArtisanProfileScreen({ slug }) {
             type="button"
             onClick={handleHire}
             disabled={!profile.is_available}
-            className="w-full py-3.5 rounded-2xl bg-[#16858F] text-white text-sm font-bold btn-press disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full py-3.5 rounded-2xl bg-[#147A84] text-white text-sm font-bold btn-press disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <Briefcase className="w-4 h-4" />
             {profile.is_available ? `Hire ${profile.name.split(' ')[0]}` : 'Currently unavailable'}
@@ -388,7 +388,7 @@ export function PublicArtisanProfileScreen({ slug }) {
               <textarea
                 value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
                 placeholder="e.g. Kitchen sink leaking under the cabinet"
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden"
+                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
               />
             </label>
             <label className="block space-y-1.5">
@@ -396,7 +396,7 @@ export function PublicArtisanProfileScreen({ slug }) {
               <input
                 type="number" min="1" inputMode="numeric" value={budget}
                 onChange={(e) => setBudget(e.target.value)} placeholder="25000"
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden"
+                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
               />
               <span className="block text-[11px] text-slate-500">
                 Plus ₦500 platform fee at checkout. Held in escrow until you confirm completion.
@@ -409,14 +409,14 @@ export function PublicArtisanProfileScreen({ slug }) {
               <input
                 value={location} onChange={(e) => setLocation(e.target.value)}
                 placeholder="Life Camp, Abuja"
-                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden"
+                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
               />
             </label>
             )}
             <ScheduleFields value={schedule} onChange={setSchedule} />
             <button
               type="button" onClick={submitHire} disabled={booking}
-              className="w-full py-3.5 rounded-2xl bg-[#16858F] text-white text-sm font-bold btn-press disabled:opacity-50"
+              className="w-full py-3.5 rounded-2xl bg-[#147A84] text-white text-sm font-bold btn-press disabled:opacity-50"
             >
               {booking ? 'Booking…' : 'Book this artisan'}
             </button>

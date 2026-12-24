@@ -8,13 +8,13 @@ export function ArtisanCard({ artisan, onSelect, selected = false, showSelectBut
   return (
     <div 
       className={`bg-white rounded-2xl p-4 border transition-all duration-200 shadow-card hover:shadow-card-hover ${
-        selected ? 'border-[#16858F] ring-2 ring-[#16858F]/20' : 'border-slate-100'
+        selected ? 'border-[#147A84] ring-2 ring-[#147A84]/20' : 'border-slate-100'
       }`}
     >
       <div className="flex items-start gap-3.5">
         <div className="relative">
           {artisan.work_photos?.[0] ? (
-            <img
+            <img loading="lazy" decoding="async"
               src={artisan.work_photos[0]}
               alt={`${artisan.first_name} ${artisan.last_name}`}
               className="w-14 h-14 rounded-2xl object-cover border border-slate-100 shadow-xs"
@@ -23,7 +23,7 @@ export function ArtisanCard({ artisan, onSelect, selected = false, showSelectBut
             <div className="w-14 h-14 rounded-2xl bg-slate-200 border border-slate-100" aria-hidden="true" />
           )}
           {artisan.verified && (
-            <span className="absolute -bottom-1 -right-1 bg-[#16858F] text-white p-0.5 rounded-full ring-2 ring-white" title="Profile approved">
+            <span className="absolute -bottom-1 -right-1 bg-[#147A84] text-white p-0.5 rounded-full ring-2 ring-white" title="Profile approved">
               <ShieldCheck className="w-3.5 h-3.5" />
             </span>
           )}
@@ -51,13 +51,13 @@ export function ArtisanCard({ artisan, onSelect, selected = false, showSelectBut
             </div>
           </div>
 
-          <p className="text-xs font-semibold text-[#16858F] mt-0.5">
+          <p className="text-xs font-semibold text-[#147A84] mt-0.5">
             {artisan.trade} Specialist
           </p>
 
           <div className="flex items-center gap-2 text-xs text-slate-500 mt-1">
             <span className="flex items-center gap-0.5 text-slate-600 font-medium">
-              <MapPin className="w-3.5 h-3.5 text-[#16858F]" />
+              <MapPin className="w-3.5 h-3.5 text-[#147A84]" />
               {Number.isFinite(artisan.distance_km) ? `${artisan.distance_km} km away` : 'Service area'}
             </span>
             <span>•</span>
@@ -75,7 +75,7 @@ export function ArtisanCard({ artisan, onSelect, selected = false, showSelectBut
         )}
 
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium text-[11px]">
-          <Award className="w-3 h-3 text-[#16858F]" />
+          <Award className="w-3 h-3 text-[#147A84]" />
           {Number(artisan.completed_jobs || 0)} Jobs Completed
         </span>
       </div>
@@ -119,7 +119,7 @@ export function ArtisanCard({ artisan, onSelect, selected = false, showSelectBut
 
           <button
             onClick={() => onSelect && onSelect(artisan)}
-            className="px-4 py-2 bg-[#16858F] hover:bg-[#0E5C63] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-xs transition-all btn-press touch-target"
+            className="px-4 py-2 bg-[#147A84] hover:bg-[#0E5C63] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-xs transition-all btn-press touch-target"
           >
             <span>Select Artisan</span>
             <ChevronRight className="w-4 h-4" />

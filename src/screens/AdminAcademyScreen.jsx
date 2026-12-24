@@ -4,7 +4,7 @@ import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 
-const inputClass = 'w-full p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden';
+const inputClass = 'w-full p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden';
 const labelClass = 'block text-xs font-bold text-[#0E3B40] mb-1';
 const CATEGORIES = ['safety', 'quality', 'money', 'growth', 'trust', 'general'];
 
@@ -175,7 +175,7 @@ export function AdminAcademyScreen() {
             <button
               type="button"
               onClick={() => { setModuleForm({ ...emptyModule }); setEditingModuleId(null); }}
-              className="px-3 py-1.5 bg-[#16858F] text-white text-xs font-bold rounded-xl flex items-center gap-1"
+              className="px-3 py-1.5 bg-[#147A84] text-white text-xs font-bold rounded-xl flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" /> New module
             </button>
@@ -232,7 +232,7 @@ export function AdminAcademyScreen() {
         </section>
 
         {moduleForm && (
-          <section className="bg-white p-5 rounded-3xl border border-[#16858F]/40 space-y-3">
+          <section className="bg-white p-5 rounded-3xl border border-[#147A84]/40 space-y-3">
             <h2 className="font-bold text-sm text-[#0E3B40]">
               {editingModuleId ? 'Edit module' : 'New module'}
             </h2>
@@ -290,7 +290,7 @@ export function AdminAcademyScreen() {
             )}
             <div className="flex gap-2">
               <button type="button" disabled={busy === 'module'} onClick={saveModule}
-                className="flex-1 py-3 bg-[#16858F] disabled:opacity-60 text-white text-sm font-bold rounded-xl">
+                className="flex-1 py-3 bg-[#147A84] disabled:opacity-60 text-white text-sm font-bold rounded-xl">
                 Save module
               </button>
               <button type="button" onClick={() => { setModuleForm(null); setEditingModuleId(null); }}
@@ -322,7 +322,7 @@ export function AdminAcademyScreen() {
                       {lesson.published ? '' : ' · draft'}{lesson.video_url ? ' · video' : ''}
                     </span>
                   </span>
-                  <button type="button" className="font-bold text-[#16858F]"
+                  <button type="button" className="font-bold text-[#147A84]"
                     onClick={() => {
                       setEditingLessonId(lesson.id);
                       setLessonForm({
@@ -343,7 +343,7 @@ export function AdminAcademyScreen() {
             </div>
 
             {lessonForm && (
-              <div className="border border-[#16858F]/40 rounded-2xl p-4 space-y-3">
+              <div className="border border-[#147A84]/40 rounded-2xl p-4 space-y-3">
                 <div>
                   <label className={labelClass} htmlFor="lesson-title">Lesson title</label>
                   <input id="lesson-title" className={inputClass} value={lessonForm.title}
@@ -380,7 +380,7 @@ export function AdminAcademyScreen() {
                 </label>
                 <div className="flex gap-2">
                   <button type="button" disabled={busy === 'lesson'} onClick={saveLesson}
-                    className="flex-1 py-2.5 bg-[#16858F] disabled:opacity-60 text-white text-xs font-bold rounded-xl">
+                    className="flex-1 py-2.5 bg-[#147A84] disabled:opacity-60 text-white text-xs font-bold rounded-xl">
                     Save lesson
                   </button>
                   <button type="button" onClick={() => { setLessonForm(null); setEditingLessonId(null); }}
@@ -410,7 +410,7 @@ export function AdminAcademyScreen() {
                     {question.published ? '' : ' · draft'}
                   </p>
                   <div className="flex gap-3">
-                    <button type="button" className="font-bold text-[#16858F]"
+                    <button type="button" className="font-bold text-[#147A84]"
                       onClick={() => {
                         setEditingQuestionId(question.id);
                         setQuestionForm({
@@ -432,7 +432,7 @@ export function AdminAcademyScreen() {
             </div>
 
             {questionForm && (
-              <div className="border border-[#16858F]/40 rounded-2xl p-4 space-y-3">
+              <div className="border border-[#147A84]/40 rounded-2xl p-4 space-y-3">
                 <div>
                   <label className={labelClass} htmlFor="q-prompt">Question</label>
                   <textarea id="q-prompt" className={inputClass} rows={2} value={questionForm.prompt}
@@ -478,7 +478,7 @@ export function AdminAcademyScreen() {
                 </div>
                 <div className="flex gap-2">
                   <button type="button" disabled={busy === 'question'} onClick={saveQuestion}
-                    className="flex-1 py-2.5 bg-[#16858F] disabled:opacity-60 text-white text-xs font-bold rounded-xl">
+                    className="flex-1 py-2.5 bg-[#147A84] disabled:opacity-60 text-white text-xs font-bold rounded-xl">
                     Save question
                   </button>
                   <button type="button" onClick={() => { setQuestionForm(null); setEditingQuestionId(null); }}

@@ -84,7 +84,7 @@ export function FindArtisansPage() {
                   <select
                     value={selectedTrade}
                     onChange={(e) => setSelectedTrade(e.target.value)}
-                    className="w-full p-3.5 bg-slate-50/50 hover:bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:ring-4 focus:ring-[#16858F]/10 transition-all appearance-none cursor-pointer outline-hidden"
+                    className="w-full p-3.5 bg-slate-50/50 hover:bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:ring-4 focus:ring-[#147A84]/10 transition-all appearance-none cursor-pointer outline-hidden"
                   >
                     {trades.map((t) => (
                       <option key={t} value={t}>{t}</option>
@@ -102,7 +102,7 @@ export function FindArtisansPage() {
                   <select
                     value={selectedLocation}
                     onChange={(e) => setSelectedLocation(e.target.value)}
-                    className="w-full p-3.5 bg-slate-50/50 hover:bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:ring-4 focus:ring-[#16858F]/10 transition-all appearance-none cursor-pointer outline-hidden"
+                    className="w-full p-3.5 bg-slate-50/50 hover:bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:ring-4 focus:ring-[#147A84]/10 transition-all appearance-none cursor-pointer outline-hidden"
                   >
                     {locations.map((loc) => (
                       <option key={loc} value={loc}>{loc}</option>
@@ -120,7 +120,7 @@ export function FindArtisansPage() {
                   <select
                     value={selectedTier}
                     onChange={(e) => setSelectedTier(e.target.value)}
-                    className="w-full p-3.5 bg-slate-50/50 hover:bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:ring-4 focus:ring-[#16858F]/10 transition-all appearance-none cursor-pointer outline-hidden"
+                    className="w-full p-3.5 bg-slate-50/50 hover:bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:ring-4 focus:ring-[#147A84]/10 transition-all appearance-none cursor-pointer outline-hidden"
                   >
                     {TIER_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>{option.label}</option>
@@ -137,7 +137,7 @@ export function FindArtisansPage() {
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="w-full p-3.5 bg-slate-50/50 hover:bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:ring-4 focus:ring-[#16858F]/10 transition-all appearance-none cursor-pointer outline-hidden"
+                  className="w-full p-3.5 bg-slate-50/50 hover:bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:ring-4 focus:ring-[#147A84]/10 transition-all appearance-none cursor-pointer outline-hidden"
                 >
                   <option value="recommended">{t('find.sortRecommended')}</option>
                   <option value="tier">Trust tier</option>
@@ -164,7 +164,7 @@ export function FindArtisansPage() {
               <div className="w-full sm:w-auto">
                 <button
                   onClick={handleSearch}
-                  className="w-full h-[50px] px-6 bg-gradient-to-r from-[#16858F] to-[#0E5C63] hover:from-[#0E5C63] hover:to-[#093e43] text-white font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all focus:ring-4 focus:ring-[#16858F]/30"
+                  className="w-full h-[50px] px-6 bg-gradient-to-r from-[#147A84] to-[#0E5C63] hover:from-[#0E5C63] hover:to-[#093e43] text-white font-bold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all focus:ring-4 focus:ring-[#147A84]/30"
                 >
                   <Search className="w-4 h-4 stroke-[2.5]" />
                   <span>{t('common.search')}</span>
@@ -192,7 +192,7 @@ export function FindArtisansPage() {
               </div>
               <button
                 onClick={handleSearch}
-                className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl btn-press"
+                className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl btn-press"
               >
                 {t('common.retry')}
               </button>
@@ -206,7 +206,7 @@ export function FindArtisansPage() {
               </div>
               <button
                 onClick={() => { setSelectedTrade('All'); setSelectedLocation('All'); setAvailableOnly(false); setSelectedTier('All'); setSortBy('recommended'); }}
-                className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl btn-press"
+                className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl btn-press"
               >
                 Reset Filters
               </button>

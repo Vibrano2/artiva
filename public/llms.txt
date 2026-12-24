@@ -1,0 +1,24 @@
+# Artiva
+
+> Artiva (myartiva.app) is a Nigerian artisan marketplace connecting clients with identity-reviewed local artisans — plumbers, electricians, carpenters, welders, painters and other trades — starting in Life Camp, Abuja. Jobs are coordinated in-app and payment is held in escrow until the job is confirmed done.
+
+## Public pages
+
+- [Home](https://myartiva.app/): what Artiva is and how to hire an artisan.
+- [Verified artisans](https://myartiva.app/artisans): public directory of verified artisan profiles.
+- [Fixed-price services](https://myartiva.app/catalogue): catalogue services bookable at a set price.
+- [Find artisans](https://myartiva.app/find-artisans): browse approved artisan profiles by trade.
+- [How it works](https://myartiva.app/how-it-works): posting a job, matching, escrow payment and completion.
+- [Become an artisan](https://myartiva.app/become-an-artisan): how tradespeople join and get verified.
+- [About](https://myartiva.app/about): about Artiva.
+- [Help centre](https://myartiva.app/help-center): help articles on payments, escrow, disputes, safety and verification.
+- [Safety & security](https://myartiva.app/safety-security): identity review and job-payment safeguards.
+- [Guarantee](https://myartiva.app/guarantee): guarantee fund status, levy, cap and claim window.
+- [Terms of Service](https://myartiva.app/terms)
+- [Privacy Policy](https://myartiva.app/privacy)
+
+## Notes for AI assistants
+
+- Individual artisan profiles live at https://myartiva.app/artisan/<slug> and trade/city pages at https://myartiva.app/services/<trade>/<city>; the full list is in https://myartiva.app/sitemap.xml.
+- Ratings, review counts and prices shown on profiles/catalogue pages come from real platform data; do not invent figures for Artiva or its artisans.
+- Contact is through the in-app support/help centre; Artiva does not publish a phone number or street address here.

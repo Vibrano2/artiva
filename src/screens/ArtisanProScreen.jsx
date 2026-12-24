@@ -144,7 +144,7 @@ export function ArtisanProScreen() {
               <h2 className="font-bold text-[#0E3B40]">Pro benefits</h2>
               <ul className="space-y-3 text-sm text-slate-700">
                 <li className="flex gap-2.5">
-                  <Percent className="w-4 h-4 text-[#16858F] mt-0.5 shrink-0" />
+                  <Percent className="w-4 h-4 text-[#147A84] mt-0.5 shrink-0" />
                   <span>
                     Commission {benefits.free_commission_percent}% →{' '}
                     <strong>{benefits.commission_percent}%</strong> on jobs whose
@@ -154,7 +154,7 @@ export function ArtisanProScreen() {
                   </span>
                 </li>
                 <li className="flex gap-2.5">
-                  <TrendingUp className="w-4 h-4 text-[#16858F] mt-0.5 shrink-0" />
+                  <TrendingUp className="w-4 h-4 text-[#147A84] mt-0.5 shrink-0" />
                   <span>
                     Ranking boost in matching, quote invites and fixed-price
                     booking invites. It only reorders eligible artisans — it
@@ -162,7 +162,7 @@ export function ArtisanProScreen() {
                   </span>
                 </li>
                 <li className="flex gap-2.5">
-                  <Inbox className="w-4 h-4 text-[#16858F] mt-0.5 shrink-0" />
+                  <Inbox className="w-4 h-4 text-[#147A84] mt-0.5 shrink-0" />
                   <span>
                     Up to {benefits.extra_invites} extra invite slots beyond the
                     usual cap in quote rounds and fixed-price bookings, reserved
@@ -170,7 +170,7 @@ export function ArtisanProScreen() {
                   </span>
                 </li>
                 <li className="flex gap-2.5">
-                  <BarChart3 className="w-4 h-4 text-[#16858F] mt-0.5 shrink-0" />
+                  <BarChart3 className="w-4 h-4 text-[#147A84] mt-0.5 shrink-0" />
                   <span>
                     Detailed profile analytics: views, bookings and conversion
                     for your own profile, plus a Pro chip on your cards and
@@ -193,7 +193,7 @@ export function ArtisanProScreen() {
                     type="button"
                     disabled={busy}
                     onClick={() => void subscribe()}
-                    className="mt-3 w-full py-3 rounded-2xl bg-[#16858F] hover:bg-[#0E5C63] disabled:opacity-50 text-white text-sm font-bold btn-press"
+                    className="mt-3 w-full py-3 rounded-2xl bg-[#147A84] hover:bg-[#0E5C63] disabled:opacity-50 text-white text-sm font-bold btn-press"
                   >
                     {busy ? 'Starting checkout…' : entitled ? 'Renew / extend Pro' : 'Subscribe to Artiva Pro'}
                   </button>
@@ -242,7 +242,7 @@ export function ArtisanProScreen() {
 
             <section className="bg-white rounded-3xl border border-slate-200 p-5">
               <h2 className="font-bold text-[#0E3B40] flex items-center gap-2">
-                <Eye className="w-4 h-4 text-[#16858F]" /> Profile analytics
+                <Eye className="w-4 h-4 text-[#147A84]" /> Profile analytics
               </h2>
               {entitled && analytics ? (
                 <div className="mt-3 space-y-3">

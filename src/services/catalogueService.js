@@ -1,4 +1,5 @@
 import { encodePath, fetchWithAuth } from './apiConfig';
+import { consentedAttribution } from '../utils/attribution';
 
 /**
  * Fixed-price service catalogue. Prices are integer kobo from the server;
@@ -26,7 +27,7 @@ export const CatalogueService = {
   async bookCatalogueService(serviceId, payload) {
     const response = await fetchWithAuth(`/api/catalogue/${encodePath(serviceId)}/book`, {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, attribution: consentedAttribution() || undefined }),
     });
     return { message: response.message, ...(response.data || {}) };
   },

@@ -51,7 +51,7 @@ export function SharedJobStatusScreen({ token }) {
       <main className="max-w-md mx-auto px-4 py-5 space-y-4 pb-10">
         {loading ? (
           <div className="flex justify-center py-16">
-            <div className="w-8 h-8 border-4 border-[#16858F] border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" />
           </div>
         ) : error ? (
           <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center space-y-2">
@@ -76,20 +76,20 @@ export function SharedJobStatusScreen({ token }) {
               </div>
               {data.artisan && (
                 <p className="text-sm text-slate-600 flex items-center gap-1.5">
-                  <UserRound className="w-4 h-4 text-[#16858F]" />
+                  <UserRound className="w-4 h-4 text-[#147A84]" />
                   Artisan: <strong className="text-[#0E3B40]">{data.artisan.first_name}</strong>
                   {data.artisan.trust_tier_label ? ` · ${data.artisan.trust_tier_label}` : ''}
                 </p>
               )}
               {data.scheduled_for && (
                 <p className="text-sm text-slate-600 flex items-center gap-1.5">
-                  <CalendarClock className="w-4 h-4 text-[#16858F]" />
+                  <CalendarClock className="w-4 h-4 text-[#147A84]" />
                   Scheduled: {formatWhen(data.scheduled_for)}
                 </p>
               )}
               {data.area && (
                 <p className="text-sm text-slate-600 flex items-center gap-1.5">
-                  <MapPin className="w-4 h-4 text-[#16858F]" />
+                  <MapPin className="w-4 h-4 text-[#147A84]" />
                   Area: {data.area}
                 </p>
               )}
@@ -107,7 +107,7 @@ export function SharedJobStatusScreen({ token }) {
                 <ol className="space-y-3">
                   {data.timeline.map((event, index) => (
                     <li key={`${event.type}-${event.at}-${index}`} className="flex gap-3">
-                      <span className="mt-1 w-2.5 h-2.5 rounded-full bg-[#16858F] shrink-0" />
+                      <span className="mt-1 w-2.5 h-2.5 rounded-full bg-[#147A84] shrink-0" />
                       <span>
                         <span className="block text-sm font-semibold text-[#0E3B40]">{event.label}</span>
                         <span className="block text-[11px] text-slate-400">{formatWhen(event.at)}</span>

@@ -33,6 +33,10 @@ service cloud.firestore {
 
     // adminUsers / adminInvites / adminAuditLog: backend-only, like
     // everything else below (Admin SDK bypasses rules).
+    // Also backend-only (launch checklist): marketingSuppressions,
+    // consentRecords, users.marketingConsent / users.attribution,
+    // jobs.attribution — clients reach them only through authenticated
+    // backend endpoints that scope every read/write to the caller's uid.
     // Everything else is backend-only (Admin SDK bypasses rules).
     match /{document=**} {
       allow read, write: if false;

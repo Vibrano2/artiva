@@ -143,7 +143,7 @@ export function AdminProScreen() {
             type="button"
             disabled={busyUid !== null}
             onClick={() => void grant(grantUid)}
-            className="w-full py-3 rounded-2xl bg-[#16858F] hover:bg-[#0E5C63] disabled:opacity-50 text-white text-sm font-bold btn-press"
+            className="w-full py-3 rounded-2xl bg-[#147A84] hover:bg-[#0E5C63] disabled:opacity-50 text-white text-sm font-bold btn-press"
           >
             Grant Pro
           </button>
@@ -197,7 +197,7 @@ export function AdminProScreen() {
                     type="button"
                     disabled={busyUid !== null}
                     onClick={() => { setGrantUid(row.artisan_id); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                    className="flex-1 py-2 rounded-xl border border-[#16858F]/40 text-[#0E5C63] text-xs font-bold disabled:opacity-50 btn-press"
+                    className="flex-1 py-2 rounded-xl border border-[#147A84]/40 text-[#0E5C63] text-xs font-bold disabled:opacity-50 btn-press"
                   >
                     Grant / extend
                   </button>

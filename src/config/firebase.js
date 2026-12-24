@@ -1,4 +1,3 @@
-import { getAnalytics, isSupported } from 'firebase/analytics';
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth } from 'firebase/auth';
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
@@ -24,13 +23,29 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 auth.useDeviceLanguage();
 
+// Analytics is non-essential tracking: it is dynamically imported and
+// initialised ONLY after explicit analytics consent (and never under
+// GPC). No consent = the analytics chunk is not even downloaded.
 export let analytics = null;
-if (typeof window !== 'undefined' && firebaseConfig.measurementId) {
-  isSupported()
-    .then((supported) => {
-      if (supported) analytics = getAnalytics(app);
-    })
-    .catch(() => {});
+let analyticsInitStarted = false;
+export async function initAnalyticsIfConsented() {
+  if (analytics || analyticsInitStarted) return analytics;
+  if (typeof window === 'undefined' || !firebaseConfig.measurementId) return null;
+  const { hasAnalyticsConsent } = await import('../utils/consent');
+  if (!hasAnalyticsConsent()) return null;
+  analyticsInitStarted = true;
+  try {
+    const { getAnalytics, isSupported } = await import('firebase/analytics');
+    if (await isSupported()) analytics = getAnalytics(app);
+  } catch { /* analytics is optional */ }
+  return analytics;
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('artiva:consent-changed', (event) => {
+    if (event.detail?.analytics) void initAnalyticsIfConsented();
+    else analytics = null; // withdrawn: stop logging immediately
+  });
+  void initAnalyticsIfConsented();
 }
 
 if (import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true') {

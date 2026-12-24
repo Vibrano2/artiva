@@ -1,6 +1,7 @@
 import React from 'react';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
+import { PublicLinks } from '../components/PublicLinks';
 import { ShieldCheck, Award, Heart } from 'lucide-react';
 
 export function AboutUsPage() {
@@ -27,14 +28,14 @@ export function AboutUsPage() {
         <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8">
           <div className="bg-white p-6 sm:p-10 rounded-3xl border border-slate-200 shadow-card space-y-6">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-[#E8F5F6] text-[#16858F] flex items-center justify-center font-extrabold text-2xl font-['Outfit'] border border-[#16858F]/20 flex-shrink-0">
+              <div className="w-16 h-16 rounded-2xl bg-[#E8F5F6] text-[#147A84] flex items-center justify-center font-extrabold text-2xl font-['Outfit'] border border-[#147A84]/20 flex-shrink-0">
                 G
               </div>
               <div>
                 <h2 className="text-xl sm:text-2xl font-bold font-['Outfit'] text-[#0E3B40]">
                   Founded by Gabriel
                 </h2>
-                <p className="text-xs text-[#16858F] font-semibold">25+ Years Construction & Contracting Experience in Abuja</p>
+                <p className="text-xs text-[#147A84] font-semibold">25+ Years Construction & Contracting Experience in Abuja</p>
               </div>
             </div>
 
@@ -66,7 +67,7 @@ export function AboutUsPage() {
             </div>
 
             <div className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-xs space-y-2 text-center">
-              <div className="w-10 h-10 rounded-2xl bg-[#E8F5F6] text-[#16858F] flex items-center justify-center mx-auto mb-2">
+              <div className="w-10 h-10 rounded-2xl bg-[#E8F5F6] text-[#147A84] flex items-center justify-center mx-auto mb-2">
                 <Heart className="w-5 h-5 stroke-[2.5]" />
               </div>
               <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit']">Local Expertise</h3>
@@ -76,6 +77,7 @@ export function AboutUsPage() {
         </section>
       </main>
 
+      <PublicLinks exclude="about_us" />
       <Footer />
     </div>
   );

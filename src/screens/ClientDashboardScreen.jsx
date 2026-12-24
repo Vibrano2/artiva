@@ -98,7 +98,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Tag className="w-4 h-4 text-[#16858F]" /></span>
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Tag className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('nav.fixedPrice')}</span>
               <span className="block text-[11px] text-slate-500">Book AC servicing, cleaning and more at a known price</span>
@@ -112,7 +112,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Users className="w-4 h-4 text-[#16858F]" /></span>
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Users className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">Verified Artisans</span>
               <span className="block text-[11px] text-slate-500">Browse public profiles, ratings and work photos</span>
@@ -126,7 +126,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Receipt className="w-4 h-4 text-[#16858F]" /></span>
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Receipt className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.payments')}</span>
               <span className="block text-[11px] text-slate-500">Escrow status, refunds and printable receipts</span>
@@ -154,7 +154,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Repeat className="w-4 h-4 text-[#16858F]" /></span>
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Repeat className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.recurring')}</span>
               <span className="block text-[11px] text-slate-500">Weekly/monthly visits, pay per visit</span>
@@ -170,7 +170,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><FileText className="w-4 h-4 text-[#16858F]" /></span>
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><FileText className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">
                 Quote Requests
@@ -227,7 +227,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Package className="w-4 h-4 text-[#16858F]" /></span>
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Package className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('materials.title')}</span>
               <span className="block text-[11px] text-slate-500">{t('materials.dashboardNote')}</span>
@@ -241,7 +241,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Building2 className="w-4 h-4 text-[#16858F]" /></span>
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Building2 className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('org.title')}</span>
               <span className="block text-[11px] text-slate-500">{t('org.dashboardNote')}</span>
@@ -255,7 +255,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><ShieldCheck className="w-4 h-4 text-[#16858F]" /></span>
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><ShieldCheck className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('guarantee.myClaims')}</span>
               <span className="block text-[11px] text-slate-500">{t('guarantee.dashboardNote')}</span>
@@ -269,7 +269,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><LifeBuoy className="w-4 h-4 text-[#16858F]" /></span>
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><LifeBuoy className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('support.contactSupport')}</span>
               <span className="block text-[11px] text-slate-500">{t('support.myTickets')}</span>
@@ -284,7 +284,7 @@ export function ClientDashboardScreen() {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] flex items-center gap-1.5">
-                <Clock className="w-4 h-4 text-[#16858F]" />
+                <Clock className="w-4 h-4 text-[#147A84]" />
                 Your Recent Jobs
               </h3>
             </div>
@@ -293,18 +293,7 @@ export function ClientDashboardScreen() {
               {activeJobs.slice(0, 2).map((job) => (
                 <div 
                   key={job.job_id} 
-                  className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 cursor-pointer hover:border-[#16858F] transition-all"
-                  onClick={() => {
-                    if (['in_progress', 'completed'].includes(job.status)) {
-                      navigateTo('chat_screen', { job });
-                    } else if (job.mode === 'catalogue' || job.catalogue_service_id) {
-                      navigateTo('catalogue');
-                    } else if (job.mode === 'quotes' && job.quote_status && job.quote_status !== 'converted') {
-                      navigateTo('client_quotes', { job });
-                    } else {
-                      navigateTo('match_list', { job });
-                    }
-                  }}
+                  className="bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 hover:border-[#147A84] transition-all"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 mb-1">
@@ -332,14 +321,24 @@ export function ClientDashboardScreen() {
                   </div>
 
                   <div className="flex flex-col gap-1.5 flex-shrink-0">
-                    <button className="px-3 py-1.5 bg-[#E8F5F6] text-[#16858F] text-xs font-bold rounded-xl flex items-center gap-1">
+                    <button type="button" onClick={() => {
+                    if (['in_progress', 'completed'].includes(job.status)) {
+                      navigateTo('chat_screen', { job });
+                    } else if (job.mode === 'catalogue' || job.catalogue_service_id) {
+                      navigateTo('catalogue');
+                    } else if (job.mode === 'quotes' && job.quote_status && job.quote_status !== 'converted') {
+                      navigateTo('client_quotes', { job });
+                    } else {
+                      navigateTo('match_list', { job });
+                    }
+                  }} className="px-3 py-1.5 min-h-[44px] bg-[#E8F5F6] text-[#147A84] text-xs font-bold rounded-xl flex items-center gap-1">
                       <span>View</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                     {job.status === 'completed' && ['released', 'split_settled'].includes(String(job.escrow_status || '').toLowerCase()) && (
                       <button
                         onClick={(e) => { e.stopPropagation(); setRebookJob(job); }}
-                        className="px-3 py-1.5 bg-[#16858F] text-white text-xs font-bold rounded-xl flex items-center gap-1"
+                        className="px-3 py-1.5 bg-[#147A84] text-white text-xs font-bold rounded-xl flex items-center gap-1"
                       >
                         <Repeat className="w-3.5 h-3.5" />
                         <span>Book Again</span>
@@ -376,7 +375,7 @@ export function ClientDashboardScreen() {
                 onClick={() => handleTradeSelect(t)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all btn-press ${
                   selectedTrade === t
-                    ? 'bg-[#16858F] text-white shadow-xs'
+                    ? 'bg-[#147A84] text-white shadow-xs'
                     : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
                 }`}
               >
@@ -391,7 +390,7 @@ export function ClientDashboardScreen() {
             <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit']">
               Approved Artisans Nearby
             </h3>
-            <span className="text-xs font-semibold text-[#16858F]">
+            <span className="text-xs font-semibold text-[#147A84]">
               {artisans.length} Available
             </span>
           </div>
@@ -405,7 +404,7 @@ export function ClientDashboardScreen() {
               <p className="text-xs text-slate-500">{loadError}</p>
               <button
                 onClick={loadDashboardData}
-                className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl"
+                className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl"
               >
                 Try Again
               </button>
@@ -417,7 +416,7 @@ export function ClientDashboardScreen() {
               <p className="text-xs text-slate-500">Post a custom job request to get notified when an artisan opens availability.</p>
               <button
                 onClick={() => handleStartPostJob(selectedTrade === 'All' ? 'Plumbers' : selectedTrade)}
-                className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl"
+                className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl"
               >
                 Post Job Request
               </button>

@@ -7,6 +7,7 @@ const Scheduling = require('./scheduling');
 const Safety = require('./safety');
 const ArtivaPro = require('./artivaPro');
 const Organizations = require('./organizations');
+const { sanitizeAttribution } = require('../utils/attribution');
 
 /**
  * Fixed-price service catalogue ("book a service, one tap").
@@ -929,6 +930,7 @@ async function bookService(idOrSlug, uid, body = {}, nowDate = new Date()) {
       ? String(body.source_artisan_id || body.sourceArtisanId || '').slice(0, 128) || null : null,
     sourceArtisanSlug: body.source === 'public_profile'
       ? slugify(body.source_artisan_slug || body.sourceArtisanSlug || '') || null : null,
+    attribution: sanitizeAttribution(body),
     createdAt: nowTs(), updatedAt: nowTs(),
   };
   const docRef = await fb.db.collection('jobs').add(newJob);

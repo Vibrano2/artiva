@@ -70,7 +70,7 @@ export function WalletScreen() {
         ) : error ? (
           <div role="alert" className="bg-white p-4 rounded-2xl border border-red-200 text-sm text-red-700 space-y-2">
             <p>{error}</p>
-            <button type="button" onClick={() => load(1)} className="px-3 py-1.5 bg-[#16858F] text-white font-bold rounded-xl">
+            <button type="button" onClick={() => load(1)} className="px-3 py-1.5 bg-[#147A84] text-white font-bold rounded-xl">
               Try again
             </button>
           </div>
@@ -102,7 +102,7 @@ export function WalletScreen() {
             {wallet?.lots?.length > 0 && (
               <section className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
                 <h2 className="flex items-center gap-2 font-bold text-sm text-[#0E3B40]">
-                  <Gift className="w-4 h-4 text-[#16858F]" /> Your credits
+                  <Gift className="w-4 h-4 text-[#147A84]" /> Your credits
                 </h2>
                 {wallet.lots.map((lot) => (
                   <div key={lot.id} className="flex items-center justify-between gap-3 text-sm border-t border-slate-100 pt-2 first:border-0 first:pt-0">
@@ -123,7 +123,7 @@ export function WalletScreen() {
 
             <section className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
               <h2 className="flex items-center gap-2 font-bold text-sm text-[#0E3B40]">
-                <History className="w-4 h-4 text-[#16858F]" /> History
+                <History className="w-4 h-4 text-[#147A84]" /> History
               </h2>
               {rows.length === 0 ? (
                 <p className="text-sm text-slate-500">

@@ -13,6 +13,7 @@ const Quotes = require('../services/quotes');
 const Catalogue = require('../services/catalogue');
 const Safety = require('../services/safety');
 const Organizations = require('../services/organizations');
+const { sanitizeAttribution } = require('../utils/attribution');
 
 const now = () => fb.FieldValue.serverTimestamp();
 const matchIdFor = (jobId, artisanId) => `${jobId}_${artisanId}`;
@@ -109,6 +110,8 @@ router.post('/', requireAuth, asyncHandler(async (req, res) => {
     acceptedQuoteId: null,
     escrowStatus: 'unfunded', escrow_status: 'unfunded',
     tracking_state: 'awaiting_departure',
+    // Sanitized UTM attribution for this booking, when the frontend sends it.
+    attribution: sanitizeAttribution(body),
     createdAt: now(), updatedAt: now(),
   };
   const docRef = await fb.db.collection('jobs').add(newJob);

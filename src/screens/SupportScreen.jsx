@@ -5,8 +5,9 @@ import { SupportThread, StatusPill, TICKET_CATEGORIES, categoryLabel } from '../
 import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 import { CheckCircle2, Copy, LifeBuoy } from 'lucide-react';
+import { Turnstile } from '../components/Turnstile';
 
-const inputClass = 'w-full p-3 border border-slate-200 rounded-xl text-sm text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden';
+const inputClass = 'w-full p-3 border border-slate-200 rounded-xl text-sm text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden';
 const labelClass = 'block text-xs font-bold text-[#0E3B40] mb-1';
 
 /**
@@ -116,7 +117,7 @@ export function SupportScreen({ token = null }) {
       <Navbar />
       <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6">
         <div className="flex items-start gap-3">
-          <LifeBuoy className="w-7 h-7 text-[#16858F] flex-shrink-0" />
+          <LifeBuoy className="w-7 h-7 text-[#147A84] flex-shrink-0" />
           <div>
             <h1 className="text-2xl font-extrabold text-[#0E3B40] font-['Outfit']">{t('support.contactSupport')}</h1>
             <p className="text-xs text-slate-500 mt-1">{t('support.emergencyNote')}</p>
@@ -129,7 +130,7 @@ export function SupportScreen({ token = null }) {
             <button
               type="button"
               onClick={() => navigateTo('support')}
-              className="mt-3 px-4 py-2 bg-[#16858F] text-white text-xs font-bold rounded-xl btn-press"
+              className="mt-3 px-4 py-2 bg-[#147A84] text-white text-xs font-bold rounded-xl btn-press"
             >
               {t('support.newTicket')}
             </button>
@@ -150,7 +151,7 @@ export function SupportScreen({ token = null }) {
                   <button
                     type="button"
                     onClick={copyGuestLink}
-                    className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 btn-press"
+                    className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 btn-press"
                   >
                     <Copy className="w-4 h-4" /> {t('support.copyLink')}
                   </button>
@@ -167,7 +168,7 @@ export function SupportScreen({ token = null }) {
               <button
                 type="button"
                 onClick={() => { setOpen(null); setCreated(null); }}
-                className="text-xs font-bold text-[#16858F] btn-press"
+                className="text-xs font-bold text-[#147A84] btn-press"
               >
                 ← {t('support.myTickets')}
               </button>
@@ -228,10 +229,11 @@ export function SupportScreen({ token = null }) {
                   onChange={setField('website')}
                 />
               </div>
+              <Turnstile action="support" />
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3 bg-[#16858F] hover:bg-[#0E5C63] disabled:opacity-50 text-white font-bold text-sm rounded-xl btn-press"
+                className="w-full py-3 bg-[#147A84] hover:bg-[#0E5C63] disabled:opacity-50 text-white font-bold text-sm rounded-xl btn-press"
               >
                 {submitting ? t('support.sending') : t('support.send')}
               </button>
@@ -252,7 +254,7 @@ export function SupportScreen({ token = null }) {
                     className="w-full bg-white rounded-2xl border border-slate-200 p-4 text-left flex items-center justify-between gap-3 hover:bg-slate-50/60 btn-press"
                   >
                     <span>
-                      <span className="block text-[11px] font-bold uppercase tracking-wider text-[#16858F]">
+                      <span className="block text-[11px] font-bold uppercase tracking-wider text-[#147A84]">
                         {ticket.reference} · {categoryLabel(ticket.category)}
                       </span>
                       <span className="block font-bold text-[#0E3B40] text-sm mt-0.5">{ticket.subject}</span>

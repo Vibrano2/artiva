@@ -1,5 +1,6 @@
 import { ApiError, encodePath, fetchWithAuth } from './apiConfig';
 import { normalizeArtisan, normalizeJob, normalizeLocation } from './normalizers';
+import { consentedAttribution } from '../utils/attribution';
 
 function matchesFrom(response) {
   const matches = response?.data?.matches || response?.matches || [];
@@ -45,6 +46,7 @@ export const JobService = {
       // Organisation booking for a property (optional; personal unchanged).
       ...(jobData.org_id ? { org_id: jobData.org_id, property_id: jobData.property_id } : {}),
       ...(jobData.approval_request_id ? { approval_request_id: jobData.approval_request_id } : {}),
+      ...(consentedAttribution() ? { attribution: consentedAttribution() } : {}),
     };
     const response = await fetchWithAuth('/api/jobs', {
       method: 'POST',

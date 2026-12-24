@@ -69,7 +69,7 @@ export function ReferralCard() {
     return (
       <div role="alert" className="bg-white p-4 rounded-2xl border border-red-200 text-xs text-red-700 space-y-2">
         <p>Couldn&apos;t load your referral link{error ? `: ${error}` : '.'}</p>
-        <button onClick={load} className="px-3 py-1.5 bg-[#16858F] text-white font-bold rounded-xl">Try Again</button>
+        <button onClick={load} className="px-3 py-1.5 bg-[#147A84] text-white font-bold rounded-xl">Try Again</button>
       </div>
     );
   }
@@ -97,13 +97,13 @@ export function ReferralCard() {
         <button
           onClick={copyLink}
           aria-label="Copy referral link"
-          className="p-2.5 bg-[#E8F5F6] text-[#16858F] rounded-xl btn-press touch-target"
+          className="p-2.5 bg-[#E8F5F6] text-[#147A84] rounded-xl btn-press touch-target"
         >
           {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
         </button>
         <button
           onClick={share}
-          className="px-3 py-2.5 bg-[#16858F] hover:bg-[#0E5C63] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 btn-press touch-target"
+          className="px-3 py-2.5 bg-[#147A84] hover:bg-[#0E5C63] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 btn-press touch-target"
         >
           <Share2 className="w-3.5 h-3.5" /> Share
         </button>

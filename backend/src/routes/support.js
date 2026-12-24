@@ -1,6 +1,7 @@
 const express = require('express');
 const { requireAuth, optionalAuth } = require('../middleware/auth');
 const { supportGuestLimiter, shareLinkLimiter } = require('../middleware/security');
+const { verifyTurnstile } = require('../middleware/turnstile');
 const { asyncHandler } = require('../utils/errors');
 const Support = require('../services/support');
 
@@ -20,7 +21,9 @@ const Support = require('../services/support');
 
 const supportRouter = express.Router();
 
-supportRouter.post('/tickets', optionalAuth, supportGuestLimiter, asyncHandler(async (req, res) => {
+// Guest ticket creation is a public form: Turnstile-checked for guests
+// when configured (env-gated; signed-in users skip, see item 5).
+supportRouter.post('/tickets', optionalAuth, supportGuestLimiter, verifyTurnstile({ guestOnly: true }), asyncHandler(async (req, res) => {
   const result = await Support.createTicket({
     uid: req.user?.uid || null,
     body: req.body || {},

@@ -19,9 +19,9 @@ export function HeroGraphic() {
         
         <div className="absolute w-[280px] h-[280px] rounded-full border-[1.5px] border-dashed border-[#16D4C6]/30 animate-spin-slow opacity-0 animate-[fadeIn_1s_ease-out_0.2s_forwards]" />
         
-        <div className="absolute w-[180px] h-[180px] rounded-full border border-[#16858F]/30 animate-spin-reverse-slow opacity-0 animate-[fadeIn_1s_ease-out_0.4s_forwards]" />
+        <div className="absolute w-[180px] h-[180px] rounded-full border border-[#147A84]/30 animate-spin-reverse-slow opacity-0 animate-[fadeIn_1s_ease-out_0.4s_forwards]" />
 
-        <div className="relative z-10 w-28 h-28 rounded-full bg-gradient-to-tr from-[#06151F] to-[#0E3B40] flex items-center justify-center shadow-[0_0_60px_rgba(22,133,143,0.35)] border border-[#16858F]/50 opacity-0 animate-[fadeIn_0.5s_cubic-bezier(0.16,1,0.3,1)_0.6s_forwards] scale-[0.9] hover:scale-105 transition-transform duration-500">
+        <div className="relative z-10 w-28 h-28 rounded-full bg-gradient-to-tr from-[#06151F] to-[#0E3B40] flex items-center justify-center shadow-[0_0_60px_rgba(22,133,143,0.35)] border border-[#147A84]/50 opacity-0 animate-[fadeIn_0.5s_cubic-bezier(0.16,1,0.3,1)_0.6s_forwards] scale-[0.9] hover:scale-105 transition-transform duration-500">
           <div className="absolute inset-0 rounded-full bg-[#16D4C6]/10 blur-md -z-10" />
           <ArtivaLogo size="xl" showWordmark={false} lightMode={true} />
         </div>
@@ -39,7 +39,7 @@ export function HeroGraphic() {
               }}
             >
               <div 
-                className="w-full h-full bg-[#091D21] border border-[#16858F]/50 rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(22,133,143,0.4)] transition-all hover:scale-110 hover:shadow-[#16D4C6]/40 hover:bg-[#16858F]/20 cursor-pointer"
+                className="w-full h-full bg-[#091D21] border border-[#147A84]/50 rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(22,133,143,0.4)] transition-all hover:scale-110 hover:shadow-[#16D4C6]/40 hover:bg-[#147A84]/20 cursor-pointer"
                 style={{ animation: `float 5s ease-in-out ${floatDelay} infinite` }}
               >
                 <Icon className="w-5 h-5 text-white/90 drop-shadow-md" strokeWidth={1.5} />

@@ -67,14 +67,14 @@ export function ArtisanProformaScreen({ job }) {
             Total amount (NGN)
             <input type="number" min="1" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} required className="mt-2 w-full p-3 border border-slate-200 rounded-xl font-normal" />
           </label>
-          <label className="block p-5 border-2 border-dashed border-[#16858F] rounded-2xl text-center text-[#16858F] cursor-pointer">
+          <label className="block p-5 border-2 border-dashed border-[#147A84] rounded-2xl text-center text-[#147A84] cursor-pointer">
             <input type="file" accept="image/jpeg,image/png,application/pdf" onChange={chooseInvoice} className="hidden" />
             {invoice ? <FileText className="w-6 h-6 mx-auto mb-1" /> : <Upload className="w-6 h-6 mx-auto mb-1" />}
             <span className="text-xs font-bold">{invoice?.name || 'Choose invoice (JPEG, PNG, or PDF)'}</span>
           </label>
           <p className="text-xs text-amber-800 bg-amber-50 p-3 rounded-xl flex gap-2"><AlertCircle className="w-4 h-4 shrink-0" /> An administrator must verify the invoice and independently vetted Paystack recipient before payout.</p>
           {error && <p role="alert" className="p-3 rounded-xl bg-red-50 text-red-800 text-xs font-semibold">{error}</p>}
-          <button type="submit" disabled={submitting || !targetJob?.job_id || !invoice} className="w-full py-4 bg-[#16858F] text-white font-extrabold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50">
+          <button type="submit" disabled={submitting || !targetJob?.job_id || !invoice} className="w-full py-4 bg-[#147A84] text-white font-extrabold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50">
             <Send className="w-4 h-4" /> {submitting ? 'Submitting…' : 'Submit for review'}
           </button>
         </form>

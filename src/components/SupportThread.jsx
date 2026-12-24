@@ -77,7 +77,7 @@ export function SupportThread({ ticket, messages, onReply, onClose, onReopen }) 
       <div className="bg-white rounded-2xl border border-slate-200 p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#16858F]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#147A84]">
               {ticket.reference} · {categoryLabel(ticket.category)}
             </p>
             <h2 className="font-bold text-[#0E3B40] text-base mt-1">{ticket.subject}</h2>
@@ -96,7 +96,7 @@ export function SupportThread({ ticket, messages, onReply, onClose, onReopen }) 
               className={`rounded-2xl border p-4 max-w-[92%] ${
                 mine
                   ? 'bg-white border-slate-200 ml-auto'
-                  : 'bg-[#E8F5F6] border-[#16858F]/25 mr-auto'
+                  : 'bg-[#E8F5F6] border-[#147A84]/25 mr-auto'
               }`}
             >
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -119,14 +119,14 @@ export function SupportThread({ ticket, messages, onReply, onClose, onReopen }) 
             onChange={(e) => setDraft(e.target.value)}
             rows={4}
             maxLength={5000}
-            className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:border-[#16858F] focus:outline-hidden"
+            className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:border-[#147A84] focus:outline-hidden"
           />
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               disabled={busy !== '' || draft.trim().length < 2}
               onClick={() => run('reply', () => onReply(draft.trim()))}
-              className="px-4 py-2.5 bg-[#16858F] hover:bg-[#0E5C63] disabled:opacity-50 text-white text-xs font-bold rounded-xl btn-press"
+              className="px-4 py-2.5 bg-[#147A84] hover:bg-[#0E5C63] disabled:opacity-50 text-white text-xs font-bold rounded-xl btn-press"
             >
               {t('support.sendReply')}
             </button>
@@ -145,7 +145,7 @@ export function SupportThread({ ticket, messages, onReply, onClose, onReopen }) 
           type="button"
           disabled={busy !== ''}
           onClick={() => run('reopen', onReopen)}
-          className="px-4 py-2.5 bg-[#16858F] hover:bg-[#0E5C63] disabled:opacity-50 text-white text-xs font-bold rounded-xl btn-press"
+          className="px-4 py-2.5 bg-[#147A84] hover:bg-[#0E5C63] disabled:opacity-50 text-white text-xs font-bold rounded-xl btn-press"
         >
           {t('support.reopenTicket')}
         </button>

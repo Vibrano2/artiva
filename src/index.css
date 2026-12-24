@@ -14,7 +14,7 @@
 
 @layer base {
   :root {
-    --color-primary: #16858F;
+    --color-primary: #147A84;
     --color-wordmark: #16D4C6;
     --color-navy: #0E3B40;
     --color-dark-bg: #06151F;
@@ -276,7 +276,7 @@
 .input-box input:focus + svg,
 .input-box:focus-within i,
 .input-box:focus-within svg {
-    color: #16858F;
+    color: #147A84;
 }
 
 .forgot {
@@ -329,7 +329,7 @@
 
 .switch.on::after {
     left: 16px;
-    background: #16858F;
+    background: #147A84;
 }
 
 .forgot a {
@@ -340,7 +340,7 @@
 }
 
 .forgot a:hover {
-    color: #16858F;
+    color: #147A84;
 }
 
 .login-form button {
@@ -386,7 +386,7 @@
 .login-form button:hover {
     transform: translateY(-2px);
     color: #ffffff;
-    background: linear-gradient(155deg, #16858F 0%, #0E3B40 100%);
+    background: linear-gradient(155deg, #147A84 0%, #0E3B40 100%);
     box-shadow:
         0 10px 22px rgba(22, 133, 143, 0.25),
         -5px -5px 15px rgba(255, 255, 255, 0.6),
@@ -408,7 +408,7 @@
 }
 
 .login-form .signup-text a {
-    color: #16858F;
+    color: #147A84;
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
@@ -462,4 +462,15 @@ input:-webkit-autofill:active {
         border: none !important;
     }
     .no-print { display: none !important; }
+}
+
+/* WCAG 2.2 AA: visible keyboard focus everywhere (2.4.7 / 2.4.11),
+   never removed by utility outline resets on interactive elements. */
+:focus-visible {
+  outline: 3px solid #16D4C6;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }

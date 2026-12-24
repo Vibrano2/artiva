@@ -4,7 +4,8 @@ import { ArtivaLogo } from '../components/ArtivaLogo';
 import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 import { OfflineBanner } from '../components/OfflineBanner';
-import { ShieldCheck, ArrowRight, Check, RefreshCw } from 'lucide-react';
+import { Turnstile } from '../components/Turnstile';
+import { ShieldCheck, ArrowRight, RefreshCw } from 'lucide-react';
 import { VideoOverlay } from '../components/VideoOverlay';
 import { 
   signInWithPhoneNumber, 
@@ -233,7 +234,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                 ? (authMode === 'signup' ? t('auth.signupTitle') : t('auth.loginTitle'))
                 : t('auth.enterCode')}
             </h1>
-            <p className="text-[14px] text-[#8a8a8a] mb-[30px]">
+            <p className="text-[14px] text-[#595959] mb-[30px]">
               {step === 1
                 ? (authMode === 'signup' ? t('auth.needAccount') : t('auth.already'))
                 : t('auth.otpSent')}
@@ -245,7 +246,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
               <button
                 onClick={() => setAuthMode('signup')}
                 className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-                  authMode === 'signup' ? 'bg-[#16858F] text-white shadow-xs' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
+                  authMode === 'signup' ? 'bg-[#147A84] text-white shadow-xs' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
                 }`}
                 type="button"
               >
@@ -254,7 +255,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
               <button
                 onClick={() => setAuthMode('login')}
                 className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-                  authMode === 'login' ? 'bg-[#16858F] text-white shadow-xs' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
+                  authMode === 'login' ? 'bg-[#147A84] text-white shadow-xs' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
                 }`}
                 type="button"
               >
@@ -287,7 +288,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
           )}
 
           {error && (
-            <div className="mb-4 p-3.5 bg-red-50/90 border border-red-200 text-red-800 text-xs font-semibold rounded-xl text-left shadow-xs">
+            <div role="alert" className="mb-4 p-3.5 bg-red-50/90 border border-red-200 text-red-800 text-xs font-semibold rounded-xl text-left shadow-xs">
               <p>{error}</p>
             </div>
           )}
@@ -304,7 +305,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                       onChange={(e) => setFirstName(e.target.value)}
                       autoComplete="given-name"
                       maxLength={80}
-                      className="mt-1.5 w-full p-[13px_14px] text-[15px] text-[#222] border-[1.5px] border-[#e0e0e0] rounded-[10px] outline-hidden bg-[#fafafa] focus:border-[#16858F] focus:bg-white focus:ring-4 focus:ring-[#16858F]/25"
+                      className="mt-1.5 w-full p-[13px_14px] text-[15px] text-[#222] border-[1.5px] border-[#e0e0e0] rounded-[10px] outline-hidden bg-[#fafafa] focus:border-[#147A84] focus:bg-white focus:ring-4 focus:ring-[#147A84]/25"
                       required
                     />
                   </label>
@@ -316,22 +317,24 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                       onChange={(e) => setLastName(e.target.value)}
                       autoComplete="family-name"
                       maxLength={80}
-                      className="mt-1.5 w-full p-[13px_14px] text-[15px] text-[#222] border-[1.5px] border-[#e0e0e0] rounded-[10px] outline-hidden bg-[#fafafa] focus:border-[#16858F] focus:bg-white focus:ring-4 focus:ring-[#16858F]/25"
+                      className="mt-1.5 w-full p-[13px_14px] text-[15px] text-[#222] border-[1.5px] border-[#e0e0e0] rounded-[10px] outline-hidden bg-[#fafafa] focus:border-[#147A84] focus:bg-white focus:ring-4 focus:ring-[#147A84]/25"
                       required
                     />
                   </label>
                 </div>
               )}
               <div className="text-left">
-                <label className="block text-[13px] font-semibold text-[#444] mb-1.5">
+                <label htmlFor="auth-phone" className="block text-[13px] font-semibold text-[#444] mb-1.5">
                   {t('auth.phone')}
                 </label>
-                <div className="flex items-center rounded-[10px] border-[1.5px] border-[#e0e0e0] bg-[#fafafa] focus-within:border-[#16858F] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#16858F]/25 overflow-hidden transition-all">
+                <div className="flex items-center rounded-[10px] border-[1.5px] border-[#e0e0e0] bg-[#fafafa] focus-within:border-[#147A84] focus-within:bg-white focus-within:ring-4 focus-within:ring-[#147A84]/25 overflow-hidden transition-all">
                   <span className="px-3 py-[13px] text-[#444] font-semibold text-[15px] border-r border-[#e0e0e0] flex items-center gap-1.5 bg-gray-50/50">
                     <span className="text-base">🇳🇬</span> +234
                   </span>
                   <input
+                    id="auth-phone"
                     type="tel"
+                    autoComplete="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
                     placeholder={t('auth.phonePlaceholder')}
@@ -342,24 +345,26 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                 </div>
               </div>
 
-              <div 
-                onClick={() => setNdprConsent(!ndprConsent)}
-                className="flex items-start gap-3 cursor-pointer select-none p-2 rounded-xl hover:bg-white/30 transition-colors text-left"
-              >
-                <div className="flex items-center justify-center h-5">
-                  <div className={`w-5 h-5 rounded-sm flex items-center justify-center border transition-colors ${ndprConsent ? 'bg-[#16858F] border-[#16858F]' : 'bg-[#fafafa] border-[#e0e0e0]'}`}>
-                    {ndprConsent && <Check className="w-3.5 h-3.5 text-white stroke-[3]" />}
-                  </div>
-                </div>
-                <p className="text-[13px] text-[#444] leading-5">
-                  I agree to <span className="font-bold hover:underline">Artiva's Terms</span> and <span className="font-bold hover:underline">Privacy Policy</span>.
-                </p>
-              </div>
+              <label className="flex items-start gap-3 cursor-pointer select-none p-2 min-h-[44px] rounded-xl hover:bg-white/30 transition-colors text-left">
+                <input
+                  type="checkbox"
+                  checked={ndprConsent}
+                  onChange={(e) => setNdprConsent(e.target.checked)}
+                  className="w-5 h-5 mt-0.5 accent-[#147A84] flex-shrink-0"
+                />
+                <span className="text-[13px] text-[#444] leading-5">
+                  I agree to{' '}
+                  <a href="/terms" onClick={(e) => { e.preventDefault(); navigateTo('terms'); }} className="font-bold underline">Artiva's Terms</a>
+                  {' '}and{' '}
+                  <a href="/privacy" onClick={(e) => { e.preventDefault(); navigateTo('privacy'); }} className="font-bold underline">Privacy Policy</a>.
+                </span>
+              </label>
+              <Turnstile action="auth" />
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full p-[14px] text-[15px] font-bold text-white bg-[#16858F] border-none rounded-[10px] cursor-pointer transition-all hover:bg-[#0E5C63] active:translate-y-px disabled:opacity-50 mt-1.5 flex justify-center items-center gap-2 shadow-[0_4px_10px_rgba(22,133,143,0.3)]"
+                className="w-full p-[14px] text-[15px] font-bold text-white bg-[#147A84] border-none rounded-[10px] cursor-pointer transition-all hover:bg-[#0E5C63] active:translate-y-px disabled:opacity-50 mt-1.5 flex justify-center items-center gap-2 shadow-[0_4px_10px_rgba(22,133,143,0.3)]"
               >
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -374,15 +379,18 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
           ) : (
             <form onSubmit={handleVerifyOtp} className="space-y-[18px]">
               <div className="text-left">
-                <label className="block text-[13px] font-semibold text-[#444] mb-1.5 text-center">
+                <label htmlFor="auth-otp" className="block text-[13px] font-semibold text-[#444] mb-1.5 text-center">
                   Enter 6-Digit OTP
                 </label>
                 <input
+                  id="auth-otp"
                   type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
                   value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
                   placeholder="• • • • • •"
-                  className="w-full p-[13px_14px] text-center text-2xl tracking-[0.4em] font-bold text-[#222] border-[1.5px] border-[#e0e0e0] rounded-[10px] outline-hidden bg-[#fafafa] transition-all focus:border-[#16858F] focus:bg-white focus:ring-4 focus:ring-[#16858F]/25"
+                  className="w-full p-[13px_14px] text-center text-2xl tracking-[0.4em] font-bold text-[#222] border-[1.5px] border-[#e0e0e0] rounded-[10px] outline-hidden bg-[#fafafa] transition-all focus:border-[#147A84] focus:bg-white focus:ring-4 focus:ring-[#147A84]/25"
                   maxLength={6}
                   autoFocus
                 />
@@ -412,7 +420,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
               <button
                 type="submit"
                 disabled={loading || otp.length < 6}
-                className="w-full p-[14px] text-[15px] font-bold text-white bg-[#16858F] border-none rounded-[10px] cursor-pointer transition-all hover:bg-[#0E5C63] active:translate-y-px disabled:opacity-50 mt-1.5 flex justify-center items-center gap-2 shadow-[0_4px_10px_rgba(22,133,143,0.3)]"
+                className="w-full p-[14px] text-[15px] font-bold text-white bg-[#147A84] border-none rounded-[10px] cursor-pointer transition-all hover:bg-[#0E5C63] active:translate-y-px disabled:opacity-50 mt-1.5 flex justify-center items-center gap-2 shadow-[0_4px_10px_rgba(22,133,143,0.3)]"
               >
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -428,7 +436,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
         </div>
       </main>
 
-      <footer className="p-4 text-center text-xs text-[#8a8a8a] flex items-center justify-center gap-1.5 relative z-20 mix-blend-multiply">
+      <footer className="p-4 text-center text-xs text-[#595959] flex items-center justify-center gap-1.5 relative z-20 mix-blend-multiply">
         <ShieldCheck className="w-4 h-4" />
         <span>Protected job payments • Life Camp, Abuja</span>
       </footer>

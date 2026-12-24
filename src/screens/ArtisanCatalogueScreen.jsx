@@ -101,7 +101,7 @@ export function ArtisanCatalogueScreen() {
           <div role="alert" className="bg-white p-8 rounded-3xl border border-red-200 text-center space-y-3">
             <p className="font-bold text-[#0E3B40]">Couldn&apos;t load catalogue bookings</p>
             <p className="text-xs text-slate-500">{loadError}</p>
-            <button type="button" onClick={load} className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl">
+            <button type="button" onClick={load} className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl">
               Try again
             </button>
           </div>
@@ -111,7 +111,7 @@ export function ArtisanCatalogueScreen() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h1 className="font-extrabold text-[#0E3B40] flex items-center gap-2">
-                    <Tag className="w-5 h-5 text-[#16858F]" /> Fixed-price catalogue work
+                    <Tag className="w-5 h-5 text-[#147A84]" /> Fixed-price catalogue work
                   </h1>
                   <p className="text-xs text-slate-500 mt-1">
                     Clients book services at a set price. If you opt in, you are invited to bookings
@@ -123,7 +123,7 @@ export function ArtisanCatalogueScreen() {
                   aria-label="Receive fixed-price catalogue bookings"
                   onClick={toggleOptIn} disabled={busy === 'opt-in'}
                   className={`shrink-0 w-12 h-7 rounded-full p-1 transition-colors disabled:opacity-50 ${
-                    preferences?.opt_in ? 'bg-[#16858F]' : 'bg-slate-300'
+                    preferences?.opt_in ? 'bg-[#147A84]' : 'bg-slate-300'
                   }`}>
                   <span className={`block w-5 h-5 bg-white rounded-full transition-transform ${
                     preferences?.opt_in ? 'translate-x-5' : ''
@@ -153,7 +153,7 @@ export function ArtisanCatalogueScreen() {
                         <input type="checkbox" checked={!optedOut} disabled={busy === service.id}
                           onChange={() => toggleServiceOptOut(service.id)}
                           aria-label={`Accept ${service.title} bookings`}
-                          className="w-5 h-5 accent-[#16858F] shrink-0" />
+                          className="w-5 h-5 accent-[#147A84] shrink-0" />
                       </label>
                     );
                   })}
@@ -171,7 +171,7 @@ export function ArtisanCatalogueScreen() {
                 <h2 className="font-bold text-[#0E3B40] text-sm">
                   Invitations {openInvites.length > 0 && `(${openInvites.length} open)`}
                 </h2>
-                <button type="button" onClick={load} aria-label="Refresh invitations" className="p-2 text-[#16858F]">
+                <button type="button" onClick={load} aria-label="Refresh invitations" className="p-2 text-[#147A84]">
                   <RefreshCw className="w-4 h-4" />
                 </button>
               </div>
@@ -191,7 +191,7 @@ export function ArtisanCatalogueScreen() {
                         <p className="font-bold text-sm text-[#0E3B40]">{snapshot.title || job.title}</p>
                         <p className="text-[11px] text-slate-500 line-clamp-2">{job.description}</p>
                       </div>
-                      <span className="font-extrabold text-[#16858F] whitespace-nowrap">
+                      <span className="font-extrabold text-[#147A84] whitespace-nowrap">
                         {formatKobo(snapshot.totalPriceKobo ?? Math.round(Number(job.budget || 0) * 100))}
                       </span>
                     </div>
@@ -218,7 +218,7 @@ export function ArtisanCatalogueScreen() {
                     <div className="flex gap-2">
                       <button type="button" disabled={busy === invitation.invite_id}
                         onClick={() => respond(invitation, 'accept')}
-                        className="flex-1 py-2.5 bg-[#16858F] text-white text-xs font-extrabold rounded-xl disabled:opacity-50 flex items-center justify-center gap-1">
+                        className="flex-1 py-2.5 bg-[#147A84] text-white text-xs font-extrabold rounded-xl disabled:opacity-50 flex items-center justify-center gap-1">
                         <Check className="w-4 h-4" /> Accept at fixed price
                       </button>
                       <button type="button" disabled={busy === invitation.invite_id}
@@ -249,7 +249,7 @@ export function ArtisanCatalogueScreen() {
                     {invitation.status === 'accepted' && (
                       <button type="button"
                         onClick={() => navigateTo('chat_screen', { job: invitation.job })}
-                        className="px-3 py-1.5 bg-[#E8F5F6] text-[#16858F] text-xs font-bold rounded-xl shrink-0">
+                        className="px-3 py-1.5 bg-[#E8F5F6] text-[#147A84] text-xs font-bold rounded-xl shrink-0">
                         Open chat
                       </button>
                     )}

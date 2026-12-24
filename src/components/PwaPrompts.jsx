@@ -67,7 +67,7 @@ export function PwaPrompts() {
 
       {!inCheckout && updateReady && (
         <div role="status" className="fixed bottom-4 left-4 right-4 z-[65] max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-xl p-4 flex gap-3">
-          <RefreshCw className="w-5 h-5 text-[#16858F] flex-shrink-0 mt-0.5" aria-hidden="true" />
+          <RefreshCw className="w-5 h-5 text-[#147A84] flex-shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-[#0E3B40]">{t('common.updateTitle')}</p>
             <p className="text-xs text-slate-600 mt-0.5">{t('common.updateBody')}</p>
@@ -75,7 +75,7 @@ export function PwaPrompts() {
               <button
                 type="button"
                 onClick={applyServiceWorkerUpdate}
-                className="px-3.5 py-2 bg-[#16858F] text-white text-xs font-bold rounded-lg btn-press"
+                className="px-3.5 py-2 bg-[#147A84] text-white text-xs font-bold rounded-lg btn-press"
               >
                 {t('common.updateNow')}
               </button>
@@ -93,7 +93,7 @@ export function PwaPrompts() {
 
       {!inCheckout && !updateReady && installEvent && (
         <div role="status" className="fixed bottom-4 left-4 right-4 z-[65] max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-xl p-4 flex gap-3">
-          <Download className="w-5 h-5 text-[#16858F] flex-shrink-0 mt-0.5" aria-hidden="true" />
+          <Download className="w-5 h-5 text-[#147A84] flex-shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-[#0E3B40]">{t('common.installTitle')}</p>
             <p className="text-xs text-slate-600 mt-0.5">{t('common.installBody')}</p>
@@ -101,7 +101,7 @@ export function PwaPrompts() {
               <button
                 type="button"
                 onClick={install}
-                className="px-3.5 py-2 bg-[#16858F] text-white text-xs font-bold rounded-lg btn-press"
+                className="px-3.5 py-2 bg-[#147A84] text-white text-xs font-bold rounded-lg btn-press"
               >
                 {t('common.install')}
               </button>

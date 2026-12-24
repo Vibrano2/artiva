@@ -14,9 +14,9 @@ import {
 } from 'lucide-react';
 
 const QUOTE_STATUS_META = {
-  submitted: { label: 'Quote received', classes: 'bg-[#E8F5F6] text-[#16858F]' },
-  pending: { label: 'Quote received', classes: 'bg-[#E8F5F6] text-[#16858F]' },
-  active: { label: 'Quote received', classes: 'bg-[#E8F5F6] text-[#16858F]' },
+  submitted: { label: 'Quote received', classes: 'bg-[#E8F5F6] text-[#147A84]' },
+  pending: { label: 'Quote received', classes: 'bg-[#E8F5F6] text-[#147A84]' },
+  active: { label: 'Quote received', classes: 'bg-[#E8F5F6] text-[#147A84]' },
   accepted: { label: 'Accepted', classes: 'bg-emerald-100 text-emerald-800' },
   declined: { label: 'Declined', classes: 'bg-slate-100 text-slate-500' },
   rejected: { label: 'Declined', classes: 'bg-slate-100 text-slate-500' },
@@ -37,7 +37,7 @@ const ROUND_BANNERS = {
   },
   converted: {
     Icon: RefreshCw,
-    classes: 'bg-[#E8F5F6] border-[#16858F]/30 text-[#0E3B40]',
+    classes: 'bg-[#E8F5F6] border-[#147A84]/30 text-[#0E3B40]',
     text: 'This job was converted to normal matching. Pick an artisan from your matches to continue.',
   },
 };
@@ -126,7 +126,7 @@ export function ClientQuotesScreen() {
             </p>
             <button
               onClick={() => navigateTo('client_dash')}
-              className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl"
+              className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl"
             >
               Go to Dashboard
             </button>
@@ -275,25 +275,25 @@ export function ClientQuotesScreen() {
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-semibold text-slate-600">
             {job?.location && (
-              <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-[#16858F]" />{job.location}</span>
+              <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-[#147A84]" />{job.location}</span>
             )}
             <span>Target budget: <strong className="text-[#0E3B40]">{formatNaira(job?.budget)}</strong></span>
             {job?.scheduled_for
-              ? <span className="flex items-center gap-1"><CalendarClock className="w-3.5 h-3.5 text-[#16858F]" />{formatScheduled(job.scheduled_for)}</span>
+              ? <span className="flex items-center gap-1"><CalendarClock className="w-3.5 h-3.5 text-[#147A84]" />{formatScheduled(job.scheduled_for)}</span>
               : job?.urgency && <span>{job.urgency}</span>}
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-semibold text-slate-600 border-t border-slate-100 pt-2">
             <span className="flex items-center gap-1">
-              <Users className="w-3.5 h-3.5 text-[#16858F]" />
+              <Users className="w-3.5 h-3.5 text-[#147A84]" />
               {invitedCount != null ? `${invitedCount} artisan${invitedCount === 1 ? '' : 's'} invited` : 'Artisans invited'}
             </span>
             <span className="flex items-center gap-1">
-              <FileText className="w-3.5 h-3.5 text-[#16858F]" />
+              <FileText className="w-3.5 h-3.5 text-[#147A84]" />
               {quotes.length} quote{quotes.length === 1 ? '' : 's'} received
             </span>
             {deadline && (
               <span className="flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-[#16858F]" />
+                <Clock className="w-3.5 h-3.5 text-[#147A84]" />
                 {isOpen ? quoteTimeLeft(deadline, now) : `Closed ${formatScheduled(deadline)}`}
               </span>
             )}
@@ -315,7 +315,7 @@ export function ClientQuotesScreen() {
               {['matched', 'in_progress', 'completed'].includes(job?.status) && (
                 <button
                   onClick={() => navigateTo('chat_screen', { job })}
-                  className="px-3 py-2 bg-[#16858F] text-white text-xs font-bold rounded-xl"
+                  className="px-3 py-2 bg-[#147A84] text-white text-xs font-bold rounded-xl"
                 >
                   Open Job Chat
                 </button>
@@ -339,7 +339,7 @@ export function ClientQuotesScreen() {
             {quoteStatus === 'converted' && (
               <button
                 onClick={() => navigateTo('match_list', { job })}
-                className="px-3 py-2 bg-[#16858F] text-white text-xs font-bold rounded-xl"
+                className="px-3 py-2 bg-[#147A84] text-white text-xs font-bold rounded-xl"
               >
                 View Matched Artisans
               </button>
@@ -347,7 +347,7 @@ export function ClientQuotesScreen() {
             {quoteStatus === 'closed' && (
               <button
                 onClick={() => navigateTo('post_job')}
-                className="px-3 py-2 bg-[#16858F] text-white text-xs font-bold rounded-xl"
+                className="px-3 py-2 bg-[#147A84] text-white text-xs font-bold rounded-xl"
               >
                 Post a New Job
               </button>
@@ -371,7 +371,7 @@ export function ClientQuotesScreen() {
                 aria-pressed={sort === value}
                 className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border ${
                   sort === value
-                    ? 'bg-[#16858F] text-white border-[#16858F]'
+                    ? 'bg-[#147A84] text-white border-[#147A84]'
                     : 'bg-white text-slate-600 border-slate-200'
                 }`}
               >
@@ -380,7 +380,7 @@ export function ClientQuotesScreen() {
             ))}
             <button
               onClick={() => load()}
-              className="p-2 text-slate-500 hover:text-[#16858F] rounded-full hover:bg-slate-100"
+              className="p-2 text-slate-500 hover:text-[#147A84] rounded-full hover:bg-slate-100"
               title="Refresh quotes"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -395,7 +395,7 @@ export function ClientQuotesScreen() {
             <AlertTriangle className="w-8 h-8 text-red-500 mx-auto" />
             <h4 className="font-bold text-[#0E3B40]">Couldn&apos;t load quotes</h4>
             <p className="text-xs text-slate-500">{loadError}</p>
-            <button onClick={() => load()} className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl">
+            <button onClick={() => load()} className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl">
               Try Again
             </button>
           </div>
@@ -409,7 +409,7 @@ export function ClientQuotesScreen() {
                 : 'No artisan sent a quote before this round ended.'}
             </p>
             {isOpen && (
-              <button onClick={() => load()} className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl">
+              <button onClick={() => load()} className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl">
                 Refresh
               </button>
             )}
@@ -434,12 +434,12 @@ export function ClientQuotesScreen() {
                   <div className="flex items-start gap-3">
                     <div className="relative flex-shrink-0">
                       {artisan.work_photos?.[0] ? (
-                        <img src={artisan.work_photos[0]} alt={artisanName(artisan)} className="w-14 h-14 rounded-2xl object-cover border border-slate-100" />
+                        <img loading="lazy" decoding="async" src={artisan.work_photos[0]} alt={artisanName(artisan)} className="w-14 h-14 rounded-2xl object-cover border border-slate-100" />
                       ) : (
                         <div className="w-14 h-14 rounded-2xl bg-slate-200" aria-hidden="true" />
                       )}
                       {(artisan.is_verified || artisan.verified) && (
-                        <span className="absolute -bottom-1 -right-1 bg-[#16858F] text-white p-0.5 rounded-full ring-2 ring-white" title="Identity reviewed">
+                        <span className="absolute -bottom-1 -right-1 bg-[#147A84] text-white p-0.5 rounded-full ring-2 ring-white" title="Identity reviewed">
                           <ShieldCheck className="w-3.5 h-3.5" />
                         </span>
                       )}
@@ -451,7 +451,7 @@ export function ClientQuotesScreen() {
                           {meta.label}
                         </span>
                       </div>
-                      <p className="text-xs font-semibold text-[#16858F]">
+                      <p className="text-xs font-semibold text-[#147A84]">
                         {artisan.trade || job?.trade}
                         {artisan.location ? ` • ${artisan.location}` : ''}
                       </p>
@@ -461,7 +461,7 @@ export function ClientQuotesScreen() {
                           {artisan.reputation_score ? `${artisan.reputation_score} rating` : 'Not rated yet'}
                         </span>
                         <span className="flex items-center gap-1">
-                          <Award className="w-3.5 h-3.5 text-[#16858F]" />
+                          <Award className="w-3.5 h-3.5 text-[#147A84]" />
                           {Number(artisan.completed_jobs || 0)} jobs done
                         </span>
                         {(artisan.is_verified || artisan.verified) && <span>Identity reviewed</span>}
@@ -473,7 +473,7 @@ export function ClientQuotesScreen() {
                   {artisan.work_photos?.length > 1 && (
                     <div className="flex gap-2">
                       {artisan.work_photos.slice(0, 4).map((photo, i) => (
-                        <img key={i} src={photo} alt={`Work sample ${i + 1}`} className="w-16 h-16 rounded-xl object-cover border border-slate-100" />
+                        <img loading="lazy" decoding="async" key={i} src={photo} alt={`Work sample ${i + 1}`} className="w-16 h-16 rounded-xl object-cover border border-slate-100" />
                       ))}
                     </div>
                   )}
@@ -493,7 +493,7 @@ export function ClientQuotesScreen() {
                   </div>
 
                   {quote.message && (
-                    <p className="text-xs text-slate-600 leading-relaxed border-l-2 border-[#16858F] pl-3">
+                    <p className="text-xs text-slate-600 leading-relaxed border-l-2 border-[#147A84] pl-3">
                       “{quote.message}”
                     </p>
                   )}
@@ -501,13 +501,13 @@ export function ClientQuotesScreen() {
                   <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-semibold text-slate-600">
                     {quote.estimated_duration_minutes && (
                       <span className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-[#16858F]" />
+                        <Clock className="w-3.5 h-3.5 text-[#147A84]" />
                         About {formatDurationMinutes(quote.estimated_duration_minutes)}
                       </span>
                     )}
                     {quote.earliest_availability && (
                       <span className="flex items-center gap-1">
-                        <CalendarClock className="w-3.5 h-3.5 text-[#16858F]" />
+                        <CalendarClock className="w-3.5 h-3.5 text-[#147A84]" />
                         Earliest: {formatScheduled(quote.earliest_availability)}
                       </span>
                     )}
@@ -518,7 +518,7 @@ export function ClientQuotesScreen() {
                     <button
                       onClick={() => { setActionError(null); setConfirmQuote(quote); }}
                       disabled={busy !== null}
-                      className="w-full py-3 bg-[#16858F] hover:bg-[#0E5C63] text-white text-sm font-extrabold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50 btn-press"
+                      className="w-full py-3 bg-[#147A84] hover:bg-[#0E5C63] text-white text-sm font-extrabold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50 btn-press"
                     >
                       Accept this quote <ArrowRight className="w-4 h-4" />
                     </button>
@@ -565,7 +565,7 @@ export function ClientQuotesScreen() {
                                 onChange={() => setInviteSelection((prev) => (
                                   selected ? prev.filter((id) => id !== fav.uid) : [...prev, fav.uid]
                                 ))}
-                                className="w-4 h-4 accent-[#16858F]"
+                                className="w-4 h-4 accent-[#147A84]"
                               />
                               <span className="flex-1 truncate">
                                 {`${fav.first_name || ''} ${fav.last_name || ''}`.trim() || fav.name || 'Artisan'}
@@ -577,7 +577,7 @@ export function ClientQuotesScreen() {
                         <button
                           onClick={handleInvite}
                           disabled={!inviteSelection.length || busy !== null}
-                          className="w-full py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl disabled:opacity-50"
+                          className="w-full py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl disabled:opacity-50"
                         >
                           {busy === 'invite' ? 'Inviting…' : `Invite selected (${inviteSelection.length})`}
                         </button>
@@ -612,7 +612,7 @@ export function ClientQuotesScreen() {
               <button
                 onClick={() => setCloseAction('convert')}
                 disabled={busy !== null}
-                className="py-2.5 bg-[#E8F5F6] text-[#16858F] text-xs font-bold rounded-xl disabled:opacity-50"
+                className="py-2.5 bg-[#E8F5F6] text-[#147A84] text-xs font-bold rounded-xl disabled:opacity-50"
               >
                 Convert to matching
               </button>
@@ -658,7 +658,7 @@ export function ClientQuotesScreen() {
               <button
                 onClick={handleAccept}
                 disabled={busy === 'accept'}
-                className="py-3 bg-[#16858F] hover:bg-[#0E5C63] text-white text-sm font-extrabold rounded-2xl disabled:opacity-50"
+                className="py-3 bg-[#147A84] hover:bg-[#0E5C63] text-white text-sm font-extrabold rounded-2xl disabled:opacity-50"
               >
                 {busy === 'accept' ? 'Accepting…' : 'Accept & pay'}
               </button>
@@ -691,7 +691,7 @@ export function ClientQuotesScreen() {
                 onClick={handleClose}
                 disabled={busy === 'close'}
                 className={`py-3 text-white text-sm font-extrabold rounded-2xl disabled:opacity-50 ${
-                  closeAction === 'convert' ? 'bg-[#16858F] hover:bg-[#0E5C63]' : 'bg-red-600 hover:bg-red-700'
+                  closeAction === 'convert' ? 'bg-[#147A84] hover:bg-[#0E5C63]' : 'bg-red-600 hover:bg-red-700'
                 }`}
               >
                 {busy === 'close' ? 'Working…' : closeAction === 'convert' ? 'Convert' : 'Cancel job'}

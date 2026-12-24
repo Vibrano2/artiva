@@ -61,7 +61,7 @@ export function AvailabilityEditor() {
   return (
     <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
       <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] flex items-center gap-1.5">
-        <CalendarClock className="w-4 h-4 text-[#16858F]" /> Weekly Availability
+        <CalendarClock className="w-4 h-4 text-[#147A84]" /> Weekly Availability
       </h3>
       <p className="text-[11px] text-slate-500">
         {configured
@@ -77,7 +77,7 @@ export function AvailabilityEditor() {
                 type="checkbox"
                 checked={days[day].enabled}
                 onChange={(e) => setDays((prev) => prev.map((d, i) => (i === day ? { ...d, enabled: e.target.checked } : d)))}
-                className="accent-[#16858F]"
+                className="accent-[#147A84]"
               />
               {label.slice(0, 3)}
             </label>
@@ -136,7 +136,7 @@ export function AvailabilityEditor() {
         type="button"
         onClick={save}
         disabled={saving}
-        className="w-full py-3 bg-[#16858F] hover:bg-[#0E5C63] text-white text-xs font-extrabold rounded-xl disabled:opacity-50 btn-press"
+        className="w-full py-3 bg-[#147A84] hover:bg-[#0E5C63] text-white text-xs font-extrabold rounded-xl disabled:opacity-50 btn-press"
       >
         {saving ? 'Saving…' : 'Save Availability'}
       </button>

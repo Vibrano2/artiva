@@ -1,10 +1,8 @@
 # Artiva frontend (cPanel / Apache / LiteSpeed document root).
 # This file is copied from public/ into dist/ by `npm run build`.
 #
-# BEFORE GOING LIVE: replace https://api.yourdomain.com in the
-# Content-Security-Policy connect-src below with the real API origin
-# (the same value as VITE_API_BASE_URL at build time), or API calls
-# from the browser will be blocked by CSP.
+# API origin: https://api.myartiva.app (must match VITE_API_BASE_URL
+# at build time, or browser API calls will be blocked by CSP).
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
@@ -14,18 +12,17 @@
   RewriteCond %{HTTPS} off
   RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-  # SEO: sitemap/robots always come from the backend (canonical URLs are
-  # built from FRONTEND_URL). Replace api.yourdomain.com with the real API
-  # origin (same placeholder as the CSP connect-src below). Requires
-  # mod_proxy; if your host disables it, change [P,L] to [R=302,L] —
-  # crawlers still get the content, just on the API origin.
-  RewriteRule ^(sitemap\.xml|robots\.txt)$ https://api.yourdomain.com/$1 [P,L]
+  # SEO: dynamic sitemap from backend (artisan/catalogue URLs; canonical
+  # URLs built from FRONTEND_URL). robots.txt is served statically from
+  # public/robots.txt so crawler policy stays live even if API is down;
+  # backend robotsTxt() mirrors the same policy. Requires mod_proxy.
+  RewriteRule ^sitemap\.xml$ https://api.myartiva.app/sitemap.xml [P,L]
 
   # SEO: crawlers/social scrapers get prerendered HTML (meta/OG/JSON-LD)
   # from the backend for public profile, trade/city and catalogue pages;
   # everyone else gets the SPA below.
   RewriteCond %{HTTP_USER_AGENT} (googlebot|bingbot|duckduckbot|facebookexternalhit|twitterbot|linkedinbot|whatsapp|telegrambot|slackbot|discordbot|applebot|yandexbot|baiduspider) [NC]
-  RewriteRule ^(artisan/[^/]+|services/[^/]+/[^/]+|catalogue/[^/]+)$ https://api.yourdomain.com/$1 [P,L]
+  RewriteRule ^(artisan/[^/]+|services/[^/]+/[^/]+|catalogue/[^/]+)$ https://api.myartiva.app/$1 [P,L]
 
   # SPA fallback: don't rewrite existing files or directories
   RewriteRule ^index\.html$ - [L]
@@ -58,7 +55,12 @@
   # - form-action: Paystack hosted checkout redirect.
   # - style 'unsafe-inline': React inline styles / Tailwind runtime styles.
   # - img https:: artisan/profile images may be served from external hosts.
-  Header set Content-Security-Policy "default-src 'self'; script-src 'self' https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://api.yourdomain.com https://*.googleapis.com wss://*.googleapis.com https://www.google-analytics.com https://*.google-analytics.com; frame-src https://www.google.com https://*.firebaseapp.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://checkout.paystack.com; frame-ancestors 'none'"
+  Header set Content-Security-Policy "default-src 'self'; script-src 'self' https://www.google.com https://www.gstatic.com https://challenges.cloudflare.com https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://api.myartiva.app https://*.googleapis.com wss://*.googleapis.com https://www.google-analytics.com https://*.google-analytics.com https://challenges.cloudflare.com; frame-src https://www.google.com https://*.firebaseapp.com https://challenges.cloudflare.com; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://checkout.paystack.com; frame-ancestors 'none'"
+
+  # Private/auth/admin SPA paths: never index (meta robots in the SPA
+  # says the same; this header covers crawlers that don't run JS).
+  SetEnvIf Request_URI "^/(login|signup|admin|jobs|support|organizations|org-invite|academy|safety-centre|my-public-profile|job-status)(/|$)" ARTIVA_NOINDEX=1
+  Header set X-Robots-Tag "noindex, nofollow" env=ARTIVA_NOINDEX
 
   # --- Cache-Control ---
   # HTML, service worker and manifest: always revalidate so a new deploy

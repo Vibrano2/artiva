@@ -1,0 +1,99 @@
+# Artiva (myartiva.app) — crawler policy.
+# NOTE: in production .htaccess proxies /robots.txt and /sitemap.xml to
+# the backend (dynamic artisan/catalogue URLs). This static file is the
+# fallback and the policy the backend response must mirror — keep both
+# in sync (see docs/LAUNCH_FRONTEND.md).
+#
+# AI policy (privacy-respecting default): AI *search* crawlers that
+# cite/link back are allowed on public pages; AI *training* crawlers
+# are disallowed. Private routes are disallowed for everyone.
+
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /jobs
+Disallow: /support
+Disallow: /organizations
+Disallow: /org-invite/
+Disallow: /academy
+Disallow: /safety-centre
+Disallow: /my-public-profile
+Disallow: /job-status/
+
+# AI search / answer engines (allowed, public pages only)
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /support
+Disallow: /job-status/
+Disallow: /org-invite/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /support
+Disallow: /job-status/
+Disallow: /org-invite/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /support
+Disallow: /job-status/
+Disallow: /org-invite/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /support
+Disallow: /job-status/
+Disallow: /org-invite/
+
+User-agent: Applebot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /support
+Disallow: /job-status/
+Disallow: /org-invite/
+
+# AI training crawlers (disallowed)
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
+
+User-agent: Applebot-Extended
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+User-agent: meta-externalagent
+Disallow: /
+
+Sitemap: https://myartiva.app/sitemap.xml

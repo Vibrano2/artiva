@@ -184,7 +184,7 @@ export function AdminCatalogueScreen() {
     }
   };
 
-  const inputClass = 'w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden';
+  const inputClass = 'w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden';
   const labelClass = 'text-[10px] font-bold text-slate-400 uppercase tracking-widest';
 
   return (
@@ -193,7 +193,7 @@ export function AdminCatalogueScreen() {
       <main className="max-w-md mx-auto px-4 py-4 space-y-4">
         <div>
           <h1 className="text-xl font-extrabold text-[#0E3B40] flex items-center gap-2">
-            <Tag className="w-5 h-5 text-[#16858F]" /> Fixed-price catalogue
+            <Tag className="w-5 h-5 text-[#147A84]" /> Fixed-price catalogue
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             Services clients can book in one tap at a set price. Only active services are public;
@@ -203,7 +203,7 @@ export function AdminCatalogueScreen() {
 
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={() => setForm({ ...emptyForm })}
-            className="py-3 bg-[#16858F] text-white text-xs font-extrabold rounded-2xl flex items-center justify-center gap-1.5">
+            className="py-3 bg-[#147A84] text-white text-xs font-extrabold rounded-2xl flex items-center justify-center gap-1.5">
             <Plus className="w-4 h-4" /> New service
           </button>
           <button type="button" onClick={handleSeed} disabled={busy === 'seed'}
@@ -213,7 +213,7 @@ export function AdminCatalogueScreen() {
         </div>
 
         {form && (
-          <section className="bg-white p-5 rounded-3xl border border-[#16858F]/40 space-y-3">
+          <section className="bg-white p-5 rounded-3xl border border-[#147A84]/40 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-extrabold text-[#0E3B40] text-sm">
                 {form.id ? 'Edit service' : 'New service'}
@@ -291,7 +291,7 @@ export function AdminCatalogueScreen() {
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#0E3B40]">Add-ons</h3>
                 <button type="button"
                   onClick={() => setField('addOns', [...form.addOns, { label: '', priceNaira: '', durationDeltaMinutes: '', allowQuantity: true }])}
-                  className="text-xs font-bold text-[#16858F] flex items-center gap-1">
+                  className="text-xs font-bold text-[#147A84] flex items-center gap-1">
                   <Plus className="w-3.5 h-3.5" /> Add option
                 </button>
               </div>
@@ -337,10 +337,10 @@ export function AdminCatalogueScreen() {
               <span>Live for booking (active)</span>
               <input type="checkbox" checked={form.active}
                 onChange={(e) => setField('active', e.target.checked)}
-                className="w-5 h-5 accent-[#16858F]" />
+                className="w-5 h-5 accent-[#147A84]" />
             </label>
             <button type="button" onClick={handleSave} disabled={saving}
-              className="w-full py-3.5 bg-[#16858F] text-white font-extrabold text-sm rounded-2xl disabled:opacity-50">
+              className="w-full py-3.5 bg-[#147A84] text-white font-extrabold text-sm rounded-2xl disabled:opacity-50">
               {saving ? 'Saving…' : form.id ? 'Save changes' : 'Create service'}
             </button>
           </section>
@@ -354,7 +354,7 @@ export function AdminCatalogueScreen() {
           <div role="alert" className="bg-white p-8 rounded-3xl border border-red-200 text-center space-y-3">
             <p className="font-bold text-[#0E3B40]">Couldn&apos;t load the catalogue</p>
             <p className="text-xs text-slate-500">{loadError}</p>
-            <button type="button" onClick={load} className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl">
+            <button type="button" onClick={load} className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl">
               Try again
             </button>
           </div>
@@ -391,13 +391,13 @@ export function AdminCatalogueScreen() {
                       )}
                     </div>
                   </div>
-                  <span className="font-extrabold text-[#16858F] whitespace-nowrap">
+                  <span className="font-extrabold text-[#147A84] whitespace-nowrap">
                     {formatKobo(service.base_price_kobo)}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button type="button" onClick={() => setForm(formFromService(service))}
-                    className="px-3 py-2 bg-[#E8F5F6] text-[#16858F] text-xs font-bold rounded-xl flex items-center gap-1">
+                    className="px-3 py-2 bg-[#E8F5F6] text-[#147A84] text-xs font-bold rounded-xl flex items-center gap-1">
                     <Pencil className="w-3.5 h-3.5" /> Edit
                   </button>
                   <button type="button" disabled={busy === service.id} onClick={() => toggleActive(service)}

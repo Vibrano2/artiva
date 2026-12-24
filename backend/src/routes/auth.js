@@ -9,6 +9,9 @@ const { isAnyAdmin, adminRoles } = require('../utils/helpers');
 const AdminUsers = require('../services/adminUsers');
 const ReferralsService = require('../services/referrals');
 const LanguageService = require('../services/language');
+const { verifyTurnstile } = require('../middleware/turnstile');
+const { firstTouchAttribution } = require('../utils/attribution');
+const Consent = require('../services/consent');
 
 const referralCodeFrom = (req) => req.body?.referral_code || req.body?.referralCode || null;
 
@@ -66,8 +69,11 @@ async function loginHandler(req, res) {
   let referral = null;
   if (!role) {
     role = 'client'; // brand-new account defaults to client; artisan only via artisan registration
+    // First-touch UTM attribution, captured only at account creation.
+    const attribution = firstTouchAttribution(null, req.body);
     await fb.db.collection('users').doc(decoded.uid).set({
       uid: decoded.uid, role, phone: decoded.phone_number || null, email: decoded.email || null,
+      ...(attribution ? { attribution } : {}),
       createdAt: now(), updatedAt: now(),
     }, { merge: true });
     // Referral attribution only at account creation, stored once.
@@ -85,17 +91,33 @@ router.post('/phone/send-otp', otpLimiter, asyncHandler(async () => {
   throw new ApiError(501, 'OTP is sent by Firebase phone sign-in in the app; this endpoint does not send SMS.', 'NOT_IMPLEMENTED');
 }));
 
-router.post('/register/client', authLimiter, asyncHandler(async (req, res) => {
+// Signup-adjacent public POST: Turnstile-checked when configured
+// (env-gated; no-op until TURNSTILE_SECRET_KEY is set, see item 5).
+router.post('/register/client', authLimiter, verifyTurnstile(), asyncHandler(async (req, res) => {
   const decoded = await verifyBodyOrHeaderToken(req);
   const firstName = String(req.body.first_name || req.body.firstName || '').trim();
   const lastName = String(req.body.last_name || req.body.lastName || '').trim();
   if (!firstName) throw new ApiError(400, 'first_name is required');
   const existingRole = await deriveRole(decoded);
   const role = existingRole && existingRole !== 'client' ? existingRole : 'client'; // never downgrade artisan/admin
+  // First-touch UTM: stored once, never overwritten by a later signup call.
+  const existingSnap = await fb.db.collection('users').doc(decoded.uid).get();
+  const attribution = firstTouchAttribution(
+    existingSnap.exists ? existingSnap.data().attribution : null, req.body,
+  );
   await fb.db.collection('users').doc(decoded.uid).set({
     uid: decoded.uid, first_name: firstName, last_name: lastName, role,
     phone: decoded.phone_number || null, email: decoded.email || null, updatedAt: now(),
+    ...(attribution ? { attribution } : {}),
   }, { merge: true });
+  // Optional explicit marketing consent captured at signup (default off;
+  // only recorded when the client actually sends booleans).
+  const consentInput = req.body.marketing_consent || req.body.marketingConsent;
+  if (consentInput && typeof consentInput === 'object') {
+    await Consent.setMarketingConsent(decoded.uid, consentInput, {
+      source: 'signup', email: decoded.email || null, phone: decoded.phone_number || null,
+    }).catch(() => {}); // consent capture must never break signup
+  }
   // Stored once; a second code (or self-referral) never overwrites it.
   const referral = await ReferralsService.attributeReferral(decoded.uid, referralCodeFrom(req));
   const user = await userView(decoded, role);
@@ -129,7 +151,7 @@ router.post('/reset-password', authLimiter, asyncHandler(async () => {
   throw new ApiError(501, 'Password reset is handled by Firebase in the app (sendPasswordResetEmail).', 'NOT_IMPLEMENTED');
 }));
 
-router.post('/bootstrap-admin', requireAuth, asyncHandler(async (req, res) => {
+router.post('/bootstrap-admin', authLimiter, requireAuth, asyncHandler(async (req, res) => {
   if (!process.env.ADMIN_UID) throw new ApiError(500, 'ADMIN_UID environment variable is not configured');
   if (req.user.uid !== process.env.ADMIN_UID) throw new ApiError(403, 'Your UID does not match the configured ADMIN_UID');
   const existing = await fb.auth.getUser(req.user.uid);
@@ -139,7 +161,7 @@ router.post('/bootstrap-admin', requireAuth, asyncHandler(async (req, res) => {
   return res.json({ success: true, message: 'Admin claim set. Please refresh token or re-login.' });
 }));
 
-router.post('/set-admin-claim', requireRole('super_admin'), asyncHandler(async (req, res) => {
+router.post('/set-admin-claim', authLimiter, requireRole('super_admin'), asyncHandler(async (req, res) => {
   // Legacy endpoint: isAdmin=true grants super_admin, false revokes all.
   // Prefer POST /api/admin/admins with scoped roles.
   const { targetUid, isAdmin } = req.body;

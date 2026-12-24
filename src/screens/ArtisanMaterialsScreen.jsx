@@ -152,7 +152,7 @@ export function ArtisanMaterialsScreen({ job }) {
       <main className="max-w-md mx-auto px-4 py-6 space-y-5">
         <section className="bg-white p-5 rounded-3xl border border-slate-200 space-y-2">
           <h1 className="font-extrabold text-lg text-[#0E3B40] flex items-center gap-2">
-            <Package className="w-5 h-5 text-[#16858F]" /> {t('materials.title')}
+            <Package className="w-5 h-5 text-[#147A84]" /> {t('materials.title')}
           </h1>
           <p className="text-xs text-slate-500">{t('materials.artisanIntro')}</p>
           <p className="text-xs text-slate-500">
@@ -225,7 +225,7 @@ export function ArtisanMaterialsScreen({ job }) {
             ))}
             <button type="button"
               onClick={() => setCustomLines((prev) => [...prev, { name: '', supplierName: '', unit: 'piece', quantity: '1', priceNaira: '' }])}
-              className="text-xs font-bold text-[#16858F] flex items-center gap-1">
+              className="text-xs font-bold text-[#147A84] flex items-center gap-1">
               <Plus className="w-4 h-4" /> {t('materials.addCustom')}
             </button>
           </div>
@@ -259,7 +259,7 @@ export function ArtisanMaterialsScreen({ job }) {
             {t('materials.total')}: {formatKobo(totalKobo)}
           </p>
           <button type="submit" disabled={submitting || !jobId}
-            className="w-full py-3.5 bg-[#16858F] text-white font-extrabold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50">
+            className="w-full py-3.5 bg-[#147A84] text-white font-extrabold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50">
             <Send className="w-4 h-4" /> {submitting ? t('materials.sending') : t('materials.createOrder')}
           </button>
         </form>
@@ -278,11 +278,11 @@ export function ArtisanMaterialsScreen({ job }) {
                       className="flex-1 p-2.5 border border-slate-200 rounded-xl text-sm" />
                     <button type="button" disabled={busyOrder === order.id}
                       onClick={() => orderAction(order, 'confirm-code')}
-                      className="px-3 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl disabled:opacity-50">
+                      className="px-3 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl disabled:opacity-50">
                       {t('materials.confirmDelivery')}
                     </button>
                   </div>
-                  <label className="block text-xs font-bold text-[#16858F] cursor-pointer">
+                  <label className="block text-xs font-bold text-[#147A84] cursor-pointer">
                     {t('materials.uploadProof')}
                     <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
                       onChange={(e) => uploadProof(order, e.target.files?.[0])} />

@@ -6,35 +6,11 @@ import {
   LANGUAGE_STORAGE_KEY, detectLanguage, formatCurrency, formatDate,
   formatDateTime, formatNumber, isSupportedLanguage, makeTranslator,
 } from '../i18n';
+import { pathScreens, screenPaths } from '../utils/siteRoutes';
+import { applyRouteMeta } from '../utils/seo';
 
 const AppContext = createContext();
 
-const screenPaths = {
-  home: '/',
-  find_artisans: '/find-artisans',
-  public_directory: '/artisans',
-  catalogue: '/catalogue',
-  artisan_public_profile: '/my-public-profile',
-  how_it_works: '/how-it-works',
-  become_artisan: '/become-an-artisan',
-  jobs_board: '/jobs',
-  about_us: '/about',
-  login: '/login',
-  signup: '/signup',
-  help_center: '/help-center',
-  support: '/support',
-  organizations: '/organizations',
-  safety: '/safety-security',
-  guarantee: '/guarantee',
-  artisan_academy: '/academy',
-  safety_centre: '/safety-centre',
-  terms: '/terms',
-  privacy: '/privacy',
-};
-
-const pathScreens = Object.fromEntries(
-  Object.entries(screenPaths).map(([screen, path]) => [path, screen])
-);
 
 /**
  * Dynamic public routes (SEO pages, reachable without login):
@@ -65,123 +41,10 @@ export function parseRoute(pathname) {
   if (parts.length === 2 && parts[0] === 'org-invite') {
     return { screen: 'org_invite', params: { token: parts[1] } };
   }
-  return { screen: pathScreens[pathname] || 'home', params: {} };
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  // Unknown URLs are a real 404 screen, not a soft-404 home page.
+  return { screen: pathScreens[normalized] || 'not_found', params: {} };
 }
-
-const screenMetadata = {
-  home: {
-    title: 'Artiva | Reviewed Local Artisan Profiles in Life Camp Abuja',
-    description: 'Connect with identity-reviewed local artisan profiles in Life Camp and coordinate protected job payments.'
-  },
-  find_artisans: {
-    title: 'Find Approved Artisan Profiles in Abuja | Artiva',
-    description: 'Browse identity-reviewed plumbers, electricians, carpenters, and technicians available for hire in Abuja.'
-  },
-  how_it_works: {
-    title: 'How Artiva Works | Artiva',
-    description: 'Learn how Artiva connects clients and approved artisans and tracks job-specific payments.'
-  },
-  become_artisan: {
-    title: 'Become an Artisan — Grow Your Trade Business | Artiva',
-    description: 'Join Artiva as a skilled artisan and receive direct local job opportunities with protected payments.'
-  },
-  jobs_board: {
-    title: 'Jobs & Requests | Artiva',
-    description: 'Explore active repair and maintenance job requests from homeowners in your area.'
-  },
-  about_us: {
-    title: 'About Us — 25 Years Contracting Experience | Artiva',
-    description: 'Discover how Artiva was founded to bring trust, safety, and escrow reliability to home-repair services across Nigeria.'
-  },
-  login: {
-    title: 'Log In | Artiva',
-    description: 'Sign in to your Artiva account with your phone number and secure verification code.'
-  },
-  signup: {
-    title: 'Sign Up | Artiva',
-    description: 'Create an Artiva client account or apply as an artisan to manage local service jobs.'
-  },
-  help_center: {
-    title: 'Help Centre | Artiva Support',
-    description: 'Find answers about escrow, disputes, safety, payments, quotes and verification on Artiva.'
-  },
-  artisan_academy: {
-    title: 'Artisan Academy | Artiva',
-    description: 'Onboarding checklist and Artiva internal training modules for artisans.'
-  },
-  guarantee: {
-    title: 'Guarantee Fund | Artiva',
-    description: 'Whether the Artiva guarantee fund is active, the levy, per-job cap, claim window and exclusions.'
-  },
-  support: {
-    title: 'Contact Support | Artiva',
-    description: 'Open a support ticket and track replies from the Artiva team.'
-  },
-  safety: {
-    title: 'Safety & Security Safeguards | Artiva',
-    description: 'Learn about identity evidence review, in-app messaging, and job-payment safeguards.'
-  },
-  terms: {
-    title: 'Terms of Service | Artiva',
-    description: 'Read the Artiva Terms of Service for clients and artisans using our marketplace.'
-  },
-  privacy: {
-    title: 'Privacy Policy | Artiva',
-    description: 'Read how Artiva protects your personal information, NDPR compliance, and data privacy.'
-  },
-  client_dash: {
-    title: 'Client Dashboard | Artiva',
-    description: 'Manage your active jobs, explore artisans, and view matches on your client dashboard.'
-  },
-  artisan_dash: {
-    title: 'Artisan Dashboard | Artiva',
-    description: 'Manage incoming job leads, earnings, reputation score, and availability.'
-  },
-  post_job: {
-    title: 'Post a Job Request | Artiva',
-    description: 'Post your repair or maintenance job in 60 seconds to get matched with top-rated nearby artisans.'
-  },
-  match_list: {
-    title: 'Matched Artisans | Artiva',
-    description: 'Review ranked, approved artisan profiles matched to your job request.'
-  },
-  checkout: {
-    title: 'Job Payment Checkout | Artiva',
-    description: 'Initialize the selected job payment through Paystack.'
-  },
-  chat_screen: {
-    title: 'Job Chat & Messaging | Artiva',
-    description: 'Communicate directly with the approved artisan assigned to your job.'
-  },
-  live_tracking: {
-    title: 'Artisan Arrival Status | Artiva',
-    description: 'See whether your artisan is awaiting departure, on the way, or has arrived.'
-  },
-  client_quotes: {
-    title: 'Compare Quotes | Artiva',
-    description: 'Compare sealed artisan quotes for your job and accept the one that fits.'
-  },
-  artisan_quotes: {
-    title: 'Quote Invitations | Artiva',
-    description: 'Jobs you are invited to quote on, with sealed pricing.'
-  },
-  public_directory: {
-    title: 'Verified Artisans | Artiva',
-    description: 'Browse verified local artisans on Artiva — ratings, completed jobs and protected escrow payment.'
-  },
-  catalogue: {
-    title: 'Fixed-Price Services | Artiva',
-    description: 'Book fixed-price home services on Artiva with protected escrow payment.'
-  },
-  artisan_public_profile: {
-    title: 'My Public Profile | Artiva',
-    description: 'Share your verified Artiva profile link and get hired directly.'
-  },
-  not_found: {
-    title: 'Page Not Found (404) | Artiva',
-    description: 'The requested page could not be found. Return to Artiva home.'
-  }
-};
 
 export function AppProvider({ children }) {
   const [currentScreen, setCurrentScreen] = useState(
@@ -262,18 +125,10 @@ export function AppProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    // Dynamic public pages set their own title/meta from loaded data.
-    if (['public_artisan_profile', 'service_landing'].includes(currentScreen)) return;
-    const meta = screenMetadata[currentScreen] || screenMetadata.home;
-    document.title = meta.title;
-    let metaDesc = document.querySelector('meta[name="description"]');
-    if (!metaDesc) {
-      metaDesc = document.createElement('meta');
-      metaDesc.name = 'description';
-      document.head.appendChild(metaDesc);
-    }
-    metaDesc.setAttribute('content', meta.description);
-  }, [currentScreen]);
+    // Per-route title/description/canonical/robots. Dynamic public
+    // pages refine this from loaded data via setPageMeta.
+    applyRouteMeta(currentScreen, routeParams);
+  }, [currentScreen, routeParams]);
 
   useEffect(() => {
     const handlePopState = () => {

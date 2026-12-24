@@ -43,7 +43,7 @@ export function TrustProgress() {
     return (
       <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs">
         <div className="flex justify-center py-6">
-          <div className="w-8 h-8 border-4 border-[#16858F] border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" />
         </div>
       </div>
     );
@@ -52,10 +52,10 @@ export function TrustProgress() {
     return (
       <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs space-y-2">
         <h3 className="font-bold text-sm text-[#0E3B40] flex items-center gap-2">
-          <Trophy className="w-4 h-4 text-[#16858F]" /> Trust tier
+          <Trophy className="w-4 h-4 text-[#147A84]" /> Trust tier
         </h3>
         <p className="text-xs text-slate-500">{error || 'Trust tier is unavailable right now.'}</p>
-        <button type="button" onClick={load} className="text-xs font-bold text-[#16858F] underline">
+        <button type="button" onClick={load} className="text-xs font-bold text-[#147A84] underline">
           Try again
         </button>
       </div>
@@ -71,7 +71,7 @@ export function TrustProgress() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="font-bold text-sm text-[#0E3B40] flex items-center gap-2">
-            <Trophy className="w-4 h-4 text-[#16858F]" /> Trust tier
+            <Trophy className="w-4 h-4 text-[#147A84]" /> Trust tier
           </h3>
           <p className="text-[11px] text-slate-500 mt-0.5">
             Earned from your completed jobs, ratings and dispute record.
@@ -128,7 +128,7 @@ export function TrustProgress() {
 
       <div className="space-y-2">
         <p className="text-xs font-bold text-[#0E3B40] flex items-center gap-1.5">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#16858F]" /> Badges
+          <ShieldCheck className="w-3.5 h-3.5 text-[#147A84]" /> Badges
         </p>
         {earned.length > 0 && (
           <div className="flex flex-wrap gap-1.5">

@@ -46,7 +46,7 @@ export function VerificationPendingScreen() {
                 : 'The operations team is reviewing your identity, payout account, and work samples.'}
             </p>
           </div>
-          <button type="button" onClick={refresh} disabled={loading} className="w-full py-3.5 rounded-2xl bg-[#16858F] text-white font-bold flex items-center justify-center gap-2 disabled:opacity-50">
+          <button type="button" onClick={refresh} disabled={loading} className="w-full py-3.5 rounded-2xl bg-[#147A84] text-white font-bold flex items-center justify-center gap-2 disabled:opacity-50">
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh status
           </button>
         </section>

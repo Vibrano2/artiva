@@ -30,12 +30,12 @@ export function OrgBookingPicker({ value, onChange }) {
 
   if (orgs.length === 0) return null;
 
-  const selectClass = 'w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden';
+  const selectClass = 'w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden';
 
   return (
-    <div className="bg-[#E8F5F6] border border-[#16858F]/20 rounded-2xl p-3.5 space-y-2.5">
+    <div className="bg-[#E8F5F6] border border-[#147A84]/20 rounded-2xl p-3.5 space-y-2.5">
       <p className="flex items-center gap-1.5 text-xs font-extrabold text-[#0E3B40]">
-        <Building2 className="w-4 h-4 text-[#16858F]" /> {t('org.bookFor')}
+        <Building2 className="w-4 h-4 text-[#147A84]" /> {t('org.bookFor')}
       </p>
       <select
         aria-label={t('org.bookFor')}

@@ -20,7 +20,7 @@ const REPORT_CATEGORIES = [
   ['other', 'Other'],
 ];
 
-const inputClass = 'w-full p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden';
+const inputClass = 'w-full p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden';
 
 function formatWhen(iso) {
   if (!iso) return '';
@@ -251,12 +251,12 @@ export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
     <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-4" aria-label="Job safety tools">
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] flex items-center gap-1.5">
-          <ShieldCheck className="w-4 h-4 text-[#16858F]" /> Safety tools
+          <ShieldCheck className="w-4 h-4 text-[#147A84]" /> Safety tools
         </h3>
         <button
           type="button"
           onClick={() => navigateTo('safety_centre')}
-          className="text-[11px] font-bold text-[#16858F] underline"
+          className="text-[11px] font-bold text-[#147A84] underline"
         >
           Safety Centre
         </button>
@@ -294,7 +294,7 @@ export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
       {/* Arrival code */}
       <div className="border border-slate-100 rounded-xl p-3">
         <p className="text-xs font-bold text-[#0E3B40] flex items-center gap-1.5">
-          <KeyRound className="w-4 h-4 text-[#16858F]" /> Arrival code
+          <KeyRound className="w-4 h-4 text-[#147A84]" /> Arrival code
         </p>
         {state.arrival.confirmed ? (
           <p className="text-[11px] text-emerald-700 font-semibold mt-1 flex items-center gap-1">
@@ -317,7 +317,7 @@ export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
                 type="button"
                 disabled={busy === 'rotate'}
                 onClick={() => run('rotate', () => ApiService.rotateArrivalCode(jobId), 'New arrival code generated.')}
-                className="block mt-1 font-bold text-[#16858F] underline disabled:opacity-50"
+                className="block mt-1 font-bold text-[#147A84] underline disabled:opacity-50"
               >
                 Rotate code
               </button>
@@ -345,7 +345,7 @@ export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
                 type="button"
                 disabled={busy === 'code' || codeEntry.length !== 4}
                 onClick={confirmCode}
-                className="px-4 bg-[#16858F] text-white text-xs font-bold rounded-2xl disabled:opacity-50 btn-press"
+                className="px-4 bg-[#147A84] text-white text-xs font-bold rounded-2xl disabled:opacity-50 btn-press"
               >
                 Confirm arrival
               </button>
@@ -357,7 +357,7 @@ export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
       {/* Share status link */}
       <div className="border border-slate-100 rounded-xl p-3">
         <p className="text-xs font-bold text-[#0E3B40] flex items-center gap-1.5">
-          <Share2 className="w-4 h-4 text-[#16858F]" /> Share job status
+          <Share2 className="w-4 h-4 text-[#147A84]" /> Share job status
         </p>
         <p className="text-[11px] text-slate-500 mt-1">
           Send a trusted person a limited status view (trade, artisan first name
@@ -409,7 +409,7 @@ export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
       {/* Live location */}
       <div className="border border-slate-100 rounded-xl p-3">
         <p className="text-xs font-bold text-[#0E3B40] flex items-center gap-1.5">
-          <Navigation className="w-4 h-4 text-[#16858F]" /> Live location (opt-in)
+          <Navigation className="w-4 h-4 text-[#147A84]" /> Live location (opt-in)
         </p>
         <p className="text-[11px] text-slate-500 mt-1">
           Only for this job, only while you keep it on, visible only to the other
@@ -440,10 +440,10 @@ export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
         </div>
         {counterpartyLocation ? (
           <p className="text-[11px] text-slate-600 mt-2 flex items-center gap-1">
-            <MapPin className="w-3.5 h-3.5 text-[#16858F]" />
+            <MapPin className="w-3.5 h-3.5 text-[#147A84]" />
             Other party location updated {formatWhen(counterpartyLocation.at)} ·{' '}
             <a
-              className="font-bold text-[#16858F] underline"
+              className="font-bold text-[#147A84] underline"
               href={`https://www.google.com/maps?q=${counterpartyLocation.lat},${counterpartyLocation.lng}`}
               target="_blank"
               rel="noreferrer"

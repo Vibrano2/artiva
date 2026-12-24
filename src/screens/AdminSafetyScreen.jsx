@@ -13,7 +13,7 @@ import { ApiService } from '../services';
  * police/emergency-services integration to trigger from here.
  */
 
-const inputClass = 'w-full p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden';
+const inputClass = 'w-full p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden';
 
 function formatWhen(iso) {
   if (!iso) return '';
@@ -105,12 +105,12 @@ export function AdminSafetyScreen() {
 
         {loading && !data ? (
           <div className="flex justify-center py-12">
-            <div className="w-8 h-8 border-4 border-[#16858F] border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" />
           </div>
         ) : loadError && !data ? (
           <div className="bg-white rounded-3xl border border-red-200 p-6 text-center space-y-3">
             <p className="text-xs text-red-700">Couldn&apos;t load the safety queue: {loadError}</p>
-            <button type="button" onClick={load} className="px-4 py-2 bg-[#16858F] text-white text-xs font-bold rounded-xl">
+            <button type="button" onClick={load} className="px-4 py-2 bg-[#147A84] text-white text-xs font-bold rounded-xl">
               Try again
             </button>
           </div>
@@ -146,7 +146,7 @@ export function AdminSafetyScreen() {
                       <MapPin className="w-3.5 h-3.5 text-red-600" />
                       SOS location shared ·{' '}
                       <a
-                        className="font-bold text-[#16858F] underline"
+                        className="font-bold text-[#147A84] underline"
                         href={`https://www.google.com/maps?q=${incident.location.lat},${incident.location.lng}`}
                         target="_blank"
                         rel="noreferrer"
@@ -157,10 +157,10 @@ export function AdminSafetyScreen() {
                   )}
                   {(incident.shared_locations || []).filter((l) => l.latest).map((loc) => (
                     <p key={loc.uid} className="text-[11px] text-slate-600 flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-[#16858F]" />
+                      <MapPin className="w-3.5 h-3.5 text-[#147A84]" />
                       {loc.role} live location ({loc.sharing ? 'sharing' : 'stopped'}, updated {formatWhen(loc.latest.at)}) ·{' '}
                       <a
-                        className="font-bold text-[#16858F] underline"
+                        className="font-bold text-[#147A84] underline"
                         href={`https://www.google.com/maps?q=${loc.latest.lat},${loc.latest.lng}`}
                         target="_blank"
                         rel="noreferrer"

@@ -46,14 +46,14 @@ export function JobCompletionRatingModal({ job, artisan }) {
               <CheckCircle2 className="w-14 h-14 text-emerald-600 mx-auto" />
               <h1 className="text-xl font-extrabold text-[#0E3B40]">Completion recorded</h1>
               <p className="text-sm text-slate-600">The payout request is processing. Its final status is confirmed by Paystack’s signed webhook.</p>
-              <button type="button" onClick={() => navigateTo('client_dash')} className="w-full py-3.5 bg-[#16858F] text-white font-bold rounded-2xl">
+              <button type="button" onClick={() => navigateTo('client_dash')} className="w-full py-3.5 bg-[#147A84] text-white font-bold rounded-2xl">
                 Return to dashboard
               </button>
             </div>
           ) : (
             <form onSubmit={submitCompletion} className="space-y-5">
               <div className="text-center">
-                <ShieldCheck className="w-12 h-12 text-[#16858F] mx-auto mb-2" />
+                <ShieldCheck className="w-12 h-12 text-[#147A84] mx-auto mb-2" />
                 <h1 className="text-xl font-extrabold text-[#0E3B40]">Is the job complete?</h1>
                 <p className="text-xs text-slate-500 mt-1">Confirm only after you have inspected and accepted the work.</p>
               </div>
@@ -76,7 +76,7 @@ export function JobCompletionRatingModal({ job, artisan }) {
                   onChange={(event) => setReview(event.target.value.slice(0, 1000))}
                   rows={4}
                   maxLength={1000}
-                  className="mt-2 w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-normal focus:outline-hidden focus:border-[#16858F]"
+                  className="mt-2 w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-normal focus:outline-hidden focus:border-[#147A84]"
                 />
               </label>
 

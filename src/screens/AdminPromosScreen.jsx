@@ -125,7 +125,7 @@ export function AdminPromosScreen() {
       <main className="max-w-md mx-auto px-4 py-6 space-y-4">
         <section className="bg-white p-5 rounded-3xl border border-slate-200 shadow-card space-y-3">
           <h2 className="flex items-center gap-2 font-extrabold text-[#0E3B40]">
-            <Plus className="w-5 h-5 text-[#16858F]" /> Create promo code
+            <Plus className="w-5 h-5 text-[#147A84]" /> Create promo code
           </h2>
           <p className="text-xs text-slate-500">
             Discounts are platform-funded: the artisan is paid in full and platform
@@ -184,14 +184,14 @@ export function AdminPromosScreen() {
             </label>
           </div>
           <label className="flex items-center gap-2 text-sm font-semibold text-[#0E3B40] cursor-pointer">
-            <input type="checkbox" checked={form.first_job_only} onChange={setField('first_job_only')} className="w-5 h-5 accent-[#16858F]" />
+            <input type="checkbox" checked={form.first_job_only} onChange={setField('first_job_only')} className="w-5 h-5 accent-[#147A84]" />
             First job only
           </label>
           <button
             type="button"
             disabled={busy || !form.code.trim()}
             onClick={createPromo}
-            className="w-full py-3.5 bg-[#16858F] hover:bg-[#0E5C63] text-white font-extrabold rounded-2xl disabled:opacity-50"
+            className="w-full py-3.5 bg-[#147A84] hover:bg-[#0E5C63] text-white font-extrabold rounded-2xl disabled:opacity-50"
           >
             {busy ? 'Working…' : 'Create promo'}
           </button>
@@ -199,12 +199,12 @@ export function AdminPromosScreen() {
 
         <section className="bg-white p-5 rounded-3xl border border-slate-200 shadow-card space-y-3">
           <h2 className="flex items-center gap-2 font-extrabold text-[#0E3B40]">
-            <Tag className="w-5 h-5 text-[#16858F]" /> Promo codes
+            <Tag className="w-5 h-5 text-[#147A84]" /> Promo codes
           </h2>
           {loading ? <SkeletonLoader type="metrics" /> : error ? (
             <div role="alert" className="text-sm text-red-700 space-y-2">
               <p>{error}</p>
-              <button type="button" onClick={load} className="px-3 py-1.5 bg-[#16858F] text-white font-bold rounded-xl">Try again</button>
+              <button type="button" onClick={load} className="px-3 py-1.5 bg-[#147A84] text-white font-bold rounded-xl">Try again</button>
             </div>
           ) : promos.length === 0 ? (
             <p className="text-sm text-slate-500">No promo codes yet.</p>
@@ -233,7 +233,7 @@ export function AdminPromosScreen() {
 
         <section className="bg-white p-5 rounded-3xl border border-slate-200 shadow-card space-y-3">
           <h2 className="flex items-center gap-2 font-extrabold text-[#0E3B40]">
-            <Wallet className="w-5 h-5 text-[#16858F]" /> Grant wallet credit
+            <Wallet className="w-5 h-5 text-[#147A84]" /> Grant wallet credit
           </h2>
           <p className="text-xs text-slate-500">
             Ledger-recorded with your admin id and reason. Default expiry 90 days.

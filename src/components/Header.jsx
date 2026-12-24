@@ -29,8 +29,10 @@ export function Header({ title, backTo, showLogo = true }) {
           ) : null}
 
           {showLogo ? (
-            <div 
-              className="cursor-pointer"
+            <button
+              type="button"
+              aria-label="Artiva home"
+              className="min-h-[44px]"
               onClick={() => {
                 if (userRole === 'artisan') navigateTo('artisan_dash');
                 else if (userRole === 'client') navigateTo('client_dash');
@@ -38,7 +40,7 @@ export function Header({ title, backTo, showLogo = true }) {
               }}
             >
               <ArtivaLogo size="sm" showWordmark={true} />
-            </div>
+            </button>
           ) : title ? (
             <h1 className="text-lg font-bold text-[#0E3B40] font-['Outfit'] truncate">
               {title}
@@ -55,7 +57,7 @@ export function Header({ title, backTo, showLogo = true }) {
                 userRole === 'admin' 
                   ? 'bg-purple-100 text-purple-800' 
                   : userRole === 'artisan'
-                  ? 'bg-[#E8F5F6] text-[#16858F]'
+                  ? 'bg-[#E8F5F6] text-[#147A84]'
                   : 'bg-amber-100 text-amber-800'
               }`}>
                 {userRole}

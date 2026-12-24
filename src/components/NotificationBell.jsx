@@ -135,7 +135,7 @@ export function NotificationBell() {
               const { label, labelKey, Icon } = metaFor(n.type);
               return (
                 <div key={n.id} className={`px-4 py-3 flex gap-3 border-b border-slate-50 ${n.read ? '' : 'bg-[#F4F8F8]'}`}>
-                  <div className="w-8 h-8 rounded-lg bg-[#E8F5F6] text-[#16858F] flex items-center justify-center flex-shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-[#E8F5F6] text-[#147A84] flex items-center justify-center flex-shrink-0">
                     <Icon className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">

@@ -47,7 +47,7 @@ export function ServiceLandingScreen({ trade, city }) {
       <div className="min-h-screen bg-[#F4F8F8]">
         <Header title="Services" backTo="public_directory" />
         <div className="flex justify-center py-20">
-          <div className="w-10 h-10 border-4 border-[#16858F] border-t-transparent rounded-full animate-spin" />
+          <div className="w-10 h-10 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" />
         </div>
       </div>
     );
@@ -61,7 +61,7 @@ export function ServiceLandingScreen({ trade, city }) {
           <h1 className="text-xl font-bold text-[#0E3B40]">Not available here yet</h1>
           <p className="text-sm text-slate-500">{loadError}</p>
           <div className="flex flex-col gap-2">
-            <button type="button" onClick={() => navigateTo('post_job')} className="px-5 py-3 rounded-2xl bg-[#16858F] text-white text-sm font-bold btn-press">
+            <button type="button" onClick={() => navigateTo('post_job')} className="px-5 py-3 rounded-2xl bg-[#147A84] text-white text-sm font-bold btn-press">
               Post a job instead
             </button>
             <button type="button" onClick={() => navigateTo('public_directory')} className="px-5 py-3 rounded-2xl border border-slate-200 bg-white text-sm font-bold text-[#0E3B40] btn-press">
@@ -93,7 +93,7 @@ export function ServiceLandingScreen({ trade, city }) {
         {landing.catalogue_services.length > 0 && (
           <section>
             <h2 className="text-sm font-bold text-[#0E3B40] mb-2.5 flex items-center gap-1.5">
-              <Tag className="w-4 h-4 text-[#16858F]" /> Fixed-price services
+              <Tag className="w-4 h-4 text-[#147A84]" /> Fixed-price services
             </h2>
             <div className="space-y-2">
               {landing.catalogue_services.map((service) => (
@@ -110,7 +110,7 @@ export function ServiceLandingScreen({ trade, city }) {
                     <span className="block text-sm font-bold text-[#0E3B40]">{service.title}</span>
                     <span className="block text-[11px] text-slate-500">About {service.duration_minutes} mins</span>
                   </span>
-                  <span className="text-sm font-bold text-[#16858F]">{formatKobo(service.base_price_kobo)}</span>
+                  <span className="text-sm font-bold text-[#147A84]">{formatKobo(service.base_price_kobo)}</span>
                 </button>
               ))}
             </div>
@@ -131,7 +131,7 @@ export function ServiceLandingScreen({ trade, city }) {
         </section>
 
         <p className="text-[11px] text-slate-500 flex items-start gap-1.5 px-1">
-          <ShieldCheck className="w-4 h-4 text-[#16858F] flex-shrink-0" />
+          <ShieldCheck className="w-4 h-4 text-[#147A84] flex-shrink-0" />
           Payment is held in escrow and only released when you confirm the job is done.
         </p>
       </main>

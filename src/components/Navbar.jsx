@@ -9,13 +9,13 @@ export function Navbar({ activeTab = 'home' }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [
-    { id: 'home', label: t('nav.home'), screen: 'home' },
-    { id: 'jobs', label: t('nav.myJobs'), screen: 'jobs' },
-    { id: 'find', label: t('nav.findArtisans'), screen: 'find_artisans' },
-    { id: 'how', label: t('nav.howItWorks'), screen: 'how_it_works' },
-    { id: 'become', label: t('nav.becomeArtisan'), screen: 'become_artisan' },
-    { id: 'about', label: t('nav.about'), screen: 'about_us' },
-    { id: 'help', label: t('nav.help'), screen: 'help_center' },
+    { id: 'home', label: t('nav.home'), screen: 'home', path: '/' },
+    { id: 'jobs', label: t('nav.myJobs'), screen: 'jobs', path: '/jobs' },
+    { id: 'find', label: t('nav.findArtisans'), screen: 'find_artisans', path: '/find-artisans' },
+    { id: 'how', label: t('nav.howItWorks'), screen: 'how_it_works', path: '/how-it-works' },
+    { id: 'become', label: t('nav.becomeArtisan'), screen: 'become_artisan', path: '/become-an-artisan' },
+    { id: 'about', label: t('nav.about'), screen: 'about_us', path: '/about' },
+    { id: 'help', label: t('nav.help'), screen: 'help_center', path: '/help-center' },
   ];
 
   const handleNavClick = (screen) => {
@@ -38,28 +38,32 @@ export function Navbar({ activeTab = 'home' }) {
   return (
     <header className="sticky top-0 z-50 bg-dark-bg text-[#E5E7EB] transition-all">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[60px] flex items-center justify-between gap-4 border-b border-white/10">
-        <div 
-          className="cursor-pointer flex items-center gap-2 flex-shrink-0"
-          onClick={() => handleNavClick('home')}
+        <a
+          href="/"
+          aria-label="Artiva home"
+          className="flex items-center gap-2 flex-shrink-0 min-h-[44px]"
+          onClick={(e) => { e.preventDefault(); handleNavClick('home'); }}
         >
           <ArtivaLogo size="md" showWordmark={true} lightMode={true} />
-        </div>
+        </a>
 
         <nav className="hidden lg:flex items-center gap-6">
           {navLinks.map((link) => {
             const isActive = activeTab === link.id;
             return (
-              <button
+              <a
                 key={link.id}
-                onClick={() => handleNavClick(link.screen)}
-                className={`text-[12px] transition-all btn-press py-1 ${
+                href={link.path}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={(e) => { e.preventDefault(); handleNavClick(link.screen); }}
+                className={`text-[13px] transition-all btn-press inline-flex items-center min-h-[44px] ${
                   isActive
-                    ? 'text-[#16858F] font-bold underline underline-offset-4'
+                    ? 'text-[#16D4C6] font-bold underline underline-offset-4'
                     : 'text-[#E5E7EB] font-normal hover:text-white'
                 }`}
               >
                 {link.label}
-              </button>
+              </a>
             );
           })}
         </nav>
@@ -91,7 +95,7 @@ export function Navbar({ activeTab = 'home' }) {
               </button>
               <button
                 onClick={() => navigateTo('signup')}
-                className="h-[44px] px-6 bg-[#16858F] hover:bg-[#0E5C63] text-white text-[15px] font-normal rounded-lg flex items-center justify-center transition-all btn-press"
+                className="h-[44px] px-6 bg-[#147A84] hover:bg-[#0E5C63] text-white text-[15px] font-normal rounded-lg flex items-center justify-center transition-all btn-press"
               >
                 Sign up
               </button>
@@ -101,27 +105,31 @@ export function Navbar({ activeTab = 'home' }) {
 
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="lg:hidden p-2 text-white hover:bg-white/10 rounded-xl transition-colors btn-press"
+          className="lg:hidden p-2 min-w-[44px] min-h-[44px] text-white hover:bg-white/10 rounded-xl transition-colors btn-press"
           aria-label="Toggle Navigation Menu"
+          aria-expanded={mobileMenuOpen}
+          aria-controls="mobile-nav"
         >
           {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
       </div>
 
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-[#0E3B40] border-b border-white/10 px-4 pt-3 pb-6 space-y-3 animate-slide-up">
+        <div id="mobile-nav" className="lg:hidden bg-[#0E3B40] border-b border-white/10 px-4 pt-3 pb-6 space-y-3 animate-slide-up">
           <div className="flex flex-col space-y-1">
             <LanguagePicker variant="dark" className="self-start" />
             {navLinks.map((link) => (
-              <button
+              <a
                 key={link.id}
-                onClick={() => handleNavClick(link.screen)}
-                className={`w-full text-left px-4 py-3 rounded-xl text-sm font-bold transition-colors ${
-                  activeTab === link.id ? 'bg-[#16858F] text-white' : 'text-slate-200 hover:bg-white/5'
+                href={link.path}
+                aria-current={activeTab === link.id ? 'page' : undefined}
+                onClick={(e) => { e.preventDefault(); handleNavClick(link.screen); }}
+                className={`block w-full text-left px-4 py-3 min-h-[44px] rounded-xl text-sm font-bold transition-colors ${
+                  activeTab === link.id ? 'bg-[#147A84] text-white' : 'text-slate-200 hover:bg-white/5'
                 }`}
               >
                 {link.label}
-              </button>
+              </a>
             ))}
           </div>
 
@@ -136,7 +144,7 @@ export function Navbar({ activeTab = 'home' }) {
                 </button>
                 <button
                   onClick={() => { setMobileMenuOpen(false); navigateTo('signup'); }}
-                  className="w-full py-3 bg-[#16858F] text-white font-extrabold text-sm rounded-xl text-center shadow-md"
+                  className="w-full py-3 bg-[#147A84] text-white font-extrabold text-sm rounded-xl text-center shadow-md"
                 >
                   {t('common.signup')}
                 </button>
@@ -144,7 +152,7 @@ export function Navbar({ activeTab = 'home' }) {
             ) : (
               <button
                 onClick={() => { setMobileMenuOpen(false); navigateTo(userRole === 'artisan' ? 'artisan_dash' : 'client_dash'); }}
-                className="w-full py-3 bg-[#16858F] text-white font-extrabold text-sm rounded-xl text-center"
+                className="w-full py-3 bg-[#147A84] text-white font-extrabold text-sm rounded-xl text-center"
               >
                 {t('common.dashboard')}
               </button>

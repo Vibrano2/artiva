@@ -17,7 +17,7 @@ function RolePicker({ value, onChange }) {
     <div className="flex flex-wrap gap-2">
       {ALL_ROLES.map((role) => (
         <button key={role} type="button" onClick={() => toggle(role)}
-          className={`px-3 py-1.5 rounded-full text-xs font-bold border ${value.includes(role) ? 'bg-[#16858F] text-white border-[#16858F]' : 'bg-white text-slate-600 border-slate-200'}`}>
+          className={`px-3 py-1.5 rounded-full text-xs font-bold border ${value.includes(role) ? 'bg-[#147A84] text-white border-[#147A84]' : 'bg-white text-slate-600 border-slate-200'}`}>
           {ADMIN_ROLE_LABELS[role]}
         </button>
       ))}
@@ -68,13 +68,13 @@ export function AdminAdminsScreen() {
       <Header title="Admins & roles" backTo="admin_dash" />
       <main className="max-w-md mx-auto px-4 py-6 space-y-5">
         <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
-          <h2 className="font-extrabold text-[#0E3B40] flex items-center gap-2"><UserPlus className="w-5 h-5 text-[#16858F]" /> Add admin</h2>
+          <h2 className="font-extrabold text-[#0E3B40] flex items-center gap-2"><UserPlus className="w-5 h-5 text-[#147A84]" /> Add admin</h2>
           <p className="text-xs text-slate-500">By email. If they have no account yet, the invite applies automatically at first sign-in with that email.</p>
           <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" type="email"
             className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
           <RolePicker value={roles} onChange={setRoles} />
           <button type="button" onClick={assign} disabled={!email.trim() || !roles.length}
-            className="w-full bg-[#16858F] text-white font-bold py-2.5 rounded-xl disabled:opacity-40">Assign roles</button>
+            className="w-full bg-[#147A84] text-white font-bold py-2.5 rounded-xl disabled:opacity-40">Assign roles</button>
         </div>
 
         {loading ? <p className="text-sm text-slate-500">Loading…</p> : (
@@ -82,7 +82,7 @@ export function AdminAdminsScreen() {
             {data.admins.map((admin) => (
               <div key={admin.uid} className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-[#16858F]" />
+                  <ShieldCheck className="w-5 h-5 text-[#147A84]" />
                   <div className="min-w-0">
                     <p className="font-bold text-[#0E3B40] truncate">{admin.email || admin.uid}</p>
                     <p className="text-xs text-slate-500">{admin.status}{admin.source === 'env' ? ' · configured super admin' : ''}</p>

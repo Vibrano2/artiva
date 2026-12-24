@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
+import { PublicLinks } from '../components/PublicLinks';
 import { useApp } from '../context/AppContext';
 import { Lock, ArrowRight } from 'lucide-react';
 
@@ -51,7 +52,7 @@ export function HowItWorksPage() {
                 onClick={() => setActiveTab('client')}
                 className={`px-6 py-3 rounded-xl text-xs sm:text-sm font-bold transition-all ${
                   activeTab === 'client'
-                    ? 'bg-[#16858F] text-white shadow-xs'
+                    ? 'bg-[#147A84] text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -61,7 +62,7 @@ export function HowItWorksPage() {
                 onClick={() => setActiveTab('artisan')}
                 className={`px-6 py-3 rounded-xl text-xs sm:text-sm font-bold transition-all ${
                   activeTab === 'artisan'
-                    ? 'bg-[#16858F] text-white shadow-xs'
+                    ? 'bg-[#147A84] text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -77,7 +78,7 @@ export function HowItWorksPage() {
                 className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-start gap-4 animate-slide-up hover:shadow-md transition-shadow"
                 style={{ animationDelay: `${idx * 100}ms` }}
               >
-                <div className="w-10 h-10 rounded-xl bg-[#E8F5F6] text-[#16858F] font-extrabold text-sm flex items-center justify-center flex-shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-[#E8F5F6] text-[#147A84] font-extrabold text-sm flex items-center justify-center flex-shrink-0">
                   {s.num}
                 </div>
                 <div>
@@ -118,6 +119,7 @@ export function HowItWorksPage() {
         </section>
       </main>
 
+      <PublicLinks exclude="how_it_works" />
       <Footer />
     </div>
   );

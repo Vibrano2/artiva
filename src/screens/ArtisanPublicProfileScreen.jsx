@@ -136,7 +136,7 @@ export function ArtisanPublicProfileScreen() {
       <div className="min-h-screen bg-[#F4F8F8]">
         <Header title="Public profile" backTo="artisan_dash" />
         <div className="flex justify-center py-20">
-          <div className="w-10 h-10 border-4 border-[#16858F] border-t-transparent rounded-full animate-spin" />
+          <div className="w-10 h-10 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" />
         </div>
       </div>
     );
@@ -148,7 +148,7 @@ export function ArtisanPublicProfileScreen() {
         <Header title="Public profile" backTo="artisan_dash" />
         <main className="max-w-md mx-auto px-4 py-16 text-center space-y-4">
           <p className="text-sm text-slate-600">{loadError}</p>
-          <button type="button" onClick={load} className="px-5 py-2.5 rounded-xl bg-[#16858F] text-white text-xs font-bold btn-press">
+          <button type="button" onClick={load} className="px-5 py-2.5 rounded-xl bg-[#147A84] text-white text-xs font-bold btn-press">
             Try again
           </button>
         </main>
@@ -165,7 +165,7 @@ export function ArtisanPublicProfileScreen() {
             <div>
               <h1 className="text-base font-bold text-[#0E3B40] flex items-center gap-1.5">
                 Your public profile
-                {profile.is_verified && <BadgeCheck className="w-4 h-4 text-[#16858F]" />}
+                {profile.is_verified && <BadgeCheck className="w-4 h-4 text-[#147A84]" />}
               </h1>
               <p className="text-xs text-slate-500 mt-1">
                 {profile.is_public
@@ -182,7 +182,7 @@ export function ArtisanPublicProfileScreen() {
               aria-label="Public profile visibility"
               onClick={togglePublic}
               disabled={saving}
-              className={`w-12 h-7 rounded-full p-1 transition-colors flex-shrink-0 disabled:opacity-50 ${profile.public_opt_out ? 'bg-slate-300' : 'bg-[#16858F]'}`}
+              className={`w-12 h-7 rounded-full p-1 transition-colors flex-shrink-0 disabled:opacity-50 ${profile.public_opt_out ? 'bg-slate-300' : 'bg-[#147A84]'}`}
             >
               <span className={`block w-5 h-5 rounded-full bg-white transition-transform ${profile.public_opt_out ? '' : 'translate-x-5'}`} />
             </button>
@@ -191,13 +191,13 @@ export function ArtisanPublicProfileScreen() {
           <div className="grid grid-cols-2 gap-2 text-center">
             <div className="bg-slate-50 rounded-2xl py-3">
               <p className="text-base font-bold text-[#0E3B40] flex items-center justify-center gap-1.5">
-                <Eye className="w-4 h-4 text-[#16858F]" /> {profile.stats.views}
+                <Eye className="w-4 h-4 text-[#147A84]" /> {profile.stats.views}
               </p>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Profile views</p>
             </div>
             <div className="bg-slate-50 rounded-2xl py-3">
               <p className="text-base font-bold text-[#0E3B40] flex items-center justify-center gap-1.5">
-                <Briefcase className="w-4 h-4 text-[#16858F]" /> {profile.stats.bookings_from_profile}
+                <Briefcase className="w-4 h-4 text-[#147A84]" /> {profile.stats.bookings_from_profile}
               </p>
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Bookings from profile</p>
             </div>
@@ -235,7 +235,7 @@ export function ArtisanPublicProfileScreen() {
                   path: `/artisan/${profile.slug}`,
                   routeParams: { slug: profile.slug },
                 })}
-                className="text-xs font-bold text-[#16858F] underline"
+                className="text-xs font-bold text-[#147A84] underline"
               >
                 Preview your public profile
               </button>
@@ -250,7 +250,7 @@ export function ArtisanPublicProfileScreen() {
             <textarea
               value={bio} onChange={(e) => setBio(e.target.value)} rows={4} maxLength={2000}
               placeholder="Your experience, specialties, and how you work. Phone numbers and emails are hidden automatically — clients contact you in the app."
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden"
+              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
             />
           </label>
           <label className="block space-y-1.5">
@@ -258,13 +258,13 @@ export function ArtisanPublicProfileScreen() {
             <input
               value={areas} onChange={(e) => setAreas(e.target.value)}
               placeholder="Life Camp, Gwarinpa, Jahi"
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden"
+              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
             />
             <span className="block text-[11px] text-slate-500">Areas only — your exact address is never shown.</span>
           </label>
           <button
             type="button" onClick={saveDetails} disabled={saving}
-            className="w-full py-3 rounded-2xl bg-[#16858F] text-white text-sm font-bold btn-press disabled:opacity-50"
+            className="w-full py-3 rounded-2xl bg-[#147A84] text-white text-sm font-bold btn-press disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Save details'}
           </button>
@@ -275,11 +275,11 @@ export function ArtisanPublicProfileScreen() {
               <span className="text-xs text-slate-500 font-semibold">/artisan/</span>
               <input
                 value={slug} onChange={(e) => setSlug(e.target.value)}
-                className="flex-1 p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden"
+                className="flex-1 p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
               />
               <button
                 type="button" onClick={saveSlug} disabled={saving}
-                className="px-4 py-3 rounded-2xl border border-[#16858F] text-[#16858F] text-xs font-bold btn-press disabled:opacity-50"
+                className="px-4 py-3 rounded-2xl border border-[#147A84] text-[#147A84] text-xs font-bold btn-press disabled:opacity-50"
               >
                 Change
               </button>
@@ -301,7 +301,7 @@ export function ArtisanPublicProfileScreen() {
             <div className="grid grid-cols-3 gap-2">
               {profile.portfolio.map((photo, index) => (
                 <div key={`${photo.url}-${index}`} className="relative">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={resolveApiUrl(photo.url)}
                     alt={`Work photo ${index + 1}`}
                     className="w-full aspect-square object-cover rounded-2xl border border-slate-200/80"
@@ -335,7 +335,7 @@ export function ArtisanPublicProfileScreen() {
             type="button"
             onClick={() => fileRef.current?.click()}
             disabled={uploading || profile.portfolio.length >= profile.portfolio_max}
-            className="w-full py-3 rounded-2xl border border-dashed border-[#16858F] text-[#16858F] text-sm font-bold btn-press disabled:opacity-50 flex items-center justify-center gap-2"
+            className="w-full py-3 rounded-2xl border border-dashed border-[#147A84] text-[#147A84] text-sm font-bold btn-press disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <ImagePlus className="w-4 h-4" />
             {uploading ? 'Uploading…' : profile.portfolio.length >= profile.portfolio_max

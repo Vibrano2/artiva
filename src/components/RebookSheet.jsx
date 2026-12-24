@@ -66,7 +66,7 @@ export function RebookSheet({ job, onClose }) {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="font-extrabold text-[#0E3B40] font-['Outfit'] flex items-center gap-1.5">
-              <Repeat className="w-4 h-4 text-[#16858F]" /> Book Again
+              <Repeat className="w-4 h-4 text-[#147A84]" /> Book Again
             </h3>
             <p className="text-[11px] text-slate-500 mt-0.5">
               {job.trade || 'Job'}{job.artisan_name ? ` with ${job.artisan_name}` : ''} — same artisan, new job, fresh escrow payment.
@@ -83,7 +83,7 @@ export function RebookSheet({ job, onClose }) {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={3}
-            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium text-[#0E3B40] focus:border-[#16858F] focus:ring-4 focus:ring-[#16858F]/10 outline-hidden"
+            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium text-[#0E3B40] focus:border-[#147A84] focus:ring-4 focus:ring-[#147A84]/10 outline-hidden"
           />
         </label>
 
@@ -96,7 +96,7 @@ export function RebookSheet({ job, onClose }) {
               inputMode="numeric"
               value={budget}
               onChange={(e) => setBudget(e.target.value)}
-              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:ring-4 focus:ring-[#16858F]/10 outline-hidden"
+              className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:ring-4 focus:ring-[#147A84]/10 outline-hidden"
             />
           </label>
         </div>
@@ -127,7 +127,7 @@ export function RebookSheet({ job, onClose }) {
         <button
           onClick={() => submit(false)}
           disabled={submitting}
-          className="w-full py-3.5 bg-[#16858F] hover:bg-[#0E5C63] text-white text-sm font-extrabold rounded-2xl disabled:opacity-50 btn-press touch-target"
+          className="w-full py-3.5 bg-[#147A84] hover:bg-[#0E5C63] text-white text-sm font-extrabold rounded-2xl disabled:opacity-50 btn-press touch-target"
         >
           {submitting ? 'Rebooking…' : 'Confirm Rebooking'}
         </button>

@@ -2,6 +2,7 @@ import { sendPasswordResetEmail, signOut } from 'firebase/auth';
 import { auth } from '../config/firebase';
 import { fetchWithAuth } from './apiConfig';
 import { normalizeLocation } from './normalizers';
+import { consentedAttribution } from '../utils/attribution';
 
 const KNOWN_ROLES = ['client', 'artisan', 'admin'];
 
@@ -67,7 +68,7 @@ export const AuthService = {
     const requestedRole = role === 'artisan' ? 'artisan' : 'client';
     const response = await fetchWithAuth('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ idToken, role: requestedRole, referral_code: pendingReferralCode() || undefined }),
+      body: JSON.stringify({ idToken, role: requestedRole, referral_code: pendingReferralCode() || undefined, attribution: consentedAttribution() || undefined }),
     });
     clearReferralCodeIfSettled(response);
     const user = persistUser(userFromResponse(response));
@@ -87,6 +88,7 @@ export const AuthService = {
         last_name: String(lastName || '').trim(),
         role: 'client',
         referral_code: pendingReferralCode() || undefined,
+        attribution: consentedAttribution() || undefined,
       }),
     });
     clearReferralCodeIfSettled(response);
@@ -130,6 +132,7 @@ export const AuthService = {
       nin: String(data.nin || ''),
       ndpr_consent: true,
       referral_code: pendingReferralCode() || undefined,
+      attribution: consentedAttribution() || undefined,
       bank_details: {
         account_name: data.bank_details.account_name,
         account_number: data.bank_details.account_number,

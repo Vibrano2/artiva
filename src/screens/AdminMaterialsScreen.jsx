@@ -131,7 +131,7 @@ export function AdminMaterialsScreen() {
       <main className="max-w-md mx-auto px-4 py-6 space-y-5">
         <section className="bg-white p-5 rounded-3xl border border-slate-200 space-y-2">
           <h1 className="font-extrabold text-lg text-[#0E3B40] flex items-center gap-2">
-            <Package className="w-5 h-5 text-[#16858F]" /> Materials &amp; supplier orders
+            <Package className="w-5 h-5 text-[#147A84]" /> Materials &amp; supplier orders
           </h1>
           <p className="text-xs text-slate-500">
             Fulfilment is manual: contact the supplier outside Artiva, then record
@@ -141,7 +141,7 @@ export function AdminMaterialsScreen() {
           <div className="flex gap-2 flex-wrap">
             {['orders', 'suppliers', 'items', 'analytics'].map((name) => (
               <button key={name} type="button" onClick={() => setTab(name)}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold ${tab === name ? 'bg-[#16858F] text-white' : 'bg-slate-100 text-slate-700'}`}>
+                className={`px-3 py-1.5 rounded-full text-xs font-bold ${tab === name ? 'bg-[#147A84] text-white' : 'bg-slate-100 text-slate-700'}`}>
                 {name[0].toUpperCase() + name.slice(1)}
               </button>
             ))}
@@ -171,7 +171,7 @@ export function AdminMaterialsScreen() {
                 ))}
                 {order.delivery_proof_url && (
                   <a href={order.delivery_proof_url} target="_blank" rel="noreferrer"
-                    className="text-xs font-bold text-[#16858F] underline">View delivery photo proof</a>
+                    className="text-xs font-bold text-[#147A84] underline">View delivery photo proof</a>
                 )}
                 <div className="flex gap-2 flex-wrap">
                   {order.status === 'paid' && (
@@ -180,7 +180,7 @@ export function AdminMaterialsScreen() {
                         to: 'preparing', supplier_contacted: true,
                         note: 'Admin contacted the supplier manually.',
                       }), 'Order preparing.')}
-                      className="px-3 py-2 bg-[#16858F] text-white text-xs font-bold rounded-xl disabled:opacity-50">
+                      className="px-3 py-2 bg-[#147A84] text-white text-xs font-bold rounded-xl disabled:opacity-50">
                       I contacted the supplier — preparing
                     </button>
                   )}
@@ -189,7 +189,7 @@ export function AdminMaterialsScreen() {
                       onClick={() => run(`advance-${order.id}`, () => ApiService.advanceMaterialsOrder(order.id, {
                         to: 'out_for_delivery',
                       }), 'Out for delivery.')}
-                      className="px-3 py-2 bg-[#16858F] text-white text-xs font-bold rounded-xl disabled:opacity-50">
+                      className="px-3 py-2 bg-[#147A84] text-white text-xs font-bold rounded-xl disabled:opacity-50">
                       Out for delivery
                     </button>
                   )}
@@ -274,7 +274,7 @@ export function AdminMaterialsScreen() {
                 id: null, name: '', city: 'Abuja', areas: '', contactName: '',
                 phone: '', email: '', address: '', notes: '', active: false, isExample: false,
               })}
-              className="w-full py-3 bg-[#16858F] text-white text-sm font-extrabold rounded-2xl flex items-center justify-center gap-2">
+              className="w-full py-3 bg-[#147A84] text-white text-sm font-extrabold rounded-2xl flex items-center justify-center gap-2">
               <Plus className="w-4 h-4" /> Add supplier
             </button>
             {supplierForm && (
@@ -307,7 +307,7 @@ export function AdminMaterialsScreen() {
                 </label>
                 <div className="flex gap-2">
                   <button type="submit" disabled={busy === 'supplier-save'}
-                    className="flex-1 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl disabled:opacity-50">Save supplier</button>
+                    className="flex-1 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl disabled:opacity-50">Save supplier</button>
                   <button type="button" onClick={() => setSupplierForm(null)}
                     className="px-4 py-2.5 border border-slate-200 text-xs font-bold rounded-xl">Cancel</button>
                 </div>
@@ -329,7 +329,7 @@ export function AdminMaterialsScreen() {
                   Private contact: {supplier.contact?.contact_name || '—'} · {supplier.contact?.phone || '—'} · {supplier.contact?.email || '—'}
                 </p>
                 <div className="flex gap-2 pt-1">
-                  <button type="button" className="text-xs font-bold text-[#16858F] flex items-center gap-1"
+                  <button type="button" className="text-xs font-bold text-[#147A84] flex items-center gap-1"
                     onClick={() => setSupplierForm({
                       id: supplier.id, name: supplier.name, city: supplier.city,
                       areas: (supplier.areas || []).join(', '),
@@ -359,7 +359,7 @@ export function AdminMaterialsScreen() {
                 description: '', priceNaira: '', supplierId: suppliers[0]?.id || '',
                 stockStatus: 'unknown', active: false, isExample: false,
               })}
-              className="w-full py-3 bg-[#16858F] text-white text-sm font-extrabold rounded-2xl flex items-center justify-center gap-2">
+              className="w-full py-3 bg-[#147A84] text-white text-sm font-extrabold rounded-2xl flex items-center justify-center gap-2">
               <Plus className="w-4 h-4" /> Add material item
             </button>
             {itemForm && (
@@ -401,7 +401,7 @@ export function AdminMaterialsScreen() {
                 </label>
                 <div className="flex gap-2">
                   <button type="submit" disabled={busy === 'item-save'}
-                    className="flex-1 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl disabled:opacity-50">Save item</button>
+                    className="flex-1 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl disabled:opacity-50">Save item</button>
                   <button type="button" onClick={() => setItemForm(null)}
                     className="px-4 py-2.5 border border-slate-200 text-xs font-bold rounded-xl">Cancel</button>
                 </div>
@@ -421,7 +421,7 @@ export function AdminMaterialsScreen() {
                   {item.is_example && ' · example price — review before activating'}
                 </p>
                 <div className="flex gap-2 pt-1">
-                  <button type="button" className="text-xs font-bold text-[#16858F] flex items-center gap-1"
+                  <button type="button" className="text-xs font-bold text-[#147A84] flex items-center gap-1"
                     onClick={() => setItemForm({
                       id: item.id, name: item.name, category: item.category, trade: item.trade,
                       unit: item.unit, description: item.description || '',
@@ -444,7 +444,7 @@ export function AdminMaterialsScreen() {
         {tab === 'analytics' && (
           <section className="bg-white p-5 rounded-3xl border border-slate-200 space-y-3">
             <h2 className="font-extrabold text-[#0E3B40] flex items-center gap-2">
-              <BarChart3 className="w-5 h-5 text-[#16858F]" /> Materials analytics (last 30 days)
+              <BarChart3 className="w-5 h-5 text-[#147A84]" /> Materials analytics (last 30 days)
             </h2>
             {!analytics && <p className="text-xs text-slate-500">Analytics unavailable.</p>}
             {analytics && (

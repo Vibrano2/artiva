@@ -4,6 +4,15 @@ import { AppProvider } from './context/AppContext'
 import { AppContent } from './App'
 import './index.css'
 import { registerServiceWorker } from './pwa/registerServiceWorker'
+import { initConsent } from './utils/consent'
+import { initAttribution } from './utils/attribution'
+import { initErrorReporting } from './utils/errorReporting'
+
+// Consent Mode defaults (denied) + GPC before anything can track;
+// UTM held session-only until consent; error reporting env-gated.
+initConsent()
+initAttribution()
+initErrorReporting()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

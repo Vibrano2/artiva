@@ -1,7 +1,6 @@
 const helmet = require('helmet');
 const cors = require('cors');
-const rateLimit = require('express-rate-limit');
-const { ipKeyGenerator } = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const { randomUUID, timingSafeEqual } = require('crypto');
 const { ApiError } = require('../utils/errors');
 
@@ -55,6 +54,17 @@ const supportGuestLimiter = rateLimit({
   message: { success: false, status: 429, error: 'Too many support tickets, please try again later.', message: 'Too many support tickets, please try again later.', code: 'TICKET_RATE_LIMITED' },
 });
 
+// Profile/registration writes (artisan registration, profile updates):
+// 30/hour per IP+uid — generous for a human, tight for account farming.
+const profileLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip)}:${req.user?.uid || 'anon'}`,
+  message: { success: false, status: 429, error: 'Too many profile updates, please try again later.', message: 'Too many profile updates, please try again later.', code: 'PROFILE_RATE_LIMIT_EXCEEDED' },
+});
+
+// Unsubscribe links: public but token-gated; cap guessing/spam per IP.
+const unsubscribeLimiter = limiter(60 * 60 * 1000, 30, 'RATE_LIMIT_EXCEEDED');
+
 function requestId(req, res, next) {
   req.id = req.headers['x-request-id'] || randomUUID();
   res.setHeader('X-Request-Id', req.id);
@@ -78,8 +88,68 @@ function requireCronOrAdmin(req, res, next) {
   return requireRole('super_admin')(req, res, next);
 }
 
+/**
+ * Security headers (items 6+8). The backend serves JSON plus a few SEO
+ * HTML pages (inline styles only, no scripts), so CSP can stay strict:
+ * default-src 'none' with style/img allowances for those pages. HSTS is
+ * set without preload (preload is hard to undo; owner decision, see
+ * docs/LAUNCH_SECURITY.md). CORP same-site lets myartiva.app load
+ * api.myartiva.app images while blocking unrelated origins.
+ */
+const helmetMiddleware = helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'none'"],
+      styleSrc: ["'unsafe-inline'"],
+      imgSrc: ["'self'", 'https:', 'data:'],
+      baseUri: ["'none'"],
+      frameAncestors: ["'none'"],
+      formAction: ["'none'"],
+    },
+  },
+  strictTransportSecurity: { maxAge: 15552000, includeSubDomains: true },
+  referrerPolicy: { policy: 'no-referrer' },
+  crossOriginResourcePolicy: { policy: 'same-site' },
+  crossOriginOpenerPolicy: { policy: 'same-origin' },
+  frameguard: { action: 'deny' },
+  noSniff: true,
+  hidePoweredBy: true,
+});
+
+/**
+ * HTTPS redirect (item 8): in production, when the proxy reports the
+ * original request was plain HTTP, 301 to the https URL. Only trusts
+ * x-forwarded-proto when TRUST_PROXY is set (i.e. we really are behind
+ * the cPanel/LiteSpeed proxy that sets it); otherwise a client could
+ * spoof the header. Health checks and webhooks are exempt so provider
+ * callbacks never bounce. No cookies are set anywhere in this backend
+ * (Bearer-token auth), so there are no cookie flags to harden.
+ */
+function httpsRedirect(req, res, next) {
+  if (process.env.NODE_ENV !== 'production') return next();
+  if (!process.env.TRUST_PROXY) return next();
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  if (proto !== 'http') return next();
+  if (req.path === '/health' || req.path === '/api/health'
+    || req.path.includes('webhook')) return next();
+  const host = req.headers['x-forwarded-host'] || req.headers.host;
+  if (!host) return next();
+  return res.redirect(301, `https://${host}${req.originalUrl}`);
+}
+
+/** Express 'trust proxy' value from TRUST_PROXY (unset = false, safe default). */
+function trustProxySetting() {
+  const raw = process.env.TRUST_PROXY;
+  if (!raw) return false;
+  if (/^\d+$/.test(raw)) return Number(raw);
+  if (raw === 'true') return 1; // one proxy hop (cPanel/LiteSpeed), never blanket-true
+  return raw; // explicit IP/subnet list, passed through to Express
+}
+
 module.exports = {
-  helmetMiddleware: helmet(),
+  helmetMiddleware,
   corsMiddleware, apiLimiter, otpLimiter, authLimiter, quoteLimiter,
-  shareLinkLimiter, sosLimiter, supportGuestLimiter, requestId, requireCronOrAdmin, allowedOrigins,
+  shareLinkLimiter, sosLimiter, supportGuestLimiter, profileLimiter,
+  unsubscribeLimiter, requestId, requireCronOrAdmin, allowedOrigins,
+  httpsRedirect, trustProxySetting, limiter,
 };

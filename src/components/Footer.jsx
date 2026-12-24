@@ -2,86 +2,99 @@ import React from 'react';
 import { ArtivaLogo } from './ArtivaLogo';
 import { useApp } from '../context/AppContext';
 import { LifeBuoy, MapPin } from 'lucide-react';
+import { OPEN_CONSENT_EVENT } from '../utils/consent';
 
+/**
+ * Footer links are real anchor hrefs so crawlers and no-JS users
+ * can follow them; clicks still route inside the SPA. Every public
+ * indexable page is linked here (no orphan public pages).
+ */
 export function Footer() {
-  const { navigateTo, setUserRole, t } = useApp();
+  const { navigateTo, t } = useApp();
+
+  const link = (screen, path, label) => (
+    <a
+      href={path}
+      onClick={(e) => { e.preventDefault(); navigateTo(screen); }}
+      className="inline-flex items-center min-h-[44px] hover:text-white transition-colors"
+    >
+      {label}
+    </a>
+  );
 
   return (
-    <footer className="bg-dark-footer text-muted border-t border-[#161f2d] pt-16 pb-8">
+    <footer className="bg-dark-footer text-[#CBD5E1] border-t border-[#161f2d] pt-16 pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-8">
           <div className="lg:col-span-2 space-y-6">
-            <div className="cursor-pointer" onClick={() => navigateTo('home')}>
+            <a href="/" onClick={(e) => { e.preventDefault(); navigateTo('home'); }} aria-label="Artiva home" className="inline-block">
               <ArtivaLogo size="md" showWordmark={true} lightMode={true} />
-            </div>
-            <p className="text-[13px] text-muted max-w-sm leading-relaxed">
+            </a>
+            <p className="text-[13px] text-[#CBD5E1] max-w-sm leading-relaxed">
               {t('nav.tagline')}
             </p>
           </div>
 
-          <div className="space-y-4">
-            <h4 className="text-sm font-semibold text-white font-sans">
-              {t('nav.quickLinks')}
-            </h4>
-            <ul className="space-y-3 text-[13px] text-muted">
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('home'); }} className="hover:text-white transition-colors">{t('nav.home')}</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('find_artisans'); }} className="hover:text-white transition-colors">{t('nav.findArtisans')}</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('how_it_works'); }} className="hover:text-white transition-colors">{t('nav.howItWorks')}</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('become_artisan'); }} className="hover:text-white transition-colors">{t('nav.becomeArtisan')}</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('jobs_board'); }} className="hover:text-white transition-colors">{t('nav.myJobs')}</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('about_us'); }} className="hover:text-white transition-colors">{t('nav.about')}</a></li>
+          <nav aria-label={t('nav.quickLinks')} className="space-y-4">
+            <h4 className="text-sm font-semibold text-white font-sans">{t('nav.quickLinks')}</h4>
+            <ul className="text-[13px]">
+              <li>{link('home', '/', t('nav.home'))}</li>
+              <li>{link('find_artisans', '/find-artisans', t('nav.findArtisans'))}</li>
+              <li>{link('public_directory', '/artisans', 'Verified artisans')}</li>
+              <li>{link('catalogue', '/catalogue', 'Fixed-price services')}</li>
+              <li>{link('how_it_works', '/how-it-works', t('nav.howItWorks'))}</li>
+              <li>{link('become_artisan', '/become-an-artisan', t('nav.becomeArtisan'))}</li>
+              <li>{link('about_us', '/about', t('nav.about'))}</li>
             </ul>
-          </div>
+          </nav>
 
-          <div className="space-y-4">
-            <h4 className="text-sm font-semibold text-white font-sans">
-              {t('nav.forArtisans')}
-            </h4>
-            <ul className="space-y-3 text-[13px] text-muted">
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('how_it_works'); }} className="hover:text-white transition-colors">{t('nav.howItWorks')}</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('become_artisan'); }} className="hover:text-white transition-colors">{t('nav.becomeArtisan')}</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('help_center'); }} className="hover:text-white transition-colors">{t('nav.help')}</a></li>
+          <nav aria-label={t('nav.forArtisans')} className="space-y-4">
+            <h4 className="text-sm font-semibold text-white font-sans">{t('nav.forArtisans')}</h4>
+            <ul className="text-[13px]">
+              <li>{link('how_it_works', '/how-it-works', t('nav.howItWorks'))}</li>
+              <li>{link('become_artisan', '/become-an-artisan', t('nav.becomeArtisan'))}</li>
+              <li>{link('help_center', '/help-center', t('nav.help'))}</li>
             </ul>
-          </div>
+          </nav>
 
-          <div className="space-y-4">
-            <h4 className="text-sm font-semibold text-white font-sans">
-              {t('nav.forClients')}
-            </h4>
-            <ul className="space-y-3 text-[13px] text-muted">
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('how_it_works'); }} className="hover:text-white transition-colors">{t('nav.howItWorks')}</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('safety'); }} className="hover:text-white transition-colors">{t('nav.safety')}</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('guarantee'); }} className="hover:text-white transition-colors">{t('guarantee.title')}</a></li>
-              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('help_center'); }} className="hover:text-white transition-colors">{t('nav.help')}</a></li>
+          <nav aria-label={t('nav.forClients')} className="space-y-4">
+            <h4 className="text-sm font-semibold text-white font-sans">{t('nav.forClients')}</h4>
+            <ul className="text-[13px]">
+              <li>{link('how_it_works', '/how-it-works', t('nav.howItWorks'))}</li>
+              <li>{link('safety', '/safety-security', t('nav.safety'))}</li>
+              <li>{link('guarantee', '/guarantee', t('guarantee.title'))}</li>
+              <li>{link('help_center', '/help-center', t('nav.help'))}</li>
             </ul>
-          </div>
+          </nav>
 
           <div className="lg:col-span-1 space-y-4">
-            <h4 className="text-sm font-semibold text-white font-sans">
-              {t('nav.contact')}
-            </h4>
-            <ul className="space-y-3 text-[13px] text-muted">
+            <h4 className="text-sm font-semibold text-white font-sans">{t('nav.contact')}</h4>
+            <ul className="text-[13px]">
               <li className="flex items-center gap-3">
-                <LifeBuoy className="w-4 h-4 text-[#16858F] flex-shrink-0" />
-                <a href="#" onClick={(e) => { e.preventDefault(); navigateTo('support'); }} className="hover:text-white transition-colors">
-                  {t('support.contactSupport')}
-                </a>
+                <LifeBuoy className="w-4 h-4 text-[#16D4C6] flex-shrink-0" aria-hidden="true" />
+                {link('support', '/support', t('support.contactSupport'))}
               </li>
-              <li className="flex items-center gap-3">
-                <MapPin className="w-4 h-4 text-[#16858F] flex-shrink-0" />
+              <li className="flex items-center gap-3 min-h-[44px]">
+                <MapPin className="w-4 h-4 text-[#16D4C6] flex-shrink-0" aria-hidden="true" />
                 <span>Life Camp, Abuja, Nigeria</span>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="pt-8 border-t border-[#161f2d] flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-muted">
+        <div className="pt-8 border-t border-[#161f2d] flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-[#CBD5E1]">
           <p>© {new Date().getFullYear()} Artiva. All rights reserved.</p>
-          
-          <div className="flex items-center gap-6">
-            <a href="#" onClick={(e) => { e.preventDefault(); navigateTo('terms'); }} className="hover:text-white transition-colors">{t('nav.terms')}</a>
-            <a href="#" onClick={(e) => { e.preventDefault(); navigateTo('privacy'); }} className="hover:text-white transition-colors">{t('nav.privacy')}</a>
-            <a href="#" onClick={(e) => { e.preventDefault(); setUserRole('client'); navigateTo('login'); }} className="hover:text-white transition-colors">Admin Login</a>
+          <div className="flex flex-wrap items-center gap-x-6">
+            {link('terms', '/terms', t('nav.terms'))}
+            {link('privacy', '/privacy', t('nav.privacy'))}
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent(OPEN_CONSENT_EVENT))}
+              className="inline-flex items-center min-h-[44px] hover:text-white transition-colors underline"
+            >
+              Privacy choices
+            </button>
+            {link('login', '/login', t('common.login'))}
           </div>
         </div>
       </div>

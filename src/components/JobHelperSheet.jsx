@@ -62,7 +62,7 @@ export function JobHelperSheet({ open, onClose, onApply, initialCity = '' }) {
       <div className="bg-white w-full max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-6 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#E8F5F6] text-[#16858F] flex items-center justify-center flex-shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#E8F5F6] text-[#147A84] flex items-center justify-center flex-shrink-0">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
@@ -85,7 +85,7 @@ export function JobHelperSheet({ open, onClose, onApply, initialCity = '' }) {
             onChange={(e) => setProblem(e.target.value.slice(0, 2000))}
             placeholder={t('jobHelper.placeholder')}
             rows={4}
-            className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-[#0E3B40] focus:border-[#16858F] focus:ring-2 focus:ring-[#16858F]/20 focus:outline-hidden"
+            className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-[#0E3B40] focus:border-[#147A84] focus:ring-2 focus:ring-[#147A84]/20 focus:outline-hidden"
           />
           <p className="text-[10px] text-slate-400 mt-1 text-right">{problem.length}/2000</p>
         </div>
@@ -98,7 +98,7 @@ export function JobHelperSheet({ open, onClose, onApply, initialCity = '' }) {
             value={city}
             onChange={(e) => setCity(e.target.value.slice(0, 80))}
             placeholder={t('jobHelper.cityPlaceholder')}
-            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden"
+            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
           />
         </div>
 
@@ -162,7 +162,7 @@ export function JobHelperSheet({ open, onClose, onApply, initialCity = '' }) {
           type="button"
           onClick={handleDraft}
           disabled={loading || problem.trim().length < 10}
-          className="w-full py-3.5 bg-[#16858F] hover:bg-[#0E5C63] text-white font-extrabold text-sm rounded-2xl disabled:opacity-50 btn-press"
+          className="w-full py-3.5 bg-[#147A84] hover:bg-[#0E5C63] text-white font-extrabold text-sm rounded-2xl disabled:opacity-50 btn-press"
         >
           {loading ? t('jobHelper.drafting') : t('jobHelper.getDraft')}
         </button>
@@ -171,7 +171,7 @@ export function JobHelperSheet({ open, onClose, onApply, initialCity = '' }) {
           <div className="space-y-3 border-t border-slate-100 pt-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className={`text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full ${
-                result.source === 'ai' ? 'bg-[#16858F] text-white' : 'bg-amber-100 text-amber-800'
+                result.source === 'ai' ? 'bg-[#147A84] text-white' : 'bg-amber-100 text-amber-800'
               }`}>
                 {result.source === 'ai' ? t('jobHelper.sourceAi') : t('jobHelper.sourceRule')}
               </span>
@@ -224,7 +224,7 @@ export function JobHelperSheet({ open, onClose, onApply, initialCity = '' }) {
             {guidance && (
               <div className="p-4 bg-[#F4F8F8] border border-slate-200 rounded-2xl space-y-1.5">
                 <p className="flex items-center gap-2 text-xs font-extrabold text-[#0E3B40]">
-                  <BadgeInfo className="w-4 h-4 text-[#16858F]" />
+                  <BadgeInfo className="w-4 h-4 text-[#147A84]" />
                   {t('jobHelper.priceTitle')}
                 </p>
                 {guidance.available ? (
@@ -259,7 +259,7 @@ export function JobHelperSheet({ open, onClose, onApply, initialCity = '' }) {
               <button
                 type="button"
                 onClick={() => { onApply(result); closeSheet(); }}
-                className="py-3 bg-[#16858F] hover:bg-[#0E5C63] text-white font-extrabold text-sm rounded-2xl btn-press"
+                className="py-3 bg-[#147A84] hover:bg-[#0E5C63] text-white font-extrabold text-sm rounded-2xl btn-press"
               >
                 {t('jobHelper.useDraft')}
               </button>
@@ -275,7 +275,7 @@ export function JobHelperSheet({ open, onClose, onApply, initialCity = '' }) {
               <button
                 type="button"
                 onClick={() => { onApply(result, { useMedianBudget: true }); closeSheet(); }}
-                className="w-full py-2.5 text-xs font-bold text-[#16858F]"
+                className="w-full py-2.5 text-xs font-bold text-[#147A84]"
               >
                 {t('jobHelper.useMedian')} ({money(guidance.median)})
               </button>

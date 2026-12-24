@@ -33,18 +33,18 @@ export function OnboardingChecklistCard({ checklist: provided = null, showAcadem
     return (
       <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs space-y-2">
         <h3 className="font-bold text-sm text-[#0E3B40] flex items-center gap-2">
-          <ListChecks className="w-4 h-4 text-[#16858F]" /> {t('academy.onboarding')}
+          <ListChecks className="w-4 h-4 text-[#147A84]" /> {t('academy.onboarding')}
         </h3>
         {error ? (
           <>
             <p className="text-xs text-slate-500">{error}</p>
-            <button type="button" onClick={load} className="text-xs font-bold text-[#16858F] underline">
+            <button type="button" onClick={load} className="text-xs font-bold text-[#147A84] underline">
               {t('errors.tryAgain')}
             </button>
           </>
         ) : (
           <div className="flex justify-center py-4">
-            <div className="w-7 h-7 border-4 border-[#16858F] border-t-transparent rounded-full animate-spin" />
+            <div className="w-7 h-7 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" />
           </div>
         )}
       </div>
@@ -57,7 +57,7 @@ export function OnboardingChecklistCard({ checklist: provided = null, showAcadem
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="font-bold text-sm text-[#0E3B40] flex items-center gap-2">
-            <ListChecks className="w-4 h-4 text-[#16858F]" /> {t('academy.onboarding')}
+            <ListChecks className="w-4 h-4 text-[#147A84]" /> {t('academy.onboarding')}
           </h3>
           <p className="text-[11px] text-slate-500 mt-0.5">
             {t('academy.onboardingProgress', {
@@ -68,7 +68,7 @@ export function OnboardingChecklistCard({ checklist: provided = null, showAcadem
         <span className="text-lg font-extrabold text-[#0E3B40] font-['Outfit']">{percent}%</span>
       </div>
       <div className="h-2 bg-slate-100 rounded-full overflow-hidden" aria-hidden="true">
-        <div className="h-full bg-[#16858F] rounded-full transition-all" style={{ width: `${percent}%` }} />
+        <div className="h-full bg-[#147A84] rounded-full transition-all" style={{ width: `${percent}%` }} />
       </div>
       {percent === 100 && (
         <p className="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-2xl p-3">

@@ -140,7 +140,7 @@ export function AdminQueueScreen() {
           <div role="alert" className="bg-white p-8 rounded-3xl border border-red-200 text-center space-y-3">
             <h3 className="font-bold text-[#0E3B40]">Couldn&apos;t load the verification queue</h3>
             <p className="text-xs text-slate-500">{queueError}</p>
-            <button onClick={fetchQueue} className="px-4 py-2.5 bg-[#16858F] text-white text-xs font-bold rounded-xl">
+            <button onClick={fetchQueue} className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl">
               Try Again
             </button>
           </div>
@@ -161,7 +161,7 @@ export function AdminQueueScreen() {
                     <h3 className="font-bold text-[#0E3B40] text-sm">
                       {artisan.first_name} {artisan.last_name}
                     </h3>
-                    <p className="text-xs text-[#16858F] font-semibold">{artisan.trade} • {artisan.location}</p>
+                    <p className="text-xs text-[#147A84] font-semibold">{artisan.trade} • {artisan.location}</p>
                   </div>
                   <span className="px-2 py-1 bg-amber-100 text-amber-900 text-[10px] font-bold rounded-lg uppercase">
                     Pending
@@ -200,7 +200,7 @@ export function AdminQueueScreen() {
                   <div className="px-4 mb-3">
                     <button
                       onClick={() => setExpandedPhotos(expandedPhotos === artisan.uid ? null : artisan.uid)}
-                      className="flex items-center gap-1.5 text-xs font-bold text-[#16858F] mb-2 hover:underline"
+                      className="flex items-center gap-1.5 text-xs font-bold text-[#147A84] mb-2 hover:underline"
                     >
                       <Image className="w-3.5 h-3.5" />
                       {expandedPhotos === artisan.uid ? 'Hide' : 'View'} Work Photos ({artisan.work_photos.length})
@@ -208,7 +208,7 @@ export function AdminQueueScreen() {
                     {expandedPhotos === artisan.uid && (
                       <div className="grid grid-cols-2 gap-2 animate-fade-in">
                         {artisan.work_photos.map((url, i) => (
-                          <img
+                          <img loading="lazy" decoding="async"
                             key={i}
                             src={url}
                             alt={`Work sample ${i + 1}`}

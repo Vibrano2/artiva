@@ -383,7 +383,7 @@ export function ChatScreen({ job, artisan }) {
         {artisan && (
           <div className="flex items-center justify-between px-4 pb-3 bg-white border-t border-slate-50 pt-2">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold text-[#16858F] bg-[#E8F5F6] px-2 py-0.5 rounded-md uppercase tracking-wider">
+              <span className="text-[10px] font-bold text-[#147A84] bg-[#E8F5F6] px-2 py-0.5 rounded-md uppercase tracking-wider">
                 {artisan.trade}
               </span>
               {artisanVerified && (
@@ -419,7 +419,7 @@ export function ChatScreen({ job, artisan }) {
               {isClient && (
                 <button
                   onClick={() => navigateTo('complete_rating', { job })}
-                  className="flex items-center gap-1 bg-[#16858F] text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow-xs hover:bg-[#0E5C63] transition-colors"
+                  className="flex items-center gap-1 bg-[#147A84] text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow-xs hover:bg-[#0E5C63] transition-colors"
                 >
                   <CheckSquare className="w-3.5 h-3.5" />
                   {t('chat.markDone')}
@@ -453,7 +453,7 @@ export function ChatScreen({ job, artisan }) {
         <div className="px-4 pt-3 max-w-md mx-auto w-full">
           <div className="flex items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5">
             <label htmlFor="chat-auto-translate" className="flex items-center gap-2 text-xs font-bold text-[#0E3B40]">
-              <Languages className="w-4 h-4 text-[#16858F]" />
+              <Languages className="w-4 h-4 text-[#147A84]" />
               {t('chat.autoTranslate')}
             </label>
             <button
@@ -464,7 +464,7 @@ export function ChatScreen({ job, artisan }) {
               disabled={!targetSupported}
               onClick={toggleAutoTranslate}
               className={`relative w-11 h-6 rounded-full transition-colors disabled:opacity-40 ${
-                preference?.auto_translate_enabled ? 'bg-[#16858F]' : 'bg-slate-300'
+                preference?.auto_translate_enabled ? 'bg-[#147A84]' : 'bg-slate-300'
               }`}
             >
               <span className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-all ${
@@ -480,7 +480,7 @@ export function ChatScreen({ job, artisan }) {
 
       {job?.mode === 'catalogue' && (
         <div className="px-4 pt-3 max-w-md mx-auto w-full">
-          <p className="text-[11px] leading-relaxed bg-[#E8F5F6] border border-[#16858F]/30 text-[#0E3B40] rounded-2xl px-3.5 py-2.5">
+          <p className="text-[11px] leading-relaxed bg-[#E8F5F6] border border-[#147A84]/30 text-[#0E3B40] rounded-2xl px-3.5 py-2.5">
             <strong>Fixed-price booking:</strong> {job.title}
             {job.budget ? <> at <strong>₦{Number(job.budget).toLocaleString('en-NG')}</strong></> : null}.
             The price covers the catalogue scope and is not renegotiated here — extra work or
@@ -520,7 +520,7 @@ export function ChatScreen({ job, artisan }) {
 
         {loading && messages.length === 0 ? (
           <div className="flex justify-center py-10">
-            <div className="w-8 h-8 border-4 border-[#16858F] border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" />
           </div>
         ) : (
           messages.map((msg) => {
@@ -542,7 +542,7 @@ export function ChatScreen({ job, artisan }) {
                       : msg.deleted
                         ? 'bg-slate-100 border border-slate-200 text-slate-500 italic rounded-br-sm'
                         : isMe
-                          ? 'bg-[#16858F] text-white rounded-br-sm'
+                          ? 'bg-[#147A84] text-white rounded-br-sm'
                           : 'bg-white border border-slate-200 text-[#0E3B40] rounded-bl-sm shadow-xs'
                   }`}
                 >
@@ -576,7 +576,7 @@ export function ChatScreen({ job, artisan }) {
                       type="button"
                       disabled={translatingId === msg.id}
                       onClick={() => handleTranslate(msg)}
-                      className="font-bold text-[#16858F] underline disabled:opacity-50"
+                      className="font-bold text-[#147A84] underline disabled:opacity-50"
                     >
                       {t('chat.translate')}
                     </button>
@@ -588,7 +588,7 @@ export function ChatScreen({ job, artisan }) {
                       onClick={() => setViewOriginal((prev) => ({
                         ...prev, [msg.id]: !viewOriginal[msg.id],
                       }))}
-                      className="font-bold text-[#16858F] underline"
+                      className="font-bold text-[#147A84] underline"
                     >
                       {showTranslated ? t('chat.showOriginal') : t('chat.showTranslation')}
                     </button>
@@ -644,7 +644,7 @@ export function ChatScreen({ job, artisan }) {
               type="button"
               onClick={() => finishRecording(false)}
               aria-label={t('chat.sendVoice')}
-              className="p-3.5 bg-[#16858F] text-white rounded-2xl btn-press touch-target"
+              className="p-3.5 bg-[#147A84] text-white rounded-2xl btn-press touch-target"
             >
               <Send className="w-5 h-5 ml-0.5" />
             </button>
@@ -665,13 +665,13 @@ export function ChatScreen({ job, artisan }) {
               value={newMessage}
               onChange={(e) => setNewMessage(e.target.value)}
               placeholder={t('chat.typeMessage')}
-              className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-sm text-[#0E3B40] focus:border-[#16858F] focus:ring-1 focus:ring-[#16858F] focus:outline-hidden"
+              className="flex-1 min-w-0 bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-sm text-[#0E3B40] focus:border-[#147A84] focus:ring-1 focus:ring-[#147A84] focus:outline-hidden"
             />
             {newMessage.trim() ? (
               <button
                 type="submit"
                 aria-label={t('chat.send')}
-                className="p-3.5 bg-[#16858F] text-white rounded-2xl transition-colors btn-press touch-target"
+                className="p-3.5 bg-[#147A84] text-white rounded-2xl transition-colors btn-press touch-target"
               >
                 <Send className="w-5 h-5 ml-0.5" />
               </button>
@@ -681,7 +681,7 @@ export function ChatScreen({ job, artisan }) {
                 onClick={startRecording}
                 disabled={sendingVoice}
                 aria-label={t('chat.recordVoice')}
-                className="p-3.5 bg-[#16858F] text-white rounded-2xl disabled:opacity-50 transition-colors btn-press touch-target"
+                className="p-3.5 bg-[#147A84] text-white rounded-2xl disabled:opacity-50 transition-colors btn-press touch-target"
               >
                 <Mic className="w-5 h-5" />
               </button>

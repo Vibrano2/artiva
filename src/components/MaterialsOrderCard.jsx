@@ -42,7 +42,7 @@ export function MaterialsOrderCard({ order, children }) {
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="font-extrabold text-sm text-[#0E3B40] flex items-center gap-1.5">
-            <Package className="w-4 h-4 text-[#16858F]" /> Materials order
+            <Package className="w-4 h-4 text-[#147A84]" /> Materials order
           </h3>
           <p className="text-[11px] text-slate-500">Job {order.job_id}</p>
         </div>

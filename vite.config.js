@@ -42,6 +42,9 @@ export default defineConfig(({ mode }) => {
           'favicon/apple-touch-icon.png',
           'favicon/favicon-32x32.png',
         ],
+        // Code-split admin screens are not precached (bandwidth/INP);
+        // the SW runtime-caches hashed assets after first real use.
+        globIgnores: ['assets/Admin*.js'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },
       manifest: {
@@ -54,7 +57,7 @@ export default defineConfig(({ mode }) => {
         display: 'standalone',
         orientation: 'portrait',
         lang: 'en-NG',
-        theme_color: '#16858F',
+        theme_color: '#147A84',
         background_color: '#F4F8F8',
         categories: ['business', 'productivity', 'utilities'],
         icons: [

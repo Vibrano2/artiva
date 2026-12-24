@@ -1,4 +1,5 @@
 import { API_BASE_URL, encodePath, fetchWithAuth } from './apiConfig';
+import { consentedAttribution } from '../utils/attribution';
 
 /**
  * Public artisan profiles + SEO data. Public endpoints need no login;
@@ -33,7 +34,7 @@ export const PublicProfileService = {
   async bookFromProfile(slug, payload) {
     const response = await fetchWithAuth(`/api/public/artisans/${encodePath(slug)}/book`, {
       method: 'POST',
-      body: JSON.stringify(payload),
+      body: JSON.stringify({ ...payload, attribution: consentedAttribution() || undefined }),
     });
     return { message: response.message, ...(response.data || {}) };
   },

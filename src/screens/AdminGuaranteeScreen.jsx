@@ -52,7 +52,7 @@ function ClaimAdminCard({ claim, onChanged, showToast }) {
       {claim.evidence?.length > 0 && (
         <div className="flex gap-2 flex-wrap">
           {claim.evidence.map((item) => (
-            <a key={item.index} href={item.url} target="_blank" rel="noreferrer" className="text-xs font-bold text-[#16858F] underline">
+            <a key={item.index} href={item.url} target="_blank" rel="noreferrer" className="text-xs font-bold text-[#147A84] underline">
               Evidence {item.index + 1} ({item.uploaded_by})
             </a>
           ))}
@@ -195,7 +195,7 @@ function ClaimAdminCard({ claim, onChanged, showToast }) {
               type="checkbox"
               checked={override}
               onChange={(e) => setOverride(e.target.checked)}
-              className="w-4 h-4 accent-[#16858F]"
+              className="w-4 h-4 accent-[#147A84]"
             />
             Override fund-balance guard (only if payout exceeds the fund balance)
           </label>
@@ -222,7 +222,7 @@ function ClaimAdminCard({ claim, onChanged, showToast }) {
               }),
               'Payout recorded.',
             )}
-            className="w-full py-2.5 bg-[#16858F] text-white text-xs font-extrabold rounded-xl disabled:opacity-50"
+            className="w-full py-2.5 bg-[#147A84] text-white text-xs font-extrabold rounded-xl disabled:opacity-50"
           >
             Record payout
           </button>
@@ -290,7 +290,7 @@ export function AdminGuaranteeScreen() {
         {loading ? <SkeletonLoader type="metrics" /> : dashboard && (
           <>
             <div className={`p-4 rounded-2xl border flex gap-3 ${dashboard.config.active ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`}>
-              <ShieldCheck className="w-5 h-5 text-[#16858F] shrink-0" />
+              <ShieldCheck className="w-5 h-5 text-[#147A84] shrink-0" />
               <p className="text-xs text-slate-700 leading-relaxed">
                 {dashboard.config.active
                   ? `Guarantee ACTIVE: ${dashboard.config.levy_percent}% client levy, cap ${formatKobo(dashboard.config.cap_kobo)} per job, ${dashboard.config.claim_window_days}-day claim window.`
@@ -330,7 +330,7 @@ export function AdminGuaranteeScreen() {
                 type="button"
                 onClick={adjust}
                 disabled={busy || !Number(adjustNaira) || !adjustReason.trim()}
-                className="w-full py-2.5 bg-[#16858F] text-white text-xs font-extrabold rounded-xl disabled:opacity-50"
+                className="w-full py-2.5 bg-[#147A84] text-white text-xs font-extrabold rounded-xl disabled:opacity-50"
               >
                 Record adjustment
               </button>

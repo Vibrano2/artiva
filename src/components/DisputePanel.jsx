@@ -102,7 +102,7 @@ export function DisputePanel({ job }) {
   };
 
   const filePicker = (list, setList, label) => (
-    <label className="flex items-center gap-2 text-xs font-bold text-[#16858F] cursor-pointer">
+    <label className="flex items-center gap-2 text-xs font-bold text-[#147A84] cursor-pointer">
       <ImagePlus className="w-4 h-4" />
       {label}{list.length ? ` (${list.length} selected)` : ''}
       <input
@@ -115,7 +115,7 @@ export function DisputePanel({ job }) {
   return (
     <section className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
       <div className="flex items-center gap-2">
-        <Scale className="w-4 h-4 text-[#16858F]" />
+        <Scale className="w-4 h-4 text-[#147A84]" />
         <h3 className="font-bold text-sm text-[#0E3B40]">Dispute resolution</h3>
       </div>
 
@@ -146,7 +146,7 @@ export function DisputePanel({ job }) {
             <div className="flex gap-2 flex-wrap">
               {open.evidence.map((e) => (
                 <a key={e.index} href={e.url} target="_blank" rel="noopener noreferrer">
-                  <img src={e.url} alt={`Evidence ${e.index + 1}`} className="w-16 h-16 object-cover rounded-xl border border-slate-200" />
+                  <img loading="lazy" decoding="async" src={e.url} alt={`Evidence ${e.index + 1}`} className="w-16 h-16 object-cover rounded-xl border border-slate-200" />
                 </a>
               ))}
             </div>
@@ -164,12 +164,12 @@ export function DisputePanel({ job }) {
               <textarea
                 value={reply} onChange={(e) => setReply(e.target.value)} required rows={2}
                 placeholder="Your side of the story…"
-                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm focus:border-[#16858F] focus:outline-hidden"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm focus:border-[#147A84] focus:outline-hidden"
               />
               <div className="flex items-center justify-between gap-2">
                 {filePicker(replyFiles, setReplyFiles, 'Add evidence photos')}
                 <button type="submit" disabled={busy || !reply.trim()}
-                  className="px-4 py-2 bg-[#16858F] text-white text-xs font-bold rounded-xl disabled:opacity-50">
+                  className="px-4 py-2 bg-[#147A84] text-white text-xs font-bold rounded-xl disabled:opacity-50">
                   {busy ? 'Sending…' : 'Send response'}
                 </button>
               </div>
@@ -208,7 +208,7 @@ export function DisputePanel({ job }) {
             payment until Artiva reviews both sides and decides.
           </p>
           <select value={category} onChange={(e) => setCategory(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm focus:border-[#16858F] focus:outline-hidden">
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm focus:border-[#147A84] focus:outline-hidden">
             {DISPUTE_CATEGORIES.map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
@@ -216,7 +216,7 @@ export function DisputePanel({ job }) {
           <textarea
             value={description} onChange={(e) => setDescription(e.target.value)} required rows={3}
             placeholder="What happened? Be specific — dates, what was agreed, what went wrong."
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm focus:border-[#16858F] focus:outline-hidden"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm focus:border-[#147A84] focus:outline-hidden"
           />
           <div className="flex items-center justify-between gap-2">
             {filePicker(files, setFiles, 'Add evidence photos')}

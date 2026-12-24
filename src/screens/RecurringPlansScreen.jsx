@@ -119,14 +119,14 @@ export function RecurringPlansScreen() {
     }
   };
 
-  const inputCls = 'w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden';
+  const inputCls = 'w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden';
   const labelCls = 'block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5';
 
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title={t('dashboard.recurring')} backTo={isClient ? 'client_dash' : 'artisan_dash'} />
       <main className="max-w-md mx-auto px-4 py-4 space-y-4 animate-fade-in">
-        <div className="bg-[#E8F5F6] border border-[#16858F]/20 rounded-2xl p-3.5 text-xs text-[#0E3B40]">
+        <div className="bg-[#E8F5F6] border border-[#147A84]/20 rounded-2xl p-3.5 text-xs text-[#0E3B40]">
           <strong>How it works:</strong> each visit is booked automatically ahead of time, but
           payment is still <strong>per visit</strong> through escrow — you are never auto-charged.
           An unpaid visit auto-cancels at its payment deadline and the plan continues.
@@ -144,7 +144,7 @@ export function RecurringPlansScreen() {
                 <button
                   type="button"
                   onClick={() => navigateTo('chat_screen', { job })}
-                  className="w-full py-2.5 bg-[#16858F] text-white text-xs font-extrabold rounded-xl btn-press"
+                  className="w-full py-2.5 bg-[#147A84] text-white text-xs font-extrabold rounded-xl btn-press"
                 >
                   Open visit & pay through escrow
                 </button>
@@ -157,7 +157,7 @@ export function RecurringPlansScreen() {
           <button
             type="button"
             onClick={() => setShowCreate((v) => !v)}
-            className="w-full py-3 bg-[#16858F] hover:bg-[#0E5C63] text-white text-xs font-extrabold rounded-2xl flex items-center justify-center gap-1.5 btn-press"
+            className="w-full py-3 bg-[#147A84] hover:bg-[#0E5C63] text-white text-xs font-extrabold rounded-2xl flex items-center justify-center gap-1.5 btn-press"
           >
             <Plus className="w-4 h-4" /> {showCreate ? 'Close' : 'New Recurring Plan'}
           </button>
@@ -237,7 +237,7 @@ export function RecurringPlansScreen() {
             <button
               type="submit"
               disabled={busyId === 'create'}
-              className="w-full py-3 bg-[#16858F] text-white text-xs font-extrabold rounded-xl disabled:opacity-50 btn-press"
+              className="w-full py-3 bg-[#147A84] text-white text-xs font-extrabold rounded-xl disabled:opacity-50 btn-press"
             >
               {busyId === 'create' ? 'Proposing…' : 'Propose Plan to Artisan'}
             </button>
@@ -249,7 +249,7 @@ export function RecurringPlansScreen() {
         ) : error ? (
           <div role="alert" className="bg-white p-6 rounded-2xl border border-red-200 text-center text-xs text-red-700 space-y-3">
             <p>Couldn&apos;t load recurring plans: {error}</p>
-            <button type="button" onClick={load} className="px-4 py-2 bg-[#16858F] text-white font-bold rounded-xl">Try Again</button>
+            <button type="button" onClick={load} className="px-4 py-2 bg-[#147A84] text-white font-bold rounded-xl">Try Again</button>
           </div>
         ) : plans.length === 0 ? (
           <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-3">

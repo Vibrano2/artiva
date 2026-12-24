@@ -10,13 +10,13 @@ export function Toast() {
   const icons = {
     success: <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />,
     error: <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />,
-    info: <Info className="w-5 h-5 text-[#16858F] flex-shrink-0" />,
+    info: <Info className="w-5 h-5 text-[#147A84] flex-shrink-0" />,
   };
 
   const bgStyles = {
     success: 'bg-emerald-50 border-emerald-200 text-emerald-900',
     error: 'bg-red-50 border-red-200 text-red-900',
-    info: 'bg-[#E8F5F6] border-[#16858F]/30 text-[#0E3B40]',
+    info: 'bg-[#E8F5F6] border-[#147A84]/30 text-[#0E3B40]',
   };
 
   return (

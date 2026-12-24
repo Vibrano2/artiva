@@ -4,6 +4,7 @@ import { Navbar } from '../components/Navbar';
 import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 import { ArrowLeft, ChevronRight, CircleHelp, LifeBuoy, Search, ShieldCheck } from 'lucide-react';
+import { setFaqJsonLd, setPageMeta } from '../utils/seo';
 
 const CATEGORY_LABELS = {
   payments_escrow: 'Payments & escrow',
@@ -62,6 +63,22 @@ export function HelpCenterPage({ initialSlug = null }) {
       .catch(() => showToast(t('support.loadError'), 'error'));
   }, [initialSlug, language, showToast, t]);
 
+  // FAQ schema + canonical describe ONLY the article actually visible;
+  // the list view (titles only) carries no FAQ schema.
+  useEffect(() => {
+    if (openArticle) {
+      setPageMeta({
+        title: `${openArticle.title} | Artiva Help Centre`,
+        description: String(openArticle.body || '').slice(0, 160),
+        canonicalPath: `/help-center/${openArticle.slug}`,
+      });
+      setFaqJsonLd(openArticle);
+    } else {
+      setFaqJsonLd(null);
+    }
+    return () => setFaqJsonLd(null);
+  }, [openArticle]);
+
   const openDetail = async (slug) => {
     try {
       const article = await ApiService.getHelpArticle(slug, language);
@@ -106,14 +123,22 @@ export function HelpCenterPage({ initialSlug = null }) {
               <button
                 type="button"
                 onClick={backToList}
-                className="text-xs font-bold text-[#16858F] flex items-center gap-1 mb-4 btn-press"
+                className="text-xs font-bold text-[#147A84] flex items-center gap-1 mb-4 btn-press"
               >
                 <ArrowLeft className="w-4 h-4" /> {t('support.backToHelp')}
               </button>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#16858F]">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#147A84]">
                 {helpCategoryLabel(openArticle.category)}
               </p>
               <h2 className="text-xl font-extrabold text-[#0E3B40] font-['Outfit'] mt-1">{openArticle.title}</h2>
+              {openArticle.updated_at && (
+                <p className="text-[11px] text-slate-500 mt-2">
+                  Last updated{' '}
+                  <time dateTime={openArticle.updated_at}>
+                    {new Date(openArticle.updated_at).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })}
+                  </time>
+                </p>
+              )}
               {openArticle.language !== language && (
                 <p className="text-[11px] text-slate-500 mt-2">
                   This article is not translated yet, so it is shown in English.
@@ -129,7 +154,7 @@ export function HelpCenterPage({ initialSlug = null }) {
                 <button
                   type="button"
                   onClick={() => setCategory('')}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold btn-press ${category === '' ? 'bg-[#16858F] text-white' : 'bg-white border border-slate-200 text-[#0E3B40]'}`}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold btn-press ${category === '' ? 'bg-[#147A84] text-white' : 'bg-white border border-slate-200 text-[#0E3B40]'}`}
                 >
                   {t('support.allCategories')}
                 </button>
@@ -138,7 +163,7 @@ export function HelpCenterPage({ initialSlug = null }) {
                     key={cat}
                     type="button"
                     onClick={() => setCategory(cat === category ? '' : cat)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold btn-press ${category === cat ? 'bg-[#16858F] text-white' : 'bg-white border border-slate-200 text-[#0E3B40]'}`}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold btn-press ${category === cat ? 'bg-[#147A84] text-white' : 'bg-white border border-slate-200 text-[#0E3B40]'}`}
                   >
                     {helpCategoryLabel(cat)}
                   </button>
@@ -153,7 +178,7 @@ export function HelpCenterPage({ initialSlug = null }) {
                   <button
                     type="button"
                     onClick={() => load(search.trim(), category)}
-                    className="mt-3 px-4 py-2 bg-[#16858F] text-white text-xs font-bold rounded-xl btn-press"
+                    className="mt-3 px-4 py-2 bg-[#147A84] text-white text-xs font-bold rounded-xl btn-press"
                   >
                     {t('common.retry')}
                   </button>
@@ -163,22 +188,22 @@ export function HelpCenterPage({ initialSlug = null }) {
               ) : (
                 <div className="space-y-3">
                   {articles.map((article) => (
-                    <button
+                    <a
                       key={article.slug}
-                      type="button"
-                      onClick={() => openDetail(article.slug)}
+                      href={`/help-center/${article.slug}`}
+                      onClick={(e) => { e.preventDefault(); openDetail(article.slug); }}
                       className="w-full bg-white rounded-2xl border border-slate-200 p-5 text-left flex items-center justify-between gap-4 hover:bg-slate-50/60 transition-colors btn-press"
                     >
                       <span>
-                        <span className="block text-[11px] font-bold uppercase tracking-wider text-[#16858F]">
+                        <span className="block text-[11px] font-bold uppercase tracking-wider text-[#147A84]">
                           {helpCategoryLabel(article.category)}
                         </span>
                         <span className="block font-bold text-[#0E3B40] text-sm sm:text-base font-['Outfit'] mt-0.5">
                           {article.title}
                         </span>
                       </span>
-                      <ChevronRight className="w-5 h-5 text-[#16858F] flex-shrink-0" />
-                    </button>
+                      <ChevronRight className="w-5 h-5 text-[#147A84] flex-shrink-0" aria-hidden="true" />
+                    </a>
                   ))}
                 </div>
               )}
@@ -187,7 +212,7 @@ export function HelpCenterPage({ initialSlug = null }) {
 
           <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-start gap-3">
-              <LifeBuoy className="w-5 h-5 text-[#16858F] flex-shrink-0 mt-0.5" />
+              <LifeBuoy className="w-5 h-5 text-[#147A84] flex-shrink-0 mt-0.5" />
               <div>
                 <h4 className="font-bold text-[#0E3B40] text-sm">{t('support.stillNeedHelp')}</h4>
                 <p className="text-xs text-slate-500">{t('support.emergencyNote')}</p>
@@ -196,14 +221,14 @@ export function HelpCenterPage({ initialSlug = null }) {
             <button
               type="button"
               onClick={() => navigateTo('support')}
-              className="w-full sm:w-auto px-4 py-2.5 bg-[#16858F] hover:bg-[#0E5C63] text-white text-xs font-bold rounded-xl btn-press"
+              className="w-full sm:w-auto px-4 py-2.5 bg-[#147A84] hover:bg-[#0E5C63] text-white text-xs font-bold rounded-xl btn-press"
             >
               {t('support.contactSupport')}
             </button>
           </div>
 
-          <div className="bg-[#E8F5F6] border border-[#16858F]/20 rounded-2xl p-5 flex items-start gap-3">
-            <ShieldCheck className="w-5 h-5 text-[#16858F] flex-shrink-0 mt-0.5" />
+          <div className="bg-[#E8F5F6] border border-[#147A84]/20 rounded-2xl p-5 flex items-start gap-3">
+            <ShieldCheck className="w-5 h-5 text-[#147A84] flex-shrink-0 mt-0.5" />
             <p className="text-xs text-[#0E3B40] leading-relaxed">
               For a job where payment is held, opening a dispute on the job freezes the funds while Artiva reviews it.
             </p>

@@ -43,7 +43,7 @@ export function LegalPage({ type }) {
           ))}
           <p className="text-xs text-slate-500 text-center pt-2">
             For legal inquiries, terms compliance, or NDPR data protection requests, please contact{' '}
-            <a href="mailto:legal@artiva.ng" className="text-[#16858F] font-semibold hover:underline">
+            <a href="mailto:legal@artiva.ng" className="text-[#147A84] font-semibold hover:underline">
               legal@artiva.ng
             </a>.
           </p>

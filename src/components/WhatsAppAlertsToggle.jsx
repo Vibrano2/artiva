@@ -59,7 +59,7 @@ export function WhatsAppAlertsToggle() {
                   : 'Coming soon — alerts stay in-app until WhatsApp is switched on.'}
         </p>
         {error && (
-          <button onClick={load} className="text-[11px] font-bold text-[#16858F] mt-1 btn-press">
+          <button onClick={load} className="text-[11px] font-bold text-[#147A84] mt-1 btn-press">
             Retry
           </button>
         )}

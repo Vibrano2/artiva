@@ -12,6 +12,8 @@ const Scheduling = require('../services/scheduling');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 const { publicArtisan, isAdminUser, isAnyAdmin, hasAdminRole, toIso } = require('../utils/helpers');
+const { profileLimiter } = require('../middleware/security');
+const { firstTouchAttribution } = require('../utils/attribution');
 
 const now = () => fb.FieldValue.serverTimestamp();
 
@@ -42,7 +44,7 @@ async function prepareBank(bank) {
  * experience_years, services, bank_details, nin, ndpr_consent).
  * Re-registration preserves verification, reputation and flags.
  */
-router.post('/', requireAuth, asyncHandler(async (req, res) => {
+router.post('/', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
   const uid = req.user.uid;
   const body = req.body || {};
   if (body.ndprConsent !== true && body.ndpr_consent !== true) {
@@ -102,6 +104,11 @@ router.post('/', requireAuth, asyncHandler(async (req, res) => {
   if (bank) privateData.bankDetails = bank;
   if (!existingSnap.exists) privateData.submittedAt = now();
 
+  // First-touch UTM attribution on the user record (stored once).
+  const userSnap = await fb.db.collection('users').doc(uid).get();
+  const attribution = firstTouchAttribution(
+    userSnap.exists ? userSnap.data().attribution : null, body,
+  );
   await Promise.all([
     profileRef.set(profile, { merge: true }),
     fb.db.collection('privateArtisans').doc(uid).set(privateData, { merge: true }),
@@ -109,6 +116,7 @@ router.post('/', requireAuth, asyncHandler(async (req, res) => {
       first_name: firstName, last_name: lastName,
       role: isAnyAdmin(req.user) ? 'admin' : 'artisan',
       phone: req.user.phone_number || String(body.phone || '') || null,
+      ...(attribution ? { attribution } : {}),
       updatedAt: now(),
     }, { merge: true }),
   ]);

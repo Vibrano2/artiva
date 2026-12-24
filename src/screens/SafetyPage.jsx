@@ -29,7 +29,7 @@ export function SafetyPage() {
         <section className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-4">
           {safeguards.map(([title, description], index) => (
             <article key={title} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs flex gap-4">
-              <div className="w-10 h-10 rounded-xl bg-[#E8F5F6] text-[#16858F] flex items-center justify-center flex-shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#E8F5F6] text-[#147A84] flex items-center justify-center flex-shrink-0">
                 {index === 1 ? <MessageCircle className="w-5 h-5" /> : index === 2 ? <LockKeyhole className="w-5 h-5" /> : <ShieldCheck className="w-5 h-5" />}
               </div>
               <div>
@@ -47,10 +47,10 @@ export function SafetyPage() {
               <a href="tel:112" className="font-extrabold underline">112</a>.
             </p>
           </article>
-          <button type="button" onClick={() => navigateTo('safety_centre')} className="w-full py-3.5 bg-[#16858F] text-white font-bold text-sm rounded-xl btn-press">
+          <button type="button" onClick={() => navigateTo('safety_centre')} className="w-full py-3.5 bg-[#147A84] text-white font-bold text-sm rounded-xl btn-press">
             Open Safety Centre (emergency contacts, blocks, reports)
           </button>
-          <button type="button" onClick={() => navigateTo('how_it_works')} className="w-full py-3.5 border border-[#16858F] text-[#16858F] font-bold text-sm rounded-xl btn-press">
+          <button type="button" onClick={() => navigateTo('how_it_works')} className="w-full py-3.5 border border-[#147A84] text-[#147A84] font-bold text-sm rounded-xl btn-press">
             See how Artiva works
           </button>
         </section>

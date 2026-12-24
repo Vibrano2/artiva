@@ -20,7 +20,7 @@ export function ArtivaLogo({ size = 'md', showWordmark = true, showTagline = fal
             Artiva
           </span>
           {showTagline && (
-            <span className={`font-medium ${sizeClasses.tagline} text-[#16858F] tracking-wide mt-0.5`}>
+            <span className={`font-medium ${sizeClasses.tagline} text-[#147A84] tracking-wide mt-0.5`}>
               Verified. Fast. Protected.
             </span>
           )}

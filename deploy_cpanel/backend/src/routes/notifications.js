@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const { requireAuth } = require('../middleware/auth');
 const NotificationService = require('../services/notifications');
+const Consent = require('../services/consent');
+const { unsubscribeLimiter } = require('../middleware/security');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 
@@ -17,6 +19,40 @@ router.patch('/preferences', requireAuth, asyncHandler(async (req, res) => {
   }
   const prefs = await NotificationService.setPreferences(req.user.uid, req.body.whatsappOptIn);
   return res.json({ success: true, data: prefs });
+}));
+
+/**
+ * Marketing consent (items 21-23): explicit opt-in per channel
+ * (email/whatsapp/sms), default off, own record only (uid from token).
+ * This never affects transactional job/payment/support messages.
+ */
+router.get('/consent', requireAuth, asyncHandler(async (req, res) => {
+  const consent = await Consent.getMarketingConsent(req.user.uid);
+  return res.json({ success: true, data: consent });
+}));
+
+router.patch('/consent', requireAuth, asyncHandler(async (req, res) => {
+  const consent = await Consent.setMarketingConsent(req.user.uid, req.body || {}, {
+    source: 'app',
+    email: req.user.email || null,
+    phone: req.user.phone_number || null,
+  });
+  return res.json({ success: true, data: consent });
+}));
+
+/**
+ * Public unsubscribe for marketing email links: signed token only
+ * (channel + address hash, no raw PII). Invalid token = 400, and with no
+ * UNSUBSCRIBE_SECRET/FILE_LINK_SECRET configured no token can verify
+ * (fail closed). Rate-limited per IP.
+ */
+router.post('/unsubscribe', unsubscribeLimiter, asyncHandler(async (req, res) => {
+  const result = await Consent.applyUnsubscribeToken(req.body?.token || req.query?.token);
+  return res.json({
+    success: true,
+    message: `You have been unsubscribed from marketing ${result.channel} messages. Transactional messages about your own jobs are unaffected.`,
+    data: result,
+  });
 }));
 
 /**

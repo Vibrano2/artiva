@@ -14,7 +14,7 @@ import { ApiService } from '../services';
  * Override detail is internal — clients and artisans never see it.
  */
 
-const inputClass = 'w-full p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden';
+const inputClass = 'w-full p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden';
 const labelClass = 'block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1';
 
 function ArtisanRow({ row, onSelect, extra }) {
@@ -112,7 +112,7 @@ export function AdminTrustScreen() {
       <main className="max-w-md mx-auto px-4 py-5 space-y-5">
         <div>
           <h1 className="text-xl font-bold text-[#0E3B40] flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-[#16858F]" /> Trust tiers &amp; badges
+            <Trophy className="w-5 h-5 text-[#147A84]" /> Trust tiers &amp; badges
           </h1>
           <p className="text-sm text-slate-500 mt-1">
             Computed from completed jobs, ratings and disputes. Background checks
@@ -123,12 +123,12 @@ export function AdminTrustScreen() {
 
         {loading && !data ? (
           <div className="flex justify-center py-16">
-            <div className="w-10 h-10 border-4 border-[#16858F] border-t-transparent rounded-full animate-spin" />
+            <div className="w-10 h-10 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" />
           </div>
         ) : loadError ? (
           <div className="bg-white rounded-3xl border border-slate-200/80 p-6 text-center space-y-3">
             <p className="text-sm text-slate-600">{loadError}</p>
-            <button type="button" onClick={load} className="px-5 py-2.5 rounded-xl bg-[#16858F] text-white text-xs font-bold btn-press">
+            <button type="button" onClick={load} className="px-5 py-2.5 rounded-xl bg-[#147A84] text-white text-xs font-bold btn-press">
               Try again
             </button>
           </div>
@@ -236,7 +236,7 @@ export function AdminTrustScreen() {
 
               {detailLoading && !detail ? (
                 <div className="flex justify-center py-10">
-                  <div className="w-8 h-8 border-4 border-[#16858F] border-t-transparent rounded-full animate-spin" />
+                  <div className="w-8 h-8 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" />
                 </div>
               ) : detail && trust && (
                 <>
@@ -267,7 +267,7 @@ export function AdminTrustScreen() {
                     <button
                       type="button" disabled={busy}
                       onClick={() => act(() => ApiService.recomputeTrust(detail.artisan_id), 'Recomputed')}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[#16858F] underline disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[#147A84] underline disabled:opacity-40"
                     >
                       <RefreshCw className="w-3.5 h-3.5" /> Recompute now
                     </button>
@@ -275,7 +275,7 @@ export function AdminTrustScreen() {
 
                   <div className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-3">
                     <h3 className="text-sm font-bold text-[#0E3B40] flex items-center gap-1.5">
-                      <ShieldCheck className="w-4 h-4 text-[#16858F]" /> Background check attestation
+                      <ShieldCheck className="w-4 h-4 text-[#147A84]" /> Background check attestation
                     </h3>
                     {detail.background_check ? (
                       <p className="text-xs text-slate-600">
@@ -330,7 +330,7 @@ export function AdminTrustScreen() {
                           provider_note: bgForm.provider_note.trim(),
                           expiry_months: Number(bgForm.expiry_months) || 12,
                         }), 'Background check recorded')}
-                        className="flex-1 py-2.5 rounded-xl bg-[#16858F] text-white text-xs font-bold btn-press disabled:opacity-40"
+                        className="flex-1 py-2.5 rounded-xl bg-[#147A84] text-white text-xs font-bold btn-press disabled:opacity-40"
                       >
                         Record check
                       </button>

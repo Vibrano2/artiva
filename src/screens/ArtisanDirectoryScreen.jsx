@@ -20,16 +20,16 @@ export function PublicArtisanCard({ artisan }) {
       className="w-full bg-white rounded-3xl border border-slate-200/80 p-4 flex items-center gap-3.5 text-left btn-press shadow-xs"
     >
       {artisan.photo_url ? (
-        <img src={artisan.photo_url} alt={artisan.name} className="w-14 h-14 rounded-2xl object-cover flex-shrink-0" />
+        <img loading="lazy" decoding="async" src={artisan.photo_url} alt={artisan.name} className="w-14 h-14 rounded-2xl object-cover flex-shrink-0" />
       ) : (
-        <div className="w-14 h-14 rounded-2xl bg-[#E8F5F6] flex items-center justify-center text-xl font-bold text-[#16858F] flex-shrink-0">
+        <div className="w-14 h-14 rounded-2xl bg-[#E8F5F6] flex items-center justify-center text-xl font-bold text-[#147A84] flex-shrink-0">
           {artisan.name.charAt(0)}
         </div>
       )}
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
           <span className="text-sm font-bold text-[#0E3B40] truncate">{artisan.name}</span>
-          <BadgeCheck className="w-4 h-4 text-[#16858F] flex-shrink-0" aria-label="Verified" />
+          <BadgeCheck className="w-4 h-4 text-[#147A84] flex-shrink-0" aria-label="Verified" />
         </span>
         <span className="block text-xs font-semibold text-slate-600">{artisan.trade}</span>
         {place && (
@@ -134,7 +134,7 @@ export function ArtisanDirectoryScreen() {
             <select
               value={tier} onChange={(e) => setTier(e.target.value)}
               aria-label="Trust tier"
-              className="p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden"
+              className="p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
             >
               {TIER_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
@@ -143,7 +143,7 @@ export function ArtisanDirectoryScreen() {
             <select
               value={sort} onChange={(e) => setSort(e.target.value)}
               aria-label="Sort artisans"
-              className="p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden"
+              className="p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
             >
               <option value="recommended">Recommended</option>
               <option value="tier">Trust tier</option>
@@ -155,24 +155,24 @@ export function ArtisanDirectoryScreen() {
             <input
               value={trade} onChange={(e) => setTrade(e.target.value)}
               placeholder="Trade (e.g. Plumbing)"
-              className="p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden"
+              className="p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
             />
             <input
               value={city} onChange={(e) => setCity(e.target.value)}
               placeholder="City (e.g. Abuja)"
-              className="p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden"
+              className="p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
             />
           </div>
         </div>
 
         {loading ? (
           <div className="flex justify-center py-16">
-            <div className="w-10 h-10 border-4 border-[#16858F] border-t-transparent rounded-full animate-spin" />
+            <div className="w-10 h-10 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" />
           </div>
         ) : loadError ? (
           <div className="bg-white rounded-3xl border border-slate-200/80 p-6 text-center space-y-3">
             <p className="text-sm text-slate-600">{loadError}</p>
-            <button type="button" onClick={() => load(1)} className="px-5 py-2.5 rounded-xl bg-[#16858F] text-white text-xs font-bold btn-press">
+            <button type="button" onClick={() => load(1)} className="px-5 py-2.5 rounded-xl bg-[#147A84] text-white text-xs font-bold btn-press">
               Try again
             </button>
           </div>
@@ -208,7 +208,7 @@ export function ArtisanDirectoryScreen() {
             <p className="text-sm text-slate-500">
               Try a different trade or city — or post a job and we will match you when an artisan is available.
             </p>
-            <button type="button" onClick={() => navigateTo('post_job')} className="px-5 py-2.5 rounded-xl bg-[#16858F] text-white text-xs font-bold btn-press">
+            <button type="button" onClick={() => navigateTo('post_job')} className="px-5 py-2.5 rounded-xl bg-[#147A84] text-white text-xs font-bold btn-press">
               Post a job
             </button>
           </div>

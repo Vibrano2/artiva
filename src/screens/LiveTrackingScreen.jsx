@@ -46,7 +46,7 @@ export function LiveTrackingScreen() {
       <Header title="Arrival status" backTo={isArtisan ? 'artisan_dash' : 'client_dash'} />
       <main className="max-w-md mx-auto px-4 py-10">
         <section className="bg-white p-6 rounded-3xl border border-slate-200 shadow-card space-y-5">
-          <div className="w-16 h-16 rounded-full bg-[#E8F5F6] text-[#16858F] flex items-center justify-center mx-auto">
+          <div className="w-16 h-16 rounded-full bg-[#E8F5F6] text-[#147A84] flex items-center justify-center mx-auto">
             <StatusIcon className="w-8 h-8" />
           </div>
           <div className="text-center">
@@ -56,7 +56,7 @@ export function LiveTrackingScreen() {
           </div>
 
           <div className="flex items-center gap-3 p-4 bg-slate-50 rounded-2xl">
-            <MapPin className="w-5 h-5 text-[#16858F]" />
+            <MapPin className="w-5 h-5 text-[#147A84]" />
             <div>
               <p className="text-sm font-bold text-[#0E3B40]">{activeJob?.location || 'Job location'}</p>
               <p className="text-xs text-slate-500">Precise GPS sharing is not enabled.</p>
@@ -64,7 +64,7 @@ export function LiveTrackingScreen() {
           </div>
 
           {isArtisan && status === 'awaiting_departure' && (
-            <button type="button" disabled={loading} onClick={() => updateStatus('en_route')} className="w-full py-3.5 rounded-2xl bg-[#16858F] text-white font-bold disabled:opacity-50">
+            <button type="button" disabled={loading} onClick={() => updateStatus('en_route')} className="w-full py-3.5 rounded-2xl bg-[#147A84] text-white font-bold disabled:opacity-50">
               Mark journey started
             </button>
           )}

@@ -1,4 +1,3 @@
-import { logEvent as logAnalyticsEvent } from 'firebase/analytics';
 import {
   collection,
   doc,
@@ -10,12 +9,16 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { analytics, auth, db } from '../config/firebase';
+import { auth, db, initAnalyticsIfConsented } from '../config/firebase';
+import { hasAnalyticsConsent } from '../utils/consent';
 import { apiClient } from './apiConfig';
 
 export const AnalyticsService = {
   async log(eventType, metadata = {}) {
-    if (!analytics || !/^[a-z][a-z0-9_]{0,39}$/.test(eventType)) return;
+    if (!hasAnalyticsConsent() || !/^[a-z][a-z0-9_]{0,39}$/.test(eventType)) return;
+    const analytics = await initAnalyticsIfConsented();
+    if (!analytics) return;
+    const { logEvent: logAnalyticsEvent } = await import('firebase/analytics');
     const safeMetadata = Object.fromEntries(
       Object.entries(metadata).filter(([, value]) => ['string', 'number', 'boolean'].includes(typeof value))
     );
