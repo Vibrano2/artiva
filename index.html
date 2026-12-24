@@ -15,16 +15,48 @@
     <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/artiva-splash.jpg" />
     <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/artiva-splash-828.jpg" />
     <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/artiva-splash-750.jpg" />
-    <link rel="preload" as="image" href="/splash/artiva-splash.webp" type="image/webp" />
+    <link rel="preload" as="image" href="/logo/artiva-mark-dark.png" type="image/png" />
     <style>
-      /* In-app splash: shown until React mounts (removed in src/main.jsx),
-         with a no-JS-module safety timeout below. Navy matches the
-         splash artwork edges so there is no colour flash. */
-      #artiva-splash{position:fixed;inset:0;z-index:9999;background:#060915;display:flex;align-items:center;justify-content:center;transition:opacity .45s ease}
-      #artiva-splash img{width:100%;height:100%;object-fit:cover}
-      @media (orientation:landscape){#artiva-splash img{object-fit:contain}}
+      /* Animated in-app splash: shown until React mounts (removed in
+         src/main.jsx), 8s no-JS-module safety timeout below. Near-black
+         #060915 matches Android/PWA system splash + artwork edges.
+         Intro ~1.9s: mark draws in, star pops, speed lines slide,
+         wordmark letters stagger, tagline fades, spinner rotates. */
+      #artiva-splash{position:fixed;inset:0;z-index:9999;background:#060915;display:flex;align-items:center;justify-content:center;transition:opacity .45s ease;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
       #artiva-splash.artiva-splash-hide{opacity:0;pointer-events:none}
-      @media (prefers-reduced-motion:reduce){#artiva-splash{transition:none}}
+      .as-scene{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px}
+      .as-glow{position:absolute;top:-40px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(20,184,196,.22),transparent 65%);animation:as-glow 1.6s ease both}
+      .as-markwrap{position:relative;width:min(46vw,210px)}
+      .as-mark{width:100%;height:auto;display:block;animation:as-mark .9s cubic-bezier(.2,.8,.25,1) both}
+      .as-star{position:absolute;top:-4%;right:-7%;color:#F5B400;font-size:44px;line-height:1;text-shadow:0 0 18px rgba(245,180,0,.65);animation:as-star .55s cubic-bezier(.2,1.6,.4,1) .55s both}
+      .as-lines{position:absolute;left:-16%;top:52%;display:flex;flex-direction:column;gap:9px}
+      .as-lines i{display:block;height:8px;border-radius:99px;background:linear-gradient(90deg,#F5B400,#FFD34D);animation:as-line .5s ease both}
+      .as-lines i:nth-child(1){width:64px;animation-delay:.45s}
+      .as-lines i:nth-child(2){width:52px;animation-delay:.55s}
+      .as-lines i:nth-child(3){width:72px;animation-delay:.65s}
+      .as-word{margin-top:14px;font-size:clamp(44px,13vw,64px);font-weight:800;letter-spacing:.01em;color:#fff;line-height:1}
+      .as-word span{display:inline-block;animation:as-letter .55s cubic-bezier(.2,.9,.3,1.2) both}
+      .as-word span:nth-child(1){animation-delay:.70s}.as-word span:nth-child(2){animation-delay:.78s}
+      .as-word span:nth-child(3){animation-delay:.86s}.as-word span:nth-child(4){animation-delay:.94s}
+      .as-word span:nth-child(5){animation-delay:1.02s}.as-word span:nth-child(6){animation-delay:1.10s}
+      .as-tag{margin-top:12px;font-size:clamp(16px,4.6vw,21px);color:#E6F4F6;animation:as-fade .6s ease 1.25s both}
+      .as-tag b{color:#F5B400;font-weight:700}
+      .as-spin{margin-top:44px;width:46px;height:46px;border-radius:50%;border:4px solid rgba(20,184,196,.18);border-top-color:#14B8C4;animation:as-fade .5s ease 1.35s both,as-rot 1s linear 1.35s infinite}
+      .as-load{margin-top:18px;font-size:15px;color:#C7D8DC;animation:as-fade .5s ease 1.45s both,as-pulse 1.6s ease-in-out 1.9s infinite}
+      .as-foot{position:absolute;left:12%;right:12%;bottom:44px;display:flex;align-items:center;gap:14px;color:#F5B400;animation:as-fade .6s ease 1.55s both}
+      .as-foot:before,.as-foot:after{content:"";flex:1;height:1px;background:rgba(255,255,255,.28)}
+      @keyframes as-mark{from{opacity:0;transform:scale(.82) translateY(14px);clip-path:inset(0 0 100% 0)}to{opacity:1;transform:none;clip-path:inset(0 0 0 0)}}
+      @keyframes as-star{from{opacity:0;transform:scale(0) rotate(-40deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+      @keyframes as-line{from{opacity:0;transform:translateX(-46px)}to{opacity:1;transform:none}}
+      @keyframes as-letter{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+      @keyframes as-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+      @keyframes as-glow{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+      @keyframes as-rot{to{transform:rotate(360deg)}}
+      @keyframes as-pulse{0%,100%{opacity:.55}50%{opacity:1}}
+      @media (prefers-reduced-motion:reduce){
+        #artiva-splash{transition:none}
+        #artiva-splash *{animation:none!important}
+      }
     </style>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#147A84" />
@@ -79,7 +111,22 @@
     <title>Artiva | Verified Local Artisans in Life Camp</title>
   </head>
   <body class="bg-[#F4F8F8] text-[#0E3B40] antialiased selection:bg-[#147A84] selection:text-white min-h-screen">
-    <div id="artiva-splash" aria-hidden="true"><img src="/splash/artiva-splash.webp" alt="" fetchpriority="high" /></div>
+    <div id="artiva-splash" aria-hidden="true">
+      <div class="as-scene">
+        <div class="as-glow"></div>
+        <div class="as-markwrap">
+          <img class="as-mark" src="/logo/artiva-mark-dark.png" alt="" fetchpriority="high" />
+          <span class="as-star">&#9733;</span>
+          <span class="as-lines"><i></i><i></i><i></i></span>
+        </div>
+        <div class="as-word"><span>A</span><span>r</span><span>t</span><span>i</span><span>v</span><span>a</span></div>
+        <div class="as-tag">verified, <b>fast</b> protected</div>
+        <div class="as-spin"></div>
+        <div class="as-load">Loading your creative workspace...</div>
+      </div>
+      <div class="as-foot">&#9733;</div>
+    </div>
+    <noscript><style>#artiva-splash{display:none}</style></noscript>
     <script>
       // Safety net: never trap the user behind the splash if the app
       // bundle fails to load. Normal removal happens in src/main.jsx.

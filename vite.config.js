@@ -51,6 +51,7 @@ export default defineConfig(({ mode }) => {
           'assets/**/*.{js,css}',
           'icons/pwa/*.png',
           'splash/artiva-splash.webp',
+          'logo/artiva-mark-dark.png',
           'favicon/apple-touch-icon.png',
           'favicon/favicon-32x32.png',
         ],
