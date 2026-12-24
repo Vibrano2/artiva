@@ -16,13 +16,25 @@
   # URLs built from FRONTEND_URL). robots.txt is served statically from
   # public/robots.txt so crawler policy stays live even if API is down;
   # backend robotsTxt() mirrors the same policy. Requires mod_proxy.
-  RewriteRule ^sitemap\.xml$ https://api.myartiva.app/sitemap.xml [P,L]
+  #
+  # DISABLED until the API is up (api.myartiva.app currently down pending
+  # the Firebase service-account key): the static public/sitemap.xml is
+  # served meanwhile. Uncomment the RewriteRule below once
+  # https://api.myartiva.app/sitemap.xml returns 200, then remove the
+  # static sitemap.xml so the dynamic one takes over.
+  # RewriteRule ^sitemap\.xml$ https://api.myartiva.app/sitemap.xml [P,L]
 
   # SEO: crawlers/social scrapers get prerendered HTML (meta/OG/JSON-LD)
   # from the backend for public profile, trade/city and catalogue pages;
   # everyone else gets the SPA below.
   RewriteCond %{HTTP_USER_AGENT} (googlebot|bingbot|duckduckbot|facebookexternalhit|twitterbot|linkedinbot|whatsapp|telegrambot|slackbot|discordbot|applebot|yandexbot|baiduspider) [NC]
   RewriteRule ^(artisan/[^/]+|services/[^/]+/[^/]+|catalogue/[^/]+)$ https://api.myartiva.app/$1 [P,L]
+
+  # Missing build assets must 404, never fall back to the SPA: serving
+  # index.html for a stale hashed JS/CSS URL poisons caches and breaks
+  # the page silently. Existing files under /assets/ are served as-is.
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^assets/ - [R=404,L]
 
   # SPA fallback: don't rewrite existing files or directories
   RewriteRule ^index\.html$ - [L]
