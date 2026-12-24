@@ -107,7 +107,21 @@ export default {
     "verificationResent": "An sake aika imel na tabbatarwa. Duba akwatin saƙonka.",
     "continueToApp": "Ci gaba",
     "showPassword": "Nuna kalmar sirri",
-    "hidePassword": "Ɓoye kalmar sirri"
+    "hidePassword": "Ɓoye kalmar sirri",
+    "otpInvalid": "Lambar ba daidai ba ce. Duba lambar lambobi 6 ka sake gwadawa.",
+    "otpExpired": "Lambar ta ƙare. Nemi sabuwar lamba.",
+    "otpTooManyAttempts": "Gwaji marasa daidai sun yi yawa. Nemi sabuwar lamba ka sake gwadawa.",
+    "otpCooldown": "Don Allah jira minti ɗaya kafin neman wata lamba.",
+    "otpRateLimited": "Neman lamba ya yi yawa. Don Allah jira kaɗan ka sake gwadawa.",
+    "smsNotConfigured": "Shiga da waya ba ya samuwa a yanzu — yi amfani da imel ko Google.",
+    "codeSentTo": "Mun aika lambar lambobi 6 zuwa {phone}.",
+    "enterSixDigitCode": "Shigar da lambar lambobi 6",
+    "resendCode": "Sake aika lamba",
+    "resendIn": "Sake aika lamba cikin sakan {seconds}",
+    "changeNumber": "Canja lambar waya",
+    "phoneVerified": "An tabbatar da lambar waya.",
+    "nameRequired": "Shigar da sunanka na farko da na mahaifi kafin buɗe asusu.",
+    "consentRequired": "Dole ka karɓi Sharuɗɗa da Manufar Sirri don ci gaba."
   },
   "postJob": {
     "title": "Sanya aiki",

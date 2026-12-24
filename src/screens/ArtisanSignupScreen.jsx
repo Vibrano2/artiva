@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, FileText, KeyRound, RefreshCw, ShieldCheck, Upload } from 'lucide-react';
-import { signInWithPhoneNumber } from 'firebase/auth';
+import { signInWithCustomToken } from 'firebase/auth';
 import { Header } from '../components/Header';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { Turnstile } from '../components/Turnstile';
 import { useApp } from '../context/AppContext';
 import { auth } from '../config/firebase';
-import { PHONE_AUTH_ENABLED } from '../config/features';
+import { usePhoneAuthStatus } from '../hooks/usePhoneAuthStatus';
 import { ApiService, ALL_TRADES, TARGET_LOCATIONS, TradeServicesMap } from '../services';
-import { formatAuthError, formatNigerianPhoneNumber, getOrCreateRecaptchaVerifier } from '../utils/authUtils';
+import { formatAuthError, formatNigerianPhoneNumber, phoneOtpErrorMessage } from '../utils/authUtils';
 
 const WORK_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const ID_TYPES = new Set(['image/jpeg', 'image/png', 'application/pdf']);
@@ -24,7 +24,7 @@ export function ArtisanSignupScreen() {
   const [step, setStep] = useState(1);
   const [firstName, setFirstName] = useState(currentUser?.first_name || '');
   const [lastName, setLastName] = useState(currentUser?.last_name || '');
-  const [phone, setPhone] = useState(currentUser?.phoneNumber || '');
+  const [phone, setPhone] = useState(currentUser?.phoneNumber || currentUser?.phone || '');
   const [experienceYears, setExperienceYears] = useState('');
   const [location, setLocation] = useState(TARGET_LOCATIONS[0]);
   const [trade, setTrade] = useState(ALL_TRADES[0]);
@@ -37,13 +37,19 @@ export function ArtisanSignupScreen() {
   const [bankCode, setBankCode] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [accountName, setAccountName] = useState('');
-  const [confirmationResult, setConfirmationResult] = useState(null);
+  // E.164 number the current code was sent to / already verified, so
+  // resend and re-entry after going back target the right number.
+  const [sentPhone, setSentPhone] = useState('');
+  const [verifiedPhone, setVerifiedPhone] = useState('');
+  const [phoneAuthEnabled, setPhoneAuthEnabled] = usePhoneAuthStatus();
   const [otp, setOtp] = useState('');
   const [timer, setTimer] = useState(0);
   const [consent, setConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const timerRef = useRef(null);
+  // Turnstile tokens are single-use; remount for a fresh one per attempt.
+  const [turnstileKey, setTurnstileKey] = useState(0);
 
   const availableServices = TradeServicesMap[trade] || [];
 
@@ -62,7 +68,7 @@ export function ArtisanSignupScreen() {
 
   const startTimer = () => {
     window.clearInterval(timerRef.current);
-    setTimer(30);
+    setTimer(60);
     timerRef.current = window.setInterval(() => {
       setTimer((current) => {
         if (current <= 1) {
@@ -75,9 +81,9 @@ export function ArtisanSignupScreen() {
   };
 
   const sendOtp = async () => {
-    if (!PHONE_AUTH_ENABLED) return;
+    if (!phoneAuthEnabled) return;
     setError('');
-    const { formatted, isValid } = formatNigerianPhoneNumber(phone);
+    const { formatted, isValid } = formatNigerianPhoneNumber(step === 2 && sentPhone ? sentPhone : phone);
     if (firstName.trim().length < 2 || lastName.trim().length < 2) {
       setError('Enter first and last names with at least two characters each.');
       return;
@@ -87,23 +93,43 @@ export function ArtisanSignupScreen() {
       return;
     }
     if (!isValid) {
-      setError('Enter a valid Nigerian phone number.');
+      setError(t('auth.invalidPhone'));
+      return;
+    }
+    // Already verified this number (e.g. went back to edit details):
+    // no new code needed.
+    if (verifiedPhone === formatted) {
+      setPhone(formatted);
+      setStep(3);
       return;
     }
 
     setLoading(true);
     try {
-      const verifier = getOrCreateRecaptchaVerifier('recaptcha-container', () => setError('Security check expired. Request a new code.'));
-      const confirmation = await signInWithPhoneNumber(auth, formatted, verifier);
-      setConfirmationResult(confirmation);
+      // Custom OTP backend; apiConfig attaches the Turnstile token and,
+      // when already signed in, the Bearer ID token.
+      await ApiService.sendPhoneOtp(formatted);
+      setSentPhone(formatted);
       setPhone(formatted);
+      setOtp('');
       setStep(2);
       startTimer();
-      showToast('Firebase sent a verification code.', 'success');
+      showToast(t('auth.codeSentTo', { phone: formatted }), 'success');
     } catch (sendError) {
-      setError(formatAuthError(sendError));
+      if (sendError?.code === 'SMS_NOT_CONFIGURED' || sendError?.status === 503) {
+        setPhoneAuthEnabled(false);
+        setStep(1);
+      } else if (sendError?.code === 'OTP_COOLDOWN') {
+        // A code was sent recently and may still be usable.
+        setSentPhone(formatted);
+        setPhone(formatted);
+        setStep(2);
+        startTimer();
+      }
+      setError(phoneOtpErrorMessage(sendError, t) || formatAuthError(sendError));
     } finally {
       setLoading(false);
+      setTurnstileKey((key) => key + 1);
     }
   };
 
@@ -112,20 +138,41 @@ export function ArtisanSignupScreen() {
     setError('');
     setLoading(true);
     try {
-      if (!confirmationResult || typeof confirmationResult.confirm !== 'function') {
-        throw new Error('Request a new Firebase verification code before continuing.');
+      const { formatted, isValid } = formatNigerianPhoneNumber(sentPhone || phone);
+      if (!isValid) throw new Error(t('auth.invalidPhone'));
+      // Signed in (email/Google): fetchWithAuth sends the Bearer ID
+      // token and the backend links the number to that account.
+      // Signed out: it returns a Firebase custom token to sign in with.
+      const data = await ApiService.verifyPhoneOtp(formatted, otp);
+      if (data?.linked) {
+        // Pick up the linked number on the Firebase user if the backend
+        // set it there, and refresh the profile (phone now on record).
+        try { await auth.currentUser?.reload(); } catch { /* backend record still carries the link */ }
+        try {
+          const user = await ApiService.getMe();
+          setCurrentUser(user);
+          setUserRole(user.role);
+        } catch { /* keep the existing session; registration submit re-checks */ }
+      } else if (data?.customToken) {
+        const credential = await signInWithCustomToken(auth, data.customToken);
+        const response = await ApiService.verifyFirebaseToken(await credential.user.getIdToken(), 'artisan');
+        if (!response.user?.uid) throw new Error('Your account could not be verified.');
+        setCurrentUser(response.user);
+        // Truthful role: an existing client account keeps 'client' until
+        // the artisan registration below is submitted and approved.
+        setUserRole(response.user.role);
+      } else {
+        throw new Error(t('auth.smsNotConfigured'));
       }
-      const credential = await confirmationResult.confirm(otp);
-      const response = await ApiService.verifyFirebaseToken(await credential.user.getIdToken(), 'artisan');
-      if (response.user?.role !== 'artisan') throw new Error('This account is not registered as an artisan.');
-      setCurrentUser(response.user);
-      setUserRole('artisan');
+      setVerifiedPhone(formatted);
+      setPhone(formatted);
       setStep(3);
-      showToast('Phone number verified.', 'success');
+      showToast(t('auth.phoneVerified'), 'success');
     } catch (verifyError) {
-      setError(formatAuthError(verifyError));
+      setError(phoneOtpErrorMessage(verifyError, t) || formatAuthError(verifyError));
     } finally {
       setLoading(false);
+      setTurnstileKey((key) => key + 1);
     }
   };
 
@@ -224,7 +271,6 @@ export function ArtisanSignupScreen() {
     <div className="min-h-screen bg-[#0E3B40] pb-12">
       <Header title="Artisan registration" backTo="onboarding" />
       <OfflineBanner onRetry={step === 1 ? sendOtp : undefined} />
-      <div id="recaptcha-container" />
       <main className="max-w-md mx-auto px-4 py-8">
         <section className="bg-white p-6 rounded-3xl shadow-card space-y-5">
           <div>
@@ -233,34 +279,36 @@ export function ArtisanSignupScreen() {
           </div>
           {error && <p role="alert" className="p-3 rounded-xl bg-red-50 text-red-800 text-xs font-semibold">{error}</p>}
 
-          {step === 1 && !PHONE_AUTH_ENABLED && <div className="space-y-4 text-center">
+          {step === 1 && !phoneAuthEnabled && <div className="space-y-4 text-center">
             <span className="inline-block text-[11px] font-extrabold uppercase tracking-wide bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">{t('auth.comingSoon')}</span>
             <h1 className="text-xl font-extrabold text-[#0E3B40]">{t('auth.artisanComingSoonTitle')}</h1>
             <p className="text-sm text-slate-600">{t('auth.artisanComingSoonBody')}</p>
             <button type="button" onClick={() => navigateTo('auth')} className="w-full py-3.5 bg-[#147A84] text-white font-bold rounded-2xl flex items-center justify-center gap-2">{t('auth.artisanComingSoonCta')} <ArrowRight className="w-4 h-4" /></button>
           </div>}
 
-          {step === 1 && PHONE_AUTH_ENABLED && <div className="space-y-4">
+          {step === 1 && phoneAuthEnabled && <div className="space-y-4">
             <h1 className="text-xl font-extrabold text-[#0E3B40]">Contact details</h1>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="First name"><input value={firstName} onChange={(event) => setFirstName(event.target.value.slice(0, 80))} autoComplete="given-name" className={inputClass} /></Field>
-              <Field label="Last name"><input value={lastName} onChange={(event) => setLastName(event.target.value.slice(0, 80))} autoComplete="family-name" className={inputClass} /></Field>
+              <Field label={t('auth.firstName')}><input value={firstName} onChange={(event) => setFirstName(event.target.value.slice(0, 80))} autoComplete="given-name" className={inputClass} /></Field>
+              <Field label={t('auth.lastName')}><input value={lastName} onChange={(event) => setLastName(event.target.value.slice(0, 80))} autoComplete="family-name" className={inputClass} /></Field>
             </div>
-            <Field label="Nigerian phone number"><input type="tel" value={phone} onChange={(event) => setPhone(event.target.value.replace(/[^\d+]/g, '').slice(0, 14))} autoComplete="tel" className={inputClass} /></Field>
+            <Field label={t('auth.phone')}><input type="tel" value={phone} onChange={(event) => setPhone(event.target.value.replace(/[^\d+]/g, '').slice(0, 14))} autoComplete="tel" className={inputClass} /></Field>
             <Field label="Years of experience"><input type="number" min="0" max="100" step="1" value={experienceYears} onChange={(event) => setExperienceYears(event.target.value)} className={inputClass} /></Field>
             <Field label="Primary location"><select value={location} onChange={(event) => setLocation(event.target.value)} className={inputClass}>{TARGET_LOCATIONS.map((item) => <option key={item}>{item}</option>)}</select></Field>
-            <button type="button" onClick={sendOtp} disabled={loading} className="w-full py-3.5 bg-[#147A84] text-white font-bold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50">Send Firebase code <ArrowRight className="w-4 h-4" /></button>
+            <Turnstile key={turnstileKey} action="auth" />
+            <button type="button" onClick={sendOtp} disabled={loading} className="w-full py-3.5 bg-[#147A84] text-white font-bold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50">{t('auth.sendCode')} <ArrowRight className="w-4 h-4" /></button>
           </div>}
 
           {step === 2 && <form onSubmit={verifyOtp} className="space-y-4">
-            <h1 className="text-xl font-extrabold text-[#0E3B40]">Verify phone</h1>
-            <p className="text-xs text-slate-500">Enter the six-digit SMS code sent by Firebase.</p>
+            <h1 className="text-xl font-extrabold text-[#0E3B40]">{t('auth.enterCode')}</h1>
+            <p className="text-xs text-slate-500">{sentPhone ? t('auth.codeSentTo', { phone: sentPhone }) : t('auth.otpSent')}</p>
             <input value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" className={`${inputClass} text-center text-2xl tracking-[0.35em]`} />
             <div className="flex justify-between text-xs">
-              <button type="button" onClick={() => setStep(1)} className="font-bold text-slate-600">Change number</button>
-              {timer ? <span className="text-slate-500">Resend in {timer}s</span> : <button type="button" onClick={sendOtp} disabled={loading} className="font-bold text-[#147A84] flex gap-1"><RefreshCw className="w-3 h-3" /> Resend</button>}
+              <button type="button" onClick={() => { setStep(1); setOtp(''); setError(''); }} className="font-bold text-slate-600">{t('auth.changeNumber')}</button>
+              {timer ? <span className="text-slate-500">{t('auth.resendIn', { seconds: timer })}</span> : <button type="button" onClick={sendOtp} disabled={loading} className="font-bold text-[#147A84] flex gap-1 disabled:opacity-50"><RefreshCw className="w-3 h-3" /> {t('auth.resendCode')}</button>}
             </div>
-            <button type="submit" disabled={loading || otp.length !== 6} className="w-full py-3.5 bg-[#147A84] text-white font-bold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50"><KeyRound className="w-4 h-4" /> Verify phone</button>
+            <Turnstile key={turnstileKey} action="auth" />
+            <button type="submit" disabled={loading || otp.length !== 6} className="w-full py-3.5 bg-[#147A84] text-white font-bold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50"><KeyRound className="w-4 h-4" /> {t('auth.verify')}</button>
           </form>}
 
           {step === 3 && <div className="space-y-4">
@@ -268,7 +316,7 @@ export function ArtisanSignupScreen() {
             <Field label="Primary trade"><select value={trade} onChange={(event) => setTrade(event.target.value)} className={inputClass}>{ALL_TRADES.map((item) => <option key={item}>{item}</option>)}</select></Field>
             <fieldset><legend className="text-xs font-bold text-[#0E3B40]">Services</legend><div className="flex flex-wrap gap-2 mt-2">{availableServices.map((service) => <button type="button" key={service} onClick={() => setServices((current) => current.includes(service) ? current.filter((item) => item !== service) : [...current, service])} className={`px-3 py-2 rounded-full text-xs font-bold border ${services.includes(service) ? 'bg-[#147A84] text-white border-[#147A84]' : 'bg-white text-slate-600 border-slate-200'}`}>{service}</button>)}</div></fieldset>
             <Field label="Professional tagline"><textarea value={tagline} onChange={(event) => setTagline(event.target.value.slice(0, 100))} minLength={5} maxLength={100} rows={3} className={inputClass} /></Field>
-            <div className="flex gap-2"><button type="button" onClick={() => setStep(2)} className="w-1/3 py-3.5 bg-slate-100 rounded-2xl font-bold">Back</button><button type="button" onClick={continueProfile} className="w-2/3 py-3.5 bg-[#147A84] text-white rounded-2xl font-bold">Continue</button></div>
+            <div className="flex gap-2"><button type="button" onClick={() => setStep(1)} className="w-1/3 py-3.5 bg-slate-100 rounded-2xl font-bold">Back</button><button type="button" onClick={continueProfile} className="w-2/3 py-3.5 bg-[#147A84] text-white rounded-2xl font-bold">Continue</button></div>
           </div>}
 
           {step === 4 && <form onSubmit={submit} className="space-y-4">

@@ -70,6 +70,11 @@ router.post('/', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
   const profileRef = fb.db.collection('artisanProfiles').doc(uid);
   const existingSnap = await profileRef.get();
   const existing = existingSnap.exists ? existingSnap.data() : null;
+  // New artisan registration requires a verified phone on the account
+  // (custom OTP link/sign-in sets phone_number; payload phone is never trusted).
+  if (!existing && !req.user.phone_number) {
+    throw new ApiError(403, 'Verify your phone number before registering as an artisan.', 'PHONE_VERIFICATION_REQUIRED');
+  }
 
   const profile = {
     uid,

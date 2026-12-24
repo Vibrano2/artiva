@@ -107,7 +107,21 @@ export default {
     "verificationResent": "A ti fi ìmẹ́lì ìjẹ́rìí ránṣẹ́ lẹ́ẹ̀kan sí i. Wo àpótí ìfiranṣẹ́ rẹ.",
     "continueToApp": "Tẹ̀síwájú",
     "showPassword": "Fi ọ̀rọ̀ aṣínà hàn",
-    "hidePassword": "Fi ọ̀rọ̀ aṣínà pamọ́"
+    "hidePassword": "Fi ọ̀rọ̀ aṣínà pamọ́",
+    "otpInvalid": "Kóòdù yẹn kò tọ́. Ṣàyẹ̀wò kóòdù oní-nọ́mbà 6 kí o sì gbìyànjú lẹ́ẹ̀kan sí i.",
+    "otpExpired": "Kóòdù yẹn ti parí. Béèrè kóòdù tuntun.",
+    "otpTooManyAttempts": "Ìgbìyànjú tí kò tọ́ ti pọ̀ jù. Béèrè kóòdù tuntun kí o sì gbìyànjú lẹ́ẹ̀kan sí i.",
+    "otpCooldown": "Jọ̀wọ́ dúró ìṣẹ́jú kan kí o tó béèrè kóòdù mìíràn.",
+    "otpRateLimited": "Ìbéèrè kóòdù ti pọ̀ jù. Jọ̀wọ́ dúró díẹ̀ kí o sì gbìyànjú lẹ́ẹ̀kan sí i.",
+    "smsNotConfigured": "Ìwọlé pẹ̀lú fóònù kò sí ní báyìí — lo ímeèlì tàbí Google.",
+    "codeSentTo": "A ti fi kóòdù oní-nọ́mbà 6 ránṣẹ́ sí {phone}.",
+    "enterSixDigitCode": "Tẹ kóòdù oní-nọ́mbà 6",
+    "resendCode": "Fi kóòdù ránṣẹ́ lẹ́ẹ̀kan sí i",
+    "resendIn": "Fi kóòdù ránṣẹ́ lẹ́ẹ̀kan sí i ní ìṣẹ́jú-àáyá {seconds}",
+    "changeNumber": "Yí nọ́mbà fóònù padà",
+    "phoneVerified": "A ti fìdí nọ́mbà fóònù múlẹ̀.",
+    "nameRequired": "Tẹ orúkọ àkọ́kọ́ àti orúkọ ìdílé rẹ kí o tó ṣí àkáǹtì.",
+    "consentRequired": "O gbọ́dọ̀ gba Àwọn Òfin àti Ìlànà Àṣírí kí o tó tẹ̀síwájú."
   },
   "postJob": {
     "title": "Fi iṣẹ́ ránṣẹ́",

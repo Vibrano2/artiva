@@ -118,12 +118,12 @@ test('rate limiter returns 429 with standard headers after the cap', async () =>
   assert.equal(last.json.code, 'TEST_LIMIT');
 });
 
-test('OTP endpoint is rate-limited (10/hour) and honestly not implemented', async () => {
+test('OTP endpoint is rate-limited (10/hour) and validates the phone', async () => {
   seed();
   let last;
   for (let i = 0; i < 11; i += 1) {
     last = await call('POST', '/api/auth/phone/send-otp', null, {});
-    if (i < 10) assert.equal(last.status, 501);
+    if (i < 10) assert.equal(last.status, 400); // INVALID_PHONE, no SMS sent
   }
   assert.equal(last.status, 429);
   assert.equal(last.json.code, 'OTP_RATE_LIMIT_EXCEEDED');

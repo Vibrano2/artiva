@@ -1,10 +1,14 @@
 // Feature flags.
 //
-// Phone (SMS OTP) sign-in is OFF: users in Nigeria are not receiving the
-// Firebase OTP codes (owner report, 2026-12-24), so the phone option is
-// shown as "Coming soon" and email is the default method. The phone code
-// paths are kept intact — flip this to true once SMS delivery works
-// (check Firebase console: Phone provider enabled, SMS region policy
-// allows Nigeria, quota/Blaze, test numbers) to restore phone sign-in
-// and artisan phone verification everywhere.
-export const PHONE_AUTH_ENABLED = false;
+// Phone (SMS OTP) sign-in runs on Artiva's own OTP backend
+// (/api/auth/phone/*), not Firebase phone auth — Firebase OTP codes were
+// not reaching Nigerian numbers (owner report, 2026-12-24). Whether the
+// phone form is actually offered is decided at runtime by
+// GET /api/auth/phone/status (see hooks/usePhoneAuthStatus): the form is
+// enabled only when the backend reports SMS configured, otherwise the
+// "Coming soon" state shows and email stays the default method.
+//
+// PHONE_AUTH_ENABLED is only a build-time kill switch on top of that:
+// build with VITE_PHONE_AUTH_ENABLED=false to force the "Coming soon"
+// state (and skip the status fetch) regardless of the backend.
+export const PHONE_AUTH_ENABLED = import.meta.env.VITE_PHONE_AUTH_ENABLED !== 'false';

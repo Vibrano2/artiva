@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Header } from '../components/Header';
 import { ArtivaLogo } from '../components/ArtivaLogo';
 import { useApp } from '../context/AppContext';
@@ -8,7 +8,7 @@ import { Turnstile } from '../components/Turnstile';
 import { ShieldCheck, ArrowRight, RefreshCw, Eye, EyeOff, MailCheck } from 'lucide-react';
 import { VideoOverlay } from '../components/VideoOverlay';
 import {
-  signInWithPhoneNumber,
+  signInWithCustomToken,
   GoogleAuthProvider,
   OAuthProvider,
   signInWithPopup,
@@ -18,11 +18,11 @@ import {
   updateProfile
 } from 'firebase/auth';
 import { auth } from '../config/firebase';
-import { PHONE_AUTH_ENABLED } from '../config/features';
-import { 
-  formatNigerianPhoneNumber, 
-  getOrCreateRecaptchaVerifier, 
-  formatAuthError 
+import { usePhoneAuthStatus } from '../hooks/usePhoneAuthStatus';
+import {
+  formatNigerianPhoneNumber,
+  formatAuthError,
+  phoneOtpErrorMessage
 } from '../utils/authUtils';
 
 export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
@@ -37,10 +37,19 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
   const [ndprConsent, setNdprConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [timer, setTimer] = useState(30);
+  const [timer, setTimer] = useState(0);
   const [cardVisible, setCardVisible] = useState(true);
-  const [confirmationResult, setConfirmationResult] = useState(null);
-  const [method, setMethod] = useState(PHONE_AUTH_ENABLED ? 'phone' : 'email');
+  // E.164 number the current code was sent to (verify/resend target,
+  // independent of later edits to the phone input).
+  const [sentPhone, setSentPhone] = useState('');
+  // Email stays the default method; the phone tab only enables once the
+  // backend status check confirms SMS is configured (fail closed).
+  const [phoneAuthEnabled, setPhoneAuthEnabled] = usePhoneAuthStatus();
+  const [method, setMethod] = useState('email');
+  const timerRef = useRef(null);
+  // Turnstile tokens are single-use and consumed by each send/verify
+  // POST; bumping this remounts the widget for a fresh token (resend).
+  const [turnstileKey, setTurnstileKey] = useState(0);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -66,7 +75,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
       throw new Error('Artisan accounts must be created through the artisan application.');
     }
     if (!firstName.trim() || !lastName.trim()) {
-      throw new Error('Enter your first and last name before creating an account.');
+      throw new Error(t('auth.nameRequired'));
     }
     return ApiService.registerClient({
       idToken: token,
@@ -75,12 +84,15 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
     });
   };
 
+  useEffect(() => () => window.clearInterval(timerRef.current), []);
+
   const startTimer = () => {
-    setTimer(30);
-    const interval = setInterval(() => {
+    window.clearInterval(timerRef.current);
+    setTimer(60);
+    timerRef.current = window.setInterval(() => {
       setTimer((prev) => {
         if (prev <= 1) {
-          clearInterval(interval);
+          window.clearInterval(timerRef.current);
           return 0;
         }
         return prev - 1;
@@ -91,7 +103,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
   // Social sign-in requires the same NDPR consent as the OTP path.
   const requireNdprConsent = () => {
     if (ndprConsent) return true;
-    setError('You must accept the Terms and Privacy Policy to proceed.');
+    setError(t('auth.consentRequired'));
     return false;
   };
 
@@ -142,75 +154,100 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
   };
 
   /**
-   * Handle Send OTP for Nigerian phone number via real Firebase Auth SMS
+   * Send an SMS code through the custom OTP backend
+   * (POST /api/auth/phone/send-otp; apiConfig attaches the Turnstile
+   * token). Also used for resend from the code-entry step, where
+   * sentPhone is the target.
    */
   const handleSendOtp = async (e) => {
     if (e) e.preventDefault();
-    if (!PHONE_AUTH_ENABLED) return;
+    if (!phoneAuthEnabled) return;
     setError(null);
+    setNotice(null);
 
-    const { formatted, isValid } = formatNigerianPhoneNumber(phone);
+    const { formatted, isValid } = formatNigerianPhoneNumber(step === 2 && sentPhone ? sentPhone : phone);
     if (!isValid) {
-      setError('Please enter a valid 10 or 11-digit Nigerian phone number (e.g. 0803 123 4567).');
+      setError(t('auth.invalidPhone'));
       return;
     }
     if (authMode === 'signup' && (!firstName.trim() || !lastName.trim())) {
-      setError('Enter your first and last name before creating an account.');
+      setError(t('auth.nameRequired'));
       return;
     }
     if (!ndprConsent) {
-      setError('You must accept the Terms and Privacy Policy to proceed.');
+      setError(t('auth.consentRequired'));
       return;
     }
 
     setLoading(true);
     try {
-      const appVerifier = getOrCreateRecaptchaVerifier('recaptcha-container', () => {
-        setError('Security check expired. Please try sending OTP again.');
-      });
-
-      // Real Firebase SMS OTP dispatch
-      const confirmation = await signInWithPhoneNumber(auth, formatted, appVerifier);
-      setConfirmationResult(confirmation);
-
+      await ApiService.sendPhoneOtp(formatted);
+      setSentPhone(formatted);
+      setOtp('');
       setLoading(false);
       setStep(2);
-      showToast(`SMS OTP sent from Firebase to ${formatted}`, 'success');
+      showToast(t('auth.codeSentTo', { phone: formatted }), 'success');
       startTimer();
     } catch (err) {
       setLoading(false);
-      const friendlyMsg = formatAuthError(err);
-      setError(friendlyMsg);
+      if (err?.code === 'SMS_NOT_CONFIGURED' || err?.status === 503) {
+        // Backend says SMS is off after all: fail closed to the
+        // "Coming soon" state instead of offering a broken form.
+        setPhoneAuthEnabled(false);
+        setMethod('email');
+        setStep(1);
+      } else if (err?.code === 'OTP_COOLDOWN') {
+        // A code was sent recently and may still be usable: go to code
+        // entry and hold resend for the cooldown window.
+        setSentPhone(formatted);
+        setStep(2);
+        startTimer();
+      }
+      setError(phoneOtpErrorMessage(err, t) || formatAuthError(err));
+    } finally {
+      setTurnstileKey((key) => key + 1);
     }
   };
 
   /**
-   * Handle Verify OTP
+   * Verify the SMS code (POST /api/auth/phone/verify-otp), sign in with
+   * the returned Firebase custom token, then land in the exact same
+   * syncFirebaseUser profile/role path as Google/email.
    */
   const handleVerifyOtp = async (e) => {
     if (e) e.preventDefault();
     if (!otp || otp.length < 6) {
-      setError('Please enter the 6-digit verification code.');
+      setError(t('auth.enterSixDigitCode'));
       return;
     }
     setError(null);
     setLoading(true);
 
     try {
-      if (!confirmationResult || typeof confirmationResult.confirm !== 'function') {
-        throw new Error('Request a new Firebase verification code before continuing.');
+      const { formatted, isValid } = formatNigerianPhoneNumber(sentPhone || phone);
+      if (!isValid) throw new Error(t('auth.invalidPhone'));
+      const data = await ApiService.verifyPhoneOtp(formatted, otp);
+      let firebaseUser;
+      if (data?.customToken) {
+        const result = await signInWithCustomToken(auth, data.customToken);
+        firebaseUser = result.user;
+      } else if (data?.linked && auth.currentUser) {
+        // Already signed in: the backend linked the number to that
+        // account instead of minting a token; sync the same user.
+        firebaseUser = auth.currentUser;
+      } else {
+        throw new Error(t('auth.smsNotConfigured'));
       }
-      const result = await confirmationResult.confirm(otp);
-      const syncRes = await syncFirebaseUser(result.user);
-      const syncedUser = syncRes.user;
+      const syncRes = await syncFirebaseUser(firebaseUser);
 
-      completeSignIn(syncedUser);
+      completeSignIn(syncRes.user);
       setLoading(false);
       showToast('Authentication successful!', 'success');
     } catch (err) {
       setLoading(false);
-      const friendlyMsg = formatAuthError(err);
-      setError(friendlyMsg);
+      setError(phoneOtpErrorMessage(err, t) || formatAuthError(err));
+    } finally {
+      setTurnstileKey((key) => key + 1);
     }
   };
 
@@ -231,7 +268,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
       return;
     }
     if (authMode === 'signup' && (!firstName.trim() || !lastName.trim())) {
-      setError('Enter your first and last name before creating an account.');
+      setError(t('auth.nameRequired'));
       return;
     }
     if (authMode === 'signup' && password.length < 6) {
@@ -328,7 +365,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
           <a href="/privacy" onClick={(e) => { e.preventDefault(); navigateTo('privacy'); }} className="font-bold underline">Privacy Policy</a>.
         </span>
       </label>
-      <Turnstile action="auth" />
+      <Turnstile key={turnstileKey} action="auth" />
     </>
   );
 
@@ -370,11 +407,8 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
       </div>
 
       <div className="relative z-30">
-        <OfflineBanner onRetry={step === 1 ? handleSendOtp : handleVerifyOtp} />
+        <OfflineBanner onRetry={step === 2 ? handleVerifyOtp : method === 'phone' ? handleSendOtp : handleEmailAuth} />
       </div>
-
-      {/* Persistent Invisible reCAPTCHA Container */}
-      <div id="recaptcha-container" className="fixed bottom-0 left-0 z-50"></div>
 
       <main className="max-w-md mx-auto w-full px-4 py-8 flex-1 flex flex-col justify-center relative z-20">
         <div 
@@ -398,7 +432,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
             <p className="text-[14px] text-[#595959] mb-[30px]">
               {step === 1
                 ? (authMode === 'signup' ? t('auth.needAccount') : t('auth.already'))
-                : t('auth.otpSent')}
+                : (sentPhone ? t('auth.codeSentTo', { phone: sentPhone }) : t('auth.otpSent'))}
             </p>
           </div>
 
@@ -506,25 +540,25 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                 {t('auth.methodEmail')}
               </button>
               <button
-                onClick={() => { if (!PHONE_AUTH_ENABLED) return; setMethod('phone'); setError(null); setNotice(null); }}
-                disabled={!PHONE_AUTH_ENABLED}
-                aria-disabled={!PHONE_AUTH_ENABLED}
+                onClick={() => { if (!phoneAuthEnabled) return; setMethod('phone'); setError(null); setNotice(null); }}
+                disabled={!phoneAuthEnabled}
+                aria-disabled={!phoneAuthEnabled}
                 className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
                   method === 'phone' ? 'bg-[#147A84] text-white shadow-xs' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
-                } ${!PHONE_AUTH_ENABLED ? 'opacity-60 cursor-not-allowed hover:text-[#6b6b6b]' : ''}`}
+                } ${!phoneAuthEnabled ? 'opacity-60 cursor-not-allowed hover:text-[#6b6b6b]' : ''}`}
                 type="button"
                 role="tab"
                 aria-selected={method === 'phone'}
               >
                 {t('auth.methodPhone')}
-                {!PHONE_AUTH_ENABLED && (
+                {!phoneAuthEnabled && (
                   <span className="ml-1.5 align-middle text-[10px] font-extrabold uppercase tracking-wide bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">
                     {t('auth.comingSoon')}
                   </span>
                 )}
               </button>
             </div>
-            {!PHONE_AUTH_ENABLED && (
+            {!phoneAuthEnabled && (
               <p role="status" className="mb-4 -mt-2 text-[13px] font-semibold text-[#595959]">
                 {t('auth.phoneComingSoon')}
               </p>
@@ -648,7 +682,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
             <form onSubmit={handleVerifyOtp} className="space-y-[18px]">
               <div className="text-left">
                 <label htmlFor="auth-otp" className="block text-[13px] font-semibold text-[#444] mb-1.5 text-center">
-                  Enter 6-Digit OTP
+                  {t('auth.enterSixDigitCode')}
                 </label>
                 <input
                   id="auth-otp"
@@ -667,23 +701,26 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
               <div className="flex items-center justify-between text-[13px] text-[#6b6b6b] mt-[18px]">
                 <button
                   type="button"
-                  onClick={() => setStep(1)}
+                  onClick={() => { setStep(1); setOtp(''); setError(null); }}
                   className="hover:text-[#1f1f1f] transition-colors"
                 >
-                  Change Phone Number
+                  {t('auth.changeNumber')}
                 </button>
                 {timer > 0 ? (
-                  <span>Resend code in {timer}s</span>
+                  <span>{t('auth.resendIn', { seconds: timer })}</span>
                 ) : (
                   <button
                     type="button"
                     onClick={handleSendOtp}
-                    className="font-bold hover:text-[#1f1f1f] flex items-center gap-1 transition-colors"
+                    disabled={loading}
+                    className="font-bold hover:text-[#1f1f1f] flex items-center gap-1 transition-colors disabled:opacity-50"
                   >
-                    <RefreshCw className="w-3 h-3" /> Resend OTP
+                    <RefreshCw className="w-3 h-3" /> {t('auth.resendCode')}
                   </button>
                 )}
               </div>
+
+              <Turnstile key={turnstileKey} action="auth" />
 
               <button
                 type="submit"

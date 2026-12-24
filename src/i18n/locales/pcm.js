@@ -107,7 +107,21 @@ export default {
     "verificationResent": "We don send verification email again. Check your inbox.",
     "continueToApp": "Continue",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "otpInvalid": "Dat code no correct. Check di 6-digit code try again.",
+    "otpExpired": "Dat code don expire. Request new code.",
+    "otpTooManyAttempts": "Wrong attempts don too many. Request new code try again.",
+    "otpCooldown": "Abeg wait one minute before you request another code.",
+    "otpRateLimited": "Code requests don too many. Abeg wait small try again.",
+    "smsNotConfigured": "Phone sign-in no dey available now — use email or Google for now.",
+    "codeSentTo": "We don send 6-digit code go {phone}.",
+    "enterSixDigitCode": "Enter di 6-digit code",
+    "resendCode": "Resend code",
+    "resendIn": "Resend code in {seconds}s",
+    "changeNumber": "Change phone number",
+    "phoneVerified": "Phone number don verify.",
+    "nameRequired": "Enter your first and last name before you create account.",
+    "consentRequired": "You must accept di Terms and Privacy Policy to proceed."
   },
   "postJob": {
     "title": "Post Work",

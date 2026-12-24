@@ -12,6 +12,7 @@ const LanguageService = require('../services/language');
 const { verifyTurnstile } = require('../middleware/turnstile');
 const { firstTouchAttribution } = require('../utils/attribution');
 const Consent = require('../services/consent');
+const PhoneOtp = require('../services/phoneOtp');
 
 const referralCodeFrom = (req) => req.body?.referral_code || req.body?.referralCode || null;
 
@@ -84,11 +85,101 @@ async function loginHandler(req, res) {
 }
 
 router.post('/login', authLimiter, asyncHandler(loginHandler));
-router.post('/phone/verify-otp', otpLimiter, asyncHandler(loginHandler));
 
-/** Phone OTP is sent by the Firebase client SDK; there is no server SMS sender. */
-router.post('/phone/send-otp', otpLimiter, asyncHandler(async () => {
-  throw new ApiError(501, 'OTP is sent by Firebase phone sign-in in the app; this endpoint does not send SMS.', 'NOT_IMPLEMENTED');
+/**
+ * Custom phone-OTP sign-in (docs/OTP_SMS.md): Artiva sends the SMS code
+ * itself (services/phoneOtp.js + services/sms.js) instead of Firebase
+ * phone sign-in. Disabled until an SMS provider and OTP pepper are
+ * configured; the frontend checks /phone/status and keeps the phone
+ * option "coming soon" while enabled is false.
+ */
+router.get('/phone/status', asyncHandler(async (req, res) => {
+  return res.json({ success: true, data: { enabled: PhoneOtp.isEnabled() } });
+}));
+
+// Enumeration-safe: the same response whether or not the number has an
+// account. Turnstile-checked like registration (env-gated, fail-closed
+// once configured) so the endpoint cannot be used as an SMS cannon.
+router.post('/phone/send-otp', otpLimiter, verifyTurnstile(), asyncHandler(async (req, res) => {
+  await PhoneOtp.requestOtp(req.body?.phone);
+  return res.json({
+    success: true,
+    message: 'If this number can receive SMS, a code has been sent.',
+  });
+}));
+
+/**
+ * Verify an OTP code. Without an Authorization header this is sign-in:
+ * the Firebase account owning the phone is found or created and a
+ * custom token is returned for signInWithCustomToken. With a valid
+ * Bearer token the phone is linked to that account instead (409
+ * PHONE_IN_USE if another account owns it). An invalid Bearer token is
+ * a 401, never a silent downgrade to sign-in.
+ */
+router.post('/phone/verify-otp', otpLimiter, asyncHandler(async (req, res) => {
+  let linkUid = null;
+  if ((req.headers.authorization || '').startsWith('Bearer ')) {
+    const { verifyBearer } = require('../middleware/auth');
+    try {
+      linkUid = (await verifyBearer(req)).uid;
+    } catch (err) {
+      if (err instanceof ApiError) throw err;
+      if (err.status === 503) throw err;
+      throw new ApiError(401, 'Invalid or expired authentication token.', 'UNAUTHENTICATED');
+    }
+  }
+
+  // For linking, reject a phone owned by someone else BEFORE consuming
+  // the code, so the user can resolve it and reuse the same code.
+  if (linkUid) {
+    const phone = PhoneOtp.normalizePhoneNG(req.body?.phone);
+    if (phone) {
+      const owner = await fb.auth.getUserByPhoneNumber(phone).catch((err) => {
+        if (err.code === 'auth/user-not-found') return null;
+        throw err;
+      });
+      if (owner && owner.uid !== linkUid) {
+        throw new ApiError(409, 'This phone number is already linked to another account.', 'PHONE_IN_USE');
+      }
+    }
+  }
+
+  const { phone } = await PhoneOtp.verifyOtp(req.body?.phone, req.body?.code);
+  const phoneLast4 = phone.slice(-4);
+
+  if (linkUid) {
+    try {
+      await fb.auth.updateUser(linkUid, { phoneNumber: phone });
+    } catch (err) {
+      if (err.code === 'auth/phone-number-already-exists') {
+        throw new ApiError(409, 'This phone number is already linked to another account.', 'PHONE_IN_USE');
+      }
+      throw err;
+    }
+    await fb.db.collection('users').doc(linkUid)
+      .set({ phone, phoneVerifiedAt: now(), updatedAt: now() }, { merge: true });
+    Logger.info('Phone linked to account via OTP', { uid: linkUid, phoneLast4 });
+    return res.json({ success: true, data: { linked: true, phone } });
+  }
+
+  let user = await fb.auth.getUserByPhoneNumber(phone).catch((err) => {
+    if (err.code === 'auth/user-not-found') return null;
+    throw err;
+  });
+  let created = false;
+  if (!user) {
+    try {
+      user = await fb.auth.createUser({ phoneNumber: phone });
+      created = true;
+    } catch (err) {
+      // Lost a race with a concurrent first sign-in for this number.
+      if (err.code !== 'auth/phone-number-already-exists') throw err;
+      user = await fb.auth.getUserByPhoneNumber(phone);
+    }
+  }
+  const customToken = await fb.auth.createCustomToken(user.uid);
+  Logger.info('Phone OTP sign-in', { uid: user.uid, phoneLast4, created });
+  return res.json({ success: true, data: { customToken } });
 }));
 
 // Signup-adjacent public POST: Turnstile-checked when configured

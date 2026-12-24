@@ -107,7 +107,21 @@ export default {
     "verificationResent": "Ezigarịala ozi-e nkwado ọzọ. Lelee igbe ozi gị.",
     "continueToApp": "Gaa n'ihu",
     "showPassword": "Gosi okwuntughe",
-    "hidePassword": "Zoo okwuntughe"
+    "hidePassword": "Zoo okwuntughe",
+    "otpInvalid": "Koodu ahụ ezighi ezi. Lelee koodu ọnụọgụ isii ahụ ma nwaa ọzọ.",
+    "otpExpired": "Koodu ahụ agwụla. Rịọ koodu ọhụrụ.",
+    "otpTooManyAttempts": "Mgbalị na-ezighi ezi dị ọtụtụ. Rịọ koodu ọhụrụ ma nwaa ọzọ.",
+    "otpCooldown": "Biko chere otu nkeji tupu ị rịọ koodu ọzọ.",
+    "otpRateLimited": "Arịrịọ koodu dị ọtụtụ. Biko chere ntakịrị ma nwaa ọzọ.",
+    "smsNotConfigured": "Ịbanye site na ekwentị adịghị ugbu a — jiri email ma ọ bụ Google.",
+    "codeSentTo": "Anyị ezigara koodu ọnụọgụ isii na {phone}.",
+    "enterSixDigitCode": "Tinye koodu ọnụọgụ isii",
+    "resendCode": "Ziga koodu ọzọ",
+    "resendIn": "Ziga koodu ọzọ n'ime sekọnd {seconds}",
+    "changeNumber": "Gbanwee nọmba ekwentị",
+    "phoneVerified": "Akwadoro nọmba ekwentị.",
+    "nameRequired": "Tinye aha mbụ na aha ikpeazụ gị tupu imepee akaụntụ.",
+    "consentRequired": "Ị ga-anabata Usoro na Iwu Nzuzo iji gaa n'ihu."
   },
   "postJob": {
     "title": "Zipụ ọrụ",

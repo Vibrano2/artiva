@@ -107,7 +107,21 @@ export default {
     "verificationResent": "Verification email sent again. Check your inbox.",
     "continueToApp": "Continue",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "otpInvalid": "That code is incorrect. Check the 6-digit code and try again.",
+    "otpExpired": "That code has expired. Request a new code.",
+    "otpTooManyAttempts": "Too many incorrect attempts. Request a new code and try again.",
+    "otpCooldown": "Please wait a minute before requesting another code.",
+    "otpRateLimited": "Too many code requests. Please wait a while and try again.",
+    "smsNotConfigured": "Phone sign-in is not available right now — use email or Google for now.",
+    "codeSentTo": "We sent a 6-digit code to {phone}.",
+    "enterSixDigitCode": "Enter the 6-digit code",
+    "resendCode": "Resend code",
+    "resendIn": "Resend code in {seconds}s",
+    "changeNumber": "Change phone number",
+    "phoneVerified": "Phone number verified.",
+    "nameRequired": "Enter your first and last name before creating an account.",
+    "consentRequired": "You must accept the Terms and Privacy Policy to proceed."
   },
   "postJob": {
     "title": "Post a Job",

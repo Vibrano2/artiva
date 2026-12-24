@@ -274,15 +274,15 @@ test('cron endpoints fail closed without secret/admin', async () => {
   assert.equal(ok.status, 200);
 });
 
-test('auth: role never from client; artisan derived; send-otp/reset honest 501', async () => {
+test('auth: role never from client; artisan derived; send-otp validates, reset honest 501', async () => {
   seedBase();
-  const escalated = await call('POST', '/api/auth/phone/verify-otp', { body: { idToken: 'tok-new', role: 'admin' } });
+  const escalated = await call('POST', '/api/auth/login', { body: { idToken: 'tok-new', role: 'admin' } });
   assert.equal(escalated.json.user.role, 'client');
   const artisan = await call('POST', '/api/auth/login', { body: { idToken: 'tok-artisan', role: 'client' } });
   assert.equal(artisan.json.user.role, 'artisan');
   const me = await call('GET', '/api/auth/me', { token: 'tok-admin' });
   assert.equal(me.json.user.role, 'admin');
-  assert.equal((await call('POST', '/api/auth/phone/send-otp', { body: { phone: '+2348' } })).status, 501);
+  assert.equal((await call('POST', '/api/auth/phone/send-otp', { body: { phone: '+2348' } })).status, 400);
   assert.equal((await call('POST', '/api/auth/reset-password', { body: { email: 'a@b.c' } })).status, 501);
 });
 

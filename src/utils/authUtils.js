@@ -1,6 +1,3 @@
-import { RecaptchaVerifier } from 'firebase/auth';
-import { auth } from '../config/firebase';
-
 /**
  * Normalizes any Nigerian phone number input to strict E.164 international format (+234XXXXXXXXXX).
  * 
@@ -39,39 +36,6 @@ export function formatNigerianPhoneNumber(rawPhone) {
     isValid,
     cleanDigits: cleaned
   };
-}
-
-/**
- * Clears and re-creates a clean Firebase RecaptchaVerifier instance.
- * Prevents "auth/invalid-app-credential" caused by duplicate, unmounted, or corrupted verifier state.
- */
-export function getOrCreateRecaptchaVerifier(containerId = 'recaptcha-container', onExpired = null) {
-  if (typeof window === 'undefined') return null;
-
-  // Clear existing verifier if present
-  if (window.recaptchaVerifier) {
-    try {
-      window.recaptchaVerifier.clear();
-    } catch { /* ignore */ }
-    window.recaptchaVerifier = null;
-  }
-
-  const container = document.getElementById(containerId);
-  if (!container) {
-    throw new Error(`Security verification container (#${containerId}) is missing.`);
-  }
-
-  window.recaptchaVerifier = new RecaptchaVerifier(auth, containerId, {
-    size: 'invisible',
-    callback: () => {
-      // reCAPTCHA solved
-    },
-    'expired-callback': () => {
-      if (typeof onExpired === 'function') onExpired();
-    }
-  });
-
-  return window.recaptchaVerifier;
 }
 
 /**
@@ -164,4 +128,28 @@ export function formatAuthError(error) {
       return clean || 'Authentication failed. Please try again.';
     }
   }
+}
+
+/**
+ * Friendly, localized message for the custom phone-OTP backend's error
+ * codes (POST /api/auth/phone/send-otp and /verify-otp). Returns null
+ * when the error is not a phone-OTP error so callers can fall back to
+ * formatAuthError. Status fallbacks cover responses without a code:
+ * 410 is unambiguously an expired code and 503 unconfigured SMS.
+ */
+export function phoneOtpErrorMessage(error, t) {
+  if (!error || typeof t !== 'function') return null;
+  switch (error.code) {
+    case 'OTP_INVALID': return t('auth.otpInvalid');
+    case 'OTP_EXPIRED': return t('auth.otpExpired');
+    case 'OTP_TOO_MANY_ATTEMPTS': return t('auth.otpTooManyAttempts');
+    case 'OTP_COOLDOWN': return t('auth.otpCooldown');
+    case 'OTP_RATE_LIMITED': return t('auth.otpRateLimited');
+    case 'SMS_NOT_CONFIGURED': return t('auth.smsNotConfigured');
+    default: break;
+  }
+  if (error.status === 410) return t('auth.otpExpired');
+  if (error.status === 503) return t('auth.smsNotConfigured');
+  if (error.status === 429) return t('auth.otpRateLimited');
+  return null;
 }
