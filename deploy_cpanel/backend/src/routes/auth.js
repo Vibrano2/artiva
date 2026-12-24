@@ -1,11 +1,12 @@
 const express = require('express');
 const router = express.Router();
 const fb = require('../config/firebase');
-const { requireAuth, requireAdmin } = require('../middleware/auth');
+const { requireAuth, requireRole } = require('../middleware/auth');
 const { otpLimiter, authLimiter } = require('../middleware/security');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
-const { isAdminUser } = require('../utils/helpers');
+const { isAnyAdmin, adminRoles } = require('../utils/helpers');
+const AdminUsers = require('../services/adminUsers');
 const ReferralsService = require('../services/referrals');
 const LanguageService = require('../services/language');
 
@@ -16,7 +17,7 @@ const VALID_ROLES = ['client', 'artisan', 'admin'];
 
 /** Role is derived server-side only — never from the request body. */
 async function deriveRole(decoded) {
-  if (isAdminUser(decoded)) return 'admin';
+  if (isAnyAdmin(decoded)) return 'admin';
   if (['client', 'artisan'].includes(decoded.role)) return decoded.role; // 'admin' claim alone never suffices
   const [userSnap, profileSnap] = await Promise.all([
     fb.db.collection('users').doc(decoded.uid).get(),
@@ -39,6 +40,7 @@ async function userView(decoded, role) {
     email: u.email || decoded.email || '',
     phone, phone_number: phone,
     role,
+    admin_roles: adminRoles(decoded),
     referral_code: u.referralCode || null,
     language: LanguageService.normalizeLanguage(u.language) || 'en',
   };
@@ -58,6 +60,8 @@ async function verifyBodyOrHeaderToken(req) {
 /** Login / token exchange. Requested role is ignored for privilege purposes. */
 async function loginHandler(req, res) {
   const decoded = await verifyBodyOrHeaderToken(req);
+  const invitedRoles = await AdminUsers.applyInviteOnLogin(decoded).catch(() => null);
+  if (invitedRoles) { decoded.admin = true; decoded.adminRoles = invitedRoles; }
   let role = await deriveRole(decoded);
   let referral = null;
   if (!role) {
@@ -129,24 +133,21 @@ router.post('/bootstrap-admin', requireAuth, asyncHandler(async (req, res) => {
   if (!process.env.ADMIN_UID) throw new ApiError(500, 'ADMIN_UID environment variable is not configured');
   if (req.user.uid !== process.env.ADMIN_UID) throw new ApiError(403, 'Your UID does not match the configured ADMIN_UID');
   const existing = await fb.auth.getUser(req.user.uid);
-  await fb.auth.setCustomUserClaims(req.user.uid, { ...(existing.customClaims || {}), admin: true });
+  await fb.auth.setCustomUserClaims(req.user.uid, { ...(existing.customClaims || {}), admin: true, adminRoles: ['super_admin'] });
   await fb.db.collection('users').doc(req.user.uid).set({ role: 'admin', isAdmin: true, updatedAt: now() }, { merge: true });
   Logger.info(`Admin custom claim granted to UID: ${req.user.uid}`);
   return res.json({ success: true, message: 'Admin claim set. Please refresh token or re-login.' });
 }));
 
-router.post('/set-admin-claim', requireAdmin, asyncHandler(async (req, res) => {
+router.post('/set-admin-claim', requireRole('super_admin'), asyncHandler(async (req, res) => {
+  // Legacy endpoint: isAdmin=true grants super_admin, false revokes all.
+  // Prefer POST /api/admin/admins with scoped roles.
   const { targetUid, isAdmin } = req.body;
   if (!targetUid) throw new ApiError(400, 'targetUid is required');
-  const target = await fb.auth.getUser(targetUid);
-  await fb.auth.setCustomUserClaims(targetUid, { ...(target.customClaims || {}), admin: Boolean(isAdmin) });
-  let role = 'admin';
-  if (!isAdmin) {
-    const profileSnap = await fb.db.collection('artisanProfiles').doc(targetUid).get();
-    role = profileSnap.exists ? 'artisan' : 'client';
-  }
-  await fb.db.collection('users').doc(targetUid).set({ role, isAdmin: Boolean(isAdmin), updatedAt: now() }, { merge: true });
-  return res.json({ success: true, message: `Admin claim updated for ${targetUid}` });
+  const result = isAdmin
+    ? await AdminUsers.assignRoles(req.user, { uid: targetUid, roles: ['super_admin'] })
+    : await AdminUsers.revokeAdmin(req.user, targetUid);
+  return res.json({ success: true, message: `Admin claim updated for ${targetUid}`, data: result });
 }));
 
 module.exports = router;

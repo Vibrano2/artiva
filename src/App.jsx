@@ -67,7 +67,9 @@ import {
   AdminGuaranteeScreen,
   AcademyScreen,
   AdminAcademyScreen,
+  AdminAdminsScreen,
 } from './screens';
+import { canAccessAdminScreen, ADMIN_SCREEN_ROLES, ADMIN_ROLE_LABELS } from './utils/adminRoles';
 import { PENDING_PROFILE_HIRE_KEY } from './screens/PublicArtisanProfileScreen';
 
 const PROTECTED_SCREENS = new Set([
@@ -113,6 +115,7 @@ const PROTECTED_SCREENS = new Set([
   'admin_guarantee',
   'artisan_academy',
   'admin_academy',
+  'admin_admins',
 ]);
 
 const PENDING_PAYMENT_REFERENCE_KEY = 'artiva_pending_payment_reference';
@@ -435,6 +438,18 @@ export function AppContent() {
     if (currentScreen.startsWith('admin_') && currentUser?.role !== 'admin') {
       return currentUser?.role === 'artisan' ? <ArtisanDashboardScreen /> : <LoginPage />;
     }
+    if (currentScreen.startsWith('admin_') && !canAccessAdminScreen(currentUser, currentScreen)) {
+      const needed = (ADMIN_SCREEN_ROLES[currentScreen] || []).map((r) => ADMIN_ROLE_LABELS[r]).join(' or ');
+      return (
+        <div className="min-h-screen bg-[#F4F8F8] flex items-center justify-center px-4">
+          <div className="bg-white p-6 rounded-3xl border border-slate-200 max-w-sm text-center space-y-3">
+            <h1 className="font-extrabold text-[#0E3B40]">403 — section not allocated to you</h1>
+            <p className="text-sm text-slate-500">This admin section requires the {needed || 'super admin'} role. Ask a super admin to allocate it to your account.</p>
+            <button type="button" onClick={() => navigateTo('admin_dash')} className="bg-[#16858F] text-white font-bold px-4 py-2 rounded-xl">Back to my admin sections</button>
+          </div>
+        </div>
+      );
+    }
     // artisan_signup is the application form for people who are not artisans
     // yet, so it stays reachable signed-out and for clients. Every other
     // artisan_* screen still requires an artisan/admin account.
@@ -555,6 +570,8 @@ export function AppContent() {
         return <AdminSupportScreen />;
       case 'admin_pro':
         return <AdminProScreen />;
+      case 'admin_admins':
+        return <AdminAdminsScreen />;
       case 'artisan_pro':
         return <ArtisanProScreen />;
       case 'safety_centre':

@@ -11,7 +11,7 @@ const ReferralsService = require('../services/referrals');
 const Scheduling = require('../services/scheduling');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
-const { publicArtisan, isAdminUser, toIso } = require('../utils/helpers');
+const { publicArtisan, isAdminUser, isAnyAdmin, hasAdminRole, toIso } = require('../utils/helpers');
 
 const now = () => fb.FieldValue.serverTimestamp();
 
@@ -107,7 +107,7 @@ router.post('/', requireAuth, asyncHandler(async (req, res) => {
     fb.db.collection('privateArtisans').doc(uid).set(privateData, { merge: true }),
     fb.db.collection('users').doc(uid).set({
       first_name: firstName, last_name: lastName,
-      role: isAdminUser(req.user) ? 'admin' : 'artisan',
+      role: isAnyAdmin(req.user) ? 'admin' : 'artisan',
       phone: req.user.phone_number || String(body.phone || '') || null,
       updatedAt: now(),
     }, { merge: true }),
@@ -134,7 +134,7 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
   const Trust = require('../services/trust');
   const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
   const snap = await fb.db.collection('artisanProfiles').get();
-  const admin = isAdminUser(req.user);
+  const admin = hasAdminRole(req.user, 'support');
   let list = snap.docs.map((d) => ({ id: d.id, data: d.data() }));
   if (!admin) list = list.filter(({ data }) => data.isVerified || data.verified);
   if (trade && trade !== 'All') list = list.filter(({ data }) => normalizeTrade(data.trade) === normalizeTrade(trade));
@@ -263,7 +263,7 @@ router.get('/:uid', optionalAuth, asyncHandler(async (req, res) => {
     ? (await FavoritesService.favoriteIds(req.user.uid).catch(() => [])).includes(uid)
     : false;
   // Owner/admin additionally see their own phone + masked bank summary (never NIN/ID here).
-  if (req.user && (req.user.uid === uid || isAdminUser(req.user))) {
+  if (req.user && (req.user.uid === uid || hasAdminRole(req.user, 'support'))) {
     const privSnap = await fb.db.collection('privateArtisans').doc(uid).get();
     const priv = privSnap.exists ? privSnap.data() : {};
     view.phone = priv.phone || null;

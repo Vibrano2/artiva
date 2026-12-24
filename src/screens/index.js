@@ -66,3 +66,4 @@ export { GuaranteeClaimsScreen } from './GuaranteeClaimsScreen';
 export { AdminGuaranteeScreen } from './AdminGuaranteeScreen';
 export { AcademyScreen } from './AcademyScreen';
 export { AdminAcademyScreen } from './AdminAcademyScreen';
+export { AdminAdminsScreen } from './AdminAdminsScreen';

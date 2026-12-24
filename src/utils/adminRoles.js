@@ -1,0 +1,38 @@
+// Scoped admin roles (docs/ADMIN_ROLES.md). Server enforces; UI only hides.
+export const ADMIN_ROLE_LABELS = {
+  super_admin: 'Super admin', support: 'Support', disputes: 'Disputes',
+  finance: 'Finance', catalogue: 'Catalogue & materials', academy: 'Academy',
+  analytics: 'Analytics (read-only)',
+};
+export const ADMIN_SCREEN_ROLES = {
+  admin_dash: null, // any admin
+  admin_analytics: ['analytics', 'finance'],
+  admin_ops: ['analytics', 'finance'],
+  admin_promos: ['finance'],
+  admin_catalogue: ['catalogue'],
+  admin_trust: ['support'],
+  admin_safety: ['support'],
+  admin_support: ['support'],
+  admin_pro: ['finance'],
+  admin_queue: ['support'],
+  admin_disputes: ['disputes'],
+  admin_materials: ['catalogue'],
+  admin_guarantee: ['finance', 'disputes', 'analytics'],
+  admin_academy: ['academy'],
+  admin_proforma: ['finance'],
+  admin_admins: ['super_admin'],
+};
+export function adminRolesOf(user) {
+  if (!user || user.role !== 'admin') return [];
+  // Older backend without admin_roles: treat as super (legacy behaviour).
+  return Array.isArray(user.admin_roles) ? user.admin_roles : ['super_admin'];
+}
+export function canAccessAdminScreen(user, screen) {
+  const roles = adminRolesOf(user);
+  if (!roles.length) return false;
+  if (roles.includes('super_admin')) return true;
+  const needed = ADMIN_SCREEN_ROLES[screen];
+  if (needed === null) return true;
+  if (!needed) return false;
+  return needed.some((r) => roles.includes(r));
+}

@@ -1,11 +1,12 @@
 const express = require('express');
 const router = express.Router();
 const fb = require('../config/firebase');
-const { requireAuth, requireAdmin } = require('../middleware/auth');
+const { requireAuth, requireRole } = require('../middleware/auth');
 const { uploadImage, removeUpload, serveUpload } = require('../middleware/upload');
 const { GuaranteeService } = require('../services/guarantee');
 const { ApiError, asyncHandler } = require('../utils/errors');
-const { isAdminUser } = require('../utils/helpers');
+const { hasAdminRole } = require('../utils/helpers');
+const isAdminUser = (u) => hasAdminRole(u, 'disputes', 'finance');
 const { verifyFileLink } = require('../utils/fileLinks');
 
 const now = () => fb.FieldValue.serverTimestamp();
@@ -108,29 +109,29 @@ router.post('/claims/:id/withdraw', requireAuth, asyncHandler(async (req, res) =
 }));
 
 /* Admin */
-router.get('/admin/dashboard', requireAdmin, asyncHandler(async (req, res) => {
+router.get('/admin/dashboard', requireRole('finance', 'disputes', 'analytics'), asyncHandler(async (req, res) => {
   const dashboard = await GuaranteeService.adminDashboard({
     ledgerLimit: Number.parseInt(req.query.ledger_limit, 10) || 100,
   });
   return res.json({ success: true, data: { dashboard, ...dashboard } });
 }));
 
-router.post('/admin/claims/:id/review', requireAdmin, asyncHandler(async (req, res) => {
+router.post('/admin/claims/:id/review', requireRole('disputes'), asyncHandler(async (req, res) => {
   const claim = await GuaranteeService.review(req.params.id, req.user.uid);
   return res.json({ success: true, message: 'Claim under review', data: { claim } });
 }));
 
-router.post('/admin/claims/:id/decide', requireAdmin, asyncHandler(async (req, res) => {
+router.post('/admin/claims/:id/decide', requireRole('disputes'), asyncHandler(async (req, res) => {
   const claim = await GuaranteeService.decide(req.params.id, req.user.uid, req.body || {});
   return res.json({ success: true, message: 'Claim decision recorded', data: { claim } });
 }));
 
-router.post('/admin/claims/:id/payout', requireAdmin, asyncHandler(async (req, res) => {
+router.post('/admin/claims/:id/payout', requireRole('finance'), asyncHandler(async (req, res) => {
   const claim = await GuaranteeService.recordPayout(req.params.id, req.user.uid, req.body || {});
   return res.json({ success: true, message: 'Claim payout recorded', data: { claim } });
 }));
 
-router.post('/admin/adjust', requireAdmin, asyncHandler(async (req, res) => {
+router.post('/admin/adjust', requireRole('finance'), asyncHandler(async (req, res) => {
   const result = await GuaranteeService.adjustFund(req.user.uid, req.body || {});
   return res.json({ success: true, message: 'Fund adjustment recorded', data: result });
 }));

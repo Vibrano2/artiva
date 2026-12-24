@@ -181,6 +181,23 @@ export const AdminService = {
     throw new Error('Artisans must create and verify their own authenticated accounts.');
   },
 
+  async listAdmins() {
+    const response = await fetchWithAuth('/api/admin/admins');
+    return response.data || { admins: [], invites: [] };
+  },
+
+  async assignAdminRoles({ uid, email, roles }) {
+    const response = await fetchWithAuth('/api/admin/admins', {
+      method: 'POST', body: JSON.stringify({ uid, email, roles }),
+    });
+    return response.data;
+  },
+
+  async revokeAdmin(uid) {
+    const response = await fetchWithAuth(`/api/admin/admins/${encodePath(uid)}`, { method: 'DELETE' });
+    return response.data;
+  },
+
   async resolveDispute(id, decision) {
     const { DisputeService } = await import('./disputeService');
     return DisputeService.decideDispute(id, decision);

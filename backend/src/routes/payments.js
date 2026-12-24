@@ -1,12 +1,13 @@
 const express = require('express');
 const router = express.Router();
 const fb = require('../config/firebase');
-const { requireAuth, requireAdmin } = require('../middleware/auth');
+const { requireAuth, requireRole } = require('../middleware/auth');
 const { EscrowService } = require('../services/escrow');
 const { PaystackService } = require('../services/paystack');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
-const { isAdminUser } = require('../utils/helpers');
+const { hasAdminRole } = require('../utils/helpers');
+const isAdminUser = (u) => hasAdminRole(u, 'finance', 'disputes');
 
 /** Frontend sends { match_id }; response fields are top-level per paymentService. */
 router.post('/initialize', requireAuth, asyncHandler(async (req, res) => {
@@ -107,11 +108,11 @@ router.get('/verify/:reference', requireAuth, asyncHandler(async (req, res) => {
 router.post('/release', requireAuth, asyncHandler(async (req, res) => {
   const jobId = req.body.job_id || req.body.jobId;
   if (!jobId) throw new ApiError(400, 'job_id is required');
-  const result = await EscrowService.releaseEscrowPayout(jobId, { uid: req.user.uid, isAdmin: isAdminUser(req.user) });
+  const result = await EscrowService.releaseEscrowPayout(jobId, { uid: req.user.uid, isAdmin: hasAdminRole(req.user, 'finance') });
   return res.json({ success: true, data: result, ...result });
 }));
 
-router.post('/refund', requireAdmin, asyncHandler(async (req, res) => {
+router.post('/refund', requireRole('finance'), asyncHandler(async (req, res) => {
   const jobId = req.body.job_id || req.body.jobId;
   if (!jobId) throw new ApiError(400, 'job_id is required');
   const result = await EscrowService.refundPayment(jobId, req.body.reason || 'admin_discretion');

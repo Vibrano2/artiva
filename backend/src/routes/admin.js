@@ -1,7 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const fb = require('../config/firebase');
-const { requireAdmin } = require('../middleware/auth');
+const { requireAdmin, requireRole } = require('../middleware/auth');
+const { hasAdminRole } = require('../utils/adminRoles');
+const AdminUsers = require('../services/adminUsers');
 const { MatchingService } = require('../services/matching');
 const { ProformaService } = require('../services/proforma');
 const { ApiError, asyncHandler } = require('../utils/errors');
@@ -18,30 +20,83 @@ const { serveUpload } = require('../middleware/upload');
 const now = () => fb.FieldValue.serverTimestamp();
 
 /** Private files: admin Bearer token OR short-lived signed link (browser nav). */
-function adminOrSignedLink(req, res, next) {
-  if (verifyFileLink(req)) return next();
-  return requireAdmin(req, res, next);
+function adminOrSignedLink(...roles) {
+  return (req, res, next) => {
+    if (verifyFileLink(req)) return next();
+    return requireRole(...roles)(req, res, next);
+  };
 }
 
-router.get('/artisans/:uid/id-document', adminOrSignedLink, asyncHandler(async (req, res) => {
+router.get('/artisans/:uid/id-document', adminOrSignedLink('support'), asyncHandler(async (req, res) => {
   const privSnap = await fb.db.collection('privateArtisans').doc(req.params.uid).get();
   const priv = privSnap.exists ? privSnap.data() : {};
   return serveUpload(res, priv.idDocumentPath || priv.id_document_path, ['id-documents']);
 }));
 
-router.get('/proforma/:id/invoice', adminOrSignedLink, asyncHandler(async (req, res) => {
+router.get('/proforma/:id/invoice', adminOrSignedLink('finance'), asyncHandler(async (req, res) => {
   const snap = await fb.db.collection('proformas').doc(req.params.id).get();
   if (!snap.exists) throw new ApiError(404, 'Proforma not found', 'PROFORMA_NOT_FOUND');
   return serveUpload(res, snap.data().invoice_document_path, ['proforma']);
 }));
 
-router.get('/materials/orders/:id/delivery-proof', adminOrSignedLink, asyncHandler(async (req, res) => {
+router.get('/materials/orders/:id/delivery-proof', adminOrSignedLink('catalogue'), asyncHandler(async (req, res) => {
   const snap = await fb.db.collection('materialsOrders').doc(req.params.id).get();
   if (!snap.exists) throw new ApiError(404, 'Materials order not found', 'ORDER_NOT_FOUND');
   return serveUpload(res, snap.data().deliveryProofPath, ['materials-delivery']);
 }));
 
+
+/**
+ * Scope map (docs/ADMIN_ROLES.md): every admin endpoint requires its role;
+ * super_admin passes all; analytics is read-only GET on reporting routes.
+ */
+function adminScope(req, res, next) {
+  const path = req.path; const method = req.method;
+  let roles;
+  if (path.startsWith('/admins')) roles = ['super_admin'];
+  else if (/^\/(verification-queue|verify|reject|trust|flags|safety|support|help)(\/|$)/.test(path)) roles = ['support'];
+  else if (path === '/analytics') roles = ['analytics', 'finance'];
+  else if (path === '/analytics/export.csv') roles = ['finance'];
+  else if (path === '/ops') roles = method === 'GET' ? ['analytics', 'finance'] : ['finance'];
+  else if (/^\/(promos|wallet|proforma-queue|proforma|pro-subscriptions)(\/|$)/.test(path)) roles = ['finance'];
+  else if (path.startsWith('/catalogue')) roles = ['catalogue'];
+  else if (path === '/materials/analytics') roles = method === 'GET' ? ['analytics', 'catalogue', 'finance'] : ['catalogue'];
+  else if (/^\/materials\/orders\/[^/]+\/(payouts|cancel)$/.test(path)) roles = ['finance'];
+  else if (path.startsWith('/materials')) roles = ['catalogue'];
+  else if (path === '/academy/stats') roles = method === 'GET' ? ['analytics', 'academy'] : ['academy'];
+  else if (path.startsWith('/academy')) roles = ['academy'];
+  else roles = ['super_admin']; // unknown admin route: fail closed to super
+  if (!hasAdminRole(req.user, ...(method === 'GET' ? roles : roles.filter((r) => r !== 'analytics')))) {
+    const err = new ApiError(403, `Administrator role required: ${roles.join(' or ')}.`, 'ADMIN_ROLE_REQUIRED');
+    err.details = { required_roles: roles };
+    return next(err);
+  }
+  return next();
+}
+
 router.use(requireAdmin);
+router.use(adminScope);
+
+/** Admin management (super only): list / invite-assign / revoke. */
+router.get('/admins', asyncHandler(async (req, res) => {
+  const data = await AdminUsers.listAdmins();
+  return res.json({ success: true, data });
+}));
+router.post('/admins', asyncHandler(async (req, res) => {
+  const result = await AdminUsers.assignRoles(req.user, req.body || {});
+  return res.json({ success: true, message: result.status === 'invited'
+    ? 'Invite recorded. Roles apply automatically when this email first signs in.'
+    : 'Admin roles assigned. They apply on the user\'s next sign-in/token refresh.', data: result });
+}));
+router.patch('/admins/:uid', asyncHandler(async (req, res) => {
+  const result = await AdminUsers.assignRoles(req.user, { uid: req.params.uid, roles: req.body?.roles });
+  return res.json({ success: true, message: 'Admin roles updated.', data: result });
+}));
+router.delete('/admins/:uid', asyncHandler(async (req, res) => {
+  const result = await AdminUsers.revokeAdmin(req.user, req.params.uid);
+  return res.json({ success: true, message: 'Admin access revoked and sessions invalidated.', data: result });
+}));
+
 
 /** Verification queue: shape per adminService (data.artisans[].verification). */
 router.get('/verification-queue', asyncHandler(async (req, res) => {

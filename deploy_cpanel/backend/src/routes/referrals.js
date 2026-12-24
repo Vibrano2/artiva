@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { requireAuth, requireAdmin } = require('../middleware/auth');
+const { requireAuth, requireRole } = require('../middleware/auth');
 const ReferralsService = require('../services/referrals');
 const { asyncHandler } = require('../utils/errors');
 
@@ -11,7 +11,7 @@ router.get('/me', requireAuth, asyncHandler(async (req, res) => {
 }));
 
 /** Admin: qualified referrals awaiting manual payout decisions. */
-router.get('/admin/qualified', requireAdmin, asyncHandler(async (req, res) => {
+router.get('/admin/qualified', requireRole('finance', 'analytics'), asyncHandler(async (req, res) => {
   const referrals = await ReferralsService.adminQualifiedReferrals();
   return res.json({ success: true, count: referrals.length, data: { referrals } });
 }));

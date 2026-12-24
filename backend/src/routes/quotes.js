@@ -2,7 +2,8 @@ const express = require('express');
 const { requireAuth } = require('../middleware/auth');
 const { quoteLimiter } = require('../middleware/security');
 const { ApiError, asyncHandler } = require('../utils/errors');
-const { jobView, isAdminUser } = require('../utils/helpers');
+const { jobView, hasAdminRole } = require('../utils/helpers');
+const isAdminUser = (u) => hasAdminRole(u, 'support', 'disputes');
 const Quotes = require('../services/quotes');
 
 /**

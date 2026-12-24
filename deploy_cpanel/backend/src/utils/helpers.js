@@ -2,7 +2,7 @@ const fb = require('../config/firebase');
 const { ApiError } = require('./errors');
 const { signFilePath } = require('./fileLinks');
 
-const isAdminUser = (user) => Boolean(user && (user.admin === true || (process.env.ADMIN_UID && user.uid === process.env.ADMIN_UID)));
+const { isAdminUser, isSuperAdmin, isAnyAdmin, hasAdminRole, adminRoles } = require('./adminRoles'); // isAdminUser = super only (scoped admins are not a general bypass)
 
 const round2 = (n) => Math.round(Number(n) * 100) / 100;
 
@@ -192,4 +192,4 @@ function requirePositiveAmount(value, label) {
   return round2(n);
 }
 
-module.exports = { isAdminUser, round2, toIso, publicArtisan, jobView, proformaView, notify, analytics, requirePositiveAmount };
+module.exports = { isAdminUser, isSuperAdmin, isAnyAdmin, hasAdminRole, adminRoles, round2, toIso, publicArtisan, jobView, proformaView, notify, analytics, requirePositiveAmount };

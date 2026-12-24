@@ -8,7 +8,8 @@ const {
 } = require('../middleware/upload');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
-const { isAdminUser, notify, toIso } = require('../utils/helpers');
+const { hasAdminRole, notify, toIso } = require('../utils/helpers');
+const isAdminUser = (u) => hasAdminRole(u, 'support', 'disputes');
 const { signFilePath, verifyFileLink } = require('../utils/fileLinks');
 const { normalizeLanguage } = require('../services/language');
 const Safety = require('../services/safety');

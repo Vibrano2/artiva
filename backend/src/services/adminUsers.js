@@ -1,0 +1,139 @@
+'use strict';
+/**
+ * Multi-admin management (docs/ADMIN_ROLES.md). Super-admin only (enforced
+ * by route middleware). Source of truth for listing/guards is Firestore
+ * adminUsers/{uid} (backend-only; rules deny clients) + adminInvites/{email}
+ * for people without an account yet; enforcement is via Firebase custom
+ * claims { admin:true, adminRoles:[...] } checked on every request.
+ */
+const fb = require('../config/firebase');
+const { ApiError } = require('../utils/errors');
+const { ADMIN_ROLES, normalizeRoles } = require('../utils/adminRoles');
+const { auditAdmin } = require('./adminAudit');
+
+const now = () => fb.FieldValue.serverTimestamp();
+const view = (id, d = {}) => ({
+  uid: id, email: d.email || null, roles: normalizeRoles(d.roles),
+  status: d.status || 'active', invited_by: d.invitedBy || null,
+  updated_at: d.updatedAt?.toDate ? d.updatedAt.toDate().toISOString() : (d.updatedAt || null),
+});
+
+async function listAdmins() {
+  const [snap, invites] = await Promise.all([
+    fb.db.collection('adminUsers').get(),
+    fb.db.collection('adminInvites').get().catch(() => ({ docs: [] })),
+  ]);
+  const admins = snap.docs.map((d) => view(d.id, d.data()));
+  if (process.env.ADMIN_UID && !admins.some((a) => a.uid === process.env.ADMIN_UID)) {
+    admins.unshift({ uid: process.env.ADMIN_UID, email: null, roles: ['super_admin'], status: 'active', source: 'env' });
+  }
+  return {
+    admins,
+    invites: invites.docs.map((d) => ({ email: d.id, roles: normalizeRoles(d.data().roles), status: 'invited' })),
+    roles: ADMIN_ROLES,
+  };
+}
+
+async function superCount() {
+  const snap = await fb.db.collection('adminUsers').get();
+  const supers = snap.docs.filter((d) => d.data().status !== 'revoked'
+    && normalizeRoles(d.data().roles).includes('super_admin')).length;
+  return supers + (process.env.ADMIN_UID ? 1 : 0);
+}
+
+function parseRoles(input) {
+  const roles = normalizeRoles(input);
+  if (!roles.length) throw new ApiError(400, `roles must include at least one of: ${ADMIN_ROLES.join(', ')}`, 'INVALID_ADMIN_ROLES');
+  return roles.includes('super_admin') ? ['super_admin'] : roles;
+}
+
+async function applyClaims(uid, roles) {
+  const target = await fb.auth.getUser(uid).catch(() => null);
+  const existing = { ...(target?.customClaims || {}) };
+  delete existing.admin; delete existing.adminRoles;
+  await fb.auth.setCustomUserClaims(uid, roles.length
+    ? { ...existing, admin: true, adminRoles: roles }
+    : existing);
+  if (fb.auth.revokeRefreshTokens) await fb.auth.revokeRefreshTokens(uid).catch(() => {});
+  return target;
+}
+
+async function assignRoles(actor, { uid, email, roles: input } = {}) {
+  const roles = parseRoles(input);
+  let targetUid = String(uid || '').trim();
+  const targetEmail = String(email || '').trim().toLowerCase();
+  if (!targetUid && targetEmail) {
+    const found = fb.auth.getUserByEmail
+      ? await fb.auth.getUserByEmail(targetEmail).catch(() => null) : null;
+    if (found) targetUid = found.uid;
+  }
+  if (!targetUid && !targetEmail) throw new ApiError(400, 'uid or email is required', 'TARGET_REQUIRED');
+  if (targetUid && targetUid === actor.uid) {
+    throw new ApiError(403, 'You cannot change your own admin roles.', 'SELF_ROLE_CHANGE');
+  }
+  if (!targetUid) { // invite: applied automatically on first login with this email
+    await fb.db.collection('adminInvites').doc(targetEmail).set({
+      email: targetEmail, roles, invitedBy: actor.uid, updatedAt: now(),
+    }, { merge: true });
+    await auditAdmin(actor, 'admin_invite', { targetEmail, roles });
+    return { status: 'invited', email: targetEmail, roles };
+  }
+  const ref = fb.db.collection('adminUsers').doc(targetUid);
+  const before = (await ref.get()).data() || {};
+  const wasSuper = normalizeRoles(before.roles).includes('super_admin') && before.status !== 'revoked';
+  if (wasSuper && !roles.includes('super_admin') && (await superCount()) <= 1) {
+    throw new ApiError(403, 'Cannot demote the last super admin.', 'LAST_SUPER_ADMIN');
+  }
+  const target = await applyClaims(targetUid, roles);
+  await ref.set({
+    uid: targetUid, email: target?.email || targetEmail || before.email || null,
+    roles, status: 'active', invitedBy: before.invitedBy || actor.uid, updatedAt: now(),
+  }, { merge: true });
+  await fb.db.collection('users').doc(targetUid).set(
+    { role: 'admin', isAdmin: true, adminRoles: roles, updatedAt: now() }, { merge: true });
+  await auditAdmin(actor, 'admin_roles_assign', { targetUid, roles, previousRoles: normalizeRoles(before.roles) });
+  return { status: 'active', uid: targetUid, email: target?.email || targetEmail || null, roles };
+}
+
+async function revokeAdmin(actor, targetUid) {
+  targetUid = String(targetUid || '').trim();
+  if (!targetUid) throw new ApiError(400, 'uid is required', 'TARGET_REQUIRED');
+  if (targetUid === actor.uid) throw new ApiError(403, 'You cannot revoke your own admin access.', 'SELF_REVOKE');
+  if (process.env.ADMIN_UID && targetUid === process.env.ADMIN_UID) {
+    throw new ApiError(403, 'The configured ADMIN_UID super admin cannot be revoked here.', 'ENV_SUPER_ADMIN');
+  }
+  const ref = fb.db.collection('adminUsers').doc(targetUid);
+  const before = (await ref.get()).data() || {};
+  if (normalizeRoles(before.roles).includes('super_admin') && before.status !== 'revoked'
+    && (await superCount()) <= 1) {
+    throw new ApiError(403, 'Cannot revoke the last super admin.', 'LAST_SUPER_ADMIN');
+  }
+  await applyClaims(targetUid, []);
+  await ref.set({ uid: targetUid, roles: [], status: 'revoked', updatedAt: now() }, { merge: true });
+  const profile = await fb.db.collection('artisanProfiles').doc(targetUid).get();
+  await fb.db.collection('users').doc(targetUid).set({
+    role: profile.exists ? 'artisan' : 'client', isAdmin: false, adminRoles: [], updatedAt: now(),
+  }, { merge: true });
+  await auditAdmin(actor, 'admin_revoke', { targetUid, previousRoles: normalizeRoles(before.roles) });
+  return { status: 'revoked', uid: targetUid, roles: [] };
+}
+
+/** On login: apply a pending invite matching the verified email, if any. */
+async function applyInviteOnLogin(decoded) {
+  const email = String(decoded.email || '').trim().toLowerCase();
+  if (!email || decoded.admin === true) return null;
+  const ref = fb.db.collection('adminInvites').doc(email);
+  const snap = await ref.get().catch(() => null);
+  if (!snap?.exists) return null;
+  const roles = parseRoles(snap.data().roles);
+  await applyClaims(decoded.uid, roles);
+  await fb.db.collection('adminUsers').doc(decoded.uid).set({
+    uid: decoded.uid, email, roles, status: 'active',
+    invitedBy: snap.data().invitedBy || null, updatedAt: now(),
+  }, { merge: true });
+  await ref.delete().catch(() => {});
+  await auditAdmin({ uid: snap.data().invitedBy || 'system', email: null }, 'admin_invite_accepted', { targetUid: decoded.uid, roles });
+  return roles; // claims take effect on next token refresh; role reported now
+}
+
+module.exports = { listAdmins, assignRoles, revokeAdmin, applyInviteOnLogin, parseRoles };

@@ -4,7 +4,8 @@ const { requireAuth, optionalAuth } = require('../middleware/auth');
 const { uploadImage, removeUpload, serveUpload } = require('../middleware/upload');
 const PublicProfiles = require('../services/publicProfiles');
 const { ApiError, asyncHandler } = require('../utils/errors');
-const { isAdminUser } = require('../utils/helpers');
+const { hasAdminRole } = require('../utils/helpers');
+const isAdminUser = (u) => hasAdminRole(u, 'catalogue', 'support');
 const { verifyFileLink } = require('../utils/fileLinks');
 
 /**
@@ -84,7 +85,7 @@ router.get('/me/portfolio/:uid/:index', asyncHandler(async (req, res, next) => {
 }));
 
 router.patch('/admin/artisans/:uid', requireAuth, asyncHandler(async (req, res) => {
-  if (!isAdminUser(req.user)) throw new ApiError(403, 'Administrator access required.', 'PERMISSION_DENIED');
+  if (!isAdminUser(req.user)) { const e = new ApiError(403, 'Administrator role required: catalogue or support.', 'ADMIN_ROLE_REQUIRED'); e.details = { required_roles: ['catalogue', 'support'] }; throw e; }
   const profile = await PublicProfiles.updateOwnProfile(req.params.uid, req.body || {});
   return res.json({ success: true, message: 'Public profile updated', data: { profile, ...profile } });
 }));

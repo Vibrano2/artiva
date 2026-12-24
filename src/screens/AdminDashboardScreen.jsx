@@ -3,9 +3,11 @@ import { Activity, BarChart3, Briefcase, Crown, DollarSign, FileText, Graduation
 import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
 import { ApiService, formatNaira } from '../services';
+import { canAccessAdminScreen, adminRolesOf, ADMIN_ROLE_LABELS } from '../utils/adminRoles';
 
 export function AdminDashboardScreen() {
-  const { navigateTo, showToast } = useApp();
+  const { navigateTo, showToast, currentUser } = useApp();
+  const canStats = canAccessAdminScreen(currentUser, 'admin_analytics');
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -21,7 +23,7 @@ export function AdminDashboardScreen() {
     }
   };
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { if (canStats) void load(); else setLoading(false); }, []);
 
   const metrics = [
     ['Total artisans', stats?.total_artisans, Users],
@@ -36,9 +38,9 @@ export function AdminDashboardScreen() {
       <main className="max-w-md mx-auto px-4 py-6 space-y-5">
         <div className="bg-slate-900 text-white p-6 rounded-3xl flex items-center gap-3">
           <ShieldCheck className="w-8 h-8 text-emerald-400" />
-          <div><h1 className="text-xl font-bold">Operations</h1><p className="text-xs text-slate-300">Server-authorized administrative access</p></div>
+          <div><h1 className="text-xl font-bold">Operations</h1><p className="text-xs text-slate-300">{adminRolesOf(currentUser).map((r) => ADMIN_ROLE_LABELS[r]).join(' · ') || 'Server-authorized administrative access'}</p></div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        {canStats && (<div className="grid grid-cols-2 gap-3">
           {metrics.map(([label, value, Icon]) => (
             <div key={label} className="bg-white p-4 rounded-2xl border border-slate-200 min-h-24">
               <Icon className="w-5 h-5 text-[#16858F]" />
@@ -46,49 +48,53 @@ export function AdminDashboardScreen() {
               <p className="font-extrabold text-[#0E3B40]">{loading || value == null ? 'Loading…' : value}</p>
             </div>
           ))}
-        </div>
-        <button type="button" onClick={() => navigateTo('admin_analytics')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+        </div>)}
+        {canAccessAdminScreen(currentUser, 'admin_analytics') && (<button type="button" onClick={() => navigateTo('admin_analytics')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <BarChart3 className="w-6 h-6 text-[#16858F]" /><span><strong className="block text-[#0E3B40]">Analytics</strong><small className="text-slate-500">GMV, revenue, jobs and growth by period, with CSV exports.</small></span>
-        </button>
-        <button type="button" onClick={() => navigateTo('admin_ops')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+        </button>)}
+        {canAccessAdminScreen(currentUser, 'admin_ops') && (<button type="button" onClick={() => navigateTo('admin_ops')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <ListChecks className="w-6 h-6 text-amber-600" /><span><strong className="block text-[#0E3B40]">Ops queues</strong><small className="text-slate-500">Stuck escrows, failed executions and expiring items, with retries.</small></span>
-        </button>
-        <button type="button" onClick={() => navigateTo('admin_promos')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+        </button>)}
+        {canAccessAdminScreen(currentUser, 'admin_promos') && (<button type="button" onClick={() => navigateTo('admin_promos')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <Tag className="w-6 h-6 text-emerald-600" /><span><strong className="block text-[#0E3B40]">Promos &amp; wallet</strong><small className="text-slate-500">Create promo codes and grant wallet credit.</small></span>
-        </button>
-        <button type="button" onClick={() => navigateTo('admin_catalogue')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+        </button>)}
+        {canAccessAdminScreen(currentUser, 'admin_catalogue') && (<button type="button" onClick={() => navigateTo('admin_catalogue')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <Tag className="w-6 h-6 text-[#16858F]" /><span><strong className="block text-[#0E3B40]">Service catalogue</strong><small className="text-slate-500">Fixed-price services, example drafts, activation and ordering.</small></span>
-        </button>
-        <button type="button" onClick={() => navigateTo('admin_trust')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+        </button>)}
+        {canAccessAdminScreen(currentUser, 'admin_trust') && (<button type="button" onClick={() => navigateTo('admin_trust')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <Trophy className="w-6 h-6 text-amber-600" /><span><strong className="block text-[#0E3B40]">Trust tiers</strong><small className="text-slate-500">Tier distribution, near promotion/demotion, background checks and overrides.</small></span>
-        </button>
-        <button type="button" onClick={() => navigateTo('admin_safety')} className="w-full bg-white p-5 rounded-2xl border border-red-200 text-left flex gap-3">
+        </button>)}
+        {canAccessAdminScreen(currentUser, 'admin_safety') && (<button type="button" onClick={() => navigateTo('admin_safety')} className="w-full bg-white p-5 rounded-2xl border border-red-200 text-left flex gap-3">
           <Siren className="w-6 h-6 text-red-600" /><span><strong className="block text-[#0E3B40]">Safety queue</strong><small className="text-slate-500">SOS incidents and user reports, oldest first, with suspend shortcut.</small></span>
-        </button>
-        <button type="button" onClick={() => navigateTo('admin_support')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+        </button>)}
+        {canAccessAdminScreen(currentUser, 'admin_support') && (<button type="button" onClick={() => navigateTo('admin_support')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <LifeBuoy className="w-6 h-6 text-[#16858F]" /><span><strong className="block text-[#0E3B40]">Support queue &amp; help centre</strong><small className="text-slate-500">Tickets oldest first, internal notes, and help article manager.</small></span>
-        </button>
-        <button type="button" onClick={() => navigateTo('admin_pro')} className="w-full bg-white p-5 rounded-2xl border border-amber-200 text-left flex gap-3">
+        </button>)}
+        {canAccessAdminScreen(currentUser, 'admin_pro') && (<button type="button" onClick={() => navigateTo('admin_pro')} className="w-full bg-white p-5 rounded-2xl border border-amber-200 text-left flex gap-3">
           <Crown className="w-6 h-6 text-amber-600" /><span><strong className="block text-[#0E3B40]">Artiva Pro subscriptions</strong><small className="text-slate-500">Lifecycle counts, comped grants and revokes with audit reasons.</small></span>
-        </button>
-        <button type="button" onClick={() => navigateTo('admin_queue')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+        </button>)}
+        {canAccessAdminScreen(currentUser, 'admin_queue') && (<button type="button" onClick={() => navigateTo('admin_queue')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <UserCheck className="w-6 h-6 text-purple-600" /><span><strong className="block text-[#0E3B40]">Verification queue</strong><small className="text-slate-500">Review submitted identity evidence.</small></span>
-        </button>
-        <button type="button" onClick={() => navigateTo('admin_disputes')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+        </button>)}
+        {canAccessAdminScreen(currentUser, 'admin_disputes') && (<button type="button" onClick={() => navigateTo('admin_disputes')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <Scale className="w-6 h-6 text-red-600" /><span><strong className="block text-[#0E3B40]">Dispute queue</strong><small className="text-slate-500">Frozen funds awaiting a decision, oldest first.</small></span>
-        </button>
-        <button type="button" onClick={() => navigateTo('admin_materials')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+        </button>)}
+        {canAccessAdminScreen(currentUser, 'admin_materials') && (<button type="button" onClick={() => navigateTo('admin_materials')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <Package className="w-6 h-6 text-[#16858F]" /><span><strong className="block text-[#0E3B40]">Materials &amp; suppliers</strong><small className="text-slate-500">Supplier catalogue, order fulfilment, manual payout records and analytics.</small></span>
-        </button>
-        <button type="button" onClick={() => navigateTo('admin_guarantee')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+        </button>)}
+        {canAccessAdminScreen(currentUser, 'admin_guarantee') && (<button type="button" onClick={() => navigateTo('admin_guarantee')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <ShieldCheck className="w-6 h-6 text-[#16858F]" /><span><strong className="block text-[#0E3B40]">Guarantee fund</strong><small className="text-slate-500">Fund balance, claims queue, payouts, adjustments and ledger. Off until the levy env is set.</small></span>
-        </button>
-        <button type="button" onClick={() => navigateTo('admin_academy')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+        </button>)}
+        {canAccessAdminScreen(currentUser, 'admin_academy') && (<button type="button" onClick={() => navigateTo('admin_academy')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <GraduationCap className="w-6 h-6 text-[#16858F]" /><span><strong className="block text-[#0E3B40]">Artisan Academy</strong><small className="text-slate-500">Training modules, quizzes, certification stats and core seed.</small></span>
-        </button>
-        <button type="button" onClick={() => navigateTo('admin_proforma')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+        </button>)}
+        {canAccessAdminScreen(currentUser, 'admin_proforma') && (<button type="button" onClick={() => navigateTo('admin_proforma')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <FileText className="w-6 h-6 text-amber-600" /><span><strong className="block text-[#0E3B40]">Proforma queue</strong><small className="text-slate-500">Review supplier invoices and payout recipients.</small></span>
-        </button>
+        </button>)}
+        {canAccessAdminScreen(currentUser, 'admin_admins') && (
+        <button type="button" onClick={() => navigateTo('admin_admins')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+          <Users className="w-6 h-6 text-[#16858F]" /><span><strong className="block text-[#0E3B40]">Admins &amp; roles</strong><small className="text-slate-500">Allocate a separate account and service to another admin.</small></span>
+        </button>)}
       </main>
     </div>
   );

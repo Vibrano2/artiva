@@ -31,6 +31,8 @@ service cloud.firestore {
       allow create, delete: if false;
     }
 
+    // adminUsers / adminInvites / adminAuditLog: backend-only, like
+    // everything else below (Admin SDK bypasses rules).
     // Everything else is backend-only (Admin SDK bypasses rules).
     match /{document=**} {
       allow read, write: if false;

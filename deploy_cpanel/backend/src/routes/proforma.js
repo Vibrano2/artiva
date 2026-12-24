@@ -5,7 +5,8 @@ const { requireAuth } = require('../middleware/auth');
 const { uploadDocument, removeUpload } = require('../middleware/upload');
 const { ProformaService } = require('../services/proforma');
 const { ApiError, asyncHandler } = require('../utils/errors');
-const { proformaView, isAdminUser } = require('../utils/helpers');
+const { proformaView, hasAdminRole } = require('../utils/helpers');
+const isAdminUser = (u) => hasAdminRole(u, 'finance');
 
 const now = () => fb.FieldValue.serverTimestamp();
 

@@ -148,9 +148,17 @@ function makeFakeAuth(users) {
     },
     async getUser(uid) {
       const user = Object.values(users).find((u) => u.uid === uid);
-      return { uid, customClaims: user?.customClaims || {} };
+      if (!user && !this._claims?.[uid]) { const e = new Error('user not found'); e.code = 'auth/user-not-found'; throw e; }
+      return { uid, email: user?.email || null, customClaims: this._claims?.[uid] || user?.customClaims || {} };
     },
-    async setCustomUserClaims() {},
+    async getUserByEmail(email) {
+      const user = Object.values(users).find((u) => u.email === email);
+      if (!user) { const e = new Error('user not found'); e.code = 'auth/user-not-found'; throw e; }
+      return { uid: user.uid, email, customClaims: this._claims?.[user.uid] || user.customClaims || {} };
+    },
+    _claims: {}, _revoked: [],
+    async setCustomUserClaims(uid, claims) { this._claims[uid] = claims; },
+    async revokeRefreshTokens(uid) { this._revoked.push(uid); },
     async generatePasswordResetLink() { throw new Error('not used'); },
   };
 }

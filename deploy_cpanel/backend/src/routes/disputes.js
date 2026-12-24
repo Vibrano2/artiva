@@ -1,11 +1,12 @@
 const express = require('express');
 const router = express.Router();
 const fb = require('../config/firebase');
-const { requireAuth, requireAdmin } = require('../middleware/auth');
+const { requireAuth, requireRole } = require('../middleware/auth');
 const { uploadImage, removeUpload, serveUpload } = require('../middleware/upload');
 const { DisputeService } = require('../services/disputes');
 const { ApiError, asyncHandler } = require('../utils/errors');
-const { isAdminUser } = require('../utils/helpers');
+const { hasAdminRole } = require('../utils/helpers');
+const isAdminUser = (u) => hasAdminRole(u, 'disputes');
 const { verifyFileLink } = require('../utils/fileLinks');
 
 const now = () => fb.FieldValue.serverTimestamp();
@@ -31,7 +32,7 @@ router.post('/evidence/:jobId', requireAuth, uploadImage('dispute-evidence'), as
 }));
 
 /** Admin queue, oldest first, with money/job/proforma context. */
-router.get('/admin/queue', requireAdmin, asyncHandler(async (req, res) => {
+router.get('/admin/queue', requireRole('disputes'), asyncHandler(async (req, res) => {
   const queue = await DisputeService.adminQueue();
   return res.json({ success: true, count: queue.length, data: { queue, disputes: queue } });
 }));
@@ -83,17 +84,17 @@ router.post('/:id/withdraw', requireAuth, asyncHandler(async (req, res) => {
   return res.json({ success: true, message: 'Dispute withdrawn. Funds unfrozen.', data: { dispute } });
 }));
 
-router.post('/:id/review', requireAdmin, asyncHandler(async (req, res) => {
+router.post('/:id/review', requireRole('disputes'), asyncHandler(async (req, res) => {
   const dispute = await DisputeService.review(req.params.id, req.user.uid);
   return res.json({ success: true, message: 'Dispute under review', data: { dispute } });
 }));
 
-router.post('/:id/reject', requireAdmin, asyncHandler(async (req, res) => {
+router.post('/:id/reject', requireRole('disputes'), asyncHandler(async (req, res) => {
   const dispute = await DisputeService.reject(req.params.id, req.user.uid, req.body.reason || '');
   return res.json({ success: true, message: 'Dispute dismissed. Funds unfrozen.', data: { dispute } });
 }));
 
-router.post('/:id/decide', requireAdmin, asyncHandler(async (req, res) => {
+router.post('/:id/decide', requireRole('disputes'), asyncHandler(async (req, res) => {
   const dispute = await DisputeService.decide(req.params.id, req.user.uid, req.body || {});
   return res.json({ success: true, message: 'Dispute decision executed', data: { dispute } });
 }));

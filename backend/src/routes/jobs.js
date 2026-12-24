@@ -6,7 +6,8 @@ const { MatchingService, normalizeTrade } = require('../services/matching');
 const { EscrowService } = require('../services/escrow');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
-const { jobView, publicArtisan, isAdminUser, notify, analytics, requirePositiveAmount } = require('../utils/helpers');
+const { jobView, publicArtisan, hasAdminRole, notify, analytics, requirePositiveAmount } = require('../utils/helpers');
+const isAdminUser = (u) => hasAdminRole(u, 'support', 'disputes', 'finance');
 const Scheduling = require('../services/scheduling');
 const Quotes = require('../services/quotes');
 const Catalogue = require('../services/catalogue');
@@ -374,7 +375,7 @@ router.post('/:id/complete', requireAuth, asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { job } = await loadJob(id);
   const result = await EscrowService.releaseEscrowPayout(
-    id, { uid: req.user.uid, isAdmin: isAdminUser(req.user) }, { completeTransition: true },
+    id, { uid: req.user.uid, isAdmin: hasAdminRole(req.user, 'finance') }, { completeTransition: true },
   );
 
   let ratingRecorded = false;

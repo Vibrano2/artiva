@@ -74,8 +74,8 @@ function requireCronOrAdmin(req, res, next) {
   if (!req.headers.authorization) {
     return next(new ApiError(401, 'Cron secret or admin authentication required', 'UNAUTHENTICATED'));
   }
-  const { requireAdmin } = require('./auth');
-  return requireAdmin(req, res, next);
+  const { requireRole } = require('./auth');
+  return requireRole('super_admin')(req, res, next);
 }
 
 module.exports = {

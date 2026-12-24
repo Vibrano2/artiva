@@ -2,7 +2,8 @@ const express = require('express');
 const { requireAuth, optionalAuth } = require('../middleware/auth');
 const { uploadImage, removeUpload } = require('../middleware/upload');
 const { asyncHandler } = require('../utils/errors');
-const { isAdminUser } = require('../utils/helpers');
+const { hasAdminRole } = require('../utils/helpers');
+const isAdminUser = (u) => hasAdminRole(u, 'catalogue', 'finance');
 const Materials = require('../services/materials');
 
 /**
