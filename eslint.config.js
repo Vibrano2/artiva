@@ -20,6 +20,11 @@ export default [
       'react-refresh': reactRefresh,
     },
     rules: {
+      // Spread recommended rules explicitly: a bare `rules` key here
+      // overrides js.configs.recommended entirely, which silently
+      // disabled no-undef and let a missing useApp import ship blank
+      // (2026-12-24). Keep this spread.
+      ...js.configs.recommended.rules,
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'off',
       'react-refresh/only-export-components': 'off',

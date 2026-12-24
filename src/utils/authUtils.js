@@ -52,7 +52,7 @@ export function getOrCreateRecaptchaVerifier(containerId = 'recaptcha-container'
   if (window.recaptchaVerifier) {
     try {
       window.recaptchaVerifier.clear();
-    } catch {}
+    } catch { /* ignore */ }
     window.recaptchaVerifier = null;
   }
 

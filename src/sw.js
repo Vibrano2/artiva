@@ -65,7 +65,7 @@ self.addEventListener('message', (event) => {
 // { title, body, url, event, jobId, icon, badge }. A push with no/invalid
 // payload still shows a generic notification (userVisibleOnly contract).
 self.addEventListener('push', (event) => {
-  let payload = {};
+  let payload;
   try { payload = event.data ? event.data.json() : {}; } catch { payload = {}; }
   const title = typeof payload.title === 'string' && payload.title ? payload.title : 'Artiva update';
   const url = typeof payload.url === 'string' && payload.url.startsWith('/') ? payload.url : '/';

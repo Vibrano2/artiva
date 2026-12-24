@@ -69,6 +69,11 @@ const AcademyScreen = lazy(() => import('./screens/AcademyScreen').then((m) => (
 const AdminAcademyScreen = lazy(() => import('./screens/AdminAcademyScreen').then((m) => ({ default: m.AdminAcademyScreen })));
 const AdminAdminsScreen = lazy(() => import('./screens/AdminAdminsScreen').then((m) => ({ default: m.AdminAdminsScreen })));
 const AdminEmailCampaignsScreen = lazy(() => import('./screens/AdminEmailCampaignsScreen').then((m) => ({ default: m.AdminEmailCampaignsScreen })));
+import { useApp } from './context/AppContext';
+import { ApiService } from './services';
+import { Toast } from './components/Toast';
+import { PwaPrompts } from './components/PwaPrompts';
+import { ConsentBanner } from './components/ConsentBanner';
 import { canAccessAdminScreen, ADMIN_SCREEN_ROLES, ADMIN_ROLE_LABELS } from './utils/adminRoles';
 import { PENDING_PROFILE_HIRE_KEY } from './screens/PublicArtisanProfileScreen';
 
