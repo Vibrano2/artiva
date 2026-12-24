@@ -15,14 +15,12 @@
   # SEO: dynamic sitemap from backend (artisan/catalogue URLs; canonical
   # URLs built from FRONTEND_URL). robots.txt is served statically from
   # public/robots.txt so crawler policy stays live even if API is down;
-  # backend robotsTxt() mirrors the same policy. Requires mod_proxy.
+  # backend robotsTxt() mirrors the same policy.
   #
-  # DISABLED until the API is up (api.myartiva.app currently down pending
-  # the Firebase service-account key): the static public/sitemap.xml is
-  # served meanwhile. Uncomment the RewriteRule below once
-  # https://api.myartiva.app/sitemap.xml returns 200, then remove the
-  # static sitemap.xml so the dynamic one takes over.
-  # RewriteRule ^sitemap\.xml$ https://api.myartiva.app/sitemap.xml [P,L]
+  # Enabled 2026-12-24 once api.myartiva.app went live. Redirect, not
+  # proxy: [P] returns 400 on this LiteSpeed host. Static sitemap.xml
+  # removed so the dynamic one is the only sitemap.
+  RewriteRule ^sitemap\.xml$ https://api.myartiva.app/sitemap.xml [R=301,L]
 
   # SEO: crawlers/social scrapers get prerendered HTML (meta/OG/JSON-LD)
   # from the backend for public profile, trade/city and catalogue pages;

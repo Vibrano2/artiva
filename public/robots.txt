@@ -1,8 +1,8 @@
 # Artiva (myartiva.app) — crawler policy.
-# NOTE: in production .htaccess proxies /robots.txt and /sitemap.xml to
-# the backend (dynamic artisan/catalogue URLs). This static file is the
-# fallback and the policy the backend response must mirror — keep both
-# in sync (see docs/LAUNCH_FRONTEND.md).
+# NOTE: this static file is served in production; .htaccess redirects
+# /sitemap.xml to the backend's dynamic sitemap (artisan/catalogue URLs).
+# The backend robotsTxt() mirrors this policy — keep both in sync
+# (see docs/LAUNCH_FRONTEND.md).
 #
 # AI policy (privacy-respecting default): AI *search* crawlers that
 # cite/link back are allowed on public pages; AI *training* crawlers
