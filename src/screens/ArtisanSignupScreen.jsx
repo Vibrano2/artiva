@@ -275,7 +275,7 @@ export function ArtisanSignupScreen() {
         <section className="bg-white p-6 rounded-3xl shadow-card space-y-5">
           <div>
             <div className="flex justify-between text-xs font-bold uppercase"><span>Step {step} of 4</span><span className="text-[#147A84]">Secure onboarding</span></div>
-            <div className="mt-2 h-2 bg-slate-100 rounded-full overflow-hidden"><div className="h-full bg-[#147A84]" style={{ width: `${step * 25}%` }} /></div>
+            <div className="mt-2 h-2 bg-slate-100 rounded-full overflow-hidden"><div className="stepper-bar h-full bg-[#147A84]" style={{ width: `${step * 25}%` }} /></div>
           </div>
           {error && <p role="alert" className="p-3 rounded-xl bg-red-50 text-red-800 text-xs font-semibold">{error}</p>}
 

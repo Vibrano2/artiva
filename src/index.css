@@ -474,3 +474,98 @@ input:-webkit-autofill:active {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* ---- Motion system (2026-12-24): transform/opacity only, 150-500ms ---- */
+@keyframes pageIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.page-enter { animation: pageIn .35s cubic-bezier(.16,1,.3,1) both; }
+
+@keyframes riseIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.motion-stagger > * { animation: riseIn .5s cubic-bezier(.16,1,.3,1) both; }
+.motion-stagger > *:nth-child(2) { animation-delay: 70ms; }
+.motion-stagger > *:nth-child(3) { animation-delay: 140ms; }
+.motion-stagger > *:nth-child(4) { animation-delay: 210ms; }
+.motion-stagger > *:nth-child(5) { animation-delay: 280ms; }
+.motion-stagger > *:nth-child(6) { animation-delay: 350ms; }
+.motion-stagger > *:nth-child(7) { animation-delay: 420ms; }
+.motion-stagger > *:nth-child(n+8) { animation-delay: 480ms; }
+.list-stagger > * { animation: riseIn .4s cubic-bezier(.16,1,.3,1) both; }
+.list-stagger > *:nth-child(2) { animation-delay: 50ms; }
+.list-stagger > *:nth-child(3) { animation-delay: 100ms; }
+.list-stagger > *:nth-child(4) { animation-delay: 150ms; }
+.list-stagger > *:nth-child(5) { animation-delay: 200ms; }
+.list-stagger > *:nth-child(n+6) { animation-delay: 250ms; }
+
+.reveal { opacity: 0; transform: translateY(22px); transition: opacity .55s cubic-bezier(.16,1,.3,1), transform .55s cubic-bezier(.16,1,.3,1); }
+.reveal.is-visible { opacity: 1; transform: none; }
+
+.card-lift { transition: transform .25s ease-out, box-shadow .25s ease-out, border-color .25s ease-out; }
+@media (hover: hover) {
+  .card-lift:hover { transform: translateY(-4px); }
+  .btn-press:hover { transform: translateY(-1px); }
+  .img-zoom img { transition: transform .45s cubic-bezier(.16,1,.3,1); }
+  .img-zoom:hover img { transform: scale(1.06); }
+}
+.btn-press { transition: transform .18s ease-out, opacity .18s ease-out, background-color .2s ease-out, box-shadow .2s ease-out; }
+.btn-press:active { transform: scale(.97); }
+
+.nav-scrolled { box-shadow: 0 10px 30px -12px rgba(6,21,31,.45); backdrop-filter: blur(12px); }
+@keyframes menuIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+.mobile-menu-enter { animation: menuIn .28s cubic-bezier(.16,1,.3,1) both; }
+.nav-link { position: relative; }
+.nav-link::after { content: ""; position: absolute; left: 0; right: 0; bottom: 8px; height: 2px; border-radius: 2px; background: #16D4C6; transform: scaleX(0); transform-origin: left; transition: transform .3s cubic-bezier(.16,1,.3,1); }
+.nav-link:hover::after, .nav-link.is-active::after { transform: scaleX(1); }
+
+@keyframes modalIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+.modal-enter { animation: modalIn .32s cubic-bezier(.16,1,.3,1) both; }
+@keyframes sheetIn { from { opacity: 0; transform: translateY(36px); } to { opacity: 1; transform: none; } }
+.sheet-enter { animation: sheetIn .38s cubic-bezier(.16,1,.3,1) both; }
+@keyframes backdropIn { from { opacity: 0; } to { opacity: 1; } }
+.backdrop-enter { animation: backdropIn .25s ease-out both; }
+
+@keyframes chatIn { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+.chat-msg-in { animation: chatIn .3s cubic-bezier(.16,1,.3,1) both; }
+
+@keyframes heartPop { 0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
+.heart-pop svg { animation: heartPop .38s cubic-bezier(.16,1,.3,1); }
+
+@keyframes shakeX { 0%,100% { transform: none; } 25% { transform: translateX(-5px); } 55% { transform: translateX(5px); } 80% { transform: translateX(-3px); } }
+.shake { animation: shakeX .35s ease-out; }
+
+@keyframes floatGentle { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+.float-gentle { animation: floatGentle 3.6s ease-in-out infinite; }
+
+.star-btn { transition: transform .18s ease-out; }
+.star-btn svg { transition: fill .18s ease-out, color .18s ease-out, transform .18s ease-out; }
+@media (hover: hover) { .star-btn:hover { transform: scale(1.18) rotate(-6deg); } }
+.star-btn:active { transform: scale(.92); }
+
+.stepper-bar { transition: width .65s cubic-bezier(.16,1,.3,1); }
+.step-dot { transition: transform .3s ease-out, background-color .3s ease-out, border-color .3s ease-out; }
+
+.tab-slide { transition: transform .32s cubic-bezier(.16,1,.3,1); }
+@keyframes tabPanelIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.tab-panel-enter { animation: tabPanelIn .3s cubic-bezier(.16,1,.3,1) both; }
+@keyframes onboardNext { from { opacity: 0; transform: translateX(34px); } to { opacity: 1; transform: none; } }
+@keyframes onboardPrev { from { opacity: 0; transform: translateX(-34px); } to { opacity: 1; transform: none; } }
+.onboard-next { animation: onboardNext .42s cubic-bezier(.16,1,.3,1) both; }
+.onboard-prev { animation: onboardPrev .42s cubic-bezier(.16,1,.3,1) both; }
+.onboard-dot { transition: width .35s cubic-bezier(.16,1,.3,1), background-color .3s ease-out, opacity .3s ease-out; }
+
+input, select, textarea { transition: border-color .2s ease-out, box-shadow .2s ease-out, background-color .2s ease-out; }
+a { transition: color .2s ease-out, opacity .2s ease-out; }
+.img-fade { animation: backdropIn .45s ease-out both; }
+.empty-icon { animation: floatGentle 3.6s ease-in-out infinite; }
+
+[role="dialog"] { animation: backdropIn .25s ease-out both; }
+[role="dialog"] > *:not(.sheet-enter) { animation: modalIn .32s cubic-bezier(.16,1,.3,1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal { opacity: 1 !important; transform: none !important; }
+  .card-lift:hover, .btn-press:hover, .img-zoom:hover img { transform: none !important; }
+}

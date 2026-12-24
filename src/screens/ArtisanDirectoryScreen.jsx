@@ -112,7 +112,7 @@ export function ArtisanDirectoryScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-10">
       <Header title="Verified artisans" backTo="home" />
-      <main className="max-w-md mx-auto px-4 py-5 space-y-4">
+      <main className="max-w-md mx-auto px-4 py-5 space-y-4 list-stagger">
         <div>
           <h1 className="text-xl font-bold text-[#0E3B40]">Verified artisans</h1>
           <p className="text-sm text-slate-500 mt-1">

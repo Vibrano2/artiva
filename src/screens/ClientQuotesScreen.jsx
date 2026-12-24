@@ -415,7 +415,7 @@ export function ClientQuotesScreen() {
             )}
           </div>
         ) : (
-          <div className="space-y-3.5">
+          <div className="space-y-3.5 list-stagger">
             {quotes.map((quote) => {
               const artisan = quote.artisan || {};
               const meta = QUOTE_STATUS_META[quote.status] || QUOTE_STATUS_META.submitted;

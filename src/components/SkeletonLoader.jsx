@@ -5,7 +5,7 @@ export function SkeletonLoader({ type = 'card', count = 3 }) {
 
   if (type === 'card') {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4 list-stagger">
         {items.map((_, i) => (
           <div key={i} className="bg-white p-4 rounded-2xl border border-slate-100 shadow-xs space-y-3">
             <div className="flex items-center gap-3">
@@ -28,7 +28,7 @@ export function SkeletonLoader({ type = 'card', count = 3 }) {
 
   if (type === 'metrics') {
     return (
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 list-stagger">
         {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="bg-white p-4 rounded-xl border border-slate-100 shadow-xs space-y-2">
             <div className="h-3 w-1/2 rounded-sm skeleton-shimmer" />

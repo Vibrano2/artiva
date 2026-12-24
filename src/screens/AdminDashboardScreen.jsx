@@ -35,7 +35,7 @@ export function AdminDashboardScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title="Admin dashboard" backTo="home" />
-      <main className="max-w-md mx-auto px-4 py-6 space-y-5">
+      <main className="max-w-md mx-auto px-4 py-6 space-y-5 motion-stagger">
         <div className="bg-slate-900 text-white p-6 rounded-3xl flex items-center gap-3">
           <ShieldCheck className="w-8 h-8 text-emerald-400" />
           <div><h1 className="text-xl font-bold">Operations</h1><p className="text-xs text-slate-300">{adminRolesOf(currentUser).map((r) => ADMIN_ROLE_LABELS[r]).join(' · ') || 'Server-authorized administrative access'}</p></div>

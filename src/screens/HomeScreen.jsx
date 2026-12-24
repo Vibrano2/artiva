@@ -4,6 +4,7 @@ import { Footer } from '../components/Footer';
 import { PublicLinks } from '../components/PublicLinks';
 import { HeroGraphic } from '../components/HeroGraphic';
 import { useApp } from '../context/AppContext';
+import { Reveal } from '../components/Reveal';
 import { ArrowRight, FilePenLine, HardHat, LockKeyhole, ShieldCheck, Sparkles, Tag, UsersRound } from 'lucide-react';
 
 export function HomeScreen() {
@@ -15,7 +16,7 @@ export function HomeScreen() {
 
       <main className="flex-1">
         <section className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-16 sm:pt-20 lg:pt-24 lg:pb-20 flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-12">
-          <div className="w-full lg:w-1/2 space-y-8 z-10">
+          <div className="w-full lg:w-1/2 space-y-8 z-10 motion-stagger">
             <div className="space-y-4">
               <p className="text-[#16D4C6] font-semibold text-[11px] sm:text-[13px] tracking-wide uppercase">
                 {t('home.eyebrow')}
@@ -111,14 +112,14 @@ export function HomeScreen() {
           </div>
         </section>
 
-        <section className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
+        <Reveal as="section" className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
           <div className="text-center space-y-3 mb-12">
             <h2 className="text-[23px] font-bold font-sans text-[#e0e2e4]">{t('home.howTitle')}</h2>
             <p className="text-[13px] text-muted">Getting your job done is simple in just 3 easy steps.</p>
           </div>
 
           <div className="relative">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center md:text-left relative z-10 max-w-4xl mx-auto">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center md:text-left relative z-10 max-w-4xl mx-auto list-stagger">
               <div className="flex flex-col md:flex-row items-center md:items-start gap-4">
                 <div className="w-[50px] h-[50px] rounded-xl border border-[#147A84] bg-dark-surface flex items-center justify-center flex-shrink-0">
                   <FilePenLine aria-hidden="true" strokeWidth={1.75} className="w-6 h-6 text-[#16D4C6]" />
@@ -177,9 +178,9 @@ export function HomeScreen() {
               </p>
             </div>
           </div>
-        </section>
+        </Reveal>
 
-        <section className="w-full bg-dark-surface border-t border-b border-[#147A84]/30 py-24 px-4 sm:px-6 lg:px-8 text-center mt-12">
+        <Reveal as="section" className="w-full bg-dark-surface border-t border-b border-[#147A84]/30 py-24 px-4 sm:px-6 lg:px-8 text-center mt-12">
           <div className="max-w-2xl mx-auto space-y-6">
             <h2 className="text-3xl sm:text-4xl font-extrabold font-sans text-white">
               For skilled hands
@@ -196,7 +197,7 @@ export function HomeScreen() {
               </button>
             </div>
           </div>
-        </section>
+        </Reveal>
       </main>
 
       <PublicLinks exclude="home" dark />

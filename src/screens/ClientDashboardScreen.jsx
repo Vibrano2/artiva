@@ -74,7 +74,7 @@ export function ClientDashboardScreen() {
       <Header />
       <OfflineBanner onRetry={loadDashboardData} />
 
-      <main className="max-w-md mx-auto px-4 py-4 space-y-5 animate-fade-in">
+      <main className="max-w-md mx-auto px-4 py-4 space-y-5 motion-stagger">
         <div className="bg-primary-gradient text-white p-5 rounded-3xl shadow-card relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
           

@@ -7,17 +7,17 @@ import { ProChip } from './ProChip';
 export function ArtisanCard({ artisan, onSelect, selected = false, showSelectButton = true, isFavorite, onToggleFavorite }) {
   return (
     <div 
-      className={`bg-white rounded-2xl p-4 border transition-all duration-200 shadow-card hover:shadow-card-hover ${
+      className={`card-lift img-zoom bg-white rounded-2xl p-4 border shadow-card hover:shadow-card-hover ${
         selected ? 'border-[#147A84] ring-2 ring-[#147A84]/20' : 'border-slate-100'
       }`}
     >
       <div className="flex items-start gap-3.5">
-        <div className="relative">
+        <div className="relative overflow-hidden rounded-2xl flex-shrink-0">
           {artisan.work_photos?.[0] ? (
             <img loading="lazy" decoding="async"
               src={artisan.work_photos[0]}
               alt={`${artisan.first_name} ${artisan.last_name}`}
-              className="w-14 h-14 rounded-2xl object-cover border border-slate-100 shadow-xs"
+              className="img-fade w-14 h-14 rounded-2xl object-cover border border-slate-100 shadow-xs"
             />
           ) : (
             <div className="w-14 h-14 rounded-2xl bg-slate-200 border border-slate-100" aria-hidden="true" />

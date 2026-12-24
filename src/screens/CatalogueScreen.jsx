@@ -217,7 +217,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
     return (
       <div className="min-h-screen bg-[#F4F8F8] pb-24">
         <Header title={t('catalogue.title')} backTo="catalogue" />
-        <main className="max-w-md mx-auto px-4 py-4 space-y-4">
+        <main className="max-w-md mx-auto px-4 py-4 space-y-4 list-stagger">
           <button type="button" onClick={() => setSelected(null)} className="flex items-center gap-1 text-xs font-bold text-[#147A84]">
             <ArrowLeft className="w-4 h-4" /> All services
           </button>
@@ -312,7 +312,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
             </section>
           )}
 
-          <section className="bg-white p-5 rounded-3xl border border-slate-200 space-y-4">
+          <section className="bg-white p-5 rounded-3xl border border-slate-200 space-y-4 list-stagger">
             <h2 className="font-bold text-[#0E3B40] text-sm">Booking details</h2>
             <OrgBookingPicker value={orgBooking} onChange={setOrgBooking} />
             {!orgBooking?.org_id && (<>
@@ -374,7 +374,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-24">
       <Header title={t('catalogue.title')} backTo={currentUser ? 'client_dash' : 'home'} />
-      <main className="max-w-md mx-auto px-4 py-4 space-y-4">
+      <main className="max-w-md mx-auto px-4 py-4 space-y-4 list-stagger">
         <div>
           <h1 className="text-xl font-extrabold text-[#0E3B40]">{t('catalogue.title')}</h1>
           <p className="text-xs text-slate-500 mt-1">

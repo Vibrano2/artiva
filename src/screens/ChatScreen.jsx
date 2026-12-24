@@ -534,7 +534,7 @@ export function ChatScreen({ job, artisan }) {
             const canTranslate = !isVoice && !msg.deleted && !msg.local_status
               && targetSupported && msg.language !== targetLanguage;
             return (
-              <div key={msg.id} className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
+              <div key={msg.id} className={`chat-msg-in flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
                 <div
                   className={`max-w-[80%] rounded-2xl p-3 ${
                     msg.local_status === 'failed'

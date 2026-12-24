@@ -437,11 +437,12 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
           </div>
 
           {step === 1 && (
-            <div className="flex bg-white/40 p-1 rounded-xl mb-6 shadow-xs border border-white/50">
+            <div className="relative flex bg-white/40 p-1 rounded-xl mb-6 shadow-xs border border-white/50">
+              <span aria-hidden="true" className="tab-slide absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg bg-[#147A84] shadow-xs" style={{ transform: authMode === 'login' ? 'translateX(100%)' : 'translateX(0)' }} />
               <button
                 onClick={() => setAuthMode('signup')}
-                className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-                  authMode === 'signup' ? 'bg-[#147A84] text-white shadow-xs' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
+                className={`relative z-10 flex-1 py-2 text-sm font-bold rounded-lg transition-colors btn-press ${
+                  authMode === 'signup' ? 'text-white' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
                 }`}
                 type="button"
               >
@@ -449,8 +450,8 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
               </button>
               <button
                 onClick={() => setAuthMode('login')}
-                className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-                  authMode === 'login' ? 'bg-[#147A84] text-white shadow-xs' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
+                className={`relative z-10 flex-1 py-2 text-sm font-bold rounded-lg transition-colors btn-press ${
+                  authMode === 'login' ? 'text-white' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
                 }`}
                 type="button"
               >
@@ -483,7 +484,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
           )}
 
           {error && (
-            <div role="alert" className="mb-4 p-3.5 bg-red-50/90 border border-red-200 text-red-800 text-xs font-semibold rounded-xl text-left shadow-xs">
+            <div key={error} role="alert" className="shake mb-4 p-3.5 bg-red-50/90 border border-red-200 text-red-800 text-xs font-semibold rounded-xl text-left shadow-xs">
               <p>{error}</p>
             </div>
           )}
@@ -527,11 +528,12 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
             </div>
           ) : step === 1 ? (
             <>
-            <div className="flex bg-white/40 p-1 rounded-xl mb-6 shadow-xs border border-white/50" role="tablist" aria-label="Sign-in method">
+            <div className="relative flex bg-white/40 p-1 rounded-xl mb-6 shadow-xs border border-white/50" role="tablist" aria-label="Sign-in method">
+              <span aria-hidden="true" className="tab-slide absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg bg-[#147A84] shadow-xs" style={{ transform: method === 'phone' ? 'translateX(100%)' : 'translateX(0)' }} />
               <button
                 onClick={() => { setMethod('email'); setError(null); setNotice(null); }}
-                className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-                  method === 'email' ? 'bg-[#147A84] text-white shadow-xs' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
+                className={`relative z-10 flex-1 py-2 text-sm font-bold rounded-lg transition-colors btn-press ${
+                  method === 'email' ? 'text-white' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
                 }`}
                 type="button"
                 role="tab"
@@ -543,8 +545,8 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
                 onClick={() => { if (!phoneAuthEnabled) return; setMethod('phone'); setError(null); setNotice(null); }}
                 disabled={!phoneAuthEnabled}
                 aria-disabled={!phoneAuthEnabled}
-                className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-                  method === 'phone' ? 'bg-[#147A84] text-white shadow-xs' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
+                className={`relative z-10 flex-1 py-2 text-sm font-bold rounded-lg transition-colors btn-press ${
+                  method === 'phone' ? 'text-white' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
                 } ${!phoneAuthEnabled ? 'opacity-60 cursor-not-allowed hover:text-[#6b6b6b]' : ''}`}
                 type="button"
                 role="tab"
@@ -564,7 +566,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
               </p>
             )}
             {method === 'email' ? (
-            <form onSubmit={handleEmailAuth} className="space-y-[18px]">
+            <form key="email" onSubmit={handleEmailAuth} className="tab-panel-enter space-y-[18px]">
               {nameFields}
               <div className="text-left">
                 <label htmlFor="auth-email" className="block text-[13px] font-semibold text-[#444] mb-1.5">

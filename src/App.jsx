@@ -678,7 +678,7 @@ export function AppContent() {
             <div className="w-10 h-10 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" aria-hidden="true" />
           </div>
         )}>
-          {renderScreen()}
+          <div key={currentScreen} className="page-enter">{renderScreen()}</div>
         </Suspense>
       </div>
       <PwaPrompts />

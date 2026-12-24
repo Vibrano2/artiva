@@ -3,10 +3,12 @@ import { ArtivaLogo } from './ArtivaLogo';
 import { useApp } from '../context/AppContext';
 import { Menu, X } from 'lucide-react';
 import { LanguagePicker } from './LanguagePicker';
+import { useScrolled } from './Reveal';
 
 export function Navbar({ activeTab = 'home' }) {
   const { navigateTo, currentUser, logout, userRole, t } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const scrolled = useScrolled();
 
   const navLinks = [
     { id: 'home', label: t('nav.home'), screen: 'home', path: '/' },
@@ -36,7 +38,7 @@ export function Navbar({ activeTab = 'home' }) {
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-dark-bg text-[#E5E7EB] transition-all">
+    <header className={`sticky top-0 z-50 bg-dark-bg/95 text-[#E5E7EB] transition-shadow duration-300 ${scrolled ? 'nav-scrolled' : ''}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[60px] flex items-center justify-between gap-4 border-b border-white/10">
         <a
           href="/"
@@ -56,9 +58,9 @@ export function Navbar({ activeTab = 'home' }) {
                 href={link.path}
                 aria-current={isActive ? 'page' : undefined}
                 onClick={(e) => { e.preventDefault(); handleNavClick(link.screen); }}
-                className={`text-[13px] transition-all btn-press inline-flex items-center min-h-[44px] ${
+                className={`nav-link ${isActive ? 'is-active' : ''} text-[13px] transition-colors btn-press inline-flex items-center min-h-[44px] ${
                   isActive
-                    ? 'text-[#16D4C6] font-bold underline underline-offset-4'
+                    ? 'text-[#16D4C6] font-bold'
                     : 'text-[#E5E7EB] font-normal hover:text-white'
                 }`}
               >
@@ -115,7 +117,7 @@ export function Navbar({ activeTab = 'home' }) {
       </div>
 
       {mobileMenuOpen && (
-        <div id="mobile-nav" className="lg:hidden bg-[#0E3B40] border-b border-white/10 px-4 pt-3 pb-6 space-y-3 animate-slide-up">
+        <div id="mobile-nav" className="lg:hidden bg-[#0E3B40] border-b border-white/10 px-4 pt-3 pb-6 space-y-3 mobile-menu-enter">
           <div className="flex flex-col space-y-1">
             <LanguagePicker variant="dark" className="self-start" />
             {navLinks.map((link) => (

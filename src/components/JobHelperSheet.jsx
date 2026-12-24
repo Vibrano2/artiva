@@ -58,7 +58,7 @@ export function JobHelperSheet({ open, onClose, onApply, initialCity = '' }) {
   const draft = result?.draft;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4" role="dialog" aria-modal="true" aria-label={t('jobHelper.title')}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-enter p-0 sm:p-4" role="dialog" aria-modal="true" aria-label={t('jobHelper.title')}>
       <div className="bg-white w-full max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-6 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">

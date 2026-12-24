@@ -42,7 +42,7 @@ export function FavoritesScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title={t('dashboard.favorites')} backTo="client_dash" />
-      <main className="max-w-md mx-auto px-4 py-4 space-y-4 animate-fade-in">
+      <main className="max-w-md mx-auto px-4 py-4 space-y-4 list-stagger">
         {loading ? (
           <SkeletonLoader type="card" count={3} />
         ) : error ? (

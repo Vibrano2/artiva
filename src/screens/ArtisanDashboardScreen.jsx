@@ -76,7 +76,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
       <Header title={t('common.dashboard')} />
       <OfflineBanner onRetry={loadDashboard} />
 
-      <main className="max-w-md mx-auto px-4 py-4 space-y-5 animate-fade-in">
+      <main className="max-w-md mx-auto px-4 py-4 space-y-5 motion-stagger">
         <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-card flex items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-1.5">

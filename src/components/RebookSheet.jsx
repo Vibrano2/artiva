@@ -61,8 +61,8 @@ export function RebookSheet({ job, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Rebook this job">
-      <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto animate-fade-in">
+    <div className="fixed inset-0 z-50 bg-black/50 backdrop-enter flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Rebook this job">
+      <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto sheet-enter">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="font-extrabold text-[#0E3B40] font-['Outfit'] flex items-center gap-1.5">

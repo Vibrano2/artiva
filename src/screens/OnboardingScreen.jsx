@@ -53,10 +53,10 @@ function Dots({ active, onSelect, label }) {
           className="p-1.5"
         >
           <span
-            className="block rounded-full transition-all motion-reduce:transition-none"
+            className="onboard-dot block rounded-full"
             style={{
-              width: active === i ? 10 : 8,
-              height: active === i ? 10 : 8,
+              width: active === i ? 26 : 8,
+              height: 8,
               backgroundColor: active === i ? TEAL : 'rgba(255,255,255,0.35)',
             }}
           />
@@ -82,6 +82,8 @@ function NextButton({ onClick, label }) {
 export function OnboardingScreen({ onFinish }) {
   const { navigateTo, setUserRole, t } = useApp();
   const [step, setStep] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const goTo = (target) => { setDirection(target >= step ? 1 : -1); setStep(target); };
   const [phoneAuthEnabled] = usePhoneAuthStatus();
   const touchX = useRef(null);
 
@@ -91,14 +93,14 @@ export function OnboardingScreen({ onFinish }) {
     else if (screen) navigateTo(screen, params);
   }, [navigateTo, onFinish]);
 
-  const next = () => setStep((s) => Math.min(2, s + 1));
+  const next = () => goTo(Math.min(2, step + 1));
   const onTouchStart = (e) => { touchX.current = e.touches[0].clientX; };
   const onTouchEnd = (e) => {
     if (touchX.current === null) return;
     const dx = e.changedTouches[0].clientX - touchX.current;
     touchX.current = null;
     if (dx < -48) next();
-    else if (dx > 48) setStep((s) => Math.max(0, s - 1));
+    else if (dx > 48) goTo(Math.max(0, step - 1));
   };
 
   return (
@@ -117,8 +119,8 @@ export function OnboardingScreen({ onFinish }) {
         </div>
 
         {step === 0 && (
-          <section className="flex flex-1 flex-col items-center justify-center text-center animate-fade-in">
-            <img src="/logo/artiva-mark-dark.png" alt="" className="h-auto w-40" />
+          <section key={step} className={`flex flex-1 flex-col items-center justify-center text-center ${direction >= 0 ? 'onboard-next' : 'onboard-prev'}`}>
+            <img src="/logo/artiva-mark-dark.png" alt="" className="float-gentle h-auto w-40" />
             <h1 className="mt-2 font-['Outfit'] text-6xl font-extrabold tracking-tight">Artiva</h1>
             <p className="mt-2 text-lg font-semibold" style={{ color: TEAL }}>{t('onboarding.tagline')}</p>
             <div aria-hidden="true" className="mt-6 flex items-center gap-2">
@@ -131,7 +133,7 @@ export function OnboardingScreen({ onFinish }) {
             <p className="mt-8 text-xl font-bold">{t('onboarding.screen1Title')}</p>
             <p className="mt-1 text-base text-white/80">{t('onboarding.screen1Body')}</p>
             <div className="mt-10">
-              <Dots active={step} onSelect={setStep} label={t('onboarding.stepLabel')} />
+              <Dots active={step} onSelect={goTo} label={t('onboarding.stepLabel')} />
             </div>
             <div className="mt-8 w-full">
               <NextButton onClick={next} label={t('onboarding.next')} />
@@ -140,7 +142,7 @@ export function OnboardingScreen({ onFinish }) {
         )}
 
         {step === 1 && (
-          <section className="flex flex-1 flex-col animate-fade-in">
+          <section key={step} className={`flex flex-1 flex-col ${direction >= 0 ? 'onboard-next' : 'onboard-prev'}`}>
             <h1 className="mt-4 text-center font-['Outfit'] text-4xl font-extrabold leading-tight">
               {t('onboarding.screen2TitleA')}<br />
               <span style={{ color: TEAL }}>{t('onboarding.screen2TitleB')}</span>
@@ -169,7 +171,7 @@ export function OnboardingScreen({ onFinish }) {
               <p className="text-sm leading-snug text-white/90">{t('onboarding.safetyCard')}</p>
             </div>
             <div className="mt-auto pt-8">
-              <Dots active={step} onSelect={setStep} label={t('onboarding.stepLabel')} />
+              <Dots active={step} onSelect={goTo} label={t('onboarding.stepLabel')} />
               <div className="mt-6">
                 <NextButton onClick={next} label={t('onboarding.next')} />
               </div>
@@ -178,7 +180,7 @@ export function OnboardingScreen({ onFinish }) {
         )}
 
         {step === 2 && (
-          <section className="flex flex-1 flex-col animate-fade-in">
+          <section key={step} className={`flex flex-1 flex-col ${direction >= 0 ? 'onboard-next' : 'onboard-prev'}`}>
             <h1 className="mt-8 text-center font-['Outfit'] text-4xl font-extrabold leading-tight">
               {t('onboarding.screen3TitleA')}<br />
               <span style={{ color: TEAL }}>{t('onboarding.screen3TitleB')}</span>
@@ -236,7 +238,7 @@ export function OnboardingScreen({ onFinish }) {
               )}
             </button>
             <div className="mt-auto pt-8">
-              <Dots active={step} onSelect={setStep} label={t('onboarding.stepLabel')} />
+              <Dots active={step} onSelect={goTo} label={t('onboarding.stepLabel')} />
               <p className="mt-6 text-center text-sm text-white/85">
                 {t('auth.already')}{' '}
                 <button type="button" onClick={() => finish('login')} className="font-semibold hover:underline" style={{ color: TEAL }}>
