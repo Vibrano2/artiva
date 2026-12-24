@@ -33,20 +33,28 @@ export function ClientDashboardScreen() {
   const loadDashboardData = async () => {
     setLoading(true);
     setLoadError(null);
+    // Artisans browsing is public (optional-auth): a stale session must
+    // never turn the list into an auth error. Jobs are private; a 401
+    // there is handled globally (session cleared, back to sign-in), so
+    // it must not be mislabelled as an artisans failure either.
     try {
       const filter = selectedTrade !== 'All' ? { trade: selectedTrade } : {};
       const list = await ApiService.getArtisans(filter);
       setArtisans(Array.isArray(list) ? list : []);
-
-      const jobs = await ApiService.getJobs();
-      setActiveJobs(jobs);
-
-      setLoading(false);
-    } catch (err) {
-      setLoading(false);
-      setLoadError(err?.message || 'Artisans could not be loaded.');
-      showToast('Error loading artisans list: ' + err.message, 'error');
+    } catch {
+      setArtisans([]);
+      setLoadError(t('dashboard.artisansLoadError'));
     }
+    try {
+      const jobs = await ApiService.getJobs();
+      setActiveJobs(Array.isArray(jobs) ? jobs : []);
+    } catch (err) {
+      setActiveJobs([]);
+      if (err?.status !== 401) {
+        showToast(t('dashboard.jobsLoadError'), 'error');
+      }
+    }
+    setLoading(false);
   };
 
   const handleTradeSelect = (trade) => {

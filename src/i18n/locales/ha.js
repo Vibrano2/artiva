@@ -25,6 +25,7 @@ export default {
     "notifications": "Sanarwa",
     "noNotifications": "Babu sanarwa tukuna.",
     "errorGeneric": "Wani abu ya faru. Da fatan za a sake gwadawa.",
+    "sessionExpired": "Zaman ka ya ƙare. Da fatan za a sake shiga.",
     "offlineTitle": "Ba ka da intanet",
     "offlineBody": "Duba haɗin ka. Ba a aika komai ba — danna sake gwadawa idan intanet ta dawo.",
     "onlineBack": "Intanet ta dawo",
@@ -230,6 +231,8 @@ export default {
   },
   "dashboard": {
     "welcome": "Barka da dawowa",
+    "artisansLoadError": "Ba a iya loda masu sana'a ba. Da fatan za a sake gwadawa.",
+    "jobsLoadError": "Ba a iya loda ayyukanka ba. Da fatan za a sake gwadawa.",
     "myJobs": "Ayyukana",
     "activeJobs": "Ayyuka masu gudana",
     "completed": "An gama",

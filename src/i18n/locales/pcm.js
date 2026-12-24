@@ -25,6 +25,7 @@ export default {
     "notifications": "Notifications",
     "noNotifications": "No notification yet.",
     "errorGeneric": "Something don happen. Abeg try again.",
+    "sessionExpired": "Your session don expire. Abeg sign in again.",
     "offlineTitle": "You no get internet",
     "offlineBody": "Check your connection. We never submit anything — tap try again when internet don come back.",
     "onlineBack": "Internet don come back",
@@ -230,6 +231,8 @@ export default {
   },
   "dashboard": {
     "welcome": "Welcome back",
+    "artisansLoadError": "We no fit load artisans. Abeg try again.",
+    "jobsLoadError": "We no fit load your jobs. Abeg try again.",
     "myJobs": "My Jobs",
     "activeJobs": "Active work",
     "completed": "Completed",

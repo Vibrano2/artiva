@@ -25,6 +25,7 @@ export default {
     "notifications": "Notifications",
     "noNotifications": "No notifications yet.",
     "errorGeneric": "Something went wrong. Please try again.",
+    "sessionExpired": "Your session has expired. Please sign in again.",
     "offlineTitle": "You are offline",
     "offlineBody": "Check your connection. Nothing was submitted — tap retry when you are back online.",
     "onlineBack": "Back online",
@@ -230,6 +231,8 @@ export default {
   },
   "dashboard": {
     "welcome": "Welcome back",
+    "artisansLoadError": "Artisans could not be loaded. Please try again.",
+    "jobsLoadError": "Your jobs could not be loaded. Please try again.",
     "myJobs": "My Jobs",
     "activeJobs": "Active jobs",
     "completed": "Completed",

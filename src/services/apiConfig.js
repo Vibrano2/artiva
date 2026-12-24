@@ -106,6 +106,17 @@ async function makeRequest(path, options) {
     throw error;
   }
   if (!response.ok) {
+    if (response.status === 401) {
+      // Stale/expired session (e.g. token from an old Firebase project):
+      // tell the app once so it can clear the session and send the user
+      // to sign in again, instead of surfacing raw backend auth copy.
+      try { window.dispatchEvent(new CustomEvent('artiva:auth-expired')); } catch { /* non-browser */ }
+      throw new ApiError(
+        'Your session has expired. Please sign in again.',
+        401,
+        body?.code || 'UNAUTHENTICATED'
+      );
+    }
     throw new ApiError(
       body?.error || body?.message || `Request failed (${response.status})`,
       response.status,

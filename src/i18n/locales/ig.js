@@ -25,6 +25,7 @@ export default {
     "notifications": "Ọkwa",
     "noNotifications": "Enweghị ọkwa ugbu a.",
     "errorGeneric": "Ihe mere. Biko nwaa ọzọ.",
+    "sessionExpired": "Oge nbanye gị agwụla. Biko banye ọzọ.",
     "offlineTitle": "Ị nọghị n'ịntanetị",
     "offlineBody": "Lelee njikọ gị. Ezipụghị ihe ọ bụla — pịa nwaa ọzọ mgbe ịntanetị laghachiri.",
     "onlineBack": "Ịntanetị alaghachila",
@@ -230,6 +231,8 @@ export default {
   },
   "dashboard": {
     "welcome": "Nnọọ ọzọ",
+    "artisansLoadError": "Enweghị ike ibu ndị ọrụ aka. Biko nwaa ọzọ.",
+    "jobsLoadError": "Enweghị ike ibu ọrụ gị. Biko nwaa ọzọ.",
     "myJobs": "Ọrụ m",
     "activeJobs": "Ọrụ na-aga n'ihu",
     "completed": "Agwụchara",

@@ -25,6 +25,7 @@ export default {
     "notifications": "Ìfitónilétí",
     "noNotifications": "Kò sí ìfitónilétí síbẹ̀.",
     "errorGeneric": "Ohun kan ṣẹlẹ̀. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kan sí i.",
+    "sessionExpired": "Ìgbà ìwọlé rẹ ti parí. Jọ̀wọ́ wọlé lẹ́ẹ̀kan sí i.",
     "offlineTitle": "O kò ní ayélujára",
     "offlineBody": "Ṣàyẹ̀wò ìsopọ̀ rẹ. Kò sí ohun tí a fi ránṣẹ́ — tẹ gbìyànjú lẹ́ẹ̀kan sí i nígbà tí ayélujára bá padà.",
     "onlineBack": "Ayélujára ti padà",
@@ -230,6 +231,8 @@ export default {
   },
   "dashboard": {
     "welcome": "Káàbọ̀ padà",
+    "artisansLoadError": "A kò lè kó àwọn oníṣẹ́ wọlé. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kan sí i.",
+    "jobsLoadError": "A kò lè kó iṣẹ́ rẹ wọlé. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kan sí i.",
     "myJobs": "Àwọn iṣẹ́ mi",
     "activeJobs": "Àwọn iṣẹ́ tí ń lọ lọ́wọ́",
     "completed": "Tí a parí",

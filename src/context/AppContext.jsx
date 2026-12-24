@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useMemo, useState, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useRef, useState, useEffect } from 'react';
 import { ApiService } from '../services';
 import { auth } from '../config/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
@@ -235,6 +235,31 @@ export function AppProvider({ children }) {
   }, []);
 
   const t = useMemo(() => makeTranslator(language), [language]);
+
+  // A 401 from any API call while we believe the user is signed in means
+  // the persisted Firebase session is stale (expired/revoked, or issued
+  // by an old project). Clear it once and send the user to sign in with
+  // friendly copy — never leave them on a dashboard erroring per-call.
+  const currentUserRef = useRef(null);
+  currentUserRef.current = currentUser;
+  const authExpiredHandledRef = useRef(false);
+  useEffect(() => {
+    const onAuthExpired = () => {
+      if (!currentUserRef.current || authExpiredHandledRef.current) return;
+      authExpiredHandledRef.current = true;
+      setCurrentUser(null);
+      setUserRole('client');
+      setActiveJob(null);
+      setActiveArtisan(null);
+      setCurrentScreen('login');
+      try { window.history.pushState({}, '', '/login'); } catch { /* ignore */ }
+      ApiService.logout().catch(() => { /* local state already cleared */ });
+      showToast(t('common.sessionExpired'), 'warning');
+      setTimeout(() => { authExpiredHandledRef.current = false; }, 5000);
+    };
+    window.addEventListener('artiva:auth-expired', onAuthExpired);
+    return () => window.removeEventListener('artiva:auth-expired', onAuthExpired);
+  }, [t]);
   const formatters = useMemo(() => ({
     formatCurrency: (amount) => formatCurrency(language, amount),
     formatNumber: (value, options) => formatNumber(language, value, options),
