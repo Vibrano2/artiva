@@ -16,6 +16,17 @@ export default defineConfig(({ mode }) => {
   if (missing.length) {
     throw new Error(`Missing required frontend environment variables: ${missing.join(', ')}`)
   }
+  // Never ship a placeholder Firebase config: a dummy projectId silently
+  // breaks all auth in production. CI builds may use ci-placeholder values.
+  const placeholders = required.filter((key) => {
+    const value = env[key].trim().toLowerCase()
+    return value.includes('dummy') || (value === 'ci-placeholder' && !process.env.CI)
+  })
+  if (placeholders.length) {
+    throw new Error(
+      `Refusing to build with placeholder Firebase config: ${placeholders.join(', ')}`
+    )
+  }
 
   return {
   plugins: [
