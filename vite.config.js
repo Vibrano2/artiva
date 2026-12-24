@@ -70,7 +70,7 @@ export default defineConfig(({ mode }) => {
         orientation: 'portrait',
         lang: 'en-NG',
         theme_color: '#147A84',
-        background_color: '#01103A',
+        background_color: '#060915',
         categories: ['business', 'productivity', 'utilities'],
         prefer_related_applications: false,
         // App shortcuts (also mirrored in android-twa/twa-manifest.json).
