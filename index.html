@@ -9,6 +9,23 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Artiva" />
+    <!-- iOS startup images (portrait). Exact-size variants for common
+         iPhones; other sizes fall back to background_color + icon. -->
+    <link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/artiva-splash.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="/splash/artiva-splash.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/artiva-splash-828.jpg" />
+    <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="/splash/artiva-splash-750.jpg" />
+    <link rel="preload" as="image" href="/splash/artiva-splash.webp" type="image/webp" />
+    <style>
+      /* In-app splash: shown until React mounts (removed in src/main.jsx),
+         with a no-JS-module safety timeout below. Navy matches the
+         splash artwork edges so there is no colour flash. */
+      #artiva-splash{position:fixed;inset:0;z-index:9999;background:#01103A;display:flex;align-items:center;justify-content:center;transition:opacity .45s ease}
+      #artiva-splash img{width:100%;height:100%;object-fit:cover}
+      @media (orientation:landscape){#artiva-splash img{object-fit:contain}}
+      #artiva-splash.artiva-splash-hide{opacity:0;pointer-events:none}
+      @media (prefers-reduced-motion:reduce){#artiva-splash{transition:none}}
+    </style>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#147A84" />
     <meta name="description" content="Artiva connects clients with verified local artisans in Life Camp, Abuja, using protected payments and in-app coordination." />
@@ -62,6 +79,15 @@
     <title>Artiva | Verified Local Artisans in Life Camp</title>
   </head>
   <body class="bg-[#F4F8F8] text-[#0E3B40] antialiased selection:bg-[#147A84] selection:text-white min-h-screen">
+    <div id="artiva-splash" aria-hidden="true"><img src="/splash/artiva-splash.webp" alt="" fetchpriority="high" /></div>
+    <script>
+      // Safety net: never trap the user behind the splash if the app
+      // bundle fails to load. Normal removal happens in src/main.jsx.
+      window.__artivaSplashTimer = setTimeout(function () {
+        var el = document.getElementById('artiva-splash');
+        if (el) el.remove();
+      }, 8000);
+    </script>
     <div id="root"></div>
     <noscript>
       <main>
