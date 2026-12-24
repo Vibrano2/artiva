@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Activity, BarChart3, Briefcase, DollarSign, FileText, ListChecks, Scale, ShieldCheck, Siren, Tag, Trophy, UserCheck, Users } from 'lucide-react';
+import { Activity, BarChart3, Briefcase, Crown, DollarSign, FileText, GraduationCap, LifeBuoy, ListChecks, Scale, ShieldCheck, Package, Siren, Tag, Trophy, UserCheck, Users } from 'lucide-react';
 import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
 import { ApiService, formatNaira } from '../services';
@@ -65,11 +65,26 @@ export function AdminDashboardScreen() {
         <button type="button" onClick={() => navigateTo('admin_safety')} className="w-full bg-white p-5 rounded-2xl border border-red-200 text-left flex gap-3">
           <Siren className="w-6 h-6 text-red-600" /><span><strong className="block text-[#0E3B40]">Safety queue</strong><small className="text-slate-500">SOS incidents and user reports, oldest first, with suspend shortcut.</small></span>
         </button>
+        <button type="button" onClick={() => navigateTo('admin_support')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+          <LifeBuoy className="w-6 h-6 text-[#16858F]" /><span><strong className="block text-[#0E3B40]">Support queue &amp; help centre</strong><small className="text-slate-500">Tickets oldest first, internal notes, and help article manager.</small></span>
+        </button>
+        <button type="button" onClick={() => navigateTo('admin_pro')} className="w-full bg-white p-5 rounded-2xl border border-amber-200 text-left flex gap-3">
+          <Crown className="w-6 h-6 text-amber-600" /><span><strong className="block text-[#0E3B40]">Artiva Pro subscriptions</strong><small className="text-slate-500">Lifecycle counts, comped grants and revokes with audit reasons.</small></span>
+        </button>
         <button type="button" onClick={() => navigateTo('admin_queue')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <UserCheck className="w-6 h-6 text-purple-600" /><span><strong className="block text-[#0E3B40]">Verification queue</strong><small className="text-slate-500">Review submitted identity evidence.</small></span>
         </button>
         <button type="button" onClick={() => navigateTo('admin_disputes')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <Scale className="w-6 h-6 text-red-600" /><span><strong className="block text-[#0E3B40]">Dispute queue</strong><small className="text-slate-500">Frozen funds awaiting a decision, oldest first.</small></span>
+        </button>
+        <button type="button" onClick={() => navigateTo('admin_materials')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+          <Package className="w-6 h-6 text-[#16858F]" /><span><strong className="block text-[#0E3B40]">Materials &amp; suppliers</strong><small className="text-slate-500">Supplier catalogue, order fulfilment, manual payout records and analytics.</small></span>
+        </button>
+        <button type="button" onClick={() => navigateTo('admin_guarantee')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+          <ShieldCheck className="w-6 h-6 text-[#16858F]" /><span><strong className="block text-[#0E3B40]">Guarantee fund</strong><small className="text-slate-500">Fund balance, claims queue, payouts, adjustments and ledger. Off until the levy env is set.</small></span>
+        </button>
+        <button type="button" onClick={() => navigateTo('admin_academy')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+          <GraduationCap className="w-6 h-6 text-[#16858F]" /><span><strong className="block text-[#0E3B40]">Artisan Academy</strong><small className="text-slate-500">Training modules, quizzes, certification stats and core seed.</small></span>
         </button>
         <button type="button" onClick={() => navigateTo('admin_proforma')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <FileText className="w-6 h-6 text-amber-600" /><span><strong className="block text-[#0E3B40]">Proforma queue</strong><small className="text-slate-500">Review supplier invoices and payout recipients.</small></span>

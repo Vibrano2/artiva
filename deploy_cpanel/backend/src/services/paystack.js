@@ -39,10 +39,13 @@ async function call(fn, label) {
 const PaystackService = {
   hasKey,
 
-  async initializePayment({ email, amountInKobo, reference, metadata, callbackUrl }) {
+  async initializePayment({ email, amountInKobo, reference, metadata, callbackUrl, plan }) {
     const data = await call((c) => c.post('/transaction/initialize', {
       email, amount: Math.round(amountInKobo), reference, currency: 'NGN',
       metadata: metadata || {}, callback_url: callbackUrl || undefined,
+      // Artiva Pro only: a Paystack plan code turns the checkout into an
+      // auto-renewing subscription. Absent = one-period checkout.
+      ...(plan ? { plan } : {}),
     }), 'initializePayment');
     return data.data;
   },
@@ -99,6 +102,12 @@ const PaystackService = {
     const payload = { transaction: reference, merchant_note: merchantNote || 'Artiva escrow refund' };
     if (amountInKobo) payload.amount = Math.round(amountInKobo);
     return call((c) => c.post('/refund', payload), 'refundTransaction');
+  },
+
+  /** Disable a Paystack plan subscription (Artiva Pro auto-renewal). */
+  async disableSubscription({ code, token }) {
+    const data = await call((c) => c.post('/subscription/disable', { code, token }), 'disableSubscription');
+    return data.data;
   },
 
   /** Always enforced; fail closed when the secret is missing. */

@@ -54,6 +54,19 @@ import {
   SafetyCentreScreen,
   SharedJobStatusScreen,
   AdminSafetyScreen,
+  SupportScreen,
+  AdminSupportScreen,
+  ArtisanProScreen,
+  AdminProScreen,
+  OrganizationScreen,
+  ArtisanMaterialsScreen,
+  ClientMaterialsScreen,
+  AdminMaterialsScreen,
+  GuaranteePage,
+  GuaranteeClaimsScreen,
+  AdminGuaranteeScreen,
+  AcademyScreen,
+  AdminAcademyScreen,
 } from './screens';
 import { PENDING_PROFILE_HIRE_KEY } from './screens/PublicArtisanProfileScreen';
 
@@ -76,6 +89,9 @@ const PROTECTED_SCREENS = new Set([
   'admin_catalogue',
   'admin_trust',
   'admin_safety',
+  'admin_support',
+  'admin_pro',
+  'artisan_pro',
   'safety_centre',
   'artisan_catalogue',
   'artisan_public_profile',
@@ -89,9 +105,19 @@ const PROTECTED_SCREENS = new Set([
   'artisan_quotes',
   'chat_screen',
   'live_tracking',
+  'organizations',
+  'artisan_materials',
+  'client_materials',
+  'admin_materials',
+  'guarantee_claims',
+  'admin_guarantee',
+  'artisan_academy',
+  'admin_academy',
 ]);
 
 const PENDING_PAYMENT_REFERENCE_KEY = 'artiva_pending_payment_reference';
+const PENDING_PRO_REFERENCE_KEY = 'artiva_pending_pro_reference';
+const PENDING_MATERIALS_REFERENCE_KEY = 'artiva_pending_materials_reference';
 
 // Read the payment status the server reports, wherever it nests it. The
 // verify response's own `success` flag is not proof of payment — only an
@@ -144,6 +170,8 @@ export function AppContent() {
   } = useApp();
   const [paymentReturn, setPaymentReturn] = useState(null);
   const paymentCheckStarted = useRef(false);
+  const proCheckStarted = useRef(false);
+  const materialsCheckStarted = useRef(false);
   const signInPromptShown = useRef(false);
 
   // Paystack sends the payer back with ?reference= / ?trxref=. Capture the
@@ -268,6 +296,121 @@ export function AppContent() {
     })();
   }, [authReady, currentUser, navigateTo, showToast]);
 
+  // Artiva Pro checkout returns with ?pro_reference= (distinct from the
+  // escrow ?reference=). Verify it with the server — only an explicit
+  // success from the server counts as subscribed — then land on the Pro
+  // screen showing the resulting status/period end.
+  useEffect(() => {
+    if (!authReady) return;
+    const params = new URLSearchParams(window.location.search);
+    const proReference = params.get('pro_reference');
+    if (proReference) {
+      try {
+        window.sessionStorage.setItem(PENDING_PRO_REFERENCE_KEY, proReference);
+      } catch {
+        // Storage may be unavailable; verification below still runs now.
+      }
+      params.delete('pro_reference');
+      const query = params.toString();
+      window.history.replaceState(
+        {},
+        '',
+        `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+      );
+    }
+    let pending = proReference;
+    if (!pending) {
+      try {
+        pending = window.sessionStorage.getItem(PENDING_PRO_REFERENCE_KEY);
+      } catch {
+        pending = null;
+      }
+    }
+    if (!pending || proCheckStarted.current || !currentUser) return;
+    proCheckStarted.current = true;
+    try {
+      window.sessionStorage.removeItem(PENDING_PRO_REFERENCE_KEY);
+    } catch {
+      // Nothing to clean up if storage is unavailable.
+    }
+    (async () => {
+      try {
+        const result = await ApiService.verifyProCheckout(pending);
+        if (result?.status === 'success' && result?.subscription?.entitled) {
+          showToast('Artiva Pro is active. Welcome to Pro!', 'success');
+        } else {
+          showToast(
+            `Artiva Pro payment status: ${result?.status || 'unconfirmed'}. It has not been confirmed as active — check your Pro screen before paying again.`,
+            'info'
+          );
+        }
+      } catch (error) {
+        showToast(
+          `Artiva Pro verification failed${error?.message ? `: ${error.message}` : ''}. Do not pay again until you have checked your Pro screen.`,
+          'error'
+        );
+      }
+      navigateTo('artisan_pro');
+    })();
+  }, [authReady, currentUser, navigateTo, showToast]);
+
+  // Materials checkout returns with ?materials_reference= (separate escrow).
+  // Verify with the server before claiming payment, then land on the client
+  // materials screen showing the resulting order status.
+  useEffect(() => {
+    if (!authReady) return;
+    const params = new URLSearchParams(window.location.search);
+    const materialsReference = params.get('materials_reference');
+    if (materialsReference) {
+      try {
+        window.sessionStorage.setItem(PENDING_MATERIALS_REFERENCE_KEY, materialsReference);
+      } catch {
+        // Storage may be unavailable; verification below still runs now.
+      }
+      params.delete('materials_reference');
+      const query = params.toString();
+      window.history.replaceState(
+        {},
+        '',
+        `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+      );
+    }
+    let pending = materialsReference;
+    if (!pending) {
+      try {
+        pending = window.sessionStorage.getItem(PENDING_MATERIALS_REFERENCE_KEY);
+      } catch {
+        pending = null;
+      }
+    }
+    if (!pending || materialsCheckStarted.current || !currentUser) return;
+    materialsCheckStarted.current = true;
+    try {
+      window.sessionStorage.removeItem(PENDING_MATERIALS_REFERENCE_KEY);
+    } catch {
+      // Nothing to clean up if storage is unavailable.
+    }
+    (async () => {
+      try {
+        const result = await ApiService.verifyMaterialsPayment(pending);
+        if (result?.status === 'success' && result?.order?.status === 'paid') {
+          showToast('Materials payment confirmed and held in the separate materials escrow.', 'success');
+        } else {
+          showToast(
+            `Materials payment status: ${result?.status || 'unconfirmed'}. Check your materials orders before paying again.`,
+            'info'
+          );
+        }
+      } catch (error) {
+        showToast(
+          `Materials payment verification failed${error?.message ? `: ${error.message}` : ''}. Do not pay again until you have checked your materials orders.`,
+          'error'
+        );
+      }
+      navigateTo('client_materials');
+    })();
+  }, [authReady, currentUser, navigateTo, showToast]);
+
   // A signed-out visitor who tapped Hire on a public profile returns to
   // that profile after signing in.
   useEffect(() => {
@@ -302,7 +445,7 @@ export function AppContent() {
     ) {
       return currentUser ? <ClientDashboardScreen /> : <LoginPage />;
     }
-    if (['client_dash', 'post_job', 'match_list', 'checkout', 'complete_rating', 'client_payments', 'client_favorites', 'client_quotes'].includes(currentScreen)
+    if (['client_dash', 'post_job', 'match_list', 'checkout', 'complete_rating', 'client_payments', 'client_favorites', 'client_quotes', 'client_materials'].includes(currentScreen)
       && !['client', 'admin'].includes(currentUser?.role)) {
       return currentUser ? <ArtisanDashboardScreen /> : <LoginPage />;
     }
@@ -319,9 +462,27 @@ export function AppContent() {
       case 'about_us':
         return <AboutUsPage />;
       case 'help_center':
-        return <HelpCenterPage />;
+        return <HelpCenterPage initialSlug={routeParams.slug || null} />;
+      case 'support':
+        return <SupportScreen />;
+      case 'support_ticket':
+        return <SupportScreen token={routeParams.token} />;
+      case 'organizations':
+        return <OrganizationScreen />;
+      case 'org_invite':
+        return <OrganizationScreen inviteToken={routeParams.token} />;
       case 'safety':
         return <SafetyPage />;
+      case 'guarantee':
+        return <GuaranteePage />;
+      case 'guarantee_claims':
+        return <GuaranteeClaimsScreen initialJobId={routeParams.jobId || null} />;
+      case 'admin_guarantee':
+        return <AdminGuaranteeScreen />;
+      case 'artisan_academy':
+        return <AcademyScreen />;
+      case 'admin_academy':
+        return <AdminAcademyScreen />;
       case 'terms':
         return <LegalPage type="terms" />;
       case 'privacy':
@@ -363,6 +524,12 @@ export function AppContent() {
         return <ArtisanDashboardScreen />;
       case 'artisan_proforma':
         return <ArtisanProformaScreen job={activeJob} />;
+      case 'artisan_materials':
+        return <ArtisanMaterialsScreen job={activeJob} />;
+      case 'client_materials':
+        return <ClientMaterialsScreen />;
+      case 'admin_materials':
+        return <AdminMaterialsScreen />;
 
       case 'admin_queue':
         return <AdminQueueScreen />;
@@ -384,6 +551,12 @@ export function AppContent() {
         return <AdminTrustScreen />;
       case 'admin_safety':
         return <AdminSafetyScreen />;
+      case 'admin_support':
+        return <AdminSupportScreen />;
+      case 'admin_pro':
+        return <AdminProScreen />;
+      case 'artisan_pro':
+        return <ArtisanProScreen />;
       case 'safety_centre':
         return <SafetyCentreScreen />;
       case 'shared_job_status':

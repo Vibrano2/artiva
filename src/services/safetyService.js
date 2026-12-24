@@ -101,10 +101,10 @@ export const SafetyService = {
     return { message: response.message, ...(response.data || {}) };
   },
 
-  async blockUser(userId) {
+  async blockUser(userId, evidence = {}) {
     const response = await fetchWithAuth('/api/safety/block', {
       method: 'POST',
-      body: JSON.stringify({ user_id: userId }),
+      body: JSON.stringify({ user_id: userId, ...evidence }),
     });
     return response.data || null;
   },

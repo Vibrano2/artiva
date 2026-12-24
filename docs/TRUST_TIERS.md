@@ -49,6 +49,7 @@ Each badge shows its criteria to clients (tooltip / "how earned" text).
 | **Client Favourite** | Saved as a favourite by ≥10 clients, **or** ≥5 completed repeat bookings (rebookings + recurring-plan visits). |
 | **Catalogue Pro** | ≥20 completed fixed-price catalogue jobs, catalogue rating ≥4.7 from ≥5 catalogue reviews. |
 | **Highly Rated** | Average rating ≥4.8 across ≥10 reviews. |
+| **Academy Certified** | Passed every published core Artiva Academy module (internal training — **not** an external accreditation or trade licence). Lapses if a new core module is published until it is passed. See docs/ACADEMY.md. |
 | **On-Time** | Arrived on time (≤15-minute grace after the scheduled slot) for ≥90% of scheduled jobs, minimum 5 recorded arrivals. **Omitted entirely** — not shown as locked — until arrival data exists. |
 
 ## Effects

@@ -3,11 +3,13 @@ import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
 import { ApiService, ALL_TRADES, TARGET_LOCATIONS, normalizeTrade } from '../services';
 import { OfflineBanner } from '../components/OfflineBanner';
-import { Wrench, MapPin, ArrowRight, Zap, FileText } from 'lucide-react';
+import { Wrench, MapPin, ArrowRight, Zap, FileText, Sparkles } from 'lucide-react';
+import { JobHelperSheet } from '../components/JobHelperSheet';
 import { ScheduleFields, schedulePayload } from '../components/ScheduleFields';
+import { OrgBookingPicker, orgPickerInitial } from '../components/OrgBookingPicker';
 
 export function PostJobScreen({ initialTrade }) {
-  const { navigateTo, showToast, t } = useApp();
+  const { navigateTo, showToast, t, routeParams } = useApp();
 
   const [trade, setTrade] = useState(() => normalizeTrade(initialTrade) || 'Plumbers');
 
@@ -23,7 +25,34 @@ export function PostJobScreen({ initialTrade }) {
   const [mode, setMode] = useState('match');
   const [quoteDeadlineHours, setQuoteDeadlineHours] = useState(24);
   const [description, setDescription] = useState('');
+  const [title, setTitle] = useState('');
+  // Job helper sheet (docs/AI_JOB_HELPER.md): drafts only, never posts.
+  // Opened from the entry card below or via Home ("Describe your problem").
+  const [helperOpen, setHelperOpen] = useState(() => Boolean(routeParams?.helper));
+  useEffect(() => {
+    if (routeParams?.helper) setHelperOpen(true);
+  }, [routeParams?.helper]);
+  const applyHelperDraft = (result, { useMedianBudget = false } = {}) => {
+    const draft = result?.draft || {};
+    const suggestedTrade = normalizeTrade(draft.trade);
+    if (suggestedTrade) setTrade(suggestedTrade);
+    if (draft.title) setTitle(String(draft.title).slice(0, 100));
+    if (draft.description) setDescription(String(draft.description));
+    if (['Today', 'This Week', 'Flexible'].includes(draft.urgency)) {
+      setUrgency(draft.urgency);
+      setSchedule((prev) => ({ ...prev, mode: 'asap' }));
+    }
+    // Budget is only ever filled from the real settled-job median, and
+    // only when the user explicitly taps "Use median as my budget".
+    const median = result?.price_guidance?.available
+      ? Number(result.price_guidance.median?.naira) : NaN;
+    if (useMedianBudget && Number.isFinite(median) && median > 0) {
+      setBudget(String(Math.round(median)));
+    }
+    showToast(t('jobHelper.editNote'), 'info');
+  };
   const [budget, setBudget] = useState('');
+  const [orgBooking, setOrgBooking] = useState(() => orgPickerInitial(routeParams));
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -44,22 +73,33 @@ export function PostJobScreen({ initialTrade }) {
       setError('Pick a date and time, or choose "As soon as possible".');
       return;
     }
+    if (orgBooking?.org_id && !orgBooking.property_id) {
+      setError('Select the property this job is for, or book as personal.');
+      return;
+    }
     setError(null);
     setLoading(true);
 
     try {
       const res = await ApiService.postJob({
         trade,
+        ...(title.trim() ? { title: title.trim() } : {}),
         location,
         urgency,
         description,
         budget: Number(budget),
         mode,
         ...(mode === 'quotes' ? { quote_deadline_hours: quoteDeadlineHours } : {}),
+        ...(orgBooking?.org_id ? { org_id: orgBooking.org_id, property_id: orgBooking.property_id } : {}),
         ...schedulePayload(schedule),
       });
 
       setLoading(false);
+      if (res.approval_required) {
+        showToast(res.message || 'Approval requested. No job has been created yet.', 'info');
+        navigateTo('organizations');
+        return;
+      }
       if (mode === 'quotes') {
         const invited = res.invited_count;
         showToast(
@@ -105,6 +145,18 @@ export function PostJobScreen({ initialTrade }) {
               {error}
             </div>
           )}
+
+          <button
+            type="button"
+            onClick={() => setHelperOpen(true)}
+            className="w-full text-left p-4 bg-[#E8F5F6] border border-[#16858F]/30 rounded-2xl flex items-start gap-3 btn-press"
+          >
+            <Sparkles className="w-5 h-5 text-[#16858F] flex-shrink-0 mt-0.5" />
+            <span>
+              <span className="block text-sm font-extrabold text-[#0E3B40]">{t('jobHelper.describeProblem')}</span>
+              <span className="block text-[11px] text-slate-600 leading-relaxed mt-0.5">{t('jobHelper.entryHint')}</span>
+            </span>
+          </button>
 
           <form onSubmit={handleSubmitJob} className="space-y-5">
             <div>
@@ -185,6 +237,9 @@ export function PostJobScreen({ initialTrade }) {
               </select>
             </div>
 
+            <OrgBookingPicker value={orgBooking} onChange={setOrgBooking} />
+
+            {!orgBooking?.org_id && (
             <div>
               <label className="block text-xs font-bold text-[#0E3B40] uppercase tracking-wider mb-2">
                 3. {t('postJob.location')}
@@ -202,6 +257,7 @@ export function PostJobScreen({ initialTrade }) {
                 <MapPin className="w-4 h-4 text-[#16858F] absolute left-3.5 top-4 pointer-events-none" />
               </div>
             </div>
+            )}
 
             <div>
               <label className="block text-xs font-bold text-[#0E3B40] uppercase tracking-wider mb-2">
@@ -255,6 +311,18 @@ export function PostJobScreen({ initialTrade }) {
 
             <div>
               <label className="block text-xs font-bold text-[#0E3B40] uppercase tracking-wider mb-2">
+                {t('jobHelper.draftTitle')}
+              </label>
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value.slice(0, 100))}
+                placeholder={t('jobHelper.draftTitle')}
+                className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-[#0E3B40] focus:border-[#16858F] focus:ring-2 focus:ring-[#16858F]/20 focus:outline-hidden"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#0E3B40] uppercase tracking-wider mb-2">
                 6. {t('postJob.description')}
               </label>
               <textarea
@@ -284,6 +352,12 @@ export function PostJobScreen({ initialTrade }) {
           </form>
         </div>
       </main>
+      <JobHelperSheet
+        open={helperOpen}
+        onClose={() => setHelperOpen(false)}
+        onApply={applyHelperDraft}
+        initialCity="Abuja"
+      />
     </div>
   );
 }

@@ -747,7 +747,48 @@ async function blockedCounterpartIds(uid) {
   return ids;
 }
 
-async function blockUser(uid, blockedId) {
+/**
+ * Chat evidence snapshot for report/block: message METADATA only (type,
+ * sender, time, deleted flag, voice duration/mime/size). Message text and
+ * audio paths/content are never copied into safety records; voice notes
+ * are flagged by type so admins know to ask participants / open the job.
+ */
+async function chatEvidence(jobId, uid, messageIds) {
+  const ids = Array.isArray(messageIds)
+    ? [...new Set(messageIds.map((id) => cleanText(id, 128)).filter(Boolean))].slice(0, 20)
+    : [];
+  if (!ids.length) return [];
+  if (!jobId) {
+    throw new ApiError(400, 'job_id is required when message_ids are provided.', 'REPORT_JOB_REQUIRED');
+  }
+  const { job } = await loadJob(jobId);
+  assertParticipant(job, uid);
+  const evidence = [];
+  for (const messageId of ids) {
+    const snap = await fb.db.collection('jobs').doc(jobId)
+      .collection('messages').doc(messageId).get();
+    if (!snap.exists) {
+      throw new ApiError(400, 'One of the referenced messages was not found on this job.', 'EVIDENCE_MESSAGE_NOT_FOUND');
+    }
+    const m = snap.data();
+    evidence.push({
+      messageId,
+      type: m.type === 'voice' ? 'voice' : 'text',
+      isVoiceNote: m.type === 'voice',
+      senderUid: m.senderUid || null,
+      sentAt: toIso(m.sentAt || m.createdAt),
+      deleted: Boolean(m.deletedAt || m.deleted),
+      voice: m.type === 'voice' && m.voice ? {
+        durationSeconds: m.voice.durationSeconds ?? null,
+        mimeType: m.voice.mimeType || null,
+        sizeBytes: m.voice.sizeBytes ?? null,
+      } : null,
+    });
+  }
+  return evidence;
+}
+
+async function blockUser(uid, blockedId, body = {}) {
   const target = cleanText(blockedId, 128);
   if (!target) throw new ApiError(400, 'user_id is required');
   if (target === uid) throw new ApiError(400, 'You cannot block yourself.', 'SELF_BLOCK');
@@ -758,12 +799,26 @@ async function blockUser(uid, blockedId) {
   if (!userSnap.exists && !profSnap.exists) {
     throw new ApiError(404, 'User not found', 'USER_NOT_FOUND');
   }
+  const evidenceMessages = await chatEvidence(
+    cleanText(body.job_id ?? body.jobId, 128) || null, uid,
+    body.message_ids ?? body.messageIds,
+  );
   const ref = fb.db.collection('userBlocks').doc(blockIdFor(uid, target));
   const existing = await ref.get();
   if (!existing.exists) {
-    await ref.set({ blockerId: uid, blockedId: target, createdAt: now(), updatedAt: now() });
+    await ref.set({
+      blockerId: uid, blockedId: target,
+      ...(evidenceMessages.length ? {
+        evidenceJobId: cleanText(body.job_id ?? body.jobId, 128),
+        evidenceMessages,
+      } : {}),
+      createdAt: now(), updatedAt: now(),
+    });
   }
-  return { blocked_id: target, blocked: true, created: !existing.exists };
+  return {
+    blocked_id: target, blocked: true, created: !existing.exists,
+    evidence_messages: evidenceMessages.length,
+  };
 }
 
 async function unblockUser(uid, blockedId) {
@@ -810,6 +865,9 @@ async function reportUser(uid, body = {}, nowDate = new Date()) {
       throw new ApiError(400, 'The reported user is not part of that job.', 'REPORT_JOB_MISMATCH');
     }
   }
+  const evidenceMessages = await chatEvidence(
+    jobId, uid, body.message_ids ?? body.messageIds,
+  );
   const [userSnap, profSnap] = await Promise.all([
     fb.db.collection('users').doc(reportedId).get(),
     fb.db.collection('artisanProfiles').doc(reportedId).get(),
@@ -836,6 +894,7 @@ async function reportUser(uid, body = {}, nowDate = new Date()) {
   }
   const ref = await fb.db.collection('safetyReports').add({
     reporterId: uid, reportedId, category, description, jobId,
+    evidenceMessages,
     status: 'open', createdAt: now(), updatedAt: now(),
   });
   for (const adminUid of await adminUids()) {
@@ -847,7 +906,7 @@ async function reportUser(uid, body = {}, nowDate = new Date()) {
     }).catch(() => {});
   }
   await analytics('user_reported', uid, { reportedId, category, jobId });
-  return { id: ref.id, status: 'open', duplicate: false };
+  return { id: ref.id, status: 'open', duplicate: false, evidence_messages: evidenceMessages.length };
 }
 
 async function myReports(uid) {
@@ -1094,6 +1153,18 @@ function reportView(id, r, { admin = false } = {}) {
       acknowledged_at: toIso(r.acknowledgedAt),
       resolved_by: r.resolvedBy || null,
       resolution_notes: r.resolutionNotes || '',
+      // Metadata only; voice notes flagged, no text/audio content copied.
+      evidence_messages: (r.evidenceMessages || []).map((e) => ({
+        message_id: e.messageId, type: e.type,
+        is_voice_note: e.isVoiceNote === true,
+        sender_uid: e.senderUid || null, sent_at: e.sentAt || null,
+        deleted: e.deleted === true,
+        voice: e.voice ? {
+          duration_seconds: e.voice.durationSeconds ?? null,
+          mime_type: e.voice.mimeType || null,
+          size_bytes: e.voice.sizeBytes ?? null,
+        } : null,
+      })),
     } : {}),
     created_at: toIso(r.createdAt),
     updated_at: toIso(r.updatedAt),

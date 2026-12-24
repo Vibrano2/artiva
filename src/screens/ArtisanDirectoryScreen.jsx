@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 import { setPageMeta } from '../utils/seo';
 import { TrustChips, TIER_OPTIONS } from '../components/TrustBadges';
+import { ProChip } from '../components/ProChip';
 
 export function PublicArtisanCard({ artisan }) {
   const { navigateTo } = useApp();
@@ -48,7 +49,10 @@ export function PublicArtisanCard({ artisan }) {
             ? <span className="text-emerald-600 font-bold">Available</span>
             : <span className="text-slate-400 font-bold">Unavailable</span>}
         </span>
-        <TrustChips artisan={artisan} className="mt-1.5" />
+        <span className="flex flex-wrap items-center gap-1.5 mt-1.5">
+          <ProChip artisan={artisan} />
+          <TrustChips artisan={artisan} />
+        </span>
       </span>
     </button>
   );

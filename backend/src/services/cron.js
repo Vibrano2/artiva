@@ -184,6 +184,16 @@ const CronService = {
     return require('./trust').recomputeAll({ nowDate });
   },
 
+  /** Artiva Pro lifecycle: past-due grace + expiry transitions. Idempotent. */
+  async runProTasks(nowDate = new Date()) {
+    return require('./artivaPro').runProTasks(nowDate);
+  },
+
+  /** Materials orders: expire unapproved/unpaid orders. Idempotent. */
+  async runMaterialsTasks(nowDate = new Date()) {
+    return require('./materials').runMaterialsTasks(nowDate);
+  },
+
   /** Safety maintenance: delete expired job-scoped live locations. */
   async runSafetyTasks(nowDate = new Date()) {
     return require('./safety').runSafetyTasks(nowDate);
@@ -215,6 +225,8 @@ const CronService = {
       cron.schedule('0 2 * * *', () => { this.runDailyMaintenance().catch((e) => Logger.error(e.message)); }),
       cron.schedule('15 3 * * *', () => { this.runTrustTasks().catch((e) => Logger.error(e.message)); }),
       cron.schedule('*/15 * * * *', () => { this.runSafetyTasks().catch((e) => Logger.error(e.message)); }),
+      cron.schedule('20 * * * *', () => { this.runProTasks().catch((e) => Logger.error(e.message)); }),
+      cron.schedule('*/15 * * * *', () => { this.runMaterialsTasks().catch((e) => Logger.error(e.message)); }),
     ];
     Logger.info('In-process background schedulers initialized.');
   },

@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArtivaLogo } from './ArtivaLogo';
 import { useApp } from '../context/AppContext';
-import { Mail, MapPin } from 'lucide-react';
+import { LifeBuoy, MapPin } from 'lucide-react';
 
 export function Footer() {
   const { navigateTo, setUserRole, t } = useApp();
@@ -51,6 +51,7 @@ export function Footer() {
             <ul className="space-y-3 text-[13px] text-muted">
               <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('how_it_works'); }} className="hover:text-white transition-colors">{t('nav.howItWorks')}</a></li>
               <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('safety'); }} className="hover:text-white transition-colors">{t('nav.safety')}</a></li>
+              <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('guarantee'); }} className="hover:text-white transition-colors">{t('guarantee.title')}</a></li>
               <li><a href="#" onClick={(e) => { e.preventDefault(); navigateTo('help_center'); }} className="hover:text-white transition-colors">{t('nav.help')}</a></li>
             </ul>
           </div>
@@ -61,9 +62,9 @@ export function Footer() {
             </h4>
             <ul className="space-y-3 text-[13px] text-muted">
               <li className="flex items-center gap-3">
-                <Mail className="w-4 h-4 text-[#16858F] flex-shrink-0" />
-                <a href="mailto:support@artiva.ng" className="hover:text-white transition-colors">
-                  support@artiva.ng
+                <LifeBuoy className="w-4 h-4 text-[#16858F] flex-shrink-0" />
+                <a href="#" onClick={(e) => { e.preventDefault(); navigateTo('support'); }} className="hover:text-white transition-colors">
+                  {t('support.contactSupport')}
                 </a>
               </li>
               <li className="flex items-center gap-3">

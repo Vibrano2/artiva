@@ -8,6 +8,7 @@ const { normalizeTrade } = require('./matching');
 const Scheduling = require('./scheduling');
 const Catalogue = require('./catalogue');
 const Safety = require('./safety');
+const Organizations = require('./organizations');
 
 /**
  * Public artisan profiles + SEO.
@@ -397,6 +398,9 @@ function cardView(uid, p, slug, ratings) {
     trust_tier: trust.tier,
     trust_tier_label: trust.tier_label,
     trust_badges: trust.badges,
+    // Artiva Pro chip, only while entitled (recomputed from mirror dates).
+    is_pro: require('./artivaPro').profileProEntitled(p),
+    plan: require('./artivaPro').profileProEntitled(p) ? 'pro' : 'free',
     id: uid,
     slug,
     url: `/artisan/${slug}`,
@@ -682,7 +686,14 @@ async function bookFromProfile(rawSlug, uid, body = {}) {
   if (!description) throw new ApiError(400, 'description is required');
   const budget = requirePositiveAmount(body.budget ?? body.job_value, 'budget');
   if (budget > 100_000_000) throw new ApiError(400, 'budget exceeds the maximum supported job value');
-  const location = body.location_details ?? body.location ?? null;
+  const amountKobo = Math.round(budget * 100);
+  const orgContext = await Organizations.resolveBookingContext(uid, {
+    ...body, artisan_slug: rawSlug,
+  }, { mode: 'direct', amountKobo });
+  if (orgContext?.approvalRequired) {
+    return { approval_required: true, approval: orgContext.approval };
+  }
+  const location = orgContext ? orgContext.location : (body.location_details ?? body.location ?? null);
   const locationText = typeof location === 'string'
     ? location.trim()
     : [location?.address, location?.area, location?.lga, location?.city].filter(Boolean).join(' ').trim();
@@ -703,6 +714,7 @@ async function bookFromProfile(rawSlug, uid, body = {}) {
     title: String(body.title || `${trade} service request`).trim().slice(0, 100),
     description: description.slice(0, 5000),
     location, location_details: location,
+    ...Organizations.jobStamp(orgContext, amountKobo),
     urgency: schedule.scheduledFor ? 'Scheduled' : String(body.urgency || body.timing || 'Today').slice(0, 50),
     scheduledFor: schedule.scheduledFor, scheduled_for: schedule.scheduledFor,
     scheduledLocal: schedule.scheduledLocal, durationMinutes: schedule.durationMinutes,
@@ -717,6 +729,7 @@ async function bookFromProfile(rawSlug, uid, body = {}) {
     createdAt: now(), updatedAt: now(),
   };
   const docRef = await fb.db.collection('jobs').add(newJob);
+  await Organizations.markApprovalConsumed(orgContext, docRef.id);
   const matchId = `${docRef.id}_${artisanId}`;
   await fb.db.collection('matches').doc(matchId).set({
     matchId, jobId: docRef.id, clientId: uid, artisanId,

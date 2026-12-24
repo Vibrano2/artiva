@@ -4,6 +4,7 @@ import { SkeletonLoader } from '../components/SkeletonLoader';
 import { useApp } from '../context/AppContext';
 import { ApiService, formatScheduled } from '../services';
 import { Repeat, Pause, Play, SkipForward, X, Check, Plus } from 'lucide-react';
+import { OrgBookingPicker, orgPickerInitial } from '../components/OrgBookingPicker';
 
 const CADENCE_LABEL = { weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly' };
 const STATUS_LABEL = {
@@ -21,7 +22,7 @@ const STATUS_LABEL = {
  * is never auto-charged, and an unpaid visit auto-cancels at its deadline.
  */
 export function RecurringPlansScreen() {
-  const { currentUser, navigateTo, showToast, t } = useApp();
+  const { currentUser, navigateTo, showToast, t, routeParams } = useApp();
   const isClient = currentUser?.role !== 'artisan';
   const [plans, setPlans] = useState([]);
   const [jobs, setJobs] = useState([]);
@@ -30,6 +31,7 @@ export function RecurringPlansScreen() {
   const [error, setError] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [showCreate, setShowCreate] = useState(false);
+  const [orgBooking, setOrgBooking] = useState(() => orgPickerInitial(routeParams));
   const [form, setForm] = useState({
     source: '', cadence: 'weekly', startDate: '', timeLocal: '10:00',
     durationMinutes: 120, budget: '', description: '', endDate: '', maxOccurrences: '',
@@ -82,7 +84,11 @@ export function RecurringPlansScreen() {
     const artisanId = kind === 'job' ? sourceJob?.artisan_id : id;
     setBusyId('create');
     try {
-      await ApiService.createRecurringPlan({
+      if (orgBooking?.org_id && !orgBooking.property_id) {
+        showToast('Select the property this plan is for, or book as personal.', 'error');
+        return;
+      }
+      const result = await ApiService.createRecurringPlan({
         artisan_id: artisanId,
         source_job_id: kind === 'job' ? id : undefined,
         trade: sourceJob?.trade,
@@ -95,7 +101,14 @@ export function RecurringPlansScreen() {
         duration_minutes: Number(form.durationMinutes),
         end_date: form.endDate || undefined,
         max_occurrences: form.maxOccurrences ? Number(form.maxOccurrences) : undefined,
+        ...(orgBooking?.org_id ? { org_id: orgBooking.org_id, property_id: orgBooking.property_id } : {}),
       });
+      if (result?.approval_required) {
+        showToast('Approval requested. No recurring plan has been created yet.', 'info');
+        setShowCreate(false);
+        navigateTo('organizations');
+        return;
+      }
       showToast('Recurring plan proposed. The artisan must accept it before visits are created.', 'success');
       setShowCreate(false);
       await load();
@@ -152,6 +165,7 @@ export function RecurringPlansScreen() {
 
         {isClient && showCreate && (
           <form onSubmit={create} className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+            <OrgBookingPicker value={orgBooking} onChange={setOrgBooking} />
             <div>
               <label className={labelCls}>Artisan (favorite or past job)</label>
               <select

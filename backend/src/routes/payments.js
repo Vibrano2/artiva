@@ -127,6 +127,35 @@ router.post('/webhook', asyncHandler(async (req, res) => {
     return res.status(401).json({ success: false, error: 'Invalid signature' });
   }
   const event = req.body;
+  // Artiva Pro events share this canonical Paystack webhook: Pro charges
+  // (artiva_pro_* references / metadata) and subscription lifecycle events
+  // are applied by the Pro service, never as escrow payments.
+  const ArtivaPro = require('../services/artivaPro');
+  try {
+    const proResult = await ArtivaPro.handleWebhookEvent(event, rawBody);
+    if (proResult.handled) {
+      return res.status(200).json({
+        received: true, processed: proResult.processed !== false, ...proResult,
+      });
+    }
+  } catch (err) {
+    Logger.error(`Webhook ${event?.event} (Pro) not applied: ${err.message}`);
+    return res.status(200).json({ received: true, processed: false, error: err.code || 'PROCESSING_ERROR' });
+  }
+  // Materials orders share this webhook: materials_* references fund the
+  // separate materials escrow, never the job escrow.
+  const Materials = require('../services/materials');
+  try {
+    const materialsResult = await Materials.handleWebhookEvent(event);
+    if (materialsResult.handled) {
+      return res.status(200).json({
+        received: true, processed: materialsResult.processed !== false, ...materialsResult,
+      });
+    }
+  } catch (err) {
+    Logger.error(`Webhook ${event?.event} (materials) not applied: ${err.message}`);
+    return res.status(200).json({ received: true, processed: false, error: err.code || 'PROCESSING_ERROR' });
+  }
   if (event?.event === 'charge.success' && event.data?.reference) {
     try {
       await EscrowService.markPaymentPaid(event.data.reference, event.data);

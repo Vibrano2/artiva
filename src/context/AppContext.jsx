@@ -22,7 +22,11 @@ const screenPaths = {
   login: '/login',
   signup: '/signup',
   help_center: '/help-center',
+  support: '/support',
+  organizations: '/organizations',
   safety: '/safety-security',
+  guarantee: '/guarantee',
+  artisan_academy: '/academy',
   safety_centre: '/safety-centre',
   terms: '/terms',
   privacy: '/privacy',
@@ -51,6 +55,15 @@ export function parseRoute(pathname) {
   }
   if (parts.length === 2 && parts[0] === 'job-status') {
     return { screen: 'shared_job_status', params: { token: parts[1] } };
+  }
+  if (parts.length === 2 && parts[0] === 'help-center') {
+    return { screen: 'help_center', params: { slug: parts[1] } };
+  }
+  if (parts.length === 3 && parts[0] === 'support' && parts[1] === 'ticket') {
+    return { screen: 'support_ticket', params: { token: parts[2] } };
+  }
+  if (parts.length === 2 && parts[0] === 'org-invite') {
+    return { screen: 'org_invite', params: { token: parts[1] } };
   }
   return { screen: pathScreens[pathname] || 'home', params: {} };
 }
@@ -89,8 +102,20 @@ const screenMetadata = {
     description: 'Create an Artiva client account or apply as an artisan to manage local service jobs.'
   },
   help_center: {
-    title: 'Help Center & FAQs | Artiva Support',
-    description: 'Find answers about hiring artisans, posting jobs, job payments, and identity review on Artiva.'
+    title: 'Help Centre | Artiva Support',
+    description: 'Find answers about escrow, disputes, safety, payments, quotes and verification on Artiva.'
+  },
+  artisan_academy: {
+    title: 'Artisan Academy | Artiva',
+    description: 'Onboarding checklist and Artiva internal training modules for artisans.'
+  },
+  guarantee: {
+    title: 'Guarantee Fund | Artiva',
+    description: 'Whether the Artiva guarantee fund is active, the levy, per-job cap, claim window and exclusions.'
+  },
+  support: {
+    title: 'Contact Support | Artiva',
+    description: 'Open a support ticket and track replies from the Artiva team.'
   },
   safety: {
     title: 'Safety & Security Safeguards | Artiva',
@@ -172,6 +197,18 @@ export function AppProvider({ children }) {
   const [activeArtisan, setActiveArtisan] = useState(null);
   const [activeMatchId, setActiveMatchId] = useState(null);
   const [postJobInitialTrade, setPostJobInitialTrade] = useState(null);
+  // Organisation context: null = personal. Persisted per device; the
+  // server still enforces membership/role on every org request.
+  const [activeOrgId, setActiveOrgIdState] = useState(() => {
+    try { return window.localStorage.getItem('artiva_active_org_id') || null; } catch { return null; }
+  });
+  const setActiveOrgId = useCallback((orgId) => {
+    setActiveOrgIdState(orgId || null);
+    try {
+      if (orgId) window.localStorage.setItem('artiva_active_org_id', orgId);
+      else window.localStorage.removeItem('artiva_active_org_id');
+    } catch { /* storage unavailable */ }
+  }, []);
   const [isOffline, setIsOffline] = useState(() => navigator.onLine === false);
   const [toast, setToast] = useState(null);
   const [language, setLanguageState] = useState(
@@ -275,6 +312,7 @@ export function AppProvider({ children }) {
     setActiveArtisan(null);
     setActiveMatchId(null);
     setPostJobInitialTrade(null);
+    setActiveOrgId(null);
     setCurrentScreen('onboarding');
     try {
       await ApiService.logout();
@@ -367,6 +405,8 @@ export function AppProvider({ children }) {
     setActiveMatchId,
     postJobInitialTrade,
     setPostJobInitialTrade,
+    activeOrgId,
+    setActiveOrgId,
     isOffline,
     setIsOffline,
     toast,

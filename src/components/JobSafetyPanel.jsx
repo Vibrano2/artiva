@@ -30,7 +30,11 @@ function formatWhen(iso) {
   });
 }
 
-export function JobSafetyPanel({ job }) {
+export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
+  // Recent chat message ids attached to report/block as metadata-only
+  // evidence (voice notes flagged; no text/audio copied server-side).
+  const evidence = evidenceMessageIds.length
+    ? { message_ids: evidenceMessageIds.slice(-20) } : {};
   const { navigateTo, showToast, t } = useApp();
   const jobId = job?.job_id || job?.id;
   const [state, setState] = useState(null);
@@ -199,6 +203,7 @@ export function JobSafetyPanel({ job }) {
       category: reportCategory,
       description: reportText.trim(),
       job_id: jobId,
+      ...evidence,
     }));
     if (result) {
       setReportOpen(false);
@@ -213,7 +218,7 @@ export function JobSafetyPanel({ job }) {
     } else {
       await run(
         'block',
-        () => ApiService.blockUser(state.counterparty_id),
+        () => ApiService.blockUser(state.counterparty_id, { job_id: jobId, ...evidence }),
         'Blocked. You will not be matched with each other again. This job is unaffected.',
       );
     }

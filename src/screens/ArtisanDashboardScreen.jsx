@@ -9,7 +9,8 @@ import { ReferralCard } from '../components/ReferralCard';
 import { AvailabilityEditor } from '../components/AvailabilityEditor';
 import { UpcomingJobs } from '../components/UpcomingJobs';
 import { TrustProgress } from '../components/TrustProgress';
-import { Lock, DollarSign, Award, Star, ShieldCheck, Power, MessageSquare, FileText, MapPin, Scale, Wallet, ChevronRight, Repeat, Inbox, Tag, Globe } from 'lucide-react';
+import { OnboardingChecklistCard } from '../components/OnboardingChecklistCard';
+import { Lock, DollarSign, Award, Star, ShieldCheck, Power, MessageSquare, FileText, MapPin, Scale, Wallet, ChevronRight, Repeat, Inbox, Tag, Globe, LifeBuoy, Crown, Package } from 'lucide-react';
 
 export function ArtisanDashboardScreen({ artisanId }) {
   const { navigateTo, currentUser, showToast, t } = useApp();
@@ -104,6 +105,8 @@ export function ArtisanDashboardScreen({ artisanId }) {
 
         <TrustProgress />
 
+        <OnboardingChecklistCard />
+
         <WhatsAppAlertsToggle />
 
         <button
@@ -177,6 +180,20 @@ export function ArtisanDashboardScreen({ artisanId }) {
           <ChevronRight className="w-4 h-4 text-slate-400" />
         </button>
 
+        <button
+          onClick={() => navigateTo('artisan_pro')}
+          className="w-full bg-white p-4 rounded-2xl border border-amber-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-amber-50 rounded-xl"><Crown className="w-4 h-4 text-amber-700" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">Artiva Pro</span>
+              <span className="block text-[11px] text-slate-500">Lower commission, ranking boost, extra invites and profile analytics</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
         <UpcomingJobs jobs={jobs} onChanged={loadDashboard} />
 
         <AvailabilityEditor />
@@ -204,6 +221,35 @@ export function ArtisanDashboardScreen({ artisanId }) {
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.safetyCentre')}</span>
               <span className="block text-[11px] text-slate-500">Emergency contacts, blocked users, reports & SOS</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+
+<button
+          onClick={() => navigateTo('guarantee_claims')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><ShieldCheck className="w-4 h-4 text-[#16858F]" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">{t('guarantee.myClaims')}</span>
+              <span className="block text-[11px] text-slate-500">{t('guarantee.dashboardNote')}</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+        <button
+          onClick={() => navigateTo('support')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><LifeBuoy className="w-4 h-4 text-[#16858F]" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">{t('support.contactSupport')}</span>
+              <span className="block text-[11px] text-slate-500">{t('support.myTickets')}</span>
             </span>
           </span>
           <ChevronRight className="w-4 h-4 text-slate-400" />
@@ -317,7 +363,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
                   </div>
 
                   {['matched', 'in_progress'].includes(j.status) && (
-                    <div className="grid grid-cols-4 gap-2 pt-1 border-t border-slate-100">
+                    <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100">
                       <button
                         onClick={() => navigateTo('chat_screen', { job: j })}
                         className="flex-1 py-2 bg-[#E8F5F6] text-[#16858F] text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-[#16858F] hover:text-white transition-colors"
@@ -331,6 +377,13 @@ export function ArtisanDashboardScreen({ artisanId }) {
                       >
                         <FileText className="w-3.5 h-3.5" />
                         Proforma
+                      </button>
+                      <button
+                        onClick={() => navigateTo('artisan_materials', { job: j })}
+                        className="flex-1 py-2 bg-[#E8F5F6] text-[#16858F] text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-[#16858F] hover:text-white transition-colors"
+                      >
+                        <Package className="w-3.5 h-3.5" />
+                        Materials
                       </button>
                       <button
                         onClick={() => navigateTo('live_tracking', { job: j })}

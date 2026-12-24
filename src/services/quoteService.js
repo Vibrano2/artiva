@@ -74,13 +74,16 @@ export const QuoteService = {
    * Accept one quote. Returns { job, match_id, agreed_price } — the caller
    * proceeds to checkout with the agreed price as the job value.
    */
-  async acceptQuote(jobId, quoteId) {
+  async acceptQuote(jobId, quoteId, options = {}) {
     const response = await fetchWithAuth(
       `/api/jobs/${encodePath(jobId)}/quotes/${encodePath(quoteId)}/accept`,
-      { method: 'POST' }
+      { method: 'POST', body: JSON.stringify(options) }
     );
     const data = response.data || {};
     return {
+      approval_required: Boolean(data.approval_required),
+      approval: data.approval || null,
+      message: response.message,
       job: data.job ? normalizeJob(data.job) : null,
       match_id: data.match_id || null,
       agreed_price: data.agreed_price != null ? Number(data.agreed_price) : null,

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Bell, Briefcase, CheckCircle2, Clock, FileText, Inbox, Lock, MapPin, Navigation, Receipt,
-  RotateCcw, Scale, ShieldCheck, ShieldX, Timer, Wallet, MessageSquare, Gift, Repeat, XCircle, Tag } from 'lucide-react';
+  RotateCcw, Scale, ShieldCheck, ShieldX, Timer, Wallet, MessageSquare, Gift, Repeat, XCircle, Tag, LifeBuoy } from 'lucide-react';
 import { ApiService } from '../services';
 import { useApp } from '../context/AppContext';
 
@@ -59,6 +59,9 @@ const TYPE_META = {
   safety_sos_cancelled_admin: { label: 'SOS cancelled (false alarm)', Icon: ShieldCheck },
   safety_report_admin: { label: 'New user report', Icon: ShieldX },
   safety_incident_resolved: { label: 'SOS incident resolved', Icon: ShieldCheck },
+  support_reply: { labelKey: 'notifications.supportReply', Icon: LifeBuoy },
+  support_ticket_admin: { label: 'New support ticket', Icon: LifeBuoy },
+  support_reply_admin: { label: 'Support ticket reply', Icon: LifeBuoy },
 };
 
 function metaFor(type) {

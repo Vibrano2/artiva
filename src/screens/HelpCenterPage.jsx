@@ -1,48 +1,81 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Footer } from '../components/Footer';
 import { Navbar } from '../components/Navbar';
 import { useApp } from '../context/AppContext';
-import { ArrowRight, ChevronDown, CircleHelp, Mail, ShieldCheck } from 'lucide-react';
+import { ApiService } from '../services';
+import { ArrowLeft, ChevronRight, CircleHelp, LifeBuoy, Search, ShieldCheck } from 'lucide-react';
 
-const helpTopics = [
-  {
-    id: 'finding',
-    title: 'Finding and hiring an artisan',
-    description: 'How to browse profiles, compare quotes, and submit a job request.',
-    details: 'You can explore artisans by trade (Plumbers, Electricians, Carpenters, AC technicians, Painters, and more) and location in Life Camp Abuja. Once you submit a job post with your requirements, Artiva matches you with proximity-ranked verified craftspeople ready to accept your request.'
-  },
-  {
-    id: 'escrow',
-    title: 'How pay-per-job escrow protection works',
-    description: 'Learn when payments are held and how they are released after completion.',
-    details: 'When you confirm a match, payment is collected via Paystack and held by the platform for that job until completion is confirmed. After the job is completed on-site and you confirm completion, Artiva submits the payout and records its final status from Paystack.'
-  },
-  {
-    id: 'verification',
-    title: 'Artisan identity and profile review',
-    description: 'Understand the identity and profile checks required to join Artiva.',
-    details: 'Before an artisan profile is made available, an administrator reviews the submitted identity document, NIN details, payout-account setup, and work samples. This is an identity and profile review, not a criminal background check.'
-  },
-  {
-    id: 'tracking',
-    title: 'Artisan arrival status',
-    description: 'How journey and arrival updates work when an artisan is on the way.',
-    details: 'The artisan can mark the journey as started and then mark arrival. Artiva displays these status updates but does not collect or show precise GPS location in this release.'
-  },
-  {
-    id: 'issues',
-    title: 'Disputes, cancellations & refunds',
-    description: 'What happens if a job cannot be completed or needs resolution.',
-    details: 'If an artisan cannot complete the job or there is a disagreement over scope, contact support before confirming completion. An eligible refund can be submitted after investigation, and its final status is confirmed by Paystack.'
-  }
-];
+const CATEGORY_LABELS = {
+  payments_escrow: 'Payments & escrow',
+  disputes_refunds: 'Disputes & refunds',
+  safety: 'Safety',
+  account_verification: 'Account & verification',
+  jobs_quotes: 'Jobs & quotes',
+  scheduling: 'Scheduling',
+  catalogue: 'Fixed-price services',
+  promo_wallet: 'Promo & wallet',
+  payouts_earnings: 'Payouts & earnings',
+  referrals: 'Referrals',
+  support: 'Support',
+};
 
-export function HelpCenterPage() {
-  const { navigateTo } = useApp();
-  const [expandedId, setExpandedId] = useState('finding');
+export const helpCategoryLabel = (category) => CATEGORY_LABELS[category] || category;
 
-  const toggleTopic = (id) => {
-    setExpandedId(prev => prev === id ? null : id);
+/**
+ * Help centre: public articles from /api/help (published only), with
+ * search + category filters and per-article detail. Article language
+ * follows the app language with English fallback (server-reported).
+ */
+export function HelpCenterPage({ initialSlug = null }) {
+  const { navigateTo, t, language, showToast } = useApp();
+  const [articles, setArticles] = useState(null);
+  const [categories, setCategories] = useState([]);
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const [openArticle, setOpenArticle] = useState(null);
+  const [loadError, setLoadError] = useState(null);
+
+  const load = useCallback(async (q, cat) => {
+    try {
+      const [list, cats] = await Promise.all([
+        ApiService.getHelpArticles({ search: q, category: cat, lang: language }),
+        ApiService.getHelpCategories(language),
+      ]);
+      setArticles(list);
+      setCategories(cats);
+      setLoadError(null);
+    } catch (err) {
+      setArticles([]);
+      setLoadError(err?.message || t('support.loadError'));
+    }
+  }, [language, t]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => { void load(search.trim(), category); }, search ? 300 : 0);
+    return () => clearTimeout(timer);
+  }, [load, search, category]);
+
+  useEffect(() => {
+    if (!initialSlug) return;
+    ApiService.getHelpArticle(initialSlug, language)
+      .then((article) => { if (article) setOpenArticle(article); })
+      .catch(() => showToast(t('support.loadError'), 'error'));
+  }, [initialSlug, language, showToast, t]);
+
+  const openDetail = async (slug) => {
+    try {
+      const article = await ApiService.getHelpArticle(slug, language);
+      setOpenArticle(article);
+      window.history.pushState({}, '', `/help-center/${slug}`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      showToast(err?.message || t('support.loadError'), 'error');
+    }
+  };
+
+  const backToList = () => {
+    setOpenArticle(null);
+    window.history.pushState({}, '', '/help-center');
   };
 
   return (
@@ -51,76 +84,130 @@ export function HelpCenterPage() {
       <main className="flex-1">
         <section className="bg-splash-radial text-white py-14 px-4 sm:px-6 lg:px-8 text-center">
           <CircleHelp className="w-8 h-8 text-[#16D4C6] mx-auto mb-3" strokeWidth={1.6} />
-          <h1 className="text-2xl sm:text-4xl font-extrabold font-['Outfit']">Help Center & FAQs</h1>
-          <p className="text-xs sm:text-sm text-slate-200 max-w-xl mx-auto mt-2">Helpful answers for clients and artisans using Artiva.</p>
+          <h1 className="text-2xl sm:text-4xl font-extrabold font-['Outfit']">{t('support.title')}</h1>
+          <p className="text-xs sm:text-sm text-slate-200 max-w-xl mx-auto mt-2">{t('support.subtitle')}</p>
+          {!openArticle && (
+            <div className="max-w-xl mx-auto mt-6 relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={t('support.searchPlaceholder')}
+                aria-label={t('support.searchPlaceholder')}
+                className="w-full pl-11 pr-4 py-3 rounded-2xl text-sm text-[#0E3B40] focus:outline-hidden focus:ring-2 focus:ring-[#16D4C6]"
+              />
+            </div>
+          )}
         </section>
 
-        <section className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-4">
-          <div className="space-y-3">
-            {helpTopics.map((topic) => {
-              const isExpanded = expandedId === topic.id;
-              return (
-                <div
-                  key={topic.id}
-                  className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden transition-all"
+        <section className="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-5">
+          {openArticle ? (
+            <article className="bg-white rounded-2xl border border-slate-200 p-6">
+              <button
+                type="button"
+                onClick={backToList}
+                className="text-xs font-bold text-[#16858F] flex items-center gap-1 mb-4 btn-press"
+              >
+                <ArrowLeft className="w-4 h-4" /> {t('support.backToHelp')}
+              </button>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#16858F]">
+                {helpCategoryLabel(openArticle.category)}
+              </p>
+              <h2 className="text-xl font-extrabold text-[#0E3B40] font-['Outfit'] mt-1">{openArticle.title}</h2>
+              {openArticle.language !== language && (
+                <p className="text-[11px] text-slate-500 mt-2">
+                  This article is not translated yet, so it is shown in English.
+                </p>
+              )}
+              <div className="text-sm text-slate-600 leading-relaxed whitespace-pre-wrap mt-4">
+                {openArticle.body}
+              </div>
+            </article>
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCategory('')}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold btn-press ${category === '' ? 'bg-[#16858F] text-white' : 'bg-white border border-slate-200 text-[#0E3B40]'}`}
                 >
+                  {t('support.allCategories')}
+                </button>
+                {categories.map(({ category: cat }) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategory(cat === category ? '' : cat)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold btn-press ${category === cat ? 'bg-[#16858F] text-white' : 'bg-white border border-slate-200 text-[#0E3B40]'}`}
+                  >
+                    {helpCategoryLabel(cat)}
+                  </button>
+                ))}
+              </div>
+
+              {articles === null ? (
+                <p className="text-sm text-slate-500">{t('common.loading')}</p>
+              ) : loadError ? (
+                <div className="bg-white rounded-2xl border border-slate-200 p-5">
+                  <p className="text-sm text-slate-600">{loadError}</p>
                   <button
                     type="button"
-                    onClick={() => toggleTopic(topic.id)}
-                    className="w-full p-5 text-left flex items-center justify-between gap-4 hover:bg-slate-50/60 transition-colors"
-                    aria-expanded={isExpanded}
+                    onClick={() => load(search.trim(), category)}
+                    className="mt-3 px-4 py-2 bg-[#16858F] text-white text-xs font-bold rounded-xl btn-press"
                   >
-                    <div>
-                      <span className="block font-bold text-[#0E3B40] text-sm sm:text-base font-['Outfit']">{topic.title}</span>
-                      <span className="block text-xs text-slate-500 mt-0.5">{topic.description}</span>
-                    </div>
-                    <ChevronDown className={`w-5 h-5 text-[#16858F] flex-shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
+                    {t('common.retry')}
                   </button>
-
-                  {isExpanded && (
-                    <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100 bg-slate-50/40">
-                      {topic.details}
-                    </div>
-                  )}
                 </div>
-              );
-            })}
+              ) : articles.length === 0 ? (
+                <p className="text-sm text-slate-500">{t('support.noArticles')}</p>
+              ) : (
+                <div className="space-y-3">
+                  {articles.map((article) => (
+                    <button
+                      key={article.slug}
+                      type="button"
+                      onClick={() => openDetail(article.slug)}
+                      className="w-full bg-white rounded-2xl border border-slate-200 p-5 text-left flex items-center justify-between gap-4 hover:bg-slate-50/60 transition-colors btn-press"
+                    >
+                      <span>
+                        <span className="block text-[11px] font-bold uppercase tracking-wider text-[#16858F]">
+                          {helpCategoryLabel(article.category)}
+                        </span>
+                        <span className="block font-bold text-[#0E3B40] text-sm sm:text-base font-['Outfit'] mt-0.5">
+                          {article.title}
+                        </span>
+                      </span>
+                      <ChevronRight className="w-5 h-5 text-[#16858F] flex-shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <LifeBuoy className="w-5 h-5 text-[#16858F] flex-shrink-0 mt-0.5" />
+              <div>
+                <h4 className="font-bold text-[#0E3B40] text-sm">{t('support.stillNeedHelp')}</h4>
+                <p className="text-xs text-slate-500">{t('support.emergencyNote')}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigateTo('support')}
+              className="w-full sm:w-auto px-4 py-2.5 bg-[#16858F] hover:bg-[#0E5C63] text-white text-xs font-bold rounded-xl btn-press"
+            >
+              {t('support.contactSupport')}
+            </button>
           </div>
 
           <div className="bg-[#E8F5F6] border border-[#16858F]/20 rounded-2xl p-5 flex items-start gap-3">
             <ShieldCheck className="w-5 h-5 text-[#16858F] flex-shrink-0 mt-0.5" />
-            <div>
-              <h4 className="text-xs font-bold text-[#0E3B40] uppercase tracking-wider mb-1">Instant Account Access</h4>
-              <p className="text-xs text-[#0E3B40] leading-relaxed">
-                Need to access your active jobs? Sign in with your registered phone number to receive your secure SMS verification code.
-              </p>
-            </div>
+            <p className="text-xs text-[#0E3B40] leading-relaxed">
+              For a job where payment is held, opening a dispute on the job freezes the funds while Artiva reviews it.
+            </p>
           </div>
-
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div>
-              <h4 className="font-bold text-[#0E3B40] text-sm">Still have questions?</h4>
-              <p className="text-xs text-slate-500">Contact the support team by email for assistance.</p>
-            </div>
-            <div className="flex items-center gap-3 w-full sm:w-auto">
-              <a
-                href="mailto:support@artiva.ng"
-                className="flex-1 sm:flex-none px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-[#0E3B40] text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 transition-colors"
-              >
-                <Mail className="w-4 h-4 text-[#16858F]" />
-                <span>Email Us</span>
-              </a>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => navigateTo('find_artisans')}
-            className="w-full py-3.5 bg-[#16858F] hover:bg-[#0E5C63] text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 shadow-xs transition-all btn-press"
-          >
-            <span>Find an Artisan Now</span>
-            <ArrowRight className="w-4 h-4" />
-          </button>
         </section>
       </main>
       <Footer />

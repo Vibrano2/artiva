@@ -11,7 +11,7 @@ import { ReferralCard } from '../components/ReferralCard';
 import { RebookSheet } from '../components/RebookSheet';
 import { UpcomingJobs } from '../components/UpcomingJobs';
 import { useFavoriteIds } from '../components/FavoriteButton';
-import { Plus, MapPin, Wrench, ChevronRight, Clock, Scale, Receipt, Heart, Repeat, FileText, Wallet, Tag, Users, ShieldCheck } from 'lucide-react';
+import { Plus, MapPin, Wrench, ChevronRight, Clock, Scale, Receipt, Heart, Repeat, FileText, Wallet, Tag, Users, ShieldCheck, LifeBuoy, Building2, Package } from 'lucide-react';
 
 export function ClientDashboardScreen() {
   const { navigateTo, currentUser, showToast, t } = useApp();
@@ -216,6 +216,63 @@ export function ClientDashboardScreen() {
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.safetyCentre')}</span>
               <span className="block text-[11px] text-slate-500">Emergency contacts, blocked users, reports & SOS</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+
+        <button
+          onClick={() => navigateTo('client_materials')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Package className="w-4 h-4 text-[#16858F]" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">{t('materials.title')}</span>
+              <span className="block text-[11px] text-slate-500">{t('materials.dashboardNote')}</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+        <button
+          onClick={() => navigateTo('organizations')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Building2 className="w-4 h-4 text-[#16858F]" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">{t('org.title')}</span>
+              <span className="block text-[11px] text-slate-500">{t('org.dashboardNote')}</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+<button
+          onClick={() => navigateTo('guarantee_claims')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><ShieldCheck className="w-4 h-4 text-[#16858F]" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">{t('guarantee.myClaims')}</span>
+              <span className="block text-[11px] text-slate-500">{t('guarantee.dashboardNote')}</span>
+            </span>
+          </span>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+        <button
+          onClick={() => navigateTo('support')}
+          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
+        >
+          <span className="flex items-center gap-2.5">
+            <span className="p-2 bg-[#E8F5F6] rounded-xl"><LifeBuoy className="w-4 h-4 text-[#16858F]" /></span>
+            <span>
+              <span className="block font-bold text-xs text-[#0E3B40]">{t('support.contactSupport')}</span>
+              <span className="block text-[11px] text-slate-500">{t('support.myTickets')}</span>
             </span>
           </span>
           <ChevronRight className="w-4 h-4 text-slate-400" />

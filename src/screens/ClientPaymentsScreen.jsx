@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Header } from '../components/Header';
-import { ApiService, formatNaira } from '../services';
+import { ApiService, formatKobo, formatNaira } from '../services';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { Receipt, Printer, ArrowLeft, Wallet, Repeat } from 'lucide-react';
 import { RebookSheet } from '../components/RebookSheet';
+import { useApp } from '../context/AppContext';
 
 const STATUS_STYLES = {
   paid: 'bg-emerald-100 text-emerald-800',
@@ -40,10 +41,17 @@ function formatDate(iso) {
 }
 
 function ReceiptView({ receipt, onBack }) {
+  const { navigateTo } = useApp();
   const rows = [
     ['Job budget', formatNaira(receipt.budget)],
     ['Platform fee', formatNaira(receipt.platform_fee)],
   ];
+  if (receipt.guarantee_levy?.kobo > 0) {
+    rows.push([
+      `Guarantee levy${receipt.guarantee?.levy_percent ? ` (${receipt.guarantee.levy_percent}%)` : ''}`,
+      formatNaira(receipt.guarantee_levy),
+    ]);
+  }
   if (receipt.promo_discount?.kobo > 0) {
     rows.push([`Promo discount${receipt.promo_code ? ` (${receipt.promo_code})` : ''}`, `−${formatNaira(receipt.promo_discount)}`]);
   }
@@ -132,6 +140,25 @@ function ReceiptView({ receipt, onBack }) {
           {OUTCOME_COPY[receipt.outcome] || `Escrow status: ${receipt.escrow_status || 'unknown'}.`}
           {receipt.disputed ? ' A dispute is currently open on this job and funds are frozen.' : ''}
         </p>
+        {receipt.guarantee && (
+          <div className="text-[11px] text-slate-500 bg-[#F4F8F8] rounded-xl p-3 space-y-2 no-print">
+            <p>
+              Guarantee levy paid for this job: cover up to {formatKobo(receipt.guarantee.cap_kobo)}
+              {' '}for eligible damage, incomplete work or theft, claimed within{' '}
+              {receipt.guarantee.claim_window_days} days after completion with photo evidence.
+              {receipt.guarantee.levy_refunded?.kobo > 0
+                ? ` Levy refunded: ${formatNaira(receipt.guarantee.levy_refunded)}.`
+                : ''}
+            </p>
+            <button
+              type="button"
+              onClick={() => navigateTo('guarantee_claims', { routeParams: { jobId: receipt.job?.id } })}
+              className="font-bold text-[#16858F] underline"
+            >
+              Open or view a guarantee claim for this job
+            </button>
+          </div>
+        )}
         {receipt.references?.transfer && (
           <p className="text-[10px] text-slate-400 break-all">Transfer ref: {receipt.references.transfer}</p>
         )}

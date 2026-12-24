@@ -6,7 +6,9 @@ import {
 import { Header } from '../components/Header';
 import { FavoriteButton, useFavoriteIds } from '../components/FavoriteButton';
 import { ScheduleFields, schedulePayload } from '../components/ScheduleFields';
+import { OrgBookingPicker } from '../components/OrgBookingPicker';
 import { TrustChips } from '../components/TrustBadges';
+import { ProChip } from '../components/ProChip';
 import { useApp } from '../context/AppContext';
 import { ApiService, formatKobo, resolveApiUrl } from '../services';
 import { setPageMeta } from '../utils/seo';
@@ -29,6 +31,7 @@ export function PublicArtisanProfileScreen({ slug }) {
   const [description, setDescription] = useState('');
   const [budget, setBudget] = useState('');
   const [location, setLocation] = useState('');
+  const [orgBooking, setOrgBooking] = useState(null);
   const [schedule, setSchedule] = useState({ mode: 'asap', scheduledFor: '', durationMinutes: 120 });
   const [booking, setBooking] = useState(false);
 
@@ -99,7 +102,8 @@ export function PublicArtisanProfileScreen({ slug }) {
     if (!description.trim()) { showToast('Describe the work you need done.', 'error'); return; }
     const amount = Number(budget);
     if (!Number.isFinite(amount) || amount <= 0) { showToast('Enter your budget for this job (₦).', 'error'); return; }
-    if (!location.trim()) { showToast('Enter the address/area where the work will be done.', 'error'); return; }
+    if (orgBooking?.org_id && !orgBooking.property_id) { showToast('Select the property this booking is for, or book as personal.', 'error'); return; }
+    if (!orgBooking?.org_id && !location.trim()) { showToast('Enter the address/area where the work will be done.', 'error'); return; }
     if (schedule.mode === 'scheduled' && !schedule.scheduledFor) {
       showToast('Pick a date and time, or choose as soon as possible.', 'error');
       return;
@@ -109,9 +113,17 @@ export function PublicArtisanProfileScreen({ slug }) {
       const result = await ApiService.bookFromProfile(profile.slug, {
         description: description.trim(),
         budget: amount,
-        location: location.trim(),
+        ...(orgBooking?.org_id
+          ? { org_id: orgBooking.org_id, property_id: orgBooking.property_id }
+          : { location: location.trim() }),
         ...schedulePayload(schedule),
       });
+      if (result.approval_required) {
+        showToast(result.message || 'Approval requested. The artisan has not been booked yet.', 'info');
+        setHireOpen(false);
+        navigateTo('organizations');
+        return;
+      }
       showToast(result.message || 'Booked. Pay through escrow to confirm.', 'success');
       setHireOpen(false);
       navigateTo('chat_screen', { job: result.job });
@@ -187,7 +199,10 @@ export function PublicArtisanProfileScreen({ slug }) {
                   <MapPin className="w-3.5 h-3.5" /> {place}
                 </p>
               )}
-              <TrustChips artisan={profile} maxBadges={6} className="mt-2" />
+              <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                <ProChip artisan={profile} />
+                <TrustChips artisan={profile} maxBadges={6} />
+              </div>
               <p className="text-xs mt-1.5">
                 {profile.is_available
                   ? <span className="text-emerald-600 font-bold">Available now</span>
@@ -387,6 +402,8 @@ export function PublicArtisanProfileScreen({ slug }) {
                 Plus ₦500 platform fee at checkout. Held in escrow until you confirm completion.
               </span>
             </label>
+            <OrgBookingPicker value={orgBooking} onChange={setOrgBooking} />
+            {!orgBooking?.org_id && (
             <label className="block space-y-1.5">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Address / area</span>
               <input
@@ -395,6 +412,7 @@ export function PublicArtisanProfileScreen({ slug }) {
                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#16858F] focus:outline-hidden"
               />
             </label>
+            )}
             <ScheduleFields value={schedule} onChange={setSchedule} />
             <button
               type="button" onClick={submitHire} disabled={booking}

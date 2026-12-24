@@ -142,6 +142,12 @@ export function ClientQuotesScreen() {
     setActionError(null);
     try {
       const result = await ApiService.acceptQuote(jobId, confirmQuote.id);
+      if (result.approval_required) {
+        setConfirmQuote(null);
+        showToast(result.message || 'Approval requested. Nobody has been matched yet.', 'info');
+        navigateTo('organizations');
+        return;
+      }
       const agreedPrice = result.agreed_price ?? confirmQuote.price;
       if (!result.match_id) {
         // Accepted server-side but we cannot open checkout without a match.

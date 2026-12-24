@@ -3,7 +3,7 @@ import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { HeroGraphic } from '../components/HeroGraphic';
 import { useApp } from '../context/AppContext';
-import { ArrowRight, FilePenLine, HardHat, LockKeyhole, ShieldCheck, Tag, UsersRound } from 'lucide-react';
+import { ArrowRight, FilePenLine, HardHat, LockKeyhole, ShieldCheck, Sparkles, Tag, UsersRound } from 'lucide-react';
 
 export function HomeScreen() {
   const { navigateTo, setUserRole, t } = useApp();
@@ -51,6 +51,21 @@ export function HomeScreen() {
                 <span>I'm an Artisan</span>
               </button>
             </div>
+
+            <button
+              onClick={() => navigateTo('post_job', { routeParams: { helper: '1' } })}
+              className="flex items-start gap-2 text-left btn-press"
+            >
+              <Sparkles className="w-4 h-4 mt-0.5 flex-shrink-0 text-[#16D4C6]" />
+              <span>
+                <span className="block text-sm font-semibold text-[#16D4C6] hover:text-white transition-colors">
+                  {t('jobHelper.describeProblem')}
+                </span>
+                <span className="block text-[11px] text-muted leading-relaxed max-w-md">
+                  {t('jobHelper.entryHint')}
+                </span>
+              </span>
+            </button>
 
             <button
               onClick={() => navigateTo('catalogue')}

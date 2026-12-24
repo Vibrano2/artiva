@@ -149,6 +149,18 @@ const MESSAGE_TEMPLATES = {
     ig: 'Enyochala gị na Artiva. Ị nwere ike ịnata ọrụ ugbu a.',
     pcm: 'We don verify you for Artiva. You fit collect work now.',
   },
+  support_reply: {
+    ha: 'Tallafi ya amsa tikitinka {reference}. Buɗe Artiva don karanta amsar.',
+    yo: 'Ẹgbẹ́ ìrànlọ́wọ́ ti dáhùn sí tíkẹ́ẹ̀tì rẹ {reference}. Ṣí Artiva láti ka ìdáhùn náà.',
+    ig: 'Ndị nkwado azaghachila tiketi gị {reference}. Mepee Artiva ka ị gụọ azịza ya.',
+    pcm: 'Support don reply your ticket {reference}. Open Artiva read the reply.',
+  },
+  guarantee_claim_update: {
+    ha: 'An sabunta da’awarka ta garanti {reference}. Buɗe Artiva don ganin cikakken bayani.',
+    yo: 'Wọ́n ti ṣe àtúnṣe sí ẹ̀tọ́ garanti rẹ {reference}. Ṣí Artiva láti wo ẹ̀kúnrẹ́rẹ́.',
+    ig: 'Emeliteela nkwuputa garanti gi {reference}. Mepee Artiva ka i hu nkowa.',
+    pcm: 'Dem don update your guarantee claim {reference}. Open Artiva see the full tori.',
+  },
   verification_rejected: {
     ha: 'Ba a amince da tabbatarwarka ba tukuna. Buɗe Artiva don ganin abin da za a gyara.',
     yo: 'A kò tíì fọwọ́ sí ìṣàyẹ̀wò rẹ. Ṣí Artiva láti wo ohun tí o máa ṣe àtúnṣe.',
@@ -161,14 +173,15 @@ const MESSAGE_TEMPLATES = {
  * Localized in-app message for an event, or null when no template exists
  * (caller keeps its English message).
  */
-function localizedMessage(event, language, { trade, amountText } = {}) {
+function localizedMessage(event, language, { trade, amountText, reference } = {}) {
   const code = normalizeLanguage(language);
   if (!code || code === 'en') return null;
   const template = MESSAGE_TEMPLATES[event]?.[code];
   if (!template) return null;
   return template
     .replace('{trade}', trade || 'Artiva')
-    .replace('{amount}', amountText || '');
+    .replace('{amount}', amountText || '')
+    .replace('{reference}', reference || '');
 }
 
 module.exports = {

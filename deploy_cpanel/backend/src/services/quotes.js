@@ -6,6 +6,8 @@ const { MatchingService, normalizeTrade } = require('./matching');
 const { favoriteIds } = require('./favorites');
 const Scheduling = require('./scheduling');
 const Safety = require('./safety');
+const ArtivaPro = require('./artivaPro');
+const Organizations = require('./organizations');
 
 /**
  * Multi-quote ("get quotes") mode.
@@ -13,13 +15,21 @@ const Safety = require('./safety');
  * A client posts a job with mode 'quotes' and a target budget. Up to
  * QUOTE_INVITE_LIMIT (default 5) eligible artisans are invited — specific
  * favorites first, then other favorites in the trade, then matching rank.
+ * Artiva Pro: up to ARTIVA_PRO_EXTRA_INVITES (default 2) ADDITIONAL slots
+ * beyond the base cap may be filled, but only by Pro-entitled artisans
+ * (docs/ARTIVA_PRO.md). Eligibility rules are never overridden.
  * Quotes are SEALED: an artisan only ever sees their own quote; the client
  * (or admin) sees all. Accepting one quote transactionally matches the job
  * at that price and declines the rest.
  *
  * Collections:
  * - quoteInvites/{jobId}_{artisanId} {jobId, artisanId, clientId, status
- *   invited|quoted|declined|expired|closed, source favorite|system|specific}
+ *   invited|quoted|declined|expired|closed,
+ *   source favorite|system|specific|preferred_pool}
+ * Org jobs: the organisation's preferred artisan pool is invited first
+ * (after explicit specific picks), before favorites/system rank; pool
+ * members may also be named specifically without being favorites.
+ * Eligibility (verified/available/trade/slot/blocked) is unchanged.
  * - quotes/{jobId}_{artisanId} {jobId, artisanId, clientId, price (naira),
  *   priceKobo (integer), message, estimatedDurationMinutes,
  *   earliestAvailability, status active|withdrawn|accepted|declined|expired}
@@ -145,6 +155,16 @@ async function inviteIneligibility(jobId, job, artisanId) {
   return null;
 }
 
+
+/** Pro entitlement from the profile mirror, cached per invite round. */
+async function isProArtisan(artisanId, cache) {
+  if (cache.has(artisanId)) return cache.get(artisanId);
+  const snap = await fb.db.collection('artisanProfiles').doc(artisanId).get().catch(() => null);
+  const entitled = snap && snap.exists ? ArtivaPro.profileProEntitled(snap.data()) : false;
+  cache.set(artisanId, entitled);
+  return entitled;
+}
+
 async function writeInvite(jobId, job, artisanId, source) {
   const ref = fb.db.collection('quoteInvites').doc(inviteIdFor(jobId, artisanId));
   const existing = await ref.get();
@@ -172,17 +192,27 @@ async function writeInvite(jobId, job, artisanId, source) {
  */
 async function inviteForNewJob(jobId, job, specificIds = []) {
   const cap = Number(job.quoteInviteLimit) || quoteInviteLimit();
+  const hardCap = cap + ArtivaPro.extraInvites();
+  const proCache = new Map();
   const invited = [];
   const rejected = [];
   const seen = new Set();
   const favorites = new Set(await favoriteIds(job.clientId).catch(() => []));
+  const pool = job.orgId
+    ? await Organizations.preferredArtisanIds(job.orgId).catch(() => new Set())
+    : new Set();
 
   for (const artisanId of specificIds) {
     if (seen.has(artisanId)) continue;
     seen.add(artisanId);
-    if (invited.length >= cap) { rejected.push({ artisan_id: artisanId, reason: 'invite_limit_reached' }); continue; }
-    if (artisanId !== job.clientId && !favorites.has(artisanId)) {
+    if (invited.length >= hardCap) { rejected.push({ artisan_id: artisanId, reason: 'invite_limit_reached' }); continue; }
+    if (artisanId !== job.clientId && !favorites.has(artisanId) && !pool.has(artisanId)) {
       rejected.push({ artisan_id: artisanId, reason: 'not_favorite' });
+      continue;
+    }
+    // Beyond the base cap, only Pro artisans may take the extra slots.
+    if (invited.length >= cap && !(await isProArtisan(artisanId, proCache))) {
+      rejected.push({ artisan_id: artisanId, reason: 'invite_limit_reached' });
       continue;
     }
     const reason = await inviteIneligibility(jobId, job, artisanId);
@@ -196,21 +226,34 @@ async function inviteForNewJob(jobId, job, specificIds = []) {
   // still correctly excluded.
   const matches = await MatchingService.getMatchingArtisans(jobId).catch(() => []);
   const matchRank = new Map(matches.map((m, i) => [m.artisan.uid, i]));
+  const poolCandidates = [...pool]
+    .filter((id) => !seen.has(id) && id !== job.clientId)
+    .sort((a, b) => (matchRank.get(a) ?? Number.MAX_SAFE_INTEGER) - (matchRank.get(b) ?? Number.MAX_SAFE_INTEGER));
+  for (const artisanId of poolCandidates) {
+    if (invited.length >= hardCap) break;
+    seen.add(artisanId);
+    if (invited.length >= cap && !(await isProArtisan(artisanId, proCache))) continue;
+    const reason = await inviteIneligibility(jobId, job, artisanId);
+    if (reason) continue;
+    if (await writeInvite(jobId, job, artisanId, 'preferred_pool')) invited.push(artisanId);
+  }
   const favoriteCandidates = [...favorites]
     .filter((id) => !seen.has(id) && id !== job.clientId)
     .sort((a, b) => (matchRank.get(a) ?? Number.MAX_SAFE_INTEGER) - (matchRank.get(b) ?? Number.MAX_SAFE_INTEGER));
   for (const artisanId of favoriteCandidates) {
-    if (invited.length >= cap) break;
+    if (invited.length >= hardCap) break;
     seen.add(artisanId);
+    if (invited.length >= cap && !(await isProArtisan(artisanId, proCache))) continue;
     const reason = await inviteIneligibility(jobId, job, artisanId);
     if (reason) continue;
     if (await writeInvite(jobId, job, artisanId, 'favorite')) invited.push(artisanId);
   }
   for (const match of matches) {
-    if (invited.length >= cap) break;
+    if (invited.length >= hardCap) break;
     const artisanId = match.artisan.uid;
     if (seen.has(artisanId) || artisanId === job.clientId) continue;
     seen.add(artisanId);
+    if (invited.length >= cap && !match.artisan.is_pro) continue;
     if (await writeInvite(jobId, job, artisanId, 'system')) invited.push(artisanId);
   }
   Logger.info(`Quote invites for job ${jobId}: ${invited.length} invited, ${rejected.length} specific rejected`);
@@ -225,25 +268,34 @@ async function inviteMore(jobId, job, rawIds) {
   if (rawIds.length > 20) throw new ApiError(400, 'artisan_ids can list at most 20 artisans');
   const ids = [...new Set(rawIds.map((id) => String(id || '').trim()).filter(Boolean))];
   const cap = Number(job.quoteInviteLimit) || quoteInviteLimit();
+  const hardCap = cap + ArtivaPro.extraInvites();
+  const proCache = new Map();
   const existingSnap = await fb.db.collection('quoteInvites').where('jobId', '==', jobId).get();
   const activeInvites = existingSnap.docs.filter((d) => ['invited', 'quoted'].includes(d.data().status));
   let total = activeInvites.length;
   const already = new Set(activeInvites.map((d) => d.data().artisanId));
   const favorites = new Set(await favoriteIds(job.clientId).catch(() => []));
+  const pool = job.orgId
+    ? await Organizations.preferredArtisanIds(job.orgId).catch(() => new Set())
+    : new Set();
   const added = [];
   const rejected = [];
   for (const artisanId of ids) {
     if (already.has(artisanId)) { rejected.push({ artisan_id: artisanId, reason: 'already_invited' }); continue; }
-    if (total >= cap) { rejected.push({ artisan_id: artisanId, reason: 'invite_limit_reached' }); continue; }
-    if (artisanId !== job.clientId && !favorites.has(artisanId)) {
+    if (total >= hardCap) { rejected.push({ artisan_id: artisanId, reason: 'invite_limit_reached' }); continue; }
+    if (artisanId !== job.clientId && !favorites.has(artisanId) && !pool.has(artisanId)) {
       rejected.push({ artisan_id: artisanId, reason: 'not_favorite' });
+      continue;
+    }
+    if (total >= cap && !(await isProArtisan(artisanId, proCache))) {
+      rejected.push({ artisan_id: artisanId, reason: 'invite_limit_reached' });
       continue;
     }
     const reason = await inviteIneligibility(jobId, job, artisanId);
     if (reason) { rejected.push({ artisan_id: artisanId, reason }); continue; }
     if (await writeInvite(jobId, job, artisanId, 'specific')) { added.push(artisanId); total++; already.add(artisanId); }
   }
-  return { invited_count: total, added, rejected };
+  return { invited_count: total, added, rejected, invite_cap: cap, pro_extra_invites: ArtivaPro.extraInvites() };
 }
 
 /* ---------------- Views ---------------- */
@@ -571,7 +623,7 @@ async function inbox(uid) {
 
 /* ---------------- Accept / close / extend ---------------- */
 
-async function acceptQuote(jobId, quoteId, uid) {
+async function acceptQuote(jobId, quoteId, uid, body = {}) {
   const { ref: jobRef, job } = await loadJob(jobId);
   if (job.clientId !== uid) throw new ApiError(403, 'Only the client can accept a quote.', 'PERMISSION_DENIED');
   const quoteRef = fb.db.collection('quotes').doc(quoteId);
@@ -602,6 +654,23 @@ async function acceptQuote(jobId, quoteId, uid) {
     await Scheduling.assertArtisanSlot(winner.artisanId, scheduledFor, Number(job.durationMinutes) || 120, { excludeJobId: jobId });
   }
   const price = round2(winner.priceKobo / 100);
+  // Org jobs: accepting a quote above the booker's limit needs approval
+  // first; the round stays open and nobody is matched until approved and
+  // the accept is completed with the approval id.
+  let orgContext = null;
+  if (job.orgId) {
+    orgContext = await Organizations.resolveBookingContext(uid, {
+      org_id: job.orgId, property_id: job.propertyId,
+      approval_request_id: body.approval_request_id ?? body.approvalRequestId,
+      job_id: jobId, quote_id: quoteId,
+    }, {
+      mode: 'quote_accept', amountKobo: winner.priceKobo,
+      committedAdjustmentKobo: Math.round(Number(job.budget ?? job.job_value ?? 0) * 100),
+    });
+    if (orgContext?.approvalRequired) {
+      return { approval_required: true, approval: orgContext.approval };
+    }
+  }
   const [quotesSnap, invitesSnap] = await Promise.all([
     fb.db.collection('quotes').where('jobId', '==', jobId).get(),
     fb.db.collection('quoteInvites').where('jobId', '==', jobId).get(),
@@ -626,6 +695,7 @@ async function acceptQuote(jobId, quoteId, uid) {
       artisanId: winner.artisanId, artisan_id: winner.artisanId,
       status: 'matched',
       budget: price, job_value: price, locked_job_value: price,
+      ...(freshJob.orgId ? { budgetKobo: winner.priceKobo } : {}),
       mode: 'quotes', quoteStatus: 'accepted', acceptedQuoteId: quoteId,
       updatedAt: nowTs(),
     });
@@ -656,6 +726,7 @@ async function acceptQuote(jobId, quoteId, uid) {
     message: `The client accepted another quote for the ${job.trade} job. Thank you for quoting.`,
     jobId, trade: job.trade,
   }).catch(() => {})));
+  await Organizations.markApprovalConsumed(orgContext, jobId);
   await analytics('quote_accepted', uid, { jobId, quoteId, priceKobo: winner.priceKobo });
 
   const updatedJob = {

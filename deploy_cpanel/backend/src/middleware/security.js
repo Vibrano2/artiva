@@ -47,6 +47,14 @@ const sosLimiter = rateLimit({
   message: { success: false, status: 429, error: 'Too many SOS requests. If you are in immediate danger, call 112.', message: 'Too many SOS requests. If you are in immediate danger, call 112.', code: 'SOS_RATE_LIMITED' },
 });
 
+// Support ticket creation: route-level IP cap; the service also throttles
+// per guest contact (email/phone) and IP hash.
+const supportGuestLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip)}:${req.user?.uid || 'guest'}`,
+  message: { success: false, status: 429, error: 'Too many support tickets, please try again later.', message: 'Too many support tickets, please try again later.', code: 'TICKET_RATE_LIMITED' },
+});
+
 function requestId(req, res, next) {
   req.id = req.headers['x-request-id'] || randomUUID();
   res.setHeader('X-Request-Id', req.id);
@@ -73,5 +81,5 @@ function requireCronOrAdmin(req, res, next) {
 module.exports = {
   helmetMiddleware: helmet(),
   corsMiddleware, apiLimiter, otpLimiter, authLimiter, quoteLimiter,
-  shareLinkLimiter, sosLimiter, requestId, requireCronOrAdmin, allowedOrigins,
+  shareLinkLimiter, sosLimiter, supportGuestLimiter, requestId, requireCronOrAdmin, allowedOrigins,
 };

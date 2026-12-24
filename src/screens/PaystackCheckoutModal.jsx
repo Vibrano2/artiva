@@ -31,14 +31,28 @@ export function PaystackCheckoutModal({ job, artisan }) {
   const [useWallet, setUseWallet] = useState(false);
   const [walletAmount, setWalletAmount] = useState(''); // naira, blank = use max
   const [preview, setPreview] = useState(null);
+  const [guarantee, setGuarantee] = useState(null);
 
   const jobValueKobo = Math.round(Number(targetJob?.budget || 0) * 100);
-  const grossKobo = jobValueKobo + 50000;
+  // Guarantee levy line only when the server says the fund is active;
+  // the server preview breakdown is authoritative once loaded.
+  const localLevyKobo = guarantee?.active
+    ? Math.round((jobValueKobo * guarantee.levy_percent) / 100) : 0;
+  const guaranteeLevyKobo = preview?.breakdown?.guaranteeLevyKobo ?? localLevyKobo;
+  const grossKobo = jobValueKobo + 50000 + guaranteeLevyKobo;
   const promoDiscountKobo = preview?.breakdown?.promoDiscountKobo
     ?? appliedPromo?.discount_kobo ?? 0;
   const walletAppliedKobo = preview?.breakdown?.walletAppliedKobo ?? 0;
   const cashDueKobo = preview?.cash_due_kobo
     ?? Math.max(grossKobo - promoDiscountKobo - walletAppliedKobo, 0);
+
+  useEffect(() => {
+    let cancelled = false;
+    ApiService.getGuaranteePublic()
+      .then((data) => { if (!cancelled) setGuarantee(data); })
+      .catch(() => { if (!cancelled) setGuarantee(null); });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -201,6 +215,23 @@ export function PaystackCheckoutModal({ job, artisan }) {
             <div className="border-t border-slate-200 pt-3 text-sm space-y-2">
               <div className="flex justify-between"><span>{t('checkout.jobValue')}</span><span>{formatKobo(jobValueKobo)}</span></div>
               <div className="flex justify-between"><span>{t('checkout.platformFee')}</span><span>₦500</span></div>
+              {guaranteeLevyKobo > 0 && (
+                <>
+                  <div className="flex justify-between">
+                    <span>{t('guarantee.levyLine', { percent: preview?.breakdown?.guaranteeLevyPercent ?? guarantee?.levy_percent })}</span>
+                    <span>{formatKobo(guaranteeLevyKobo)}</span>
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    {t('guarantee.checkoutNote', {
+                      cap: formatKobo(preview?.breakdown?.guaranteeCapKobo ?? guarantee?.cap_kobo),
+                      days: preview?.breakdown?.guaranteeWindowDays ?? guarantee?.claim_window_days,
+                    })}{' '}
+                    <button type="button" onClick={() => navigateTo('guarantee')} className="font-bold text-[#16858F] underline">
+                      {t('guarantee.title')}
+                    </button>
+                  </p>
+                </>
+              )}
               {promoDiscountKobo > 0 && (
                 <div className="flex justify-between text-emerald-700 font-semibold">
                   <span>Promo {appliedPromo?.code ? `(${appliedPromo.code})` : ''}</span>

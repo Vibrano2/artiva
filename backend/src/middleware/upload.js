@@ -9,18 +9,29 @@ const UPLOAD_ROOT = path.resolve(__dirname, '..', '..', 'uploads');
 
 const IMAGE_TYPES = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
 const DOC_TYPES = { ...IMAGE_TYPES, 'application/pdf': '.pdf' };
+// Chat voice notes: browser MediaRecorder containers only. audio/mp4 and
+// audio/x-m4a (Safari / file picker) are stored as .m4a.
+const AUDIO_TYPES = {
+  'audio/webm': '.webm', 'audio/ogg': '.ogg',
+  'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a',
+};
+const VOICE_MAX_BYTES = 5 * 1024 * 1024;
+const VOICE_MAX_DURATION_SECONDS = 120;
+
+// Browsers may send codec parameters (audio/webm;codecs=opus).
+const baseMime = (mimetype) => String(mimetype || '').split(';')[0].trim().toLowerCase();
 
 function makeUploader(kind, allowedTypes, maxBytes = 5 * 1024 * 1024) {
   const dir = path.join(UPLOAD_ROOT, kind);
   const storage = multer.diskStorage({
     destination: (req, file, cb) => { fs.mkdirSync(dir, { recursive: true }); cb(null, dir); },
-    filename: (req, file, cb) => cb(null, `${crypto.randomBytes(16).toString('hex')}${allowedTypes[file.mimetype] || ''}`),
+    filename: (req, file, cb) => cb(null, `${crypto.randomBytes(16).toString('hex')}${allowedTypes[baseMime(file.mimetype)] || ''}`),
   });
   const upload = multer({
     storage,
     limits: { fileSize: maxBytes, files: 1 },
     fileFilter: (req, file, cb) => {
-      if (!allowedTypes[file.mimetype]) return cb(new ApiError(400, `Unsupported file type: ${file.mimetype}`, 'INVALID_FILE_TYPE'));
+      if (!allowedTypes[baseMime(file.mimetype)]) return cb(new ApiError(400, `Unsupported file type: ${baseMime(file.mimetype)}`, 'INVALID_FILE_TYPE'));
       cb(null, true);
     },
   });
@@ -38,6 +49,33 @@ function makeUploader(kind, allowedTypes, maxBytes = 5 * 1024 * 1024) {
 
 const uploadImage = (kind) => makeUploader(kind, IMAGE_TYPES);
 const uploadDocument = (kind) => makeUploader(kind, DOC_TYPES);
+const uploadVoice = () => makeUploader('chat-voice', AUDIO_TYPES, VOICE_MAX_BYTES);
+
+/**
+ * Container sniff for voice uploads: the declared MIME type must match the
+ * actual bytes (EBML=webm, OggS=ogg, ftyp box=mp4/m4a). Returns true/false.
+ * This checks the container only — duration is client-declared metadata
+ * validated by the chat route; no transcription is performed anywhere.
+ */
+function audioContainerMatches(absPath, mimetype) {
+  let head;
+  try {
+    const fd = fs.openSync(absPath, 'r');
+    head = Buffer.alloc(16);
+    const read = fs.readSync(fd, head, 0, 16, 0);
+    fs.closeSync(fd);
+    head = head.subarray(0, read);
+  } catch { return false; }
+  const mime = baseMime(mimetype);
+  if (mime === 'audio/webm') {
+    return head.length >= 4 && head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3;
+  }
+  if (mime === 'audio/ogg') return head.subarray(0, 4).toString('latin1') === 'OggS';
+  if (mime === 'audio/mp4' || mime === 'audio/x-m4a') {
+    return head.length >= 8 && head.subarray(4, 8).toString('latin1') === 'ftyp';
+  }
+  return false;
+}
 
 function removeUpload(relPath) {
   try {
@@ -46,14 +84,17 @@ function removeUpload(relPath) {
   } catch { /* already gone */ }
 }
 
-const CONTENT_TYPES = { '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.pdf': 'application/pdf' };
+const CONTENT_TYPES = {
+  '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.pdf': 'application/pdf',
+  '.webm': 'audio/webm', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.mp4': 'audio/mp4',
+};
 
 /**
  * Serve one private upload by its stored relative path. The path must match
  * uploads/<kind>/<random>.<ext> exactly — no traversal, no arbitrary files.
  */
 function serveUpload(res, relPath, allowedKinds) {
-  const match = /^uploads\/([a-z-]+)\/([a-f0-9]{16,})(\.(?:jpg|png|webp|pdf))$/.exec(String(relPath || ''));
+  const match = /^uploads\/([a-z-]+)\/([a-f0-9]{16,})(\.(?:jpg|png|webp|pdf|webm|ogg|m4a|mp4))$/.exec(String(relPath || ''));
   if (!match || !allowedKinds.includes(match[1])) throw new ApiError(404, 'File not found', 'FILE_NOT_FOUND');
   const abs = path.join(UPLOAD_ROOT, match[1], `${match[2]}${match[3]}`);
   if (!fs.existsSync(abs)) throw new ApiError(404, 'File not found', 'FILE_NOT_FOUND');
@@ -63,4 +104,7 @@ function serveUpload(res, relPath, allowedKinds) {
   return res.sendFile(abs);
 }
 
-module.exports = { uploadImage, uploadDocument, removeUpload, serveUpload, UPLOAD_ROOT };
+module.exports = {
+  uploadImage, uploadDocument, uploadVoice, removeUpload, serveUpload, UPLOAD_ROOT,
+  AUDIO_TYPES, VOICE_MAX_BYTES, VOICE_MAX_DURATION_SECONDS, baseMime, audioContainerMatches,
+};

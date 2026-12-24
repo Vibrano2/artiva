@@ -15,6 +15,7 @@ export function Navbar({ activeTab = 'home' }) {
     { id: 'how', label: t('nav.howItWorks'), screen: 'how_it_works' },
     { id: 'become', label: t('nav.becomeArtisan'), screen: 'become_artisan' },
     { id: 'about', label: t('nav.about'), screen: 'about_us' },
+    { id: 'help', label: t('nav.help'), screen: 'help_center' },
   ];
 
   const handleNavClick = (screen) => {

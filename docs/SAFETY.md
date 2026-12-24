@@ -101,5 +101,5 @@ claims otherwise.
   codes rotate on restart (fail-closed).
 - WhatsApp template `artiva_safety_alert` must be approved in WhatsApp
   Manager before SOS contact alerts can send (see
-  `docs/WHATSAPP_TEMPLATES.md`, 21 templates total). Until then SOS still
+  `docs/WHATSAPP_TEMPLATES.md`, 23 templates total). Until then SOS still
   alerts admins in-app and records contacts as `skipped-unconfigured`.

@@ -40,12 +40,64 @@ export const ChatService = {
     return messageList(response);
   },
 
-  async sendChatMessage(jobId, content) {
+  async sendChatMessage(jobId, content, language) {
     const response = await fetchWithAuth(`/api/chat/job/${encodePath(jobId)}`, {
       method: 'POST',
-      body: JSON.stringify({ content: String(content || '').trim() }),
+      body: JSON.stringify({
+        content: String(content || '').trim(),
+        ...(language ? { language } : {}),
+      }),
     });
     return response.data?.message || response.data || response;
+  },
+
+  /** Voice note upload. blob: recorded/picked audio; durationSeconds is
+   *  measured client-side and re-validated (<=120s, <=5MB, audio MIME
+   *  allowlist + container check) on the server. No transcription. */
+  async sendVoiceNote(jobId, blob, durationSeconds, language) {
+    const form = new FormData();
+    const ext = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a' }[
+      String(blob.type || '').split(';')[0]
+    ] || 'webm';
+    form.append('file', blob, `voice-note.${ext}`);
+    form.append('duration_seconds', String(durationSeconds));
+    if (language) form.append('language', language);
+    const response = await fetchWithAuth(`/api/chat/job/${encodePath(jobId)}/voice`, {
+      method: 'POST',
+      body: form,
+    });
+    return response.data?.message || response.data || response;
+  },
+
+  async deleteChatMessage(jobId, messageId) {
+    const response = await fetchWithAuth(
+      `/api/chat/job/${encodePath(jobId)}/messages/${encodePath(messageId)}`,
+      { method: 'DELETE' },
+    );
+    return response.data || response;
+  },
+
+  /** Provider-backed translation. Rejects 503 TRANSLATION_UNAVAILABLE
+   *  when no provider is configured server-side — never fake output. */
+  async translateChatMessage(jobId, messageId, targetLanguage) {
+    const response = await fetchWithAuth(
+      `/api/chat/job/${encodePath(jobId)}/messages/${encodePath(messageId)}/translate`,
+      { method: 'POST', body: JSON.stringify({ target_language: targetLanguage }) },
+    );
+    return response.data?.translation || response.data || response;
+  },
+
+  async getChatPreferences(jobId) {
+    const response = await fetchWithAuth(`/api/chat/job/${encodePath(jobId)}/preferences`);
+    return response.data?.preference || response.data || response;
+  },
+
+  async setChatPreferences(jobId, preference) {
+    const response = await fetchWithAuth(`/api/chat/job/${encodePath(jobId)}/preferences`, {
+      method: 'PUT',
+      body: JSON.stringify(preference),
+    });
+    return response.data?.preference || response.data || response;
   },
 
   subscribeToTracking(jobId, callback) {

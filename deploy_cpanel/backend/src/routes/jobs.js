@@ -11,6 +11,7 @@ const Scheduling = require('../services/scheduling');
 const Quotes = require('../services/quotes');
 const Catalogue = require('../services/catalogue');
 const Safety = require('../services/safety');
+const Organizations = require('../services/organizations');
 
 const now = () => fb.FieldValue.serverTimestamp();
 const matchIdFor = (jobId, artisanId) => `${jobId}_${artisanId}`;
@@ -28,6 +29,13 @@ function assertParticipant(job, user) {
   }
 }
 
+/** Read access: participants, admin, or any active member of the job's org. */
+async function assertCanViewJob(job, user) {
+  if (job.clientId === user.uid || job.artisanId === user.uid || isAdminUser(user)) return;
+  if (await Organizations.isOrgMemberOfJob(job, user.uid)) return;
+  throw new ApiError(403, 'You are not a participant in this job.', 'PERMISSION_DENIED');
+}
+
 async function storeMatches(jobId, job, matches) {
   const stored = [];
   for (const match of matches) {
@@ -40,7 +48,7 @@ async function storeMatches(jobId, job, matches) {
       status, score: match.score, updatedAt: now(),
       createdAt: existing.exists ? existing.data().createdAt : now(),
     }, { merge: true });
-    stored.push({ match_id: matchId, status, score: match.score, distance_km: null, artisan: match.artisan });
+    stored.push({ match_id: matchId, status, score: match.score, distance_km: null, preferred: Boolean(match.preferred), artisan: match.artisan });
   }
   return stored;
 }
@@ -59,6 +67,20 @@ router.post('/', requireAuth, asyncHandler(async (req, res) => {
   const quoteReq = Quotes.parseQuoteRequest(body, schedule);
   const photos = (Array.isArray(body.photos) ? body.photos : [])
     .filter((p) => typeof p === 'string' && p.startsWith('https://')).slice(0, 10);
+  // Org booking (optional): property address becomes the job location;
+  // over-limit bookings create an approval request and NO job (202).
+  const amountKobo = Math.round(budget * 100);
+  const orgContext = await Organizations.resolveBookingContext(req.user.uid, body, {
+    mode: quoteReq.mode, amountKobo,
+  });
+  if (orgContext?.approvalRequired) {
+    return res.status(202).json({
+      success: true,
+      message: 'This booking is over your organisation spend limit, so it needs owner/admin approval first. No job has been created yet.',
+      data: { approval_required: true, approval: orgContext.approval },
+    });
+  }
+  const jobLocation = orgContext ? orgContext.location : location;
 
   const newJob = {
     clientId: req.user.uid, client_id: req.user.uid,
@@ -66,7 +88,8 @@ router.post('/', requireAuth, asyncHandler(async (req, res) => {
     trade, trade_needed: trade,
     title: String(body.title || `${trade} service request`).trim().slice(0, 100),
     description: description.slice(0, 5000),
-    location, location_details: location,
+    location: jobLocation, location_details: jobLocation,
+    ...Organizations.jobStamp(orgContext, amountKobo),
     urgency: schedule.scheduledFor ? 'Scheduled' : String(body.urgency || body.timing || 'Today'),
     scheduledFor: schedule.scheduledFor, scheduled_for: schedule.scheduledFor,
     scheduledLocal: schedule.scheduledLocal,
@@ -88,6 +111,7 @@ router.post('/', requireAuth, asyncHandler(async (req, res) => {
     createdAt: now(), updatedAt: now(),
   };
   const docRef = await fb.db.collection('jobs').add(newJob);
+  await Organizations.markApprovalConsumed(orgContext, docRef.id);
   await analytics('job_posted', req.user.uid, { jobId: docRef.id, trade, mode: quoteReq.mode });
   Logger.info(`Job created: ${docRef.id} by client ${req.user.uid} (${trade}, mode ${quoteReq.mode})`);
   const view = jobView(docRef.id, newJob);
@@ -147,7 +171,7 @@ router.get('/', requireAuth, asyncHandler(async (req, res) => {
 
 router.get('/:id', requireAuth, asyncHandler(async (req, res) => {
   const { job } = await loadJob(req.params.id);
-  assertParticipant(job, req.user);
+  await assertCanViewJob(job, req.user);
   const view = jobView(req.params.id, job);
   return res.json({ success: true, data: { job: view, ...view } });
 }));
@@ -176,7 +200,7 @@ router.post('/:id/match', requireAuth, asyncHandler(async (req, res) => {
 router.get('/:id/matches', requireAuth, asyncHandler(async (req, res) => {
   const { id } = req.params;
   const { job } = await loadJob(id);
-  assertParticipant(job, req.user);
+  await assertCanViewJob(job, req.user);
   const snap = await fb.db.collection('matches').where('jobId', '==', id).get();
   const matches = [];
   for (const doc of snap.docs) {
@@ -227,18 +251,42 @@ router.post('/:id/select-artisan', requireAuth, asyncHandler(async (req, res) =>
 
   const price = agreedPrice ?? Number(job.locked_job_value ?? job.budget ?? job.job_value);
   if (!Number.isFinite(price) || price <= 0) throw new ApiError(400, 'A valid agreed price is required.', 'INVALID_AMOUNT');
+  // Org jobs: an agreed price over the booker's limit needs approval first;
+  // the artisan is not selected (and cannot be paid) until it is approved
+  // and the selection is completed with the approval id.
+  let orgContext = null;
+  if (job.orgId) {
+    orgContext = await Organizations.resolveBookingContext(req.user.uid, {
+      org_id: job.orgId, property_id: job.propertyId,
+      approval_request_id: req.body.approval_request_id ?? req.body.approvalRequestId,
+      job_id: id, artisan_id: artisanId, agreed_price: price,
+    }, {
+      mode: 'select_artisan', amountKobo: Math.round(price * 100),
+      committedAdjustmentKobo: Math.round(Number(job.budget ?? job.job_value ?? 0) * 100),
+    });
+    if (orgContext?.approvalRequired) {
+      return res.status(202).json({
+        success: true,
+        message: 'This agreed price is over your organisation spend limit, so it needs owner/admin approval first. The artisan has not been selected yet.',
+        data: { approval_required: true, approval: orgContext.approval },
+      });
+    }
+  }
 
   const matchId = matchIdFor(id, artisanId);
   await Promise.all([
     ref.update({
       artisanId, artisan_id: artisanId, status: 'matched',
-      budget: price, job_value: price, locked_job_value: price, updatedAt: now(),
+      budget: price, job_value: price, locked_job_value: price,
+      ...(job.orgId ? { budgetKobo: Math.round(price * 100) } : {}),
+      updatedAt: now(),
     }),
     fb.db.collection('matches').doc(matchId).set({
       matchId, jobId: id, clientId: req.user.uid, artisanId, status: 'accepted',
       score: null, createdAt: now(), updatedAt: now(),
     }, { merge: true }),
   ]);
+  await Organizations.markApprovalConsumed(orgContext, id);
   await notify(artisanId, {
     type: 'job_assigned',
     message: `You have been selected for a ${job.trade} job.`,
@@ -438,6 +486,20 @@ router.post('/:id/rebook', requireAuth, asyncHandler(async (req, res) => {
   }
 
   const matched = artisanReady && !postAsOpen;
+  const rebookBody = { ...((body.org_id || body.orgId || !original.orgId) ? body : {
+    ...body, org_id: original.orgId, property_id: original.propertyId,
+  }), rebook_job_id: id };
+  const amountKobo = Math.round(budget * 100);
+  const orgContext = await Organizations.resolveBookingContext(req.user.uid, rebookBody, {
+    mode: 'match', amountKobo,
+  });
+  if (orgContext?.approvalRequired) {
+    return res.status(202).json({
+      success: true,
+      message: 'This rebooking is over your organisation spend limit, so it needs owner/admin approval first. No job has been created yet.',
+      data: { approval_required: true, approval: orgContext.approval },
+    });
+  }
   const newJob = {
     clientId: req.user.uid, client_id: req.user.uid,
     artisanId: matched ? original.artisanId : null,
@@ -445,7 +507,9 @@ router.post('/:id/rebook', requireAuth, asyncHandler(async (req, res) => {
     trade, trade_needed: trade,
     title: String(body.title || original.title || `${trade} service request`).trim().slice(0, 100),
     description: description.slice(0, 5000),
-    location, location_details: location,
+    location: orgContext ? orgContext.location : location,
+    location_details: orgContext ? orgContext.location : location,
+    ...Organizations.jobStamp(orgContext, amountKobo),
     urgency: scheduledFor ? 'Scheduled' : urgency,
     scheduledFor, scheduled_for: scheduledFor,
     scheduledLocal: schedule.scheduledLocal, durationMinutes: schedule.durationMinutes,
@@ -461,6 +525,7 @@ router.post('/:id/rebook', requireAuth, asyncHandler(async (req, res) => {
     createdAt: now(), updatedAt: now(),
   };
   const docRef = await fb.db.collection('jobs').add(newJob);
+  await Organizations.markApprovalConsumed(orgContext, docRef.id);
   let matchId = null;
   if (matched) {
     matchId = matchIdFor(docRef.id, original.artisanId);

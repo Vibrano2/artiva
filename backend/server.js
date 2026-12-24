@@ -60,6 +60,14 @@ app.use('/api/promos', require('./src/routes/promos'));
 app.use('/api/catalogue', require('./src/routes/catalogue'));
 app.use('/api/public', require('./src/routes/public'));
 app.use('/api/safety', require('./src/routes/safety'));
+app.use('/api/pro', require('./src/routes/pro'));
+app.use('/api/organizations', require('./src/routes/organizations'));
+app.use('/api/materials', require('./src/routes/materials'));
+app.use('/api/support', require('./src/routes/support').supportRouter);
+app.use('/api/guarantee', require('./src/routes/guarantee'));
+app.use('/api/help', require('./src/routes/support').helpRouter);
+app.use('/api/job-helper', require('./src/routes/jobHelper'));
+app.use('/api/academy', require('./src/routes/academy'));
 
 // SEO endpoints for crawlers (the frontend .htaccess routes bots here and
 // everyone else to the SPA; canonical URLs come from FRONTEND_URL).

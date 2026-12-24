@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { Header } from '../components/Header';
 import { ScheduleFields, schedulePayload } from '../components/ScheduleFields';
+import { OrgBookingPicker, orgPickerInitial } from '../components/OrgBookingPicker';
 import { useApp } from '../context/AppContext';
 import { ApiService, formatKobo } from '../services';
 
@@ -31,7 +32,7 @@ function statusLabel(job) {
 }
 
 export function CatalogueScreen({ initialSlug } = {}) {
-  const { navigateTo, currentUser, showToast, t } = useApp();
+  const { navigateTo, currentUser, showToast, t, routeParams } = useApp();
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -44,6 +45,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
   const [city, setCity] = useState('');
   const [notes, setNotes] = useState('');
   const [schedule, setSchedule] = useState({ mode: 'asap', scheduledFor: '', durationMinutes: 120 });
+  const [orgBooking, setOrgBooking] = useState(() => orgPickerInitial(routeParams));
   const [booking, setBooking] = useState(false);
   const [myBookings, setMyBookings] = useState([]);
   const [bookingsLoading, setBookingsLoading] = useState(false);
@@ -131,7 +133,11 @@ export function CatalogueScreen({ initialSlug } = {}) {
       navigateTo('login');
       return;
     }
-    if (!address.trim()) {
+    if (orgBooking?.org_id && !orgBooking.property_id) {
+      showToast('Select the property this booking is for, or book as personal.', 'error');
+      return;
+    }
+    if (!orgBooking?.org_id && !address.trim()) {
       showToast('Enter the address/area where the work will be done.', 'error');
       return;
     }
@@ -160,12 +166,19 @@ export function CatalogueScreen({ initialSlug } = {}) {
       } catch { /* attribution is best-effort */ }
       const result = await ApiService.bookCatalogueService(selected.id, {
         ...attribution,
-        location: address.trim(),
-        ...(city ? { city } : {}),
+        ...(orgBooking?.org_id
+          ? { org_id: orgBooking.org_id, property_id: orgBooking.property_id }
+          : { location: address.trim(), ...(city ? { city } : {}) }),
         notes: notes.trim() || undefined,
         selected_add_ons: selectedAddOns.map((a) => ({ id: a.id, quantity: a.quantity })),
         ...schedulePayload(schedule),
       });
+      if (result.approval_required) {
+        showToast(result.message || 'Approval requested. No job has been created yet.', 'info');
+        setSelected(null);
+        navigateTo('organizations');
+        return;
+      }
       showToast(result.message || 'Booked at the fixed price.', 'success');
       setSelected(null);
       setAddress('');
@@ -301,6 +314,8 @@ export function CatalogueScreen({ initialSlug } = {}) {
 
           <section className="bg-white p-5 rounded-3xl border border-slate-200 space-y-4">
             <h2 className="font-bold text-[#0E3B40] text-sm">Booking details</h2>
+            <OrgBookingPicker value={orgBooking} onChange={setOrgBooking} />
+            {!orgBooking?.org_id && (<>
             <label className="block space-y-1.5">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('catalogue.address')}</span>
               <input value={address} onChange={(e) => setAddress(e.target.value)}
@@ -317,6 +332,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
                 </select>
               </label>
             )}
+            </>)}
             <ScheduleFields value={schedule} onChange={setSchedule} />
             <label className="block space-y-1.5">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Notes for the artisan (optional)</span>

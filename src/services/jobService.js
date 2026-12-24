@@ -42,11 +42,17 @@ export const JobService = {
       ...(Array.isArray(jobData.invite_artisan_ids) && jobData.invite_artisan_ids.length
         ? { invite_artisan_ids: jobData.invite_artisan_ids }
         : {}),
+      // Organisation booking for a property (optional; personal unchanged).
+      ...(jobData.org_id ? { org_id: jobData.org_id, property_id: jobData.property_id } : {}),
+      ...(jobData.approval_request_id ? { approval_request_id: jobData.approval_request_id } : {}),
     };
     const response = await fetchWithAuth('/api/jobs', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+    if (response.data?.approval_required) {
+      return { approval_required: true, approval: response.data.approval, message: response.message };
+    }
     const job = normalizeJob(response.data?.data || response.data?.job || response.data || response.job || response);
     const invitedCount = response.data?.invited_count ?? job.invited_count ?? null;
     return { jobId: job.job_id, id: job.job_id, job, invited_count: invitedCount };
@@ -85,10 +91,10 @@ export const JobService = {
     return matchesFrom(response).map(normalizeMatch).filter(Boolean);
   },
 
-  async selectArtisan(jobId, artisanId) {
+  async selectArtisan(jobId, artisanId, options = {}) {
     const response = await fetchWithAuth(`/api/jobs/${encodePath(jobId)}/select-artisan`, {
       method: 'POST',
-      body: JSON.stringify({ artisan_id: artisanId }),
+      body: JSON.stringify({ artisan_id: artisanId, ...options }),
     });
     return response.data || response;
   },

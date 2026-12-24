@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  BadgeCheck, Clock, Crown, Heart, ShieldCheck, Star, Tag, Trophy, Zap,
+  BadgeCheck, Clock, Crown, GraduationCap, Heart, ShieldCheck, Star, Tag, Trophy, Zap,
 } from 'lucide-react';
 
 /**
@@ -42,6 +42,7 @@ const BADGE_ICONS = {
   catalogue_pro: Tag,
   highly_rated: Star,
   on_time: Clock,
+  academy_certified: GraduationCap,
 };
 
 export function tierOf(artisan) {

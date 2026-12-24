@@ -16,6 +16,13 @@ import { CatalogueService } from './catalogueService';
 import { PublicProfileService } from './publicProfileService';
 import { TrustService } from './trustService';
 import { SafetyService } from './safetyService';
+import { SupportService } from './supportService';
+import { ProService } from './proService';
+import { OrganizationService } from './organizationService';
+import { MaterialsService } from './materialsService';
+import { GuaranteeService } from './guaranteeService';
+import { JobHelperService } from './jobHelperService';
+import { AcademyService } from './academyService';
 
 export * from './apiConfig';
 export * from './authService';
@@ -36,6 +43,13 @@ export * from './catalogueService';
 export * from './publicProfileService';
 export * from './trustService';
 export * from './safetyService';
+export * from './supportService';
+export * from './proService';
+export * from './organizationService';
+export * from './materialsService';
+export * from './guaranteeService';
+export * from './jobHelperService';
+export * from './academyService';
 export * from './normalizers';
 export * from './constants';
 
@@ -59,6 +73,13 @@ export const ApiService = {
   ...PublicProfileService,
   ...TrustService,
   ...SafetyService,
+  ...SupportService,
+  ...ProService,
+  ...OrganizationService,
+  ...MaterialsService,
+  ...GuaranteeService,
+  ...JobHelperService,
+  ...AcademyService,
   init: () => {},
 };
 

@@ -21,6 +21,7 @@ const GENERATE_AHEAD_DAYS = 7;
 const nowTs = () => fb.FieldValue.serverTimestamp();
 const notify = (uid, opts) => require('../utils/helpers').notify(uid, opts).catch(() => {});
 const Safety = require('./safety');
+const Organizations = require('./organizations');
 
 /* ---------------- Lagos time helpers ---------------- */
 
@@ -324,6 +325,8 @@ function planView(id, p = {}) {
     client_id: p.clientId, artisan_id: p.artisanId,
     trade: p.trade || '', title: p.title || '', description: p.description || '',
     location: p.location || null, budget: Number(p.budget) || 0,
+    org_id: p.orgId || null, property_id: p.propertyId || null,
+    property_name: p.propertyName || null, booked_by: p.bookedBy || null,
     cadence: p.cadence, weekday: p.weekday, time_local: p.timeLocal,
     duration_minutes: Number(p.durationMinutes) || 120,
     start_date: p.startDate, end_date: p.endDate || null,
@@ -410,11 +413,25 @@ async function createPlan(clientUid, body = {}) {
   if (!Number.isFinite(budget) || budget <= 0 || budget > 100_000_000) {
     throw new ApiError(400, 'budget must be a positive amount within the supported job value');
   }
+  // Org plan (optional): per-visit budget is checked against the booker's
+  // limits at plan creation; occurrences inherit org/property stamps.
+  const amountKobo = Math.round(budget * 100);
+  const orgContext = await Organizations.resolveBookingContext(clientUid, body, {
+    mode: 'recurring', amountKobo,
+  });
+  if (orgContext?.approvalRequired) {
+    return { approval_required: true, approval: orgContext.approval };
+  }
   const plan = {
     clientId: clientUid, artisanId,
+    ...(orgContext ? {
+      orgId: orgContext.orgId, propertyId: orgContext.propertyId,
+      propertyName: orgContext.property.name, bookedBy: clientUid,
+      budgetKobo: amountKobo, orgApprovalRequestId: orgContext.approvalId || null,
+    } : {}),
     trade, title: String(body.title || sourceJob?.title || `${trade} recurring visit`).trim().slice(0, 100),
     description: description.slice(0, 5000),
-    location: body.location_details ?? body.location ?? sourceJob?.location_details ?? sourceJob?.location ?? null,
+    location: orgContext ? orgContext.location : (body.location_details ?? body.location ?? sourceJob?.location_details ?? sourceJob?.location ?? null),
     budget, cadence, weekday: weekdayOfDateStr(startDate), timeLocal,
     durationMinutes: durationMinutes || 120,
     startDate, endDate, maxOccurrences,
@@ -423,6 +440,7 @@ async function createPlan(clientUid, body = {}) {
     createdAt: nowTs(), updatedAt: nowTs(),
   };
   const ref = await fb.db.collection('recurringPlans').add(plan);
+  await Organizations.markApprovalConsumed(orgContext, null);
   await notify(artisanId, {
     type: 'recurring_plan_proposed',
     message: `A client proposed a ${cadence} recurring ${trade} plan starting ${startDate}. Review it in the app.`,
@@ -618,6 +636,11 @@ async function generateOccurrences(nowDate = new Date()) {
             status: 'matched',
             escrowStatus: 'unfunded', escrow_status: 'unfunded',
             tracking_state: 'awaiting_departure',
+            ...(plan.orgId ? {
+              orgId: plan.orgId, propertyId: plan.propertyId,
+              propertyName: plan.propertyName || null, bookedBy: plan.bookedBy || plan.clientId,
+              budgetKobo: plan.budgetKobo || Math.round(Number(plan.budget) * 100),
+            } : {}),
             recurringPlanId: planDoc.id, occurrenceKey: `${planDoc.id}:${next.dateStr}`,
             occurrenceDate: next.dateStr, paymentDeadline,
             createdAt: nowTs(), updatedAt: nowTs(),
