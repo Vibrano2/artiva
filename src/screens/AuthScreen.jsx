@@ -25,7 +25,7 @@ import {
   phoneOtpErrorMessage
 } from '../utils/authUtils';
 
-export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
+export function AuthScreen({ role = 'client', initialMode = 'signup', initialMethod = 'email' }) {
   const { navigateTo, setCurrentUser, setUserRole, showToast, t } = useApp();
 
   const [authMode, setAuthMode] = useState(initialMode);
@@ -45,7 +45,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
   // Email stays the default method; the phone tab only enables once the
   // backend status check confirms SMS is configured (fail closed).
   const [phoneAuthEnabled, setPhoneAuthEnabled] = usePhoneAuthStatus();
-  const [method, setMethod] = useState('email');
+  const [method, setMethod] = useState(initialMethod === 'phone' ? 'phone' : 'email');
   const timerRef = useRef(null);
   // Turnstile tokens are single-use and consumed by each send/verify
   // POST; bumping this remounts the widget for a fresh token (resend).

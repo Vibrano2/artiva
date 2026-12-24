@@ -8,7 +8,7 @@ import { HelpCenterPage } from './screens/HelpCenterPage';
 import { SafetyPage } from './screens/SafetyPage';
 import { LegalPage } from './screens/LegalPage';
 import { NotFoundPage } from './screens/NotFoundPage';
-import { OnboardingScreen } from './screens/OnboardingScreen';
+import { OnboardingScreen, hasSeenOnboarding } from './screens/OnboardingScreen';
 import { AuthScreen } from './screens/AuthScreen';
 import { LoginPage } from './screens/LoginPage';
 import { SignUpPage } from './screens/SignUpPage';
@@ -178,6 +178,11 @@ export function AppContent() {
     showToast,
   } = useApp();
   const [paymentReturn, setPaymentReturn] = useState(null);
+  // First-visit onboarding: only for signed-out visitors landing on the
+  // root path who have never completed/skipped it. Deep links and
+  // signed-in users are never hijacked.
+  const [onboardingDone, setOnboardingDone] = useState(() => hasSeenOnboarding());
+  const [landedOnRoot] = useState(() => window.location.pathname === '/');
   const paymentCheckStarted = useRef(false);
   const proCheckStarted = useRef(false);
   const materialsCheckStarted = useRef(false);
@@ -473,6 +478,21 @@ export function AppContent() {
 
     switch (currentScreen) {
       case 'home':
+        if (landedOnRoot && !onboardingDone && !authReady) {
+          // Hold the dark splash background until auth state resolves so
+          // signed-in users never see onboarding flash.
+          return <div className="min-h-screen" style={{ backgroundColor: '#02090d' }} aria-hidden="true" />;
+        }
+        if (landedOnRoot && authReady && !currentUser && !onboardingDone) {
+          return (
+            <OnboardingScreen
+              onFinish={(screen, params) => {
+                setOnboardingDone(true);
+                if (screen && screen !== 'home') navigateTo(screen, params);
+              }}
+            />
+          );
+        }
         return <HomeScreen />;
       case 'find_artisans':
         return <FindArtisansPage />;
@@ -514,7 +534,7 @@ export function AppContent() {
       case 'onboarding':
         return <OnboardingScreen />;
       case 'auth':
-        return <AuthScreen role={userRole} />;
+        return <AuthScreen role={userRole} initialMethod={routeParams.initialMethod} />;
       case 'login':
         return <LoginPage />;
       case 'signup':
