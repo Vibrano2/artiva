@@ -18,6 +18,7 @@ import {
   updateProfile
 } from 'firebase/auth';
 import { auth } from '../config/firebase';
+import { PHONE_AUTH_ENABLED } from '../config/features';
 import { 
   formatNigerianPhoneNumber, 
   getOrCreateRecaptchaVerifier, 
@@ -39,7 +40,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
   const [timer, setTimer] = useState(30);
   const [cardVisible, setCardVisible] = useState(true);
   const [confirmationResult, setConfirmationResult] = useState(null);
-  const [method, setMethod] = useState('phone');
+  const [method, setMethod] = useState(PHONE_AUTH_ENABLED ? 'phone' : 'email');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -145,6 +146,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
    */
   const handleSendOtp = async (e) => {
     if (e) e.preventDefault();
+    if (!PHONE_AUTH_ENABLED) return;
     setError(null);
 
     const { formatted, isValid } = formatNigerianPhoneNumber(phone);
@@ -493,17 +495,6 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
             <>
             <div className="flex bg-white/40 p-1 rounded-xl mb-6 shadow-xs border border-white/50" role="tablist" aria-label="Sign-in method">
               <button
-                onClick={() => { setMethod('phone'); setError(null); setNotice(null); }}
-                className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
-                  method === 'phone' ? 'bg-[#147A84] text-white shadow-xs' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
-                }`}
-                type="button"
-                role="tab"
-                aria-selected={method === 'phone'}
-              >
-                {t('auth.methodPhone')}
-              </button>
-              <button
                 onClick={() => { setMethod('email'); setError(null); setNotice(null); }}
                 className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
                   method === 'email' ? 'bg-[#147A84] text-white shadow-xs' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
@@ -514,7 +505,30 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
               >
                 {t('auth.methodEmail')}
               </button>
+              <button
+                onClick={() => { if (!PHONE_AUTH_ENABLED) return; setMethod('phone'); setError(null); setNotice(null); }}
+                disabled={!PHONE_AUTH_ENABLED}
+                aria-disabled={!PHONE_AUTH_ENABLED}
+                className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${
+                  method === 'phone' ? 'bg-[#147A84] text-white shadow-xs' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
+                } ${!PHONE_AUTH_ENABLED ? 'opacity-60 cursor-not-allowed hover:text-[#6b6b6b]' : ''}`}
+                type="button"
+                role="tab"
+                aria-selected={method === 'phone'}
+              >
+                {t('auth.methodPhone')}
+                {!PHONE_AUTH_ENABLED && (
+                  <span className="ml-1.5 align-middle text-[10px] font-extrabold uppercase tracking-wide bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">
+                    {t('auth.comingSoon')}
+                  </span>
+                )}
+              </button>
             </div>
+            {!PHONE_AUTH_ENABLED && (
+              <p role="status" className="mb-4 -mt-2 text-[13px] font-semibold text-[#595959]">
+                {t('auth.phoneComingSoon')}
+              </p>
+            )}
             {method === 'email' ? (
             <form onSubmit={handleEmailAuth} className="space-y-[18px]">
               {nameFields}

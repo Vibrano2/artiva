@@ -6,6 +6,7 @@ import { OfflineBanner } from '../components/OfflineBanner';
 import { Turnstile } from '../components/Turnstile';
 import { useApp } from '../context/AppContext';
 import { auth } from '../config/firebase';
+import { PHONE_AUTH_ENABLED } from '../config/features';
 import { ApiService, ALL_TRADES, TARGET_LOCATIONS, TradeServicesMap } from '../services';
 import { formatAuthError, formatNigerianPhoneNumber, getOrCreateRecaptchaVerifier } from '../utils/authUtils';
 
@@ -19,7 +20,7 @@ function Field({ label, children }) {
 const inputClass = 'mt-2 w-full p-3 border border-slate-200 rounded-xl bg-white font-normal focus:outline-hidden focus:border-[#147A84]';
 
 export function ArtisanSignupScreen() {
-  const { currentUser, navigateTo, setCurrentUser, setUserRole, showToast } = useApp();
+  const { currentUser, navigateTo, setCurrentUser, setUserRole, showToast, t } = useApp();
   const [step, setStep] = useState(1);
   const [firstName, setFirstName] = useState(currentUser?.first_name || '');
   const [lastName, setLastName] = useState(currentUser?.last_name || '');
@@ -74,6 +75,7 @@ export function ArtisanSignupScreen() {
   };
 
   const sendOtp = async () => {
+    if (!PHONE_AUTH_ENABLED) return;
     setError('');
     const { formatted, isValid } = formatNigerianPhoneNumber(phone);
     if (firstName.trim().length < 2 || lastName.trim().length < 2) {
@@ -231,7 +233,14 @@ export function ArtisanSignupScreen() {
           </div>
           {error && <p role="alert" className="p-3 rounded-xl bg-red-50 text-red-800 text-xs font-semibold">{error}</p>}
 
-          {step === 1 && <div className="space-y-4">
+          {step === 1 && !PHONE_AUTH_ENABLED && <div className="space-y-4 text-center">
+            <span className="inline-block text-[11px] font-extrabold uppercase tracking-wide bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">{t('auth.comingSoon')}</span>
+            <h1 className="text-xl font-extrabold text-[#0E3B40]">{t('auth.artisanComingSoonTitle')}</h1>
+            <p className="text-sm text-slate-600">{t('auth.artisanComingSoonBody')}</p>
+            <button type="button" onClick={() => navigateTo('auth')} className="w-full py-3.5 bg-[#147A84] text-white font-bold rounded-2xl flex items-center justify-center gap-2">{t('auth.artisanComingSoonCta')} <ArrowRight className="w-4 h-4" /></button>
+          </div>}
+
+          {step === 1 && PHONE_AUTH_ENABLED && <div className="space-y-4">
             <h1 className="text-xl font-extrabold text-[#0E3B40]">Contact details</h1>
             <div className="grid grid-cols-2 gap-3">
               <Field label="First name"><input value={firstName} onChange={(event) => setFirstName(event.target.value.slice(0, 80))} autoComplete="given-name" className={inputClass} /></Field>
