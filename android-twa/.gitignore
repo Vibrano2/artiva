@@ -1,0 +1,18 @@
+# Owner signing material — NEVER commit. Losing the keystore means losing
+# the ability to update the Play listing; leaking it means anyone can sign
+# as Artiva. Back it up offline (docs/ANDROID_TWA.md).
+*.keystore
+*.jks
+keystore-password.txt
+
+# Bubblewrap-generated project + build outputs (regenerated from
+# twa-manifest.json; only the manifest + docs are source).
+app/
+gradle/
+gradlew
+gradlew.bat
+build.gradle
+settings.gradle
+gradle.properties
+*.aab
+*.apk

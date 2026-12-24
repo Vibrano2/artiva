@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Activity, BarChart3, Briefcase, Crown, DollarSign, FileText, GraduationCap, LifeBuoy, ListChecks, Scale, ShieldCheck, Package, Siren, Tag, Trophy, UserCheck, Users } from 'lucide-react';
+import { Activity, BarChart3, Briefcase, Crown, DollarSign, FileText, GraduationCap, LifeBuoy, ListChecks, Mail, Scale, ShieldCheck, Package, Siren, Tag, Trophy, UserCheck, Users } from 'lucide-react';
 import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
 import { ApiService, formatNaira } from '../services';
@@ -90,6 +90,9 @@ export function AdminDashboardScreen() {
         </button>)}
         {canAccessAdminScreen(currentUser, 'admin_proforma') && (<button type="button" onClick={() => navigateTo('admin_proforma')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <FileText className="w-6 h-6 text-amber-600" /><span><strong className="block text-[#0E3B40]">Proforma queue</strong><small className="text-slate-500">Review supplier invoices and payout recipients.</small></span>
+        </button>)}
+        {canAccessAdminScreen(currentUser, 'admin_email_campaigns') && (<button type="button" onClick={() => navigateTo('admin_email_campaigns')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+          <Mail className="w-6 h-6 text-[#147A84]" /><span><strong className="block text-[#0E3B40]">Email campaigns</strong><small className="text-slate-500">Marketing email to opted-in clients/artisans, with preview, test-send and suppression honoured.</small></span>
         </button>)}
         {canAccessAdminScreen(currentUser, 'admin_admins') && (
         <button type="button" onClick={() => navigateTo('admin_admins')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">

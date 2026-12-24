@@ -67,3 +67,5 @@ export { AdminGuaranteeScreen } from './AdminGuaranteeScreen';
 export { AcademyScreen } from './AcademyScreen';
 export { AdminAcademyScreen } from './AdminAcademyScreen';
 export { AdminAdminsScreen } from './AdminAdminsScreen';
+export { AdminEmailCampaignsScreen } from './AdminEmailCampaignsScreen';
+export { UnsubscribePage } from './UnsubscribePage';

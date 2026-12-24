@@ -227,6 +227,13 @@ const CronService = {
       cron.schedule('*/15 * * * *', () => { this.runSafetyTasks().catch((e) => Logger.error(e.message)); }),
       cron.schedule('20 * * * *', () => { this.runProTasks().catch((e) => Logger.error(e.message)); }),
       cron.schedule('*/15 * * * *', () => { this.runMaterialsTasks().catch((e) => Logger.error(e.message)); }),
+      // Email campaigns: one rate-limited batch per minute; no-op (honest
+      // skipped-unconfigured) until SMTP env is set. Consent/suppression
+      // re-checked per recipient at send time inside processQueue.
+      cron.schedule('* * * * *', () => {
+        require('./emailCampaigns').processQueue()
+          .catch((e) => Logger.error(`Email campaign queue: ${e.message}`));
+      }),
     ];
     Logger.info('In-process background schedulers initialized.');
   },

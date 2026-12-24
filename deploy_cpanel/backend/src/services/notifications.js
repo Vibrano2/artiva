@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const fb = require('../config/firebase');
 const { Logger } = require('../utils/logger');
 const LanguageService = require('./language');
+const PushService = require('./push');
 
 /**
  * Transactional notifications: in-app (Firestore `notifications`, the shape the
@@ -287,9 +288,16 @@ async function notifyUser({
       created_at: now(), createdAt: now(),
     }, { merge: true });
 
+    // Web push mirror (best-effort, never throws; skipped when VAPID is
+    // unconfigured or the event is not push-worthy). Dedupe above means a
+    // replayed event never double-pushes.
+    const push = await PushService.notifyPush({
+      uid, event, message: localized || message || '', jobId,
+    }).catch(() => ({ status: 'failed' }));
+
     const finish = async (status, fields = {}) => {
-      await logRef.update({ status, updatedAt: now(), ...fields }).catch(() => {});
-      return { status, ...fields };
+      await logRef.update({ status, pushStatus: push.status, updatedAt: now(), ...fields }).catch(() => {});
+      return { status, push: push.status, ...fields };
     };
 
     const templateName = templateNameFor(event);

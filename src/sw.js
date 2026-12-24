@@ -61,6 +61,41 @@ self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
+// Web push (docs/PUSH_NOTIFICATIONS.md). Payload is JSON from the backend:
+// { title, body, url, event, jobId, icon, badge }. A push with no/invalid
+// payload still shows a generic notification (userVisibleOnly contract).
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch { payload = {}; }
+  const title = typeof payload.title === 'string' && payload.title ? payload.title : 'Artiva update';
+  const url = typeof payload.url === 'string' && payload.url.startsWith('/') ? payload.url : '/';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: typeof payload.body === 'string' ? payload.body : 'You have a new Artiva update.',
+    icon: payload.icon || '/icons/pwa/icon-192.png',
+    badge: payload.badge || '/icons/pwa/icon-192.png',
+    tag: payload.event ? `artiva-${payload.event}-${payload.jobId || 'account'}` : 'artiva-update',
+    data: { url },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = event.notification.data?.url || '/';
+  event.waitUntil((async () => {
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clients) {
+      const clientUrl = new URL(client.url);
+      if (clientUrl.origin === self.location.origin && 'focus' in client) {
+        if ('navigate' in client && clientUrl.pathname !== url) {
+          try { await client.navigate(url); } catch { /* focus only */ }
+        }
+        return client.focus();
+      }
+    }
+    return self.clients.openWindow(url);
+  })());
+});
+
 async function trimCache(cacheName, maxEntries) {
   const cache = await caches.open(cacheName);
   const keys = await cache.keys();

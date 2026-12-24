@@ -23,6 +23,8 @@ import { MaterialsService } from './materialsService';
 import { GuaranteeService } from './guaranteeService';
 import { JobHelperService } from './jobHelperService';
 import { AcademyService } from './academyService';
+import { PushService } from './pushService';
+import { EmailCampaignService } from './emailCampaignService';
 
 export * from './apiConfig';
 export * from './authService';
@@ -50,6 +52,8 @@ export * from './materialsService';
 export * from './guaranteeService';
 export * from './jobHelperService';
 export * from './academyService';
+export * from './pushService';
+export * from './emailCampaignService';
 export * from './normalizers';
 export * from './constants';
 
@@ -80,6 +84,8 @@ export const ApiService = {
   ...GuaranteeService,
   ...JobHelperService,
   ...AcademyService,
+  ...PushService,
+  ...EmailCampaignService,
   init: () => {},
 };
 

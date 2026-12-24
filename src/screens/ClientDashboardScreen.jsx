@@ -7,6 +7,7 @@ import { SkeletonLoader } from '../components/SkeletonLoader';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { NoResponseTimer } from '../components/NoResponseTimer';
 import { WhatsAppAlertsToggle } from '../components/WhatsAppAlertsToggle';
+import { PushAlertsToggle } from '../components/PushAlertsToggle';
 import { ReferralCard } from '../components/ReferralCard';
 import { RebookSheet } from '../components/RebookSheet';
 import { UpcomingJobs } from '../components/UpcomingJobs';
@@ -92,6 +93,7 @@ export function ClientDashboardScreen() {
         </div>
 
         <WhatsAppAlertsToggle />
+        <PushAlertsToggle />
 
         <button
           onClick={() => navigateTo('catalogue')}

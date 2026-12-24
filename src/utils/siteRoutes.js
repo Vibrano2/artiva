@@ -27,6 +27,7 @@ export const screenPaths = {
   artisan_academy: '/academy',
   safety_centre: '/safety-centre',
   terms: '/terms',
+  unsubscribe: '/unsubscribe',
   privacy: '/privacy',
 };
 

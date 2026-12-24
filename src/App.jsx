@@ -18,6 +18,7 @@ import { ServiceLandingScreen } from './screens/ServiceLandingScreen';
 import { PublicArtisanProfileScreen } from './screens/PublicArtisanProfileScreen';
 import { GuaranteePage } from './screens/GuaranteePage';
 import { SupportScreen } from './screens/SupportScreen';
+import { UnsubscribePage } from './screens/UnsubscribePage';
 
 // Admin + authenticated/heavy screens are code-split per file:
 // public visitors never download them (INP/bundle, checklist 18).
@@ -67,6 +68,7 @@ const AdminGuaranteeScreen = lazy(() => import('./screens/AdminGuaranteeScreen')
 const AcademyScreen = lazy(() => import('./screens/AcademyScreen').then((m) => ({ default: m.AcademyScreen })));
 const AdminAcademyScreen = lazy(() => import('./screens/AdminAcademyScreen').then((m) => ({ default: m.AdminAcademyScreen })));
 const AdminAdminsScreen = lazy(() => import('./screens/AdminAdminsScreen').then((m) => ({ default: m.AdminAdminsScreen })));
+const AdminEmailCampaignsScreen = lazy(() => import('./screens/AdminEmailCampaignsScreen').then((m) => ({ default: m.AdminEmailCampaignsScreen })));
 import { canAccessAdminScreen, ADMIN_SCREEN_ROLES, ADMIN_ROLE_LABELS } from './utils/adminRoles';
 import { PENDING_PROFILE_HIRE_KEY } from './screens/PublicArtisanProfileScreen';
 
@@ -114,6 +116,7 @@ const PROTECTED_SCREENS = new Set([
   'artisan_academy',
   'admin_academy',
   'admin_admins',
+  'admin_email_campaigns',
 ]);
 
 const PENDING_PAYMENT_REFERENCE_KEY = 'artiva_pending_payment_reference';
@@ -570,6 +573,10 @@ export function AppContent() {
         return <AdminProScreen />;
       case 'admin_admins':
         return <AdminAdminsScreen />;
+      case 'admin_email_campaigns':
+        return <AdminEmailCampaignsScreen />;
+      case 'unsubscribe':
+        return <UnsubscribePage />;
       case 'artisan_pro':
         return <ArtisanProScreen />;
       case 'safety_centre':

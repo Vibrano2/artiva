@@ -74,6 +74,7 @@ app.use('/api/guarantee', require('./src/routes/guarantee'));
 app.use('/api/help', require('./src/routes/support').helpRouter);
 app.use('/api/job-helper', require('./src/routes/jobHelper'));
 app.use('/api/academy', require('./src/routes/academy'));
+app.use('/api/admin/email-campaigns', require('./src/routes/emailCampaigns'));
 
 // SEO endpoints for crawlers (the frontend .htaccess routes bots here and
 // everyone else to the SPA; canonical URLs come from FRONTEND_URL).

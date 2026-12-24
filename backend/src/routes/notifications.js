@@ -2,8 +2,9 @@ const express = require('express');
 const router = express.Router();
 const { requireAuth } = require('../middleware/auth');
 const NotificationService = require('../services/notifications');
+const PushService = require('../services/push');
 const Consent = require('../services/consent');
-const { unsubscribeLimiter } = require('../middleware/security');
+const { unsubscribeLimiter, pushLimiter } = require('../middleware/security');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 
@@ -19,6 +20,39 @@ router.patch('/preferences', requireAuth, asyncHandler(async (req, res) => {
   }
   const prefs = await NotificationService.setPreferences(req.user.uid, req.body.whatsappOptIn);
   return res.json({ success: true, data: prefs });
+}));
+
+/**
+ * Web push (docs/PUSH_NOTIFICATIONS.md). Status carries the VAPID public
+ * key (not a secret) + the caller's subscribed-device count. Subscribe /
+ * unsubscribe only ever touch the caller's own uid (from the token).
+ * Unconfigured VAPID = status configured:false and 503 on subscribe/test.
+ */
+router.get('/push/status', requireAuth, asyncHandler(async (req, res) => {
+  return res.json({ success: true, data: await PushService.statusFor(req.user.uid) });
+}));
+
+router.post('/push/subscribe', requireAuth, pushLimiter, asyncHandler(async (req, res) => {
+  const result = await PushService.subscribe(
+    req.user.uid, req.body?.subscription || req.body, req.headers['user-agent'],
+  );
+  return res.json({ success: true, data: result });
+}));
+
+router.delete('/push/subscribe', requireAuth, pushLimiter, asyncHandler(async (req, res) => {
+  const result = await PushService.unsubscribe(req.user.uid, req.body?.endpoint);
+  return res.json({ success: true, data: result });
+}));
+
+/** Test push to the caller's own devices only (owner verification aid). */
+router.post('/push/test', requireAuth, pushLimiter, asyncHandler(async (req, res) => {
+  PushService.requireConfigured();
+  const result = await PushService.sendPushToUser(req.user.uid, {
+    title: 'Artiva test notification',
+    body: 'Push notifications are working on this device.',
+    url: '/', event: 'push_test',
+  });
+  return res.json({ success: true, data: result });
 }));
 
 /**

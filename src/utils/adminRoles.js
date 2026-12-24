@@ -21,6 +21,7 @@ export const ADMIN_SCREEN_ROLES = {
   admin_academy: ['academy'],
   admin_proforma: ['finance'],
   admin_admins: ['super_admin'],
+  admin_email_campaigns: ['finance', 'support'],
 };
 export function adminRolesOf(user) {
   if (!user || user.role !== 'admin') return [];

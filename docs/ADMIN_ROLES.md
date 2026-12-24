@@ -11,9 +11,9 @@ sign-in/token refresh; revocation also invalidates their sessions.
 | Role | Sections / endpoints |
 |---|---|
 | `super_admin` | Everything, incl. admin management. Env `ADMIN_UID` and legacy `admin:true` claim (no `adminRoles`) are super for backward compatibility. |
-| `support` | Support queue + help centre, verification queue (incl. ID document), trust tiers, safety queue, flags |
+| `support` | Support queue + help centre, verification queue (incl. ID document), trust tiers, safety queue, flags, email campaigns |
 | `disputes` | Dispute queue/review/reject/decide, guarantee claim review/decide |
-| `finance` | Promos, wallet grants, proforma queue/invoice, Artiva Pro grants, ops retry, analytics CSV export, payment refund, guarantee payout/adjust, materials payouts/cancel, referrals qualified |
+| `finance` | Promos, wallet grants, proforma queue/invoice, Artiva Pro grants, ops retry, analytics CSV export, payment refund, guarantee payout/adjust, materials payouts/cancel, referrals qualified, email campaigns |
 | `catalogue` | Service catalogue, materials suppliers/items/orders fulfilment + delivery proof, public-profile slug edits |
 | `academy` | Academy modules/lessons/questions, seed, stats |
 | `analytics` | Read-only GET: analytics, ops queues, materials analytics, academy stats, guarantee dashboard, referrals qualified. Never writes, no CSV export. |

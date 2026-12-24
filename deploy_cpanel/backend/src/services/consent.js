@@ -9,11 +9,11 @@
  *   Nothing in this module blocks them.
  * - Marketing messages (promos, re-engagement, newsletters) require
  *   explicit opt-in per channel (email / whatsapp / sms), default OFF,
- *   and must honour the suppression list. There is currently NO marketing
- *   sender and NO email sender in the backend; this module is the record
- *   any future sender MUST check via canSendMarketing() before sending,
- *   and every marketing email must carry an unsubscribe link built with
- *   makeUnsubscribeToken().
+ *   and must honour the suppression list. The email campaign sender
+ *   (services/emailCampaigns.js) checks canSendMarketing() at queue AND
+ *   send time, and every marketing email carries an unsubscribe link
+ *   built with makeUnsubscribeToken(). Any future marketing sender
+ *   (WhatsApp/SMS) MUST do the same.
  *
  * Suppression addresses are stored only as SHA-256 hashes of the
  * normalized address, so the list itself is not a PII leak.

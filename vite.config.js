@@ -60,6 +60,28 @@ export default defineConfig(({ mode }) => {
         theme_color: '#147A84',
         background_color: '#F4F8F8',
         categories: ['business', 'productivity', 'utilities'],
+        prefer_related_applications: false,
+        // App shortcuts (also mirrored in android-twa/twa-manifest.json).
+        shortcuts: [
+          {
+            name: 'Find artisans',
+            short_name: 'Artisans',
+            url: '/find-artisans',
+            icons: [{ src: '/icons/pwa/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'Fixed-price services',
+            short_name: 'Services',
+            url: '/catalogue',
+            icons: [{ src: '/icons/pwa/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'Support',
+            short_name: 'Support',
+            url: '/support',
+            icons: [{ src: '/icons/pwa/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+        ],
         icons: [
           { src: '/icons/pwa/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: '/icons/pwa/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

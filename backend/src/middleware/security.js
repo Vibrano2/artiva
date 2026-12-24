@@ -65,6 +65,14 @@ const profileLimiter = rateLimit({
 // Unsubscribe links: public but token-gated; cap guessing/spam per IP.
 const unsubscribeLimiter = limiter(60 * 60 * 1000, 30, 'RATE_LIMIT_EXCEEDED');
 
+// Push subscribe/test: 20/hour per IP+uid (test push only ever targets the
+// caller's own devices, but it still must not become a spam cannon).
+const pushLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip)}:${req.user?.uid || 'anon'}`,
+  message: { success: false, status: 429, error: 'Too many push requests, please try again later.', message: 'Too many push requests, please try again later.', code: 'PUSH_RATE_LIMITED' },
+});
+
 function requestId(req, res, next) {
   req.id = req.headers['x-request-id'] || randomUUID();
   res.setHeader('X-Request-Id', req.id);
@@ -150,6 +158,6 @@ module.exports = {
   helmetMiddleware,
   corsMiddleware, apiLimiter, otpLimiter, authLimiter, quoteLimiter,
   shareLinkLimiter, sosLimiter, supportGuestLimiter, profileLimiter,
-  unsubscribeLimiter, requestId, requireCronOrAdmin, allowedOrigins,
+  unsubscribeLimiter, pushLimiter, requestId, requireCronOrAdmin, allowedOrigins,
   httpsRedirect, trustProxySetting, limiter,
 };
