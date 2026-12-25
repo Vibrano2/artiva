@@ -12,6 +12,10 @@
   RewriteCond %{HTTPS} off
   RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
+  # Canonical host: www -> apex (added 2026-12-25 go-live)
+  RewriteCond %{HTTP_HOST} ^www\.myartiva\.app$ [NC]
+  RewriteRule ^(.*)$ https://myartiva.app/$1 [L,R=301]
+
   # SEO: dynamic sitemap from backend (artisan/catalogue URLs; canonical
   # URLs built from FRONTEND_URL). robots.txt is served statically from
   # public/robots.txt so crawler policy stays live even if API is down;
