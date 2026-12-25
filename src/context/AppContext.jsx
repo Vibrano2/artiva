@@ -99,8 +99,9 @@ export function AppProvider({ children }) {
         setAuthReady(true);
         return;
       }
-      try {
-        const user = await ApiService.getMe();
+      const uid = firebaseUser.uid;
+      const isStale = () => auth.currentUser?.uid !== uid;
+      const applyUser = (user) => {
         setCurrentUser(user);
         setUserRole(user.role);
         // Language: an explicit stored choice on this device wins and is
@@ -115,11 +116,40 @@ export function AppProvider({ children }) {
           setLanguageState(user.language);
           try { window.localStorage.setItem(LANGUAGE_STORAGE_KEY, user.language); } catch { /* ignore */ }
         }
-      } catch {
-        setCurrentUser(null);
-        setUserRole('client');
+      };
+      try {
+        let user;
+        try {
+          user = await ApiService.getMe();
+        } catch (error) {
+          if (isStale()) return;
+          // Fresh Firebase account whose backend profile has not been
+          // created yet (sign-up sync still in flight, or never ran):
+          // create/sync the client profile instead of treating the
+          // signed-in user as signed out.
+          if (error?.status === 403 && error?.code === 'ACCOUNT_SETUP_INCOMPLETE') {
+            const token = await firebaseUser.getIdToken();
+            if (isStale()) return;
+            ({ user } = await ApiService.login(token));
+          } else {
+            throw error;
+          }
+        }
+        if (isStale()) return;
+        applyUser(user);
+      } catch (error) {
+        if (isStale()) return;
+        if (error?.status === 401) {
+          // Genuine stale/revoked session: clear once, friendly copy.
+          setCurrentUser(null);
+          setUserRole('client');
+          ApiService.logout().catch(() => { /* local state already cleared */ });
+          showToast(t('common.sessionExpired'), 'warning');
+        }
+        // 403/404 and transient errors never log the user out: keep the
+        // Firebase session so a later retry can recover the profile.
       } finally {
-        setAuthReady(true);
+        if (!isStale()) setAuthReady(true);
       }
     });
   }, []);

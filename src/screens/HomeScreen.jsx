@@ -8,7 +8,7 @@ import { Reveal } from '../components/Reveal';
 import { ArrowRight, FilePenLine, HardHat, LockKeyhole, ShieldCheck, Sparkles, Tag, UsersRound } from 'lucide-react';
 
 export function HomeScreen() {
-  const { navigateTo, setUserRole, t } = useApp();
+  const { navigateTo, setUserRole, currentUser, t } = useApp();
 
   return (
     <div className="artiva-dark-canvas min-h-screen flex flex-col justify-between text-[#e0e2e4] relative overflow-hidden">
@@ -33,8 +33,12 @@ export function HomeScreen() {
             <div className="flex flex-col sm:flex-row items-center gap-4 pt-2">
               <button
                 onClick={() => {
-                  setUserRole('client');
-                  navigateTo('signup');
+                  if (currentUser) {
+                    navigateTo('find_artisans');
+                  } else {
+                    setUserRole('client');
+                    navigateTo('signup');
+                  }
                 }}
                 className="w-full sm:w-[211px] h-[44px] bg-[#147A84] hover:bg-[#0E5C63] text-white font-normal text-[15px] rounded-lg flex items-center justify-center gap-2 transition-all btn-press"
               >
