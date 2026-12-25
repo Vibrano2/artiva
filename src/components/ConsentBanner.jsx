@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   OPEN_CONSENT_EVENT, effectiveConsent, gpcEnabled, readConsent, saveConsent,
 } from '../utils/consent';
@@ -11,12 +11,30 @@ import { useApp } from '../context/AppContext';
  * "Privacy choices" button (OPEN_CONSENT_EVENT) to withdraw.
  * No non-essential tracking runs before an explicit accept.
  */
-export function ConsentBanner() {
+export function ConsentBanner({ suppressed = false }) {
   const { navigateTo } = useApp();
   const [visible, setVisible] = useState(false);
   const [managing, setManaging] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   const [marketing, setMarketing] = useState(false);
+  const bannerRef = useRef(null);
+
+  // Reserve space at the page bottom while the banner is up so it
+  // never covers page CTAs/footer links on small screens.
+  const shown = visible && !suppressed;
+  useEffect(() => {
+    if (!shown) return undefined;
+    const apply = () => {
+      const h = bannerRef.current?.offsetHeight || 0;
+      document.body.style.paddingBottom = h ? `${h + 8}px` : '';
+    };
+    apply();
+    window.addEventListener('resize', apply);
+    return () => {
+      window.removeEventListener('resize', apply);
+      document.body.style.paddingBottom = '';
+    };
+  }, [shown, managing]);
 
   useEffect(() => {
     const stored = readConsent();
@@ -32,7 +50,9 @@ export function ConsentBanner() {
     return () => window.removeEventListener(OPEN_CONSENT_EVENT, open);
   }, []);
 
-  if (!visible) return null;
+  // Suppressed during first-visit onboarding: the banner covered the
+  // onboarding Next button on phones. It appears right after.
+  if (!shown) return null;
 
   const decide = (choice, source) => {
     saveConsent({ ...choice, source });
@@ -44,9 +64,11 @@ export function ConsentBanner() {
 
   return (
     <div
+      ref={bannerRef}
       role="region"
       aria-label="Privacy and cookie choices"
       className="fixed bottom-0 inset-x-0 z-[70] p-3 sm:p-4"
+      style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
     >
       <div className="max-w-3xl mx-auto bg-white text-[#0E3B40] rounded-2xl border border-slate-200 shadow-2xl p-4 sm:p-5 space-y-3">
         <p className="text-sm leading-relaxed">

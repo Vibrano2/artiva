@@ -11,7 +11,7 @@ export function ProChip({ artisan, isPro, className = '' }) {
   return (
     <span
       title="Artiva Pro subscriber"
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-amber-300 bg-amber-50 text-amber-900 text-[10px] font-extrabold uppercase tracking-wide ${className}`}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-amber-300 bg-amber-50 text-amber-900 text-[11px] font-extrabold uppercase tracking-wide ${className}`}
     >
       <Crown className="w-3 h-3" />
       Pro

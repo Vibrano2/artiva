@@ -71,7 +71,15 @@ export default {
     "step2Title": "Match or get quotes",
     "step2Body": "Choose a verified artisan or compare sealed quotes.",
     "step3Title": "Pay safely, confirm, release",
-    "step3Body": "Your money stays in escrow until you confirm completion."
+    "step3Body": "Your money stays in escrow until you confirm completion.",
+    "imArtisan": "I'm an Artisan",
+    "identityReviewed": "Identity evidence reviewed",
+    "fairPricing": "Fair Pricing",
+    "noHiddenFees": "No hidden fees",
+    "howSubtitle": "Getting your job done is simple in just 3 easy steps.",
+    "payoutNote": "Confirming completion starts payout processing.",
+    "skilledTitle": "For skilled hands",
+    "skilledBody": "Turn your next job into a trusted opportunity. Apply to join Artiva and grow your business."
   },
   "auth": {
     "welcome": "Welcome to Artiva",

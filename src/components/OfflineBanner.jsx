@@ -35,7 +35,7 @@ export function OfflineBanner({ onRetry }) {
 
         <button
           onClick={handleRetry}
-          className="px-3 py-1.5 bg-white text-red-700 text-xs font-bold rounded-lg hover:bg-red-50 flex items-center gap-1.5 transition-all btn-press shadow-xs flex-shrink-0"
+          className="min-h-[44px] px-4 py-1.5 bg-white text-red-700 text-sm font-bold rounded-lg hover:bg-red-50 flex items-center gap-1.5 transition-all btn-press shadow-xs flex-shrink-0"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           {t('common.retry')}

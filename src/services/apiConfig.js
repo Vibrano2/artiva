@@ -88,6 +88,15 @@ async function rawRequest(path, options, forceRefresh = false) {
     if (error?.name === 'AbortError') {
       throw new ApiError('The request timed out. Please try again.', 408, 'TIMEOUT');
     }
+    // fetch() rejects with a raw TypeError ("Failed to fetch") when the
+    // network/CORS/DNS fails. Never surface that copy to users.
+    if (error instanceof TypeError) {
+      throw new ApiError(
+        'Could not reach Artiva. Check your connection and try again.',
+        0,
+        'NETWORK_ERROR'
+      );
+    }
     throw error;
   } finally {
     clearTimeout(timeoutId);

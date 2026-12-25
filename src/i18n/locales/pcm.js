@@ -71,7 +71,15 @@ export default {
     "step2Title": "Match or collect quote",
     "step2Body": "Choose verified artisan or compare quote wey dem seal.",
     "step3Title": "Pay safe, confirm, release",
-    "step3Body": "Your money go stay for escrow until you confirm say work don finish."
+    "step3Body": "Your money go stay for escrow until you confirm say work don finish.",
+    "imArtisan": "Na artisan I be",
+    "identityReviewed": "We don check identity evidence",
+    "fairPricing": "Fair Price",
+    "noHiddenFees": "No hidden charges",
+    "howSubtitle": "To get your work done simple, na just 3 easy steps.",
+    "payoutNote": "When you confirm say work don finish, payout processing go start.",
+    "skilledTitle": "For skilled hands",
+    "skilledBody": "Turn your next job to trusted opportunity. Apply join Artiva make your business grow."
   },
   "auth": {
     "welcome": "Welcome to Artiva",

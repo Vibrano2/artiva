@@ -193,13 +193,13 @@ export function ArtisanPublicProfileScreen() {
               <p className="text-base font-bold text-[#0E3B40] flex items-center justify-center gap-1.5">
                 <Eye className="w-4 h-4 text-[#147A84]" /> {profile.stats.views}
               </p>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Profile views</p>
+              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Profile views</p>
             </div>
             <div className="bg-slate-50 rounded-2xl py-3">
               <p className="text-base font-bold text-[#0E3B40] flex items-center justify-center gap-1.5">
                 <Briefcase className="w-4 h-4 text-[#147A84]" /> {profile.stats.bookings_from_profile}
               </p>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Bookings from profile</p>
+              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Bookings from profile</p>
             </div>
           </div>
 
@@ -246,7 +246,7 @@ export function ArtisanPublicProfileScreen() {
         <section className="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs space-y-4">
           <h2 className="text-sm font-bold text-[#0E3B40]">Profile details</h2>
           <label className="block space-y-1.5">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">About you</span>
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">About you</span>
             <textarea
               value={bio} onChange={(e) => setBio(e.target.value)} rows={4} maxLength={2000}
               placeholder="Your experience, specialties, and how you work. Phone numbers and emails are hidden automatically — clients contact you in the app."
@@ -254,7 +254,7 @@ export function ArtisanPublicProfileScreen() {
             />
           </label>
           <label className="block space-y-1.5">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Service areas (comma separated)</span>
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Service areas (comma separated)</span>
             <input
               value={areas} onChange={(e) => setAreas(e.target.value)}
               placeholder="Life Camp, Gwarinpa, Jahi"
@@ -270,7 +270,7 @@ export function ArtisanPublicProfileScreen() {
           </button>
 
           <div className="border-t border-slate-100 pt-4 space-y-1.5">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Profile link</span>
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Profile link</span>
             <div className="flex items-center gap-2">
               <span className="text-xs text-slate-500 font-semibold">/artisan/</span>
               <input
@@ -293,7 +293,7 @@ export function ArtisanPublicProfileScreen() {
         <section className="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-[#0E3B40]">Work photos</h2>
-            <span className="text-xs font-bold text-slate-400">
+            <span className="text-xs font-bold text-slate-500">
               {profile.portfolio.length}/{profile.portfolio_max}
             </span>
           </div>

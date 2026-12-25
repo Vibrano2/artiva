@@ -15,7 +15,7 @@ import { ApiService } from '../services';
  */
 
 const inputClass = 'w-full p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden';
-const labelClass = 'block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1';
+const labelClass = 'block text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1';
 
 function ArtisanRow({ row, onSelect, extra }) {
   return (
@@ -138,12 +138,12 @@ export function AdminTrustScreen() {
               {(data.distribution_labels || []).map((row) => (
                 <div key={row.tier} className="bg-white rounded-2xl border border-slate-200/80 p-3 text-center">
                   <p className="text-lg font-extrabold text-[#0E3B40]">{row.count}</p>
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{row.label}</p>
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{row.label}</p>
                 </div>
               ))}
               <div className="bg-white rounded-2xl border border-slate-200/80 p-3 text-center">
                 <p className="text-lg font-extrabold text-[#0E3B40]">{data.total_artisans}</p>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total artisans</p>
+                <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total artisans</p>
               </div>
             </section>
 
@@ -189,7 +189,7 @@ export function AdminTrustScreen() {
               <h2 className="text-sm font-bold text-[#0E3B40]">All artisans ({data.artisans_total})</h2>
               <div className="flex gap-2">
                 <label className="flex-1 flex items-center gap-2 bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5">
-                  <Search className="w-4 h-4 text-slate-400" />
+                  <Search className="w-4 h-4 text-slate-500" />
                   <input
                     value={search} onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search name or trade"
@@ -256,12 +256,12 @@ export function AdminTrustScreen() {
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {(trust.earned_badges || []).map((badge) => (
-                        <span key={badge.id} title={badge.criteria} className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">
+                        <span key={badge.id} title={badge.criteria} className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold">
                           {badge.label}
                         </span>
                       ))}
                       {!trust.earned_badges?.length && (
-                        <span className="text-[11px] text-slate-400 font-semibold">No badges earned yet</span>
+                        <span className="text-[11px] text-slate-500 font-semibold">No badges earned yet</span>
                       )}
                     </div>
                     <button

@@ -27,7 +27,7 @@ export function Footer() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-8">
           <div className="lg:col-span-2 space-y-6">
-            <a href="/" onClick={(e) => { e.preventDefault(); navigateTo('home'); }} aria-label="Artiva home" className="inline-block">
+            <a href="/" onClick={(e) => { e.preventDefault(); navigateTo('home'); }} aria-label="Artiva home" className="inline-flex items-center min-h-[44px]">
               <ArtivaLogo size="md" showWordmark={true} lightMode={true} />
             </a>
             <p className="text-[13px] text-[#CBD5E1] max-w-sm leading-relaxed">
@@ -36,7 +36,7 @@ export function Footer() {
           </div>
 
           <nav aria-label={t('nav.quickLinks')} className="space-y-4">
-            <h4 className="text-sm font-semibold text-white font-sans">{t('nav.quickLinks')}</h4>
+            <h2 className="text-sm font-semibold text-white font-sans">{t('nav.quickLinks')}</h2>
             <ul className="text-[13px]">
               <li>{link('home', '/', t('nav.home'))}</li>
               <li>{link('find_artisans', '/find-artisans', t('nav.findArtisans'))}</li>
@@ -49,7 +49,7 @@ export function Footer() {
           </nav>
 
           <nav aria-label={t('nav.forArtisans')} className="space-y-4">
-            <h4 className="text-sm font-semibold text-white font-sans">{t('nav.forArtisans')}</h4>
+            <h2 className="text-sm font-semibold text-white font-sans">{t('nav.forArtisans')}</h2>
             <ul className="text-[13px]">
               <li>{link('how_it_works', '/how-it-works', t('nav.howItWorks'))}</li>
               <li>{link('become_artisan', '/become-an-artisan', t('nav.becomeArtisan'))}</li>
@@ -58,7 +58,7 @@ export function Footer() {
           </nav>
 
           <nav aria-label={t('nav.forClients')} className="space-y-4">
-            <h4 className="text-sm font-semibold text-white font-sans">{t('nav.forClients')}</h4>
+            <h2 className="text-sm font-semibold text-white font-sans">{t('nav.forClients')}</h2>
             <ul className="text-[13px]">
               <li>{link('how_it_works', '/how-it-works', t('nav.howItWorks'))}</li>
               <li>{link('safety', '/safety-security', t('nav.safety'))}</li>
@@ -68,7 +68,7 @@ export function Footer() {
           </nav>
 
           <div className="lg:col-span-1 space-y-4">
-            <h4 className="text-sm font-semibold text-white font-sans">{t('nav.contact')}</h4>
+            <h2 className="text-sm font-semibold text-white font-sans">{t('nav.contact')}</h2>
             <ul className="text-[13px]">
               <li className="flex items-center gap-3">
                 <LifeBuoy className="w-4 h-4 text-[#16D4C6] flex-shrink-0" aria-hidden="true" />

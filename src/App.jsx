@@ -441,7 +441,7 @@ export function AppContent() {
 
   const renderScreen = () => {
     if (!authReady) {
-      return <div className="min-h-screen bg-[#F4F8F8] flex items-center justify-center"><div className="w-10 h-10 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" /></div>;
+      return (<div className="min-h-screen bg-[#F4F8F8] flex flex-col items-center justify-center gap-4" role="status" aria-label="Loading Artiva"><div className="w-10 h-10 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" aria-hidden="true" /><p className="text-sm font-medium text-[#0E3B40]">Loading Artiva…</p></div>);
     }
     if (PROTECTED_SCREENS.has(currentScreen) && !currentUser) {
       return <LoginPage />;
@@ -455,8 +455,8 @@ export function AppContent() {
         <div className="min-h-screen bg-[#F4F8F8] flex items-center justify-center px-4">
           <div className="bg-white p-6 rounded-3xl border border-slate-200 max-w-sm text-center space-y-3">
             <h1 className="font-extrabold text-[#0E3B40]">403 — section not allocated to you</h1>
-            <p className="text-sm text-slate-500">This admin section requires the {needed || 'super admin'} role. Ask a super admin to allocate it to your account.</p>
-            <button type="button" onClick={() => navigateTo('admin_dash')} className="bg-[#147A84] text-white font-bold px-4 py-2 rounded-xl">Back to my admin sections</button>
+            <p className="text-sm text-slate-600">This admin section requires the {needed || 'super admin'} role. Ask a super admin to allocate it to your account.</p>
+            <button type="button" onClick={() => navigateTo('admin_dash')} className="min-h-[44px] bg-[#147A84] text-white font-bold px-4 py-2 rounded-xl">Back to my admin sections</button>
           </div>
         </div>
       );
@@ -479,9 +479,15 @@ export function AppContent() {
     switch (currentScreen) {
       case 'home':
         if (landedOnRoot && !onboardingDone && !authReady) {
-          // Hold the dark splash background until auth state resolves so
+          // Hold a dark loading screen until auth state resolves so
           // signed-in users never see onboarding flash.
-          return <div className="min-h-screen" style={{ backgroundColor: '#02090d' }} aria-hidden="true" />;
+          return (
+            <div className="min-h-screen flex flex-col items-center justify-center gap-4" style={{ backgroundColor: '#02090d' }} role="status" aria-label="Loading Artiva">
+              <img src="/logo/artiva-mark-dark.png" alt="" className="w-16 h-auto" />
+              <div className="w-8 h-8 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" aria-hidden="true" />
+              <p className="text-sm text-white/80">Loading Artiva…</p>
+            </div>
+          );
         }
         if (landedOnRoot && authReady && !currentUser && !onboardingDone) {
           return (
@@ -674,15 +680,16 @@ export function AppContent() {
       )}
       <div id="main-content" tabIndex={-1}>
         <Suspense fallback={(
-          <div className="min-h-screen bg-[#F4F8F8] flex items-center justify-center" role="status" aria-label="Loading">
+          <div className="min-h-screen bg-[#F4F8F8] flex flex-col items-center justify-center gap-4" role="status" aria-label="Loading">
             <div className="w-10 h-10 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" aria-hidden="true" />
+            <p className="text-sm font-medium text-[#0E3B40]">Loading…</p>
           </div>
         )}>
           <div key={currentScreen} className="page-enter">{renderScreen()}</div>
         </Suspense>
       </div>
       <PwaPrompts />
-      <ConsentBanner />
+      <ConsentBanner suppressed={landedOnRoot && !onboardingDone && !currentUser && currentScreen === 'home'} />
       <Toast />
     </div>
   );

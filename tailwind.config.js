@@ -7,7 +7,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: '#16858F',
+        primary: '#147A84',
         wordmark: '#16D4C6',
         navy: '#0E3B40',
         background: '#F4F8F8',
@@ -35,7 +35,7 @@ export default {
       },
       backgroundImage: {
         'splash-radial': 'radial-gradient(circle at center, #184E53 0%, #1A5B61 50%, #0B3033 100%)',
-        'primary-gradient': 'linear-gradient(135deg, #16858F 0%, #0E5C63 100%)',
+        'primary-gradient': 'linear-gradient(135deg, #147A84 0%, #0E5C63 100%)',
         'gold-gradient': 'linear-gradient(135deg, #FDC80B 0%, #FAB804 50%, #D59F0F 100%)',
       },
       animation: {

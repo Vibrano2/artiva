@@ -65,7 +65,7 @@ export function OnboardingChecklistCard({ checklist: provided = null, showAcadem
             })}
           </p>
         </div>
-        <span className="text-lg font-extrabold text-[#0E3B40] font-['Outfit']">{percent}%</span>
+        <span className="text-lg font-extrabold text-[#0E3B40] font-['Outfit',sans-serif]">{percent}%</span>
       </div>
       <div className="h-2 bg-slate-100 rounded-full overflow-hidden" aria-hidden="true">
         <div className="stepper-bar h-full bg-[#147A84] rounded-full" style={{ width: `${percent}%` }} />
@@ -92,7 +92,7 @@ export function OnboardingChecklistCard({ checklist: provided = null, showAcadem
                 </span>
                 <span className="block text-[11px] text-slate-500">{item.detail}</span>
               </span>
-              {!item.complete && <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />}
+              {!item.complete && <ChevronRight className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />}
             </button>
           </li>
         ))}

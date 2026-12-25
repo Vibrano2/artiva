@@ -183,7 +183,7 @@ export function AdminDisputeQueueScreen() {
             )}
             {(d.responses || []).map((r, i) => (
               <div key={i} className="bg-slate-50 border border-slate-100 rounded-xl p-2.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{r.role}</p>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{r.role}</p>
                 <p className="text-xs text-slate-700 mt-0.5">{r.message}</p>
               </div>
             ))}

@@ -70,7 +70,7 @@ export function PushAlertsToggle() {
         <BellRing className="w-5 h-5" />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-bold text-[#0E3B40] font-['Outfit']">Push notifications</p>
+        <p className="text-sm font-bold text-[#0E3B40] font-['Outfit',sans-serif]">Push notifications</p>
         <p className="text-[11px] text-slate-500 leading-snug">{description}</p>
         {error && (
           <button onClick={load} className="text-[11px] font-bold text-[#147A84] mt-1 btn-press">

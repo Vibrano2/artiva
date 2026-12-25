@@ -80,7 +80,7 @@ export function WalletScreen() {
               <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-teal-200">
                 <Wallet className="w-4 h-4" /> Available credit
               </p>
-              <p className="text-3xl font-extrabold font-['Outfit']">
+              <p className="text-3xl font-extrabold font-['Outfit',sans-serif]">
                 {formatKobo(wallet?.available_kobo)}
               </p>
               <p className="text-xs text-teal-100">

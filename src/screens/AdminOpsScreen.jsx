@@ -50,7 +50,7 @@ function IdLine({ entries }) {
     .map(([label, id]) => (shortId(id) ? `${label} ${shortId(id)}` : null))
     .filter(Boolean);
   if (parts.length === 0) return null;
-  return <p className="text-[10px] text-slate-400 break-all">{parts.join(' · ')}</p>;
+  return <p className="text-[11px] text-slate-500 break-all">{parts.join(' · ')}</p>;
 }
 
 function Chip({ children, tone = 'slate' }) {
@@ -61,7 +61,7 @@ function Chip({ children, tone = 'slate' }) {
     teal: 'bg-[#E8F5F6] text-[#147A84]',
   };
   return (
-    <span className={`px-2 py-0.5 text-[10px] font-extrabold rounded-full capitalize shrink-0 ${tones[tone] || tones.slate}`}>
+    <span className={`px-2 py-0.5 text-[11px] font-extrabold rounded-full capitalize shrink-0 ${tones[tone] || tones.slate}`}>
       {children}
     </span>
   );
@@ -107,9 +107,9 @@ function QueueSection({
         <div className="flex items-start gap-2.5 min-w-0">
           <Icon className={`w-5 h-5 shrink-0 mt-0.5 ${count > 0 ? 'text-amber-600' : 'text-[#147A84]'}`} />
           <div className="min-w-0">
-            <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] flex items-center gap-2 flex-wrap">
+            <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif] flex items-center gap-2 flex-wrap">
               {title}
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+              <span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${
                 count > 0 ? 'bg-amber-100 text-amber-900' : 'bg-emerald-50 text-emerald-700'
               }`}>
                 {count}
@@ -134,7 +134,7 @@ function QueueSection({
         <div className="space-y-2.5">
           {children}
           {items.length < count && (
-            <p className="text-[11px] text-slate-400 text-center">
+            <p className="text-[11px] text-slate-500 text-center">
               Showing {items.length} of {count} — oldest first.
             </p>
           )}
@@ -225,7 +225,7 @@ export function AdminOpsScreen() {
             <div className="flex items-center gap-3">
               <ListChecks className="w-8 h-8 text-emerald-400 shrink-0" />
               <div>
-                <h1 className="text-xl font-bold font-['Outfit']">Ops queues</h1>
+                <h1 className="text-xl font-bold font-['Outfit',sans-serif]">Ops queues</h1>
                 <p className="text-xs text-slate-300">
                   {data
                     ? `${Number(data.summary?.total_actionable || 0)} item(s) need attention`
@@ -235,7 +235,7 @@ export function AdminOpsScreen() {
               </div>
             </div>
             <button type="button" disabled={loading} onClick={() => void load()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-white/10 text-white disabled:opacity-50 shrink-0">
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-1.5 rounded-full text-sm font-bold bg-white/10 text-white disabled:opacity-50 shrink-0">
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
             </button>
           </div>

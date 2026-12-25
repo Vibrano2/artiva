@@ -41,7 +41,7 @@ export function ScheduleFields({ value, onChange }) {
       {mode === 'scheduled' && (
         <div className="grid grid-cols-2 gap-3">
           <label className="block space-y-1.5">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Date & time</span>
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Date & time</span>
             <input
               type="datetime-local"
               min={min}
@@ -53,7 +53,7 @@ export function ScheduleFields({ value, onChange }) {
             />
           </label>
           <label className="block space-y-1.5">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Estimated duration</span>
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Estimated duration</span>
             <select
               value={value.durationMinutes || 120}
               onChange={(e) => set({ durationMinutes: Number(e.target.value) })}
@@ -64,7 +64,7 @@ export function ScheduleFields({ value, onChange }) {
               ))}
             </select>
           </label>
-          <p className="col-span-2 text-[11px] text-slate-400">
+          <p className="col-span-2 text-[11px] text-slate-500">
             Only artisans available at that time (Africa/Lagos) will be matched. You&apos;ll both get a reminder the day before and 2 hours before.
           </p>
         </div>

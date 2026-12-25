@@ -141,13 +141,13 @@ export function AdminMaterialsScreen() {
           <div className="flex gap-2 flex-wrap">
             {['orders', 'suppliers', 'items', 'analytics'].map((name) => (
               <button key={name} type="button" onClick={() => setTab(name)}
-                className={`px-3 py-1.5 rounded-full text-xs font-bold ${tab === name ? 'bg-[#147A84] text-white' : 'bg-slate-100 text-slate-700'}`}>
+                className={`min-h-[44px] px-4 py-1.5 rounded-full text-sm font-bold ${tab === name ? 'bg-[#147A84] text-white' : 'bg-slate-100 text-slate-700'}`}>
                 {name[0].toUpperCase() + name.slice(1)}
               </button>
             ))}
             <button type="button" disabled={busy === 'seed'}
               onClick={() => run('seed', () => ApiService.seedMaterialsExamples(), 'Example drafts ready.')}
-              className="px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 flex items-center gap-1 disabled:opacity-50">
+              className="min-h-[44px] px-4 py-1.5 rounded-full text-sm font-bold bg-amber-100 text-amber-900 flex items-center gap-1 disabled:opacity-50">
               <Sparkles className="w-3.5 h-3.5" /> Seed examples (inactive)
             </button>
           </div>
@@ -317,7 +317,7 @@ export function AdminMaterialsScreen() {
               <article key={supplier.id} className="bg-white p-4 rounded-2xl border border-slate-200 space-y-1">
                 <div className="flex justify-between gap-2">
                   <strong className="text-sm text-[#0E3B40]">{supplier.name}</strong>
-                  <span className={`px-2 py-0.5 text-[10px] font-extrabold rounded-full ${supplier.active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700'}`}>
+                  <span className={`px-2 py-0.5 text-[11px] font-extrabold rounded-full ${supplier.active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700'}`}>
                     {supplier.active ? 'Active' : 'Inactive draft'}
                   </span>
                 </div>
@@ -411,7 +411,7 @@ export function AdminMaterialsScreen() {
               <article key={item.id} className="bg-white p-4 rounded-2xl border border-slate-200 space-y-1">
                 <div className="flex justify-between gap-2">
                   <strong className="text-sm text-[#0E3B40]">{item.name}</strong>
-                  <span className={`px-2 py-0.5 text-[10px] font-extrabold rounded-full ${item.active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700'}`}>
+                  <span className={`px-2 py-0.5 text-[11px] font-extrabold rounded-full ${item.active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700'}`}>
                     {item.active ? 'Active' : 'Inactive draft'}
                   </span>
                 </div>

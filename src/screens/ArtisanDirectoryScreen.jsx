@@ -41,13 +41,13 @@ export function PublicArtisanCard({ artisan }) {
           {artisan.review_count ? (
             <span className="inline-flex items-center gap-0.5 font-bold text-amber-600">
               {artisan.rating}<Star className="w-3 h-3 fill-current" />
-              <span className="text-slate-400 font-semibold">({artisan.review_count})</span>
+              <span className="text-slate-500 font-semibold">({artisan.review_count})</span>
             </span>
-          ) : <span className="text-slate-400 font-semibold">No reviews yet</span>}
+          ) : <span className="text-slate-500 font-semibold">No reviews yet</span>}
           <span className="text-slate-500 font-semibold">{artisan.completed_jobs} jobs done</span>
           {artisan.is_available
             ? <span className="text-emerald-600 font-bold">Available</span>
-            : <span className="text-slate-400 font-bold">Unavailable</span>}
+            : <span className="text-slate-500 font-bold">Unavailable</span>}
         </span>
         <span className="flex flex-wrap items-center gap-1.5 mt-1.5">
           <ProChip artisan={artisan} />
@@ -123,11 +123,13 @@ export function ArtisanDirectoryScreen() {
 
         <div className="space-y-2">
           <label className="flex items-center gap-2 bg-white border border-slate-200 rounded-2xl px-3.5 py-3">
-            <Search className="w-4 h-4 text-slate-400" />
+            <Search className="w-4 h-4 text-slate-500" />
             <input
               value={search} onChange={(e) => setSearch(e.target.value)}
               placeholder="Search name, trade or service"
-              className="flex-1 bg-transparent text-sm font-semibold text-[#0E3B40] focus:outline-hidden"
+              aria-label="Search artisans by name, trade or service"
+              type="search"
+              className="flex-1 min-h-[44px] bg-transparent text-sm font-semibold text-[#0E3B40] focus:outline-hidden"
             />
           </label>
           <div className="grid grid-cols-2 gap-2">
@@ -154,12 +156,12 @@ export function ArtisanDirectoryScreen() {
           <div className="grid grid-cols-2 gap-2">
             <input
               value={trade} onChange={(e) => setTrade(e.target.value)}
-              placeholder="Trade (e.g. Plumbing)"
+              placeholder="Trade (e.g. Plumbing)" aria-label="Filter by trade"
               className="p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
             />
             <input
               value={city} onChange={(e) => setCity(e.target.value)}
-              placeholder="City (e.g. Abuja)"
+              placeholder="City (e.g. Abuja)" aria-label="Filter by city"
               className="p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
             />
           </div>
@@ -167,18 +169,18 @@ export function ArtisanDirectoryScreen() {
 
         {loading ? (
           <div className="flex justify-center py-16">
-            <div className="w-10 h-10 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" />
+            <div className="w-10 h-10 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" role="status" aria-label="Loading artisans" />
           </div>
         ) : loadError ? (
           <div className="bg-white rounded-3xl border border-slate-200/80 p-6 text-center space-y-3">
             <p className="text-sm text-slate-600">{loadError}</p>
-            <button type="button" onClick={() => load(1)} className="px-5 py-2.5 rounded-xl bg-[#147A84] text-white text-xs font-bold btn-press">
+            <button type="button" onClick={() => load(1)} className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#147A84] text-white text-sm font-bold btn-press">
               Try again
             </button>
           </div>
         ) : artisans.length ? (
           <>
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               {total} verified artisan{total === 1 ? '' : 's'}
             </p>
             <div className="space-y-2.5">
@@ -188,14 +190,14 @@ export function ArtisanDirectoryScreen() {
               <div className="flex items-center justify-between pt-2">
                 <button
                   type="button" disabled={page <= 1} onClick={() => load(page - 1)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold btn-press disabled:opacity-40"
+                  className="min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold btn-press disabled:opacity-40"
                 >
                   Previous
                 </button>
                 <span className="text-xs font-bold text-slate-500">Page {page} of {totalPages}</span>
                 <button
                   type="button" disabled={page >= totalPages} onClick={() => load(page + 1)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold btn-press disabled:opacity-40"
+                  className="min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold btn-press disabled:opacity-40"
                 >
                   Next
                 </button>
@@ -208,7 +210,7 @@ export function ArtisanDirectoryScreen() {
             <p className="text-sm text-slate-500">
               Try a different trade or city — or post a job and we will match you when an artisan is available.
             </p>
-            <button type="button" onClick={() => navigateTo('post_job')} className="px-5 py-2.5 rounded-xl bg-[#147A84] text-white text-xs font-bold btn-press">
+            <button type="button" onClick={() => navigateTo('post_job')} className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#147A84] text-white text-sm font-bold btn-press">
               Post a job
             </button>
           </div>

@@ -76,13 +76,13 @@ export function Navbar({ activeTab = 'home' }) {
             <div className="flex items-center gap-3">
               <button
                 onClick={() => navigateTo(userRole === 'artisan' ? 'artisan_dash' : 'client_dash')}
-                className="px-4 py-2 bg-[#00A3C4] text-white text-xs font-bold rounded-xl hover:bg-cyan-500 transition-all btn-press"
+                className="min-h-[44px] px-4 py-2 bg-[#147A84] text-white text-sm font-bold rounded-xl hover:bg-[#0E5C63] transition-all btn-press"
               >
                 {t('common.dashboard')} ({userRole})
               </button>
               <button
                 onClick={logout}
-                className="text-xs text-slate-300 hover:text-white underline font-medium"
+                className="min-h-[44px] px-2 text-sm text-slate-200 hover:text-white underline font-medium"
               >
                 {t('common.logout')}
               </button>
@@ -152,12 +152,20 @@ export function Navbar({ activeTab = 'home' }) {
                 </button>
               </>
             ) : (
-              <button
-                onClick={() => { setMobileMenuOpen(false); navigateTo(userRole === 'artisan' ? 'artisan_dash' : 'client_dash'); }}
-                className="w-full py-3 bg-[#147A84] text-white font-extrabold text-sm rounded-xl text-center"
-              >
-                {t('common.dashboard')}
-              </button>
+              <>
+                <button
+                  onClick={() => { setMobileMenuOpen(false); navigateTo(userRole === 'artisan' ? 'artisan_dash' : 'client_dash'); }}
+                  className="w-full min-h-[44px] py-3 bg-[#147A84] text-white font-extrabold text-sm rounded-xl text-center"
+                >
+                  {t('common.dashboard')}
+                </button>
+                <button
+                  onClick={() => { setMobileMenuOpen(false); logout(); }}
+                  className="w-full min-h-[44px] py-3 border border-white/30 text-white font-bold text-sm rounded-xl text-center"
+                >
+                  {t('common.logout')}
+                </button>
+              </>
             )}
           </div>
         </div>

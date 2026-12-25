@@ -31,7 +31,7 @@ export function GuaranteePage() {
           {guarantee?.active
             ? <ShieldCheck className="w-8 h-8 text-[#16D4C6] mx-auto mb-3" strokeWidth={1.6} />
             : <ShieldOff className="w-8 h-8 text-[#16D4C6] mx-auto mb-3" strokeWidth={1.6} />}
-          <h1 className="text-2xl sm:text-4xl font-extrabold font-['Outfit']">{t('guarantee.title')}</h1>
+          <h1 className="text-2xl sm:text-4xl font-extrabold font-['Outfit',sans-serif]">{t('guarantee.title')}</h1>
         </section>
 
         <section className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-4">
@@ -45,7 +45,7 @@ export function GuaranteePage() {
           )}
           {guarantee && !guarantee.active && (
             <article className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-              <h2 className="font-bold text-[#0E3B40] font-['Outfit']">{guarantee.headline}</h2>
+              <h2 className="font-bold text-[#0E3B40] font-['Outfit',sans-serif]">{guarantee.headline}</h2>
               <p className="text-sm text-slate-600 leading-relaxed">{guarantee.summary}</p>
               <p className="text-sm text-slate-600 leading-relaxed">
                 If the guarantee is enabled later, the levy will appear as its own line at
@@ -57,7 +57,7 @@ export function GuaranteePage() {
           {guarantee?.active && (
             <>
               <article className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-                <h2 className="font-bold text-[#0E3B40] font-['Outfit']">{guarantee.headline}</h2>
+                <h2 className="font-bold text-[#0E3B40] font-['Outfit',sans-serif]">{guarantee.headline}</h2>
                 <p className="text-sm text-slate-600 leading-relaxed">{guarantee.summary}</p>
                 <dl className="grid grid-cols-3 gap-3 text-center">
                   <div className="bg-[#F4F8F8] rounded-xl p-3">
@@ -80,13 +80,13 @@ export function GuaranteePage() {
                 </p>
               </article>
               <article className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-                <h2 className="font-bold text-[#0E3B40] font-['Outfit']">{t('guarantee.exclusions')}</h2>
+                <h2 className="font-bold text-[#0E3B40] font-['Outfit',sans-serif]">{t('guarantee.exclusions')}</h2>
                 <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-600">
                   {(guarantee.exclusions || []).map((item) => <li key={item}>{item}</li>)}
                 </ul>
               </article>
               <article className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-2">
-                <h2 className="font-bold text-[#0E3B40] font-['Outfit']">{t('guarantee.howToClaim')}</h2>
+                <h2 className="font-bold text-[#0E3B40] font-['Outfit',sans-serif]">{t('guarantee.howToClaim')}</h2>
                 <p className="text-sm text-slate-600 leading-relaxed">
                   After the job is completed and escrow has settled, open your guarantee
                   claims, choose the job, describe the loss and upload photo evidence. The

@@ -30,7 +30,7 @@ export function NoResponseTimer({ expiresAt, hasResponded = false, refundStatus 
 
   if (hasResponded) {
     return (
-      <div className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
+      <div className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
         <AlertCircle className="w-3 h-3" />
         Contact Established
       </div>
@@ -49,7 +49,7 @@ export function NoResponseTimer({ expiresAt, hasResponded = false, refundStatus 
     };
     const refundLabel = refundLabels[serverRefundStatus];
     return (
-      <div className="inline-flex items-center gap-1 text-[10px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-md">
+      <div className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded-md">
         <AlertCircle className="w-3 h-3" />
         {refundLabel
           ? `No response — ${refundLabel}`
@@ -59,7 +59,7 @@ export function NoResponseTimer({ expiresAt, hasResponded = false, refundStatus 
   }
 
   return (
-    <div className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md">
+    <div className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md">
       <Clock className="w-3 h-3" />
       Waiting for response: {timeLeft}
     </div>

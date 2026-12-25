@@ -37,7 +37,7 @@ export function BecomeArtisanPage() {
       <main className="flex-1">
         <section className="bg-splash-radial text-white py-16 px-4 sm:px-6 lg:px-8 text-center space-y-4">
           <div className="max-w-4xl mx-auto space-y-3">
-            <h1 className="text-2xl sm:text-5xl font-extrabold font-['Outfit'] tracking-tight">
+            <h1 className="text-2xl sm:text-5xl font-extrabold font-['Outfit',sans-serif] tracking-tight">
               Get More Jobs. Build Your Reputation. Grow Your Business.
             </h1>
             <p className="text-xs sm:text-base text-slate-200 max-w-xl mx-auto leading-relaxed">
@@ -59,7 +59,7 @@ export function BecomeArtisanPage() {
 
         <section className="py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8">
           <div className="text-center space-y-2">
-            <h2 className="text-2xl sm:text-4xl font-extrabold font-['Outfit'] text-[#0E3B40]">
+            <h2 className="text-2xl sm:text-4xl font-extrabold font-['Outfit',sans-serif] text-[#0E3B40]">
               Why Skilled Artisans Join Artiva
             </h2>
             <p className="text-xs sm:text-sm text-slate-500">Clear platform fees and protected payments.</p>
@@ -70,7 +70,7 @@ export function BecomeArtisanPage() {
               <div key={i} className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-card space-y-2">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-5 h-5 text-[#147A84]" />
-                  <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit']">{b.title}</h3>
+                  <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit',sans-serif]">{b.title}</h3>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed pl-7">{b.desc}</p>
               </div>
@@ -81,7 +81,7 @@ export function BecomeArtisanPage() {
         <section className="py-12 bg-white border-y border-slate-200/80 px-4 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto space-y-6">
             <div className="text-center space-y-1">
-              <h2 className="text-xl sm:text-3xl font-extrabold font-['Outfit'] text-[#0E3B40]">
+              <h2 className="text-xl sm:text-3xl font-extrabold font-['Outfit',sans-serif] text-[#0E3B40]">
                 Supported Trade Categories
               </h2>
               <p className="text-xs text-slate-500">Select your specialization during registration</p>
@@ -99,7 +99,7 @@ export function BecomeArtisanPage() {
 
         <section className="py-14 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-6">
           <div className="text-center space-y-2">
-            <h2 className="text-xl sm:text-3xl font-extrabold font-['Outfit'] text-[#0E3B40]">
+            <h2 className="text-xl sm:text-3xl font-extrabold font-['Outfit',sans-serif] text-[#0E3B40]">
               What You'll Need to Get Started
             </h2>
             <p className="text-xs text-slate-500">Prepare these 3 items for verification review.</p>
@@ -110,7 +110,7 @@ export function BecomeArtisanPage() {
               <div key={i} className="flex items-start gap-3.5 pb-3 border-b border-slate-100 last:border-0 last:pb-0">
                 <div className="p-2 bg-[#E8F5F6] rounded-xl flex-shrink-0">{req.icon}</div>
                 <div>
-                  <h4 className="font-bold text-xs sm:text-sm text-[#0E3B40] font-['Outfit']">{req.title}</h4>
+                  <h4 className="font-bold text-xs sm:text-sm text-[#0E3B40] font-['Outfit',sans-serif]">{req.title}</h4>
                   <p className="text-xs text-slate-500">{req.desc}</p>
                 </div>
               </div>

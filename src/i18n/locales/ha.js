@@ -71,7 +71,15 @@ export default {
     "step2Title": "Haɗu ko karɓi farashi",
     "step2Body": "Zaɓi mai sana'a tabbatacce ko kwatanta farashi a ɓoye.",
     "step3Title": "Biya cikin tsaro, tabbatar, saki",
-    "step3Body": "Kuɗinka zai kasance cikin ajiya har sai ka tabbatar an gama."
+    "step3Body": "Kuɗinka zai kasance cikin ajiya har sai ka tabbatar an gama.",
+    "imArtisan": "Ni mai sana'a ne",
+    "identityReviewed": "An duba shaidar kai",
+    "fairPricing": "Farashi mai adalci",
+    "noHiddenFees": "Babu ɓoyayyun kuɗi",
+    "howSubtitle": "Samun aikin ka ya yi sauƙi a matakai 3 kawai.",
+    "payoutNote": "Tabbatar da gamawa yana fara sarrafa biyan kuɗi.",
+    "skilledTitle": "Ga masu sana'a",
+    "skilledBody": "Mayar da aikin ka na gaba zuwa dama mai aminci. Nemi shiga Artiva ka haɓaka kasuwancin ka."
   },
   "auth": {
     "welcome": "Barka da zuwa Artiva",

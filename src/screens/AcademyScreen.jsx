@@ -114,7 +114,7 @@ export function AcademyScreen() {
       <OfflineBanner onRetry={load} />
       <main className="max-w-md mx-auto px-4 py-4 space-y-5 animate-fade-in">
         <div className="bg-[#0E3B40] text-white p-5 rounded-3xl space-y-1.5">
-          <h1 className="text-lg font-bold font-['Outfit'] flex items-center gap-2">
+          <h1 className="text-lg font-bold font-['Outfit',sans-serif] flex items-center gap-2">
             <GraduationCap className="w-6 h-6 text-[#FAB804]" /> {t('academy.title')}
           </h1>
           <p className="text-xs text-slate-200">{t('academy.subtitle')}</p>
@@ -202,11 +202,11 @@ export function AcademyScreen() {
         {certificate && (
           <section className="bg-white p-6 rounded-3xl border-2 border-[#FAB804] shadow-xs space-y-3 text-center print:border-slate-300">
             <Award className="w-10 h-10 text-[#D59F0F] mx-auto" />
-            <h2 className="font-extrabold text-[#0E3B40] font-['Outfit']">{certificate.title}</h2>
+            <h2 className="font-extrabold text-[#0E3B40] font-['Outfit',sans-serif]">{certificate.title}</h2>
             <p className="text-sm text-slate-600">
               {t('academy.certificateFor')}
             </p>
-            <p className="text-xl font-extrabold text-[#0E3B40] font-['Outfit']">
+            <p className="text-xl font-extrabold text-[#0E3B40] font-['Outfit',sans-serif]">
               {certificate.artisan_name}
             </p>
             {certificate.trade && <p className="text-xs font-semibold text-[#147A84]">{certificate.trade}</p>}
@@ -215,7 +215,7 @@ export function AcademyScreen() {
                 <li key={mod.id} className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                   <span className="flex-1">{mod.title}</span>
-                  <span className="text-slate-400">
+                  <span className="text-slate-500">
                     {mod.passed_at ? new Date(mod.passed_at).toLocaleDateString('en-NG') : ''}
                   </span>
                 </li>
@@ -228,7 +228,7 @@ export function AcademyScreen() {
               })}
               {' · '}{certificate.reference}
             </p>
-            <p className="text-[10px] text-slate-400">{certificate.disclaimer}</p>
+            <p className="text-[11px] text-slate-500">{certificate.disclaimer}</p>
             <button
               type="button"
               onClick={() => window.print()}
@@ -259,14 +259,14 @@ export function AcademyScreen() {
                   <BookOpen className="w-4 h-4 text-[#147A84] shrink-0" />
                   <span className="flex-1 font-bold text-sm text-[#0E3B40]">{mod.title}</span>
                   {progress.passed && (
-                    <span className="px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold rounded-full">
+                    <span className="px-2 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold rounded-full">
                       {t('academy.passed')}
                     </span>
                   )}
-                  {open ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
+                  {open ? <ChevronUp className="w-4 h-4 text-slate-500" /> : <ChevronDown className="w-4 h-4 text-slate-500" />}
                 </span>
                 <span className="block text-[11px] text-slate-500">{mod.description}</span>
-                <span className="flex flex-wrap gap-1.5 text-[10px] font-bold">
+                <span className="flex flex-wrap gap-1.5 text-[11px] font-bold">
                   {mod.core && (
                     <span className="px-2 py-0.5 bg-amber-50 text-amber-900 border border-amber-200 rounded-full">
                       {t('academy.core')}
@@ -303,9 +303,9 @@ export function AcademyScreen() {
                         >
                           {done
                             ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                            : <BookOpen className="w-4 h-4 text-slate-400 shrink-0" />}
+                            : <BookOpen className="w-4 h-4 text-slate-500 shrink-0" />}
                           <span className="flex-1 text-xs font-bold text-[#0E3B40]">{lesson.title}</span>
-                          <span className="text-[10px] text-slate-400">
+                          <span className="text-[11px] text-slate-500">
                             {t('academy.estimatedMinutes', { minutes: lesson.estimated_minutes })}
                           </span>
                         </button>

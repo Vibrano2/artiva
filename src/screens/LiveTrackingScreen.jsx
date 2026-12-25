@@ -50,7 +50,7 @@ export function LiveTrackingScreen() {
             <StatusIcon className="w-8 h-8" />
           </div>
           <div className="text-center">
-            <p className="text-xs uppercase tracking-wider font-bold text-slate-400">Current status</p>
+            <p className="text-xs uppercase tracking-wider font-bold text-slate-500">Current status</p>
             <h1 className="text-2xl font-extrabold text-[#0E3B40] mt-1">{title}</h1>
             <p className="text-sm text-slate-500 mt-2">{description}</p>
           </div>

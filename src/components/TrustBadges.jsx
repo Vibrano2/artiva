@@ -58,7 +58,7 @@ export function TierChip({ artisan, tier, label, className = '' }) {
   return (
     <span
       title={`${text} trust tier — earned from completed jobs, ratings and dispute record on Artiva.`}
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-extrabold uppercase tracking-wide ${TIER_STYLES[value] || TIER_STYLES.verified} ${className}`}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-extrabold uppercase tracking-wide ${TIER_STYLES[value] || TIER_STYLES.verified} ${className}`}
     >
       <Icon className="w-3 h-3" />
       {text}
@@ -79,7 +79,7 @@ export function BadgeChips({ artisan, badges, max = 4, className = '' }) {
           <span
             key={badge.id}
             title={badge.criteria || badge.label}
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white text-slate-700 border border-slate-200 text-[10px] font-bold"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white text-slate-700 border border-slate-200 text-[11px] font-bold"
           >
             <Icon className="w-3 h-3 text-[#147A84]" />
             {badge.label}
@@ -89,7 +89,7 @@ export function BadgeChips({ artisan, badges, max = 4, className = '' }) {
       {extra > 0 && (
         <span
           title={list.slice(max).map((b) => b.label).join(', ')}
-          className="px-1.5 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[10px] font-bold"
+          className="px-1.5 py-0.5 rounded-lg bg-slate-100 text-slate-500 text-[11px] font-bold"
         >
           +{extra}
         </span>

@@ -59,14 +59,14 @@ export function PwaPrompts() {
   return (
     <>
       {!online && (
-        <div role="status" className="fixed top-0 inset-x-0 z-[70] bg-red-700 text-white px-4 py-2 text-center text-xs font-semibold flex items-center justify-center gap-2">
+        <div role="status" className="fixed top-0 inset-x-0 z-[70] bg-red-700 text-white px-4 py-2 text-center text-sm font-semibold flex items-center justify-center gap-2">
           <WifiOff className="w-4 h-4" aria-hidden="true" />
           <span>{t('common.offlineTitle')} — {t('errors.offlineAction')}</span>
         </div>
       )}
 
       {!inCheckout && updateReady && (
-        <div role="status" className="fixed bottom-4 left-4 right-4 z-[65] max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-xl p-4 flex gap-3">
+        <div role="status" className="fixed left-4 right-4 z-[65] max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-xl p-4 flex gap-3" style={{ bottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
           <RefreshCw className="w-5 h-5 text-[#147A84] flex-shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-[#0E3B40]">{t('common.updateTitle')}</p>
@@ -75,14 +75,14 @@ export function PwaPrompts() {
               <button
                 type="button"
                 onClick={applyServiceWorkerUpdate}
-                className="px-3.5 py-2 bg-[#147A84] text-white text-xs font-bold rounded-lg btn-press"
+                className="min-h-[44px] px-4 py-2 bg-[#147A84] text-white text-sm font-bold rounded-lg btn-press"
               >
                 {t('common.updateNow')}
               </button>
               <button
                 type="button"
                 onClick={() => setUpdateReady(false)}
-                className="px-3.5 py-2 text-xs font-bold text-slate-600 rounded-lg hover:bg-slate-100 btn-press"
+                className="min-h-[44px] px-4 py-2 text-sm font-bold text-slate-600 rounded-lg hover:bg-slate-100 btn-press"
               >
                 {t('common.later')}
               </button>
@@ -92,7 +92,7 @@ export function PwaPrompts() {
       )}
 
       {!inCheckout && !updateReady && installEvent && (
-        <div role="status" className="fixed bottom-4 left-4 right-4 z-[65] max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-xl p-4 flex gap-3">
+        <div role="status" className="fixed left-4 right-4 z-[65] max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-xl p-4 flex gap-3" style={{ bottom: 'calc(1rem + env(safe-area-inset-bottom))' }}>
           <Download className="w-5 h-5 text-[#147A84] flex-shrink-0 mt-0.5" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-[#0E3B40]">{t('common.installTitle')}</p>
@@ -101,14 +101,14 @@ export function PwaPrompts() {
               <button
                 type="button"
                 onClick={install}
-                className="px-3.5 py-2 bg-[#147A84] text-white text-xs font-bold rounded-lg btn-press"
+                className="min-h-[44px] px-4 py-2 bg-[#147A84] text-white text-sm font-bold rounded-lg btn-press"
               >
                 {t('common.install')}
               </button>
               <button
                 type="button"
                 onClick={dismissInstall}
-                className="px-3.5 py-2 text-xs font-bold text-slate-600 rounded-lg hover:bg-slate-100 btn-press"
+                className="min-h-[44px] px-4 py-2 text-sm font-bold text-slate-600 rounded-lg hover:bg-slate-100 btn-press"
               >
                 {t('common.notNow')}
               </button>
@@ -118,7 +118,7 @@ export function PwaPrompts() {
             type="button"
             aria-label={t('common.dismiss')}
             onClick={dismissInstall}
-            className="p-1 text-slate-400 hover:text-slate-600 self-start"
+            className="touch-target text-slate-600 hover:text-slate-800 self-start"
           >
             <X className="w-4 h-4" />
           </button>

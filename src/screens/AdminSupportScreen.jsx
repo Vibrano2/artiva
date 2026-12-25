@@ -141,7 +141,7 @@ export function AdminSupportScreen() {
           <div className="flex items-center gap-3">
             <LifeBuoy className="w-7 h-7 text-[#16D4C6] shrink-0" />
             <div>
-              <h1 className="text-lg font-bold font-['Outfit']">Support queue</h1>
+              <h1 className="text-lg font-bold font-['Outfit',sans-serif]">Support queue</h1>
               <p className="text-xs text-slate-300">
                 {queue
                   ? `${counts.open || 0} open · ${counts.pending_admin || 0} waiting for support · ${counts.unassigned || 0} unassigned — oldest first`
@@ -357,7 +357,7 @@ export function AdminSupportScreen() {
         {tab === 'articles' && (
           <section className="space-y-4">
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => startEdit(null)} className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl btn-press">
+              <button type="button" onClick={() => startEdit(null)} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl btn-press">
                 New article
               </button>
               <button
@@ -402,7 +402,7 @@ export function AdminSupportScreen() {
                       key={code}
                       type="button"
                       onClick={() => setArticleLang(code)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-bold btn-press ${articleLang === code ? 'bg-[#147A84] text-white' : 'bg-slate-100 text-[#0E3B40]'}`}
+                      className={`min-h-[44px] px-4 py-1.5 rounded-full text-sm font-bold btn-press ${articleLang === code ? 'bg-[#147A84] text-white' : 'bg-slate-100 text-[#0E3B40]'}`}
                     >
                       {label}{articleForm.translations[code]?.title ? ' ✓' : ''}
                     </button>

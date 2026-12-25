@@ -180,6 +180,10 @@ export const screenMetadata = {
     title: 'My Public Profile | Artiva',
     description: 'Share your verified Artiva profile link and get hired directly.',
   },
+  organizations: {
+    title: 'Organizations | Artiva',
+    description: 'Manage properties, approvals and artisan bookings for your organization on Artiva.',
+  },
   not_found: {
     title: 'Page Not Found (404) | Artiva',
     description: 'The requested page could not be found. Return to Artiva home.',

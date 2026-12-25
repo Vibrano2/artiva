@@ -115,7 +115,7 @@ export function NotificationBell() {
       >
         <Bell className="w-5 h-5" />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-0.5 rounded-full bg-red-500 text-white text-[9px] font-extrabold flex items-center justify-center">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-0.5 rounded-full bg-red-500 text-white text-[11px] font-extrabold flex items-center justify-center">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
@@ -123,14 +123,14 @@ export function NotificationBell() {
 
       {open && (
         <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-slate-200 shadow-xl z-50 overflow-hidden">
-          <p className="px-4 py-3 text-sm font-bold text-[#0E3B40] font-['Outfit'] border-b border-slate-100">
+          <p className="px-4 py-3 text-sm font-bold text-[#0E3B40] font-['Outfit',sans-serif] border-b border-slate-100">
             {t('notifications.title')}
           </p>
           <div className="max-h-96 overflow-y-auto">
             {error ? (
               <p className="px-4 py-6 text-xs text-red-600 text-center">{error}</p>
             ) : items.length === 0 ? (
-              <p className="px-4 py-6 text-xs text-slate-400 text-center">{t('common.noNotifications')}</p>
+              <p className="px-4 py-6 text-xs text-slate-500 text-center">{t('common.noNotifications')}</p>
             ) : items.slice(0, 30).map((n) => {
               const { label, labelKey, Icon } = metaFor(n.type);
               return (

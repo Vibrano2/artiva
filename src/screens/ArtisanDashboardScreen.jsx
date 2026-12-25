@@ -80,7 +80,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
         <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-card flex items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-1.5">
-              <h2 className="font-bold text-[#0E3B40] text-base font-['Outfit']">
+              <h2 className="font-bold text-[#0E3B40] text-base font-['Outfit',sans-serif]">
                 {currentUser?.first_name} {currentUser?.last_name}
               </h2>
               <span className="p-0.5 bg-[#147A84] text-white rounded-full" title="Profile approved">
@@ -99,7 +99,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
                 : 'bg-slate-100 text-slate-500 border border-slate-200'
             }`}
           >
-            <Power className={`w-3.5 h-3.5 ${available ? 'text-emerald-600' : 'text-slate-400'}`} />
+            <Power className={`w-3.5 h-3.5 ${available ? 'text-emerald-600' : 'text-slate-500'}`} />
             <span>{available ? 'Available' : 'Offline'}</span>
           </button>
         </div>
@@ -122,7 +122,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
               <span className="block text-[11px] text-slate-500">Accept and manage recurring clients</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-400" />
+          <ChevronRight className="w-4 h-4 text-slate-500" />
         </button>
 
         <button
@@ -135,7 +135,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
               <span className="block font-bold text-xs text-[#0E3B40]">
                 Quote Invitations
                 {pendingQuoteInvites > 0 && (
-                  <span className="ml-2 px-2 py-0.5 bg-amber-100 text-amber-900 text-[10px] font-extrabold rounded-full">
+                  <span className="ml-2 px-2 py-0.5 bg-amber-100 text-amber-900 text-[11px] font-extrabold rounded-full">
                     {pendingQuoteInvites} awaiting your quote
                   </span>
                 )}
@@ -143,7 +143,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
               <span className="block text-[11px] text-slate-500">Send sealed quotes for jobs you&apos;re invited to</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-400" />
+          <ChevronRight className="w-4 h-4 text-slate-500" />
         </button>
 
 
@@ -157,7 +157,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
               <span className="block font-bold text-xs text-[#0E3B40]">
                 Fixed-Price Bookings
                 {pendingCatalogueInvites > 0 && (
-                  <span className="ml-2 px-2 py-0.5 bg-amber-100 text-amber-900 text-[10px] font-extrabold rounded-full">
+                  <span className="ml-2 px-2 py-0.5 bg-amber-100 text-amber-900 text-[11px] font-extrabold rounded-full">
                     {pendingCatalogueInvites} awaiting accept
                   </span>
                 )}
@@ -165,7 +165,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
               <span className="block text-[11px] text-slate-500">Opt in and accept catalogue jobs at the set price</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-400" />
+          <ChevronRight className="w-4 h-4 text-slate-500" />
         </button>
 
         <button
@@ -179,7 +179,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
               <span className="block text-[11px] text-slate-500">Share your link, add work photos, get hired directly</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-400" />
+          <ChevronRight className="w-4 h-4 text-slate-500" />
         </button>
 
         <button
@@ -193,7 +193,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
               <span className="block text-[11px] text-slate-500">Lower commission, ranking boost, extra invites and profile analytics</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-400" />
+          <ChevronRight className="w-4 h-4 text-slate-500" />
         </button>
 
         <UpcomingJobs jobs={jobs} onChanged={loadDashboard} />
@@ -211,7 +211,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
               <span className="block text-[11px] text-slate-500">Credit balance, expiry and history</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-400" />
+          <ChevronRight className="w-4 h-4 text-slate-500" />
         </button>
 
         <button
@@ -225,7 +225,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
               <span className="block text-[11px] text-slate-500">Emergency contacts, blocked users, reports & SOS</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-400" />
+          <ChevronRight className="w-4 h-4 text-slate-500" />
         </button>
 
 
@@ -240,7 +240,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
               <span className="block text-[11px] text-slate-500">{t('guarantee.dashboardNote')}</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-400" />
+          <ChevronRight className="w-4 h-4 text-slate-500" />
         </button>
 
         <button
@@ -254,7 +254,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
               <span className="block text-[11px] text-slate-500">{t('support.myTickets')}</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-400" />
+          <ChevronRight className="w-4 h-4 text-slate-500" />
         </button>
 
         <ReferralCard />
@@ -268,10 +268,10 @@ export function ArtisanDashboardScreen({ artisanId }) {
                 <Lock className="w-3.5 h-3.5" />
                 <span>{t('chat.heldInEscrow')}</span>
               </div>
-              <p className="text-xl font-extrabold text-amber-950 font-['Outfit']">
+              <p className="text-xl font-extrabold text-amber-950 font-['Outfit',sans-serif]">
                 {stats ? `₦${Number(stats.held_total ?? 0).toLocaleString()}` : '—'}
               </p>
-              <p className="text-[10px] text-amber-800 font-medium">Releases on client confirmation</p>
+              <p className="text-[11px] text-amber-800 font-medium">Releases on client confirmation</p>
             </div>
 
             <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-200/80 shadow-xs space-y-1">
@@ -279,10 +279,10 @@ export function ArtisanDashboardScreen({ artisanId }) {
                 <DollarSign className="w-3.5 h-3.5" />
                 <span>Released Total</span>
               </div>
-              <p className="text-xl font-extrabold text-emerald-950 font-['Outfit']">
+              <p className="text-xl font-extrabold text-emerald-950 font-['Outfit',sans-serif]">
                 {stats ? `₦${Number(stats.released_total ?? 0).toLocaleString()}` : '—'}
               </p>
-              <p className="text-[10px] text-emerald-800 font-medium">Direct bank payout</p>
+              <p className="text-[11px] text-emerald-800 font-medium">Direct bank payout</p>
             </div>
 
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-1">
@@ -290,10 +290,10 @@ export function ArtisanDashboardScreen({ artisanId }) {
                 <Award className="w-3.5 h-3.5 text-[#147A84]" />
                 <span>Jobs Done</span>
               </div>
-              <p className="text-xl font-extrabold text-[#0E3B40] font-['Outfit']">
+              <p className="text-xl font-extrabold text-[#0E3B40] font-['Outfit',sans-serif]">
                 {stats ? Number(stats.completed_jobs ?? 0) : '—'}
               </p>
-              <p className="text-[10px] text-slate-400 font-medium">Verified completed</p>
+              <p className="text-[11px] text-slate-500 font-medium">Verified completed</p>
             </div>
 
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-1">
@@ -301,10 +301,10 @@ export function ArtisanDashboardScreen({ artisanId }) {
                 <Star className="w-3.5 h-3.5 fill-[#FAB804] text-[#D59F0F]" />
                 <span>Rating</span>
               </div>
-              <p className="text-xl font-extrabold text-[#0E3B40] font-['Outfit']">
+              <p className="text-xl font-extrabold text-[#0E3B40] font-['Outfit',sans-serif]">
                 {stats?.reputation_score == null ? 'Not rated' : `${stats.reputation_score} ★`}
               </p>
-              <p className="text-[10px] text-slate-400 font-medium">Client satisfaction score</p>
+              <p className="text-[11px] text-slate-500 font-medium">Client satisfaction score</p>
             </div>
           </div>
         )}
@@ -320,11 +320,11 @@ export function ArtisanDashboardScreen({ artisanId }) {
               <span className="block text-[11px] text-slate-500">Held, pending and paid amounts with history</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-400" />
+          <ChevronRight className="w-4 h-4 text-slate-500" />
         </button>
 
         <div className="space-y-3">
-          <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit']">
+          <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif]">
             Active Client Matches
           </h3>
 
@@ -350,7 +350,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-xs text-[#0E3B40]">{j.trade} Request</span>
-                        <span className={`px-2 py-0.5 text-[10px] font-extrabold rounded-full ${
+                        <span className={`px-2 py-0.5 text-[11px] font-extrabold rounded-full ${
                           j.status === 'completed' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
                         }`}>
                           {j.status}

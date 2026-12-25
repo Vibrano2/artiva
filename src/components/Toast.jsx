@@ -20,7 +20,7 @@ export function Toast() {
   };
 
   return (
-    <div className="fixed bottom-5 left-4 right-4 z-50 max-w-md mx-auto animate-slide-up pointer-events-none">
+    <div className="fixed left-4 right-4 z-[75] max-w-md mx-auto animate-slide-up pointer-events-none" style={{ bottom: 'calc(1.25rem + env(safe-area-inset-bottom))' }}>
       <div className={`p-3.5 rounded-xl border shadow-lg flex items-center justify-between gap-3 pointer-events-auto ${bgStyles[toast.type] || bgStyles.info}`}>
         <div className="flex items-center gap-2.5">
           {icons[toast.type] || icons.info}

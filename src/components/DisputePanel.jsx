@@ -153,7 +153,7 @@ export function DisputePanel({ job }) {
           )}
           {(open.responses || []).map((r, i) => (
             <div key={i} className="bg-slate-50 border border-slate-100 rounded-xl p-2.5">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 {r.role} · {r.at ? new Date(r.at).toLocaleString() : ''}
               </p>
               <p className="text-xs text-slate-700 mt-0.5">{r.message}</p>
@@ -169,7 +169,7 @@ export function DisputePanel({ job }) {
               <div className="flex items-center justify-between gap-2">
                 {filePicker(replyFiles, setReplyFiles, 'Add evidence photos')}
                 <button type="submit" disabled={busy || !reply.trim()}
-                  className="px-4 py-2 bg-[#147A84] text-white text-xs font-bold rounded-xl disabled:opacity-50">
+                  className="min-h-[44px] px-4 py-2 bg-[#147A84] text-white text-sm font-bold rounded-xl disabled:opacity-50">
                   {busy ? 'Sending…' : 'Send response'}
                 </button>
               </div>
@@ -198,7 +198,7 @@ export function DisputePanel({ job }) {
         </button>
       )}
       {!open && !escrowHeld && disputes !== null && (
-        <p className="text-[11px] text-slate-400">Disputes can be raised while payment is held in escrow.</p>
+        <p className="text-[11px] text-slate-500">Disputes can be raised while payment is held in escrow.</p>
       )}
 
       {showForm && !open && (

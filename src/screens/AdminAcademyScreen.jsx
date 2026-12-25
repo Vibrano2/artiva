@@ -139,7 +139,7 @@ export function AdminAcademyScreen() {
               ].map(([value, label]) => (
                 <div key={label} className="bg-slate-50 rounded-2xl py-2.5 px-1">
                   <p className="text-sm font-extrabold text-[#0E3B40]">{value}</p>
-                  <p className="text-[9px] font-bold text-slate-400 uppercase tracking-wider">{label}</p>
+                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{label}</p>
                 </div>
               ))}
             </div>

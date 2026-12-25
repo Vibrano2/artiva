@@ -107,7 +107,7 @@ export function VoiceNotePlayer({ voice, isMe }) {
             style={{ width: `${progress}%` }}
           />
         </button>
-        <p className={`text-[10px] mt-1 font-semibold ${isMe ? 'text-white/80' : 'text-slate-500'}`}>
+        <p className={`text-[11px] mt-1 font-semibold ${isMe ? 'text-white/80' : 'text-slate-500'}`}>
           {failed
             ? t('chat.voiceLoadFailed')
             : `${t('chat.voiceNote')} · ${formatSeconds(playing || current > 0 ? current : duration)} / ${formatSeconds(duration)}`}

@@ -65,7 +65,7 @@ export function FavoriteButton({ isFavorite, onToggle, label = 'artisan' }) {
       className={`p-2 rounded-full border transition-all btn-press touch-target flex-shrink-0 ${
         isFavorite
           ? 'bg-red-50 border-red-200 text-red-500'
-          : 'bg-white border-slate-200 text-slate-400 hover:text-red-500 hover:border-red-200'
+          : 'bg-white border-slate-200 text-slate-500 hover:text-red-500 hover:border-red-200'
       }`}
     >
       <span key={String(Boolean(isFavorite))} className={isFavorite ? 'heart-pop inline-flex' : 'inline-flex'}><Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} /></span>

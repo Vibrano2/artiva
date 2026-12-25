@@ -164,7 +164,7 @@ export function ArtisanMaterialsScreen({ job }) {
 
         <form onSubmit={submit} className="bg-white p-5 rounded-3xl border border-slate-200 space-y-4">
           <label className="flex items-center gap-2 border border-slate-200 rounded-xl px-3 py-2">
-            <Search className="w-4 h-4 text-slate-400" />
+            <Search className="w-4 h-4 text-slate-500" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}

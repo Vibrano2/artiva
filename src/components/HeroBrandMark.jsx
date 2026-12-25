@@ -16,7 +16,7 @@ export function HeroBrandMark() {
         </div>
         <div>
           <p className="text-white text-sm font-bold font-sans">Quality reviewed</p>
-          <p className="text-muted text-[10px] uppercase tracking-wider font-semibold">Client feedback</p>
+          <p className="text-muted text-[11px] uppercase tracking-wider font-semibold">Client feedback</p>
         </div>
       </div>
 
@@ -26,7 +26,7 @@ export function HeroBrandMark() {
         </div>
         <div>
           <p className="text-white text-sm font-bold font-sans">Protected checkout</p>
-          <p className="text-muted text-[10px] uppercase tracking-wider font-semibold">Paystack payment</p>
+          <p className="text-muted text-[11px] uppercase tracking-wider font-semibold">Paystack payment</p>
         </div>
       </div>
 

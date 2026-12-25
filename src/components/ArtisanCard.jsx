@@ -31,7 +31,7 @@ export function ArtisanCard({ artisan, onSelect, selected = false, showSelectBut
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-1">
-            <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit'] truncate">
+            <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit',sans-serif] truncate">
               {artisan.first_name} {artisan.last_name}
             </h3>
             <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -109,7 +109,7 @@ export function ArtisanCard({ artisan, onSelect, selected = false, showSelectBut
       {showSelectButton && (
         <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
           <div>
-            <span className="text-[10px] text-slate-400 uppercase font-semibold block tracking-wider">
+            <span className="text-[11px] text-slate-500 uppercase font-semibold block tracking-wider">
               Match Fee (Escrow)
             </span>
             <span className="text-sm font-bold text-[#0E3B40]">

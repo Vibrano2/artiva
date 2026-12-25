@@ -81,13 +81,13 @@ export function AdminSafetyScreen() {
           <div className="flex items-center gap-3">
             <Siren className="w-7 h-7 text-red-400 shrink-0" />
             <div>
-              <h1 className="text-lg font-bold font-['Outfit']">Safety queue</h1>
+              <h1 className="text-lg font-bold font-['Outfit',sans-serif]">Safety queue</h1>
               <p className="text-xs text-slate-300">
                 {data
                   ? `${data.counts.open_incidents} open SOS · ${data.counts.open_reports} open reports — oldest first`
                   : 'SOS incidents and user reports, oldest first.'}
               </p>
-              <p className="text-[11px] text-slate-400 mt-1">
+              <p className="text-[11px] text-slate-500 mt-1">
                 Artiva alerts admins + emergency contacts only. No police/emergency
                 integration — advise callers to dial 112 in immediate danger.
               </p>
@@ -97,7 +97,7 @@ export function AdminSafetyScreen() {
             type="button"
             disabled={loading}
             onClick={load}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-white/10 text-white disabled:opacity-50 shrink-0"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-1.5 rounded-full text-sm font-bold bg-white/10 text-white disabled:opacity-50 shrink-0"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
           </button>
@@ -110,14 +110,14 @@ export function AdminSafetyScreen() {
         ) : loadError && !data ? (
           <div className="bg-white rounded-3xl border border-red-200 p-6 text-center space-y-3">
             <p className="text-xs text-red-700">Couldn&apos;t load the safety queue: {loadError}</p>
-            <button type="button" onClick={load} className="px-4 py-2 bg-[#147A84] text-white text-xs font-bold rounded-xl">
+            <button type="button" onClick={load} className="min-h-[44px] px-4 py-2 bg-[#147A84] text-white text-sm font-bold rounded-xl">
               Try again
             </button>
           </div>
         ) : data && (
           <>
             <section className="space-y-3">
-              <h2 className="font-bold text-[#0E3B40] font-['Outfit'] flex items-center gap-1.5">
+              <h2 className="font-bold text-[#0E3B40] font-['Outfit',sans-serif] flex items-center gap-1.5">
                 <Siren className="w-4 h-4 text-red-600" /> Open SOS incidents ({incidents.length})
               </h2>
               {incidents.length === 0 && (
@@ -131,7 +131,7 @@ export function AdminSafetyScreen() {
                     <p className="text-sm font-bold text-[#0E3B40] capitalize">
                       {incident.trade || 'Job'} SOS · {incident.status}
                     </p>
-                    <span className="text-[11px] text-slate-400">{formatWhen(incident.created_at)}</span>
+                    <span className="text-[11px] text-slate-500">{formatWhen(incident.created_at)}</span>
                   </div>
                   <p className="text-[11px] text-slate-500">
                     Triggered by {incident.triggerer_role} ({incident.triggerer_id}) · job {incident.job_id}
@@ -233,7 +233,7 @@ export function AdminSafetyScreen() {
             </section>
 
             <section className="space-y-3">
-              <h2 className="font-bold text-[#0E3B40] font-['Outfit'] flex items-center gap-1.5">
+              <h2 className="font-bold text-[#0E3B40] font-['Outfit',sans-serif] flex items-center gap-1.5">
                 <Flag className="w-4 h-4 text-amber-600" /> Open reports ({reports.length})
               </h2>
               {reports.length === 0 && (
@@ -247,7 +247,7 @@ export function AdminSafetyScreen() {
                     <p className="text-sm font-bold text-[#0E3B40] capitalize">
                       {report.category} report · {report.status}
                     </p>
-                    <span className="text-[11px] text-slate-400">{formatWhen(report.created_at)}</span>
+                    <span className="text-[11px] text-slate-500">{formatWhen(report.created_at)}</span>
                   </div>
                   <p className="text-[11px] text-slate-500">
                     Reporter {report.reporter_id} → reported {report.reported_id}

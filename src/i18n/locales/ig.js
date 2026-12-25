@@ -71,7 +71,15 @@ export default {
     "step2Title": "Nweta onye ma ọ bụ ọnụ ahịa",
     "step2Body": "Họrọ onye ọrụ aka enyochara ma ọ bụ tụnyere ọnụ ahịa nzuzo.",
     "step3Title": "Kwụọ nchekwa, kwadoo, hapụ",
-    "step3Body": "Ego gị ga-anọ n'ego echekwara ruo mgbe ị kwadoro na ọ gwụla."
+    "step3Body": "Ego gị ga-anọ n'ego echekwara ruo mgbe ị kwadoro na ọ gwụla.",
+    "imArtisan": "Abụ m onye ọrụ aka",
+    "identityReviewed": "Enyochala ihe akaebe njirimara",
+    "fairPricing": "Ọnụ ahịa ziri ezi",
+    "noHiddenFees": "Enweghị ụgwọ zoro ezo",
+    "howSubtitle": "Ịrụ ọrụ gị dị mfe n'ụzọ atọ dị mfe.",
+    "payoutNote": "Ịkwado mmecha na-amalite nhazi ịkwụ ụgwọ.",
+    "skilledTitle": "Maka aka nwere nkà",
+    "skilledBody": "Mee ọrụ gị ọzọ ka ọ bụrụ ohere a tụkwasịrị obi. Tinye akwụkwọ isonye Artiva ma tolite azụmahịa gị."
   },
   "auth": {
     "welcome": "Nnọọ na Artiva",

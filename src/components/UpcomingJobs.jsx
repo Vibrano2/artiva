@@ -36,7 +36,7 @@ export function UpcomingJobs({ jobs, onChanged }) {
 
   return (
     <div className="space-y-2.5">
-      <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] flex items-center gap-1.5">
+      <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif] flex items-center gap-1.5">
         <CalendarClock className="w-4 h-4 text-[#147A84]" /> Upcoming Scheduled Jobs
       </h3>
       {upcoming.map((job) => {

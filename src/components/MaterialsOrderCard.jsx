@@ -46,7 +46,7 @@ export function MaterialsOrderCard({ order, children }) {
           </h3>
           <p className="text-[11px] text-slate-500">Job {order.job_id}</p>
         </div>
-        <span className={`px-2 py-0.5 text-[10px] font-extrabold rounded-full ${STATUS_STYLES[order.status] || 'bg-slate-100 text-slate-700'}`}>
+        <span className={`px-2 py-0.5 text-[11px] font-extrabold rounded-full ${STATUS_STYLES[order.status] || 'bg-slate-100 text-slate-700'}`}>
           {MATERIALS_STATUS_LABELS[order.status] || order.status}
         </span>
       </div>
@@ -56,7 +56,7 @@ export function MaterialsOrderCard({ order, children }) {
           <li key={`${line.item_id || line.name}-${index}`} className="flex justify-between gap-2 text-xs">
             <span className="text-slate-700">
               {line.name}
-              {line.custom && <span className="ml-1 px-1.5 py-0.5 bg-amber-50 text-amber-800 rounded text-[10px] font-bold">custom quote</span>}
+              {line.custom && <span className="ml-1 px-1.5 py-0.5 bg-amber-50 text-amber-800 rounded text-[11px] font-bold">custom quote</span>}
               <span className="block text-[11px] text-slate-500">
                 {line.quantity} {line.unit} × {formatKobo(line.unit_price_kobo)} · {line.supplier_name}
               </span>
@@ -114,7 +114,7 @@ export function MaterialsOrderCard({ order, children }) {
                 ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 : entry.status === 'out_for_delivery'
                   ? <Truck className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-                  : <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />}
+                  : <Clock className="w-3.5 h-3.5 text-slate-500 shrink-0" />}
               <span>
                 <strong className="text-[#0E3B40]">{MATERIALS_STATUS_LABELS[entry.status] || entry.status}</strong>
                 {entry.at && ` · ${new Date(entry.at).toLocaleString()}`}

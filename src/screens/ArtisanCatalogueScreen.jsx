@@ -101,7 +101,7 @@ export function ArtisanCatalogueScreen() {
           <div role="alert" className="bg-white p-8 rounded-3xl border border-red-200 text-center space-y-3">
             <p className="font-bold text-[#0E3B40]">Couldn&apos;t load catalogue bookings</p>
             <p className="text-xs text-slate-500">{loadError}</p>
-            <button type="button" onClick={load} className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl">
+            <button type="button" onClick={load} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl">
               Try again
             </button>
           </div>

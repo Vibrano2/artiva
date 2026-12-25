@@ -36,7 +36,7 @@ export function HowItWorksPage() {
       <main className="flex-1">
         <section className="bg-splash-radial text-white py-14 px-4 sm:px-6 lg:px-8 text-center space-y-3">
           <div className="max-w-4xl mx-auto space-y-2">
-            <h1 className="text-2xl sm:text-4xl font-extrabold font-['Outfit']">
+            <h1 className="text-2xl sm:text-4xl font-extrabold font-['Outfit',sans-serif]">
               How Artiva Works
             </h1>
             <p className="text-xs sm:text-sm text-slate-200 max-w-xl mx-auto">
@@ -82,7 +82,7 @@ export function HowItWorksPage() {
                   {s.num}
                 </div>
                 <div>
-                  <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit']">{s.title}</h3>
+                  <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit',sans-serif]">{s.title}</h3>
                   <p className="text-xs text-slate-600 mt-1 leading-relaxed">{s.desc}</p>
                 </div>
               </div>
@@ -95,7 +95,7 @@ export function HowItWorksPage() {
                 <Lock className="w-6 h-6 stroke-[2.5]" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-[#0E3B40] font-['Outfit']">
+                <h3 className="text-lg font-bold text-[#0E3B40] font-['Outfit',sans-serif]">
                   Pay-Per-Job Escrow Protection
                 </h3>
                 <p className="text-xs text-slate-500">Payment state is tracked for each job.</p>

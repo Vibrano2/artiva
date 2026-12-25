@@ -12,7 +12,7 @@ export function LanguagePicker({ variant = 'light', className = '' }) {
   const dark = variant === 'dark';
   return (
     <label
-      className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold ${
+      className={`inline-flex items-center gap-1.5 rounded-lg px-2 min-h-[44px] text-sm font-semibold ${
         dark ? 'text-[#E5E7EB] hover:bg-white/10' : 'text-[#0E3B40] hover:bg-slate-100'
       } ${className}`}
     >
@@ -22,7 +22,7 @@ export function LanguagePicker({ variant = 'light', className = '' }) {
         aria-label={t('common.language')}
         value={language}
         onChange={(e) => setLanguage(e.target.value)}
-        className={`bg-transparent outline-none cursor-pointer max-w-[7.5rem] ${
+        className={`bg-transparent cursor-pointer max-w-[8.5rem] min-h-[44px] ${
           dark ? '[&>option]:text-slate-900' : ''
         }`}
       >

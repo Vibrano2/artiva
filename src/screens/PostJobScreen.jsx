@@ -131,7 +131,7 @@ export function PostJobScreen({ initialTrade }) {
               <Wrench className="w-5 h-5 stroke-[2.5]" />
             </div>
             <div>
-              <h1 className="text-lg font-bold font-['Outfit'] text-[#0E3B40]">
+              <h1 className="text-lg font-bold font-['Outfit',sans-serif] text-[#0E3B40]">
                 {t('postJob.title')}
               </h1>
               <p className="text-xs text-slate-500">
@@ -198,7 +198,7 @@ export function PostJobScreen({ initialTrade }) {
               </p>
               {mode === 'quotes' && (
                 <div className="mt-3">
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+                  <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">
                     Quotes close after
                   </label>
                   <div className="grid grid-cols-4 gap-2">
@@ -302,7 +302,7 @@ export function PostJobScreen({ initialTrade }) {
                   required
                 />
               </div>
-              <p className="text-[10px] text-slate-400 mt-1 font-medium">
+              <p className="text-[11px] text-slate-500 mt-1 font-medium">
                 {mode === 'quotes'
                   ? 'Artisans quote against this target (10%–300% of it). You pay only the quote you accept, plus the ₦500 platform fee, into escrow.'
                   : 'The server locks this job value when payment is initialized. Completion submits the artisan payout.'}

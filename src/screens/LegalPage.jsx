@@ -31,19 +31,19 @@ export function LegalPage({ type }) {
       <Navbar />
       <main className="flex-1">
         <section className="bg-splash-radial text-white py-14 px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-2xl sm:text-4xl font-extrabold font-['Outfit']">{page.title}</h1>
+          <h1 className="text-2xl sm:text-4xl font-extrabold font-['Outfit',sans-serif]">{page.title}</h1>
           <p className="text-xs sm:text-sm text-slate-200 max-w-xl mx-auto mt-2">{page.intro}</p>
         </section>
         <section className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-4">
           {page.sections.map(([title, description]) => (
             <article key={title} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
-              <h2 className="font-bold text-[#0E3B40] font-['Outfit']">{title}</h2>
+              <h2 className="font-bold text-[#0E3B40] font-['Outfit',sans-serif]">{title}</h2>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mt-2">{description}</p>
             </article>
           ))}
           <p className="text-xs text-slate-500 text-center pt-2">
             For legal inquiries, terms compliance, or NDPR data protection requests, please contact{' '}
-            <a href="mailto:legal@artiva.ng" className="text-[#147A84] font-semibold hover:underline">
+            <a href="mailto:legal@artiva.ng" className="inline-flex items-center min-h-[44px] text-[#0E5C63] font-semibold underline">
               legal@artiva.ng
             </a>.
           </p>

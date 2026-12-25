@@ -65,10 +65,10 @@ export function FindArtisansPage() {
       <main className="flex-1">
         <section className="bg-splash-radial text-white py-12 px-4 sm:px-6 lg:px-8 text-center space-y-3">
           <div className="max-w-4xl mx-auto space-y-2">
-            <h1 className="text-2xl sm:text-4xl font-extrabold font-['Outfit']">
+            <h1 className="text-2xl sm:text-4xl font-extrabold font-['Outfit',sans-serif]">
               {t('find.title')}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-200 max-w-xl mx-auto">
+            <p className="text-sm sm:text-base text-slate-200 max-w-xl mx-auto">
               {t('find.subtitle')}
             </p>
           </div>
@@ -77,11 +77,12 @@ export function FindArtisansPage() {
         <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 relative z-20">
           <div className="bg-white/90 backdrop-blur-2xl p-4 sm:p-5 rounded-[2rem] border border-white shadow-[0_20px_40px_-15px_rgba(22,133,143,0.15)] flex flex-col sm:flex-row gap-4 items-end">
               <div className="w-full sm:flex-1">
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 ml-2">
+                <label htmlFor="find-trade" className="block text-xs font-bold text-slate-600 uppercase tracking-widest mb-1.5 ml-2">
                   Trade Category
                 </label>
                 <div className="relative">
                   <select
+                    id="find-trade"
                     value={selectedTrade}
                     onChange={(e) => setSelectedTrade(e.target.value)}
                     className="w-full p-3.5 bg-slate-50/50 hover:bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:ring-4 focus:ring-[#147A84]/10 transition-all appearance-none cursor-pointer outline-hidden"
@@ -90,16 +91,17 @@ export function FindArtisansPage() {
                       <option key={t} value={t}>{t}</option>
                     ))}
                   </select>
-                  <Wrench className="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Wrench className="w-4 h-4 text-slate-500 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
               </div>
 
               <div className="w-full sm:flex-1">
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 ml-2">
+                <label htmlFor="find-location" className="block text-xs font-bold text-slate-600 uppercase tracking-widest mb-1.5 ml-2">
                   {t('postJob.location')}
                 </label>
                 <div className="relative">
                   <select
+                    id="find-location"
                     value={selectedLocation}
                     onChange={(e) => setSelectedLocation(e.target.value)}
                     className="w-full p-3.5 bg-slate-50/50 hover:bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:ring-4 focus:ring-[#147A84]/10 transition-all appearance-none cursor-pointer outline-hidden"
@@ -108,16 +110,17 @@ export function FindArtisansPage() {
                       <option key={loc} value={loc}>{loc}</option>
                     ))}
                   </select>
-                  <MapPin className="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <MapPin className="w-4 h-4 text-slate-500 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
               </div>
 
               <div className="w-full sm:flex-1">
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 ml-2">
+                <label htmlFor="find-tier" className="block text-xs font-bold text-slate-600 uppercase tracking-widest mb-1.5 ml-2">
                   Trust Tier
                 </label>
                 <div className="relative">
                   <select
+                    id="find-tier"
                     value={selectedTier}
                     onChange={(e) => setSelectedTier(e.target.value)}
                     className="w-full p-3.5 bg-slate-50/50 hover:bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:ring-4 focus:ring-[#147A84]/10 transition-all appearance-none cursor-pointer outline-hidden"
@@ -126,15 +129,16 @@ export function FindArtisansPage() {
                       <option key={option.value} value={option.value}>{option.label}</option>
                     ))}
                   </select>
-                  <Trophy className="w-4 h-4 text-slate-400 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Trophy className="w-4 h-4 text-slate-500 absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
               </div>
 
               <div className="w-full sm:flex-1">
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5 ml-2">
+                <label htmlFor="find-sort" className="block text-xs font-bold text-slate-600 uppercase tracking-widest mb-1.5 ml-2">
                   Sort By
                 </label>
                 <select
+                  id="find-sort"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
                   className="w-full p-3.5 bg-slate-50/50 hover:bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:ring-4 focus:ring-[#147A84]/10 transition-all appearance-none cursor-pointer outline-hidden"
@@ -150,7 +154,8 @@ export function FindArtisansPage() {
                 <button
                   type="button"
                   onClick={() => setAvailableOnly(!availableOnly)}
-                  className={`w-full h-[50px] rounded-2xl text-xs font-bold border transition-all flex items-center justify-center gap-1.5 ${
+                  aria-pressed={availableOnly}
+                  className={`w-full h-[50px] rounded-2xl text-sm font-bold border transition-all flex items-center justify-center gap-1.5 ${
                     availableOnly
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-200 shadow-inner'
                       : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
@@ -175,10 +180,10 @@ export function FindArtisansPage() {
 
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-[#0E3B40] font-['Outfit']">
+            <h2 className="text-lg font-bold text-[#0E3B40] font-['Outfit',sans-serif]">
               {t('find.title')} ({artisans.length})
             </h2>
-            <span className="text-xs text-slate-400 font-medium">Profile Review Required</span>
+            <span className="text-xs text-slate-500 font-medium">Profile Review Required</span>
           </div>
 
           {loading ? (
@@ -188,11 +193,11 @@ export function FindArtisansPage() {
               <Wrench className="w-12 h-12 text-red-300 mx-auto" />
               <div className="space-y-1">
                 <h3 className="text-base font-bold text-[#0E3B40]">Couldn&apos;t load artisans</h3>
-                <p className="text-xs text-slate-500">{loadError}</p>
+                <p className="text-sm text-slate-600">{loadError}</p>
               </div>
               <button
                 onClick={handleSearch}
-                className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl btn-press"
+                className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl btn-press"
               >
                 {t('common.retry')}
               </button>
@@ -202,11 +207,11 @@ export function FindArtisansPage() {
               <Wrench className="w-12 h-12 text-slate-300 mx-auto" />
               <div className="space-y-1">
                 <h3 className="text-base font-bold text-[#0E3B40]">{t('find.noResults')}</h3>
-                <p className="text-xs text-slate-500">Try selecting "All" categories or expanding your location search.</p>
+                <p className="text-sm text-slate-600">Try selecting "All" categories or expanding your location search.</p>
               </div>
               <button
                 onClick={() => { setSelectedTrade('All'); setSelectedLocation('All'); setAvailableOnly(false); setSelectedTier('All'); setSortBy('recommended'); }}
-                className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl btn-press"
+                className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl btn-press"
               >
                 Reset Filters
               </button>

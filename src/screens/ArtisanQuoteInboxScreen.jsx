@@ -164,11 +164,11 @@ export function ArtisanQuoteInboxScreen() {
 
       <main className="max-w-md mx-auto px-4 py-4 space-y-4">
         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-1.5">
-          <h2 className="font-bold text-[#0E3B40] font-['Outfit'] flex items-center gap-2">
+          <h2 className="font-bold text-[#0E3B40] font-['Outfit',sans-serif] flex items-center gap-2">
             <FileText className="w-4 h-4 text-[#147A84]" />
             Jobs you&apos;re invited to quote on
             {pendingCount > 0 && (
-              <span className="px-2 py-0.5 bg-amber-100 text-amber-900 text-[10px] font-extrabold rounded-full">
+              <span className="px-2 py-0.5 bg-amber-100 text-amber-900 text-[11px] font-extrabold rounded-full">
                 {pendingCount} awaiting your quote
               </span>
             )}
@@ -181,7 +181,7 @@ export function ArtisanQuoteInboxScreen() {
         </div>
 
         <div className="flex items-center justify-between">
-          <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit']">
+          <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif]">
             Invitations ({invitations.length})
           </h3>
           <button
@@ -200,7 +200,7 @@ export function ArtisanQuoteInboxScreen() {
             <AlertTriangle className="w-8 h-8 text-red-500 mx-auto" />
             <h4 className="font-bold text-[#0E3B40]">Couldn&apos;t load invitations</h4>
             <p className="text-xs text-slate-500">{loadError}</p>
-            <button onClick={() => load()} className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl">
+            <button onClick={() => load()} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl">
               Try Again
             </button>
           </div>
@@ -214,7 +214,7 @@ export function ArtisanQuoteInboxScreen() {
             </p>
             <button
               onClick={() => navigateTo('artisan_dash')}
-              className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl"
+              className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl"
             >
               Back to Dashboard
             </button>
@@ -242,7 +242,7 @@ export function ArtisanQuoteInboxScreen() {
                       <h4 className="font-bold text-[#0E3B40]">{job.trade || 'Trade'} job</h4>
                       <p className="text-xs text-slate-500 line-clamp-2">{job.description || 'Job request'}</p>
                     </div>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase flex-shrink-0 ${chip.classes}`}>
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold uppercase flex-shrink-0 ${chip.classes}`}>
                       {chip.label}
                     </span>
                   </div>
@@ -265,8 +265,8 @@ export function ArtisanQuoteInboxScreen() {
 
                   {mine && mine.status !== 'withdrawn' && (
                     <div className="bg-[#F4F8F8] rounded-xl px-3 py-2.5 space-y-1">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Your quote</p>
-                      <p className="text-lg font-extrabold text-[#0E3B40] font-['Outfit']">{formatNaira(mine.price)}</p>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Your quote</p>
+                      <p className="text-lg font-extrabold text-[#0E3B40] font-['Outfit',sans-serif]">{formatNaira(mine.price)}</p>
                       {mine.message && <p className="text-xs text-slate-600">“{mine.message}”</p>}
                       <div className="flex flex-wrap gap-x-4 text-[11px] font-semibold text-slate-600">
                         {mine.estimated_duration_minutes && (
@@ -347,7 +347,7 @@ export function ArtisanQuoteInboxScreen() {
                       onSubmit={(e) => { e.preventDefault(); handleSubmit(invitation); }}
                     >
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+                        <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">
                           Your price (₦)
                         </label>
                         <div className="relative">
@@ -363,7 +363,7 @@ export function ArtisanQuoteInboxScreen() {
                           />
                         </div>
                         {minPrice != null && (
-                          <p className="text-[11px] text-slate-400 mt-1">
+                          <p className="text-[11px] text-slate-500 mt-1">
                             Must be between {formatNaira(minPrice)} and {formatNaira(maxPrice)} — 10%–300% of the client&apos;s {formatNaira(target)} target.
                             If accepted, this exact price is paid into escrow for you.
                           </p>
@@ -371,7 +371,7 @@ export function ArtisanQuoteInboxScreen() {
                       </div>
 
                       <div>
-                        <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+                        <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">
                           Message to the client
                         </label>
                         <textarea
@@ -389,7 +389,7 @@ export function ArtisanQuoteInboxScreen() {
 
                       <div className="grid grid-cols-2 gap-3">
                         <label className="block space-y-1.5">
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Estimated duration</span>
+                          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Estimated duration</span>
                           <select
                             value={form.duration}
                             onChange={(e) => setForm(jobId, { duration: e.target.value })}
@@ -402,7 +402,7 @@ export function ArtisanQuoteInboxScreen() {
                           </select>
                         </label>
                         <label className="block space-y-1.5">
-                          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Earliest you can start</span>
+                          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Earliest you can start</span>
                           <input
                             type="datetime-local"
                             value={form.earliest}

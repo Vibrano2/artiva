@@ -26,7 +26,7 @@ export function HomeScreen() {
               </h1>
             </div>
             
-            <p className="text-lg text-muted max-w-lg leading-relaxed">
+            <p className="text-lg text-slate-300 max-w-lg leading-relaxed">
               {t('home.subtitle')}
             </p>
 
@@ -54,20 +54,20 @@ export function HomeScreen() {
                 className="w-full sm:w-[194px] h-[44px] bg-transparent hover:bg-white/5 border border-[#F5B700] text-[#F5B700] font-normal text-[15px] rounded-lg flex items-center justify-center gap-2 transition-all btn-press"
               >
                 <HardHat className="w-4 h-4 text-[#F5B700]" />
-                <span>I'm an Artisan</span>
+                <span>{t('home.imArtisan')}</span>
               </button>
             </div>
 
             <button
               onClick={() => navigateTo('post_job', { routeParams: { helper: '1' } })}
-              className="flex items-start gap-2 text-left btn-press"
+              className="flex items-start gap-2 text-left btn-press min-h-[44px] py-1"
             >
               <Sparkles className="w-4 h-4 mt-0.5 flex-shrink-0 text-[#16D4C6]" />
               <span>
                 <span className="block text-sm font-semibold text-[#16D4C6] hover:text-white transition-colors">
                   {t('jobHelper.describeProblem')}
                 </span>
-                <span className="block text-[11px] text-muted leading-relaxed max-w-md">
+                <span className="block text-xs text-slate-300 leading-relaxed max-w-md">
                   {t('jobHelper.entryHint')}
                 </span>
               </span>
@@ -75,7 +75,7 @@ export function HomeScreen() {
 
             <button
               onClick={() => navigateTo('catalogue')}
-              className="flex items-center gap-2 text-sm font-semibold text-[#16D4C6] hover:text-white transition-colors btn-press"
+              className="flex items-center gap-2 min-h-[44px] text-sm font-semibold text-[#16D4C6] hover:text-white transition-colors btn-press"
             >
               <Tag className="w-4 h-4" />
               <span>{t('home.browseFixed')}</span>
@@ -86,24 +86,24 @@ export function HomeScreen() {
               <div className="flex items-start gap-3">
                 <ShieldCheck aria-hidden="true" className="w-5 h-5 mt-0.5 flex-shrink-0 text-[#16D4C6]" strokeWidth={1.75} />
                 <div className="text-left">
-                  <h4 className="text-[13px] font-semibold text-white">{t('home.verified')}</h4>
-                  <p className="text-[11px] text-muted">Identity evidence reviewed</p>
+                  <h2 className="text-sm font-semibold text-white">{t('home.verified')}</h2>
+                  <p className="text-xs text-slate-300">{t('home.identityReviewed')}</p>
                 </div>
               </div>
               <div className="hidden sm:block w-px h-8 bg-[#2b3340]"></div>
               <div className="flex items-start gap-3">
                 <LockKeyhole aria-hidden="true" className="w-5 h-5 mt-0.5 flex-shrink-0 text-[#16D4C6]" strokeWidth={1.75} />
                 <div className="text-left">
-                  <h4 className="text-[13px] font-semibold text-white">{t('home.protectedPayment')}</h4>
-                  <p className="text-[11px] text-muted">{t('chat.heldInEscrow')}</p>
+                  <h2 className="text-sm font-semibold text-white">{t('home.protectedPayment')}</h2>
+                  <p className="text-xs text-slate-300">{t('chat.heldInEscrow')}</p>
                 </div>
               </div>
               <div className="hidden sm:block w-px h-8 bg-[#2b3340]"></div>
               <div className="flex items-start gap-3">
                 <Tag aria-hidden="true" className="w-5 h-5 mt-0.5 flex-shrink-0 text-[#16D4C6]" strokeWidth={1.75} />
                 <div className="text-left">
-                  <h4 className="text-[13px] font-semibold text-white">Fair Pricing</h4>
-                  <p className="text-[11px] text-muted">No hidden fees</p>
+                  <h2 className="text-sm font-semibold text-white">{t('home.fairPricing')}</h2>
+                  <p className="text-xs text-slate-300">{t('home.noHiddenFees')}</p>
                 </div>
               </div>
             </div>
@@ -119,7 +119,7 @@ export function HomeScreen() {
         <Reveal as="section" className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
           <div className="text-center space-y-3 mb-12">
             <h2 className="text-[23px] font-bold font-sans text-[#e0e2e4]">{t('home.howTitle')}</h2>
-            <p className="text-[13px] text-muted">Getting your job done is simple in just 3 easy steps.</p>
+            <p className="text-sm text-slate-300">{t('home.howSubtitle')}</p>
           </div>
 
           <div className="relative">
@@ -130,10 +130,10 @@ export function HomeScreen() {
                 </div>
                 <div className="flex flex-col">
                   <div className="flex items-center justify-center md:justify-start gap-2 mb-1">
-                    <span className="w-5 h-5 rounded-full bg-[#147A84] flex items-center justify-center text-[10px] font-bold text-white">1</span>
+                    <span className="w-5 h-5 rounded-full bg-[#147A84] flex items-center justify-center text-[11px] font-bold text-white">1</span>
                     <h3 className="text-[14px] font-bold text-white">{t('home.step1Title')}</h3>
                   </div>
-                  <p className="text-[12px] text-muted leading-relaxed">
+                  <p className="text-sm text-slate-300 leading-relaxed">
                     {t('home.step1Body')}
                   </p>
                 </div>
@@ -145,10 +145,10 @@ export function HomeScreen() {
                 </div>
                 <div className="flex flex-col">
                   <div className="flex items-center justify-center md:justify-start gap-2 mb-1">
-                    <span className="w-5 h-5 rounded-full bg-[#147A84] flex items-center justify-center text-[10px] font-bold text-white">2</span>
+                    <span className="w-5 h-5 rounded-full bg-[#147A84] flex items-center justify-center text-[11px] font-bold text-white">2</span>
                     <h3 className="text-[14px] font-bold text-white">{t('home.step2Title')}</h3>
                   </div>
-                  <p className="text-[12px] text-muted leading-relaxed">
+                  <p className="text-sm text-slate-300 leading-relaxed">
                     {t('home.step2Body')}
                   </p>
                 </div>
@@ -160,10 +160,10 @@ export function HomeScreen() {
                 </div>
                 <div className="flex flex-col">
                   <div className="flex items-center justify-center md:justify-start gap-2 mb-1">
-                    <span className="w-5 h-5 rounded-full bg-[#147A84] flex items-center justify-center text-[10px] font-bold text-white">3</span>
+                    <span className="w-5 h-5 rounded-full bg-[#147A84] flex items-center justify-center text-[11px] font-bold text-white">3</span>
                     <h3 className="text-[14px] font-bold text-white">{t('home.step3Title')}</h3>
                   </div>
-                  <p className="text-[12px] text-muted leading-relaxed">
+                  <p className="text-sm text-slate-300 leading-relaxed">
                     {t('home.step3Body')}
                   </p>
                 </div>
@@ -176,9 +176,9 @@ export function HomeScreen() {
               <LockKeyhole aria-hidden="true" strokeWidth={1.75} className="w-4 h-4 text-[#16D4C6]" />
             </div>
             <div className="text-center sm:text-left">
-              <p className="text-[13px] text-muted">
+              <p className="text-sm text-slate-300">
                 <span className="text-[#c9cbcf] font-semibold block sm:inline mr-1">{t('checkout.protectedNote')}</span>
-                Confirming completion starts payout processing.
+                {t('home.payoutNote')}
               </p>
             </div>
           </div>
@@ -187,15 +187,15 @@ export function HomeScreen() {
         <Reveal as="section" className="w-full bg-dark-surface border-t border-b border-[#147A84]/30 py-24 px-4 sm:px-6 lg:px-8 text-center mt-12">
           <div className="max-w-2xl mx-auto space-y-6">
             <h2 className="text-3xl sm:text-4xl font-extrabold font-sans text-white">
-              For skilled hands
+              {t('home.skilledTitle')}
             </h2>
-            <p className="text-[15px] text-muted leading-relaxed">
-              Turn your next job into a trusted opportunity. Apply to join Artiva and grow your business.
+            <p className="text-base text-slate-300 leading-relaxed">
+              {t('home.skilledBody')}
             </p>
             <div className="pt-4">
               <button
                 onClick={() => navigateTo('become_artisan')}
-                className="px-8 py-3 bg-[#147A84] hover:bg-[#0E5C63] text-white font-medium rounded-lg transition-all btn-press"
+                className="min-h-[44px] px-8 py-3 bg-[#147A84] hover:bg-[#0E5C63] text-white font-medium rounded-lg transition-all btn-press"
               >
                 {t('nav.becomeArtisan')}
               </button>

@@ -87,11 +87,11 @@ export function JobHelperSheet({ open, onClose, onApply, initialCity = '' }) {
             rows={4}
             className="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-[#0E3B40] focus:border-[#147A84] focus:ring-2 focus:ring-[#147A84]/20 focus:outline-hidden"
           />
-          <p className="text-[10px] text-slate-400 mt-1 text-right">{problem.length}/2000</p>
+          <p className="text-[11px] text-slate-500 mt-1 text-right">{problem.length}/2000</p>
         </div>
 
         <div>
-          <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+          <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">
             {t('jobHelper.cityLabel')}
           </label>
           <input
@@ -115,7 +115,7 @@ export function JobHelperSheet({ open, onClose, onApply, initialCity = '' }) {
             <div className="px-4 pb-4 space-y-3">
               <p className="text-[11px] text-slate-500 leading-relaxed">{t('jobHelper.byokHint')}</p>
               <div className="grid grid-cols-2 gap-2">
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">
                   {t('jobHelper.byokProvider')}
                   <select
                     value={byok.provider}
@@ -126,7 +126,7 @@ export function JobHelperSheet({ open, onClose, onApply, initialCity = '' }) {
                     <option value="gemini">Gemini</option>
                   </select>
                 </label>
-                <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">
                   {t('jobHelper.byokModel')}
                   <input
                     value={byok.model}
@@ -135,7 +135,7 @@ export function JobHelperSheet({ open, onClose, onApply, initialCity = '' }) {
                   />
                 </label>
               </div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+              <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-widest">
                 {t('jobHelper.byokKey')}
                 <input
                   type="password"
@@ -170,7 +170,7 @@ export function JobHelperSheet({ open, onClose, onApply, initialCity = '' }) {
         {result && draft && (
           <div className="space-y-3 border-t border-slate-100 pt-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full ${
+              <span className={`text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full ${
                 result.source === 'ai' ? 'bg-[#147A84] text-white' : 'bg-amber-100 text-amber-800'
               }`}>
                 {result.source === 'ai' ? t('jobHelper.sourceAi') : t('jobHelper.sourceRule')}
@@ -195,26 +195,26 @@ export function JobHelperSheet({ open, onClose, onApply, initialCity = '' }) {
 
             <dl className="space-y-2 text-sm">
               <div>
-                <dt className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('jobHelper.suggestedTrade')}</dt>
+                <dt className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">{t('jobHelper.suggestedTrade')}</dt>
                 <dd className="font-bold text-[#0E3B40]">{draft.trade || t('jobHelper.noTrade')}</dd>
               </div>
               <div>
-                <dt className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('jobHelper.draftTitle')}</dt>
+                <dt className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">{t('jobHelper.draftTitle')}</dt>
                 <dd className="text-[#0E3B40]">{draft.title}</dd>
               </div>
               <div>
-                <dt className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('jobHelper.draftDescription')}</dt>
+                <dt className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">{t('jobHelper.draftDescription')}</dt>
                 <dd className="text-slate-700 leading-relaxed">{draft.description}</dd>
               </div>
               <div>
-                <dt className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('jobHelper.urgency')}</dt>
+                <dt className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">{t('jobHelper.urgency')}</dt>
                 <dd className="text-[#0E3B40]">{draft.urgency}</dd>
               </div>
             </dl>
 
             {draft.clarifying_questions?.length > 0 && (
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">{t('jobHelper.questions')}</p>
+                <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1">{t('jobHelper.questions')}</p>
                 <ul className="list-disc pl-5 text-xs text-slate-600 space-y-1">
                   {draft.clarifying_questions.map((q) => <li key={q}>{q}</li>)}
                 </ul>

@@ -67,7 +67,7 @@ export function MatchListScreen({ job }) {
 
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-[#0E3B40] font-['Outfit']">
+            <h2 className="text-lg font-bold text-[#0E3B40] font-['Outfit',sans-serif]">
               Ranked Verified Matches
             </h2>
             <p className="text-xs text-slate-500">Sorted by proximity & reputation</p>
@@ -90,14 +90,14 @@ export function MatchListScreen({ job }) {
               <AlertTriangle className="w-8 h-8" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-lg font-bold text-[#0E3B40] font-['Outfit']">
+              <h3 className="text-lg font-bold text-[#0E3B40] font-['Outfit',sans-serif]">
                 Couldn&apos;t load matched artisans
               </h3>
               <p className="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed">{loadError}</p>
             </div>
             <button
               onClick={fetchMatches}
-              className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl shadow-xs btn-press"
+              className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl shadow-xs btn-press"
             >
               Try Again
             </button>
@@ -108,7 +108,7 @@ export function MatchListScreen({ job }) {
               <AlertTriangle className="w-8 h-8" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-lg font-bold text-[#0E3B40] font-['Outfit']">
+              <h3 className="text-lg font-bold text-[#0E3B40] font-['Outfit',sans-serif]">
                 No Approved Artisans Available Right Now
               </h3>
               <p className="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed">
@@ -136,7 +136,7 @@ export function MatchListScreen({ job }) {
             {matches.map((artisan, index) => (
               <div key={artisan.uid} className="relative">
                 {index === 0 && (
-                  <span className="absolute -top-2.5 left-4 z-10 bg-[#FAB804] text-[#0E3B40] text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-xs border border-[#D59F0F]">
+                  <span className="absolute -top-2.5 left-4 z-10 bg-[#FAB804] text-[#0E3B40] text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow-xs border border-[#D59F0F]">
                     Best Match Choice
                   </span>
                 )}

@@ -13,7 +13,7 @@ import { ApiService } from '../services';
  */
 
 const inputClass = 'w-full p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden';
-const labelClass = 'block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1';
+const labelClass = 'block text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1';
 
 export function SafetyCentreScreen() {
   const { currentUser, navigateTo, showToast, t } = useApp();
@@ -98,7 +98,7 @@ export function SafetyCentreScreen() {
         ) : (
           <>
             <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
-              <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] flex items-center gap-1.5">
+              <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif] flex items-center gap-1.5">
                 <PhoneCall className="w-4 h-4 text-[#147A84]" />
                 {t('safety.emergencyContacts')} ({contacts.length}/3)
               </h2>
@@ -108,7 +108,7 @@ export function SafetyCentreScreen() {
                 Contacts are private — never shown to clients or artisans.
               </p>
               {contacts.length === 0 && (
-                <p className="text-xs text-slate-400 text-center py-2">
+                <p className="text-xs text-slate-500 text-center py-2">
                   No emergency contacts yet. Add at least one before your next job.
                 </p>
               )}
@@ -117,7 +117,7 @@ export function SafetyCentreScreen() {
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-[#0E3B40] truncate">
                       {contact.name}
-                      {contact.relationship ? <span className="text-slate-400 font-semibold"> · {contact.relationship}</span> : null}
+                      {contact.relationship ? <span className="text-slate-500 font-semibold"> · {contact.relationship}</span> : null}
                     </p>
                     <p className="text-[11px] text-slate-500">
                       {contact.phone}
@@ -217,7 +217,7 @@ export function SafetyCentreScreen() {
             </section>
 
             <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
-              <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] flex items-center gap-1.5">
+              <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif] flex items-center gap-1.5">
                 <Ban className="w-4 h-4 text-[#147A84]" /> {t('safety.blockedUsers')} ({blocks.length})
               </h2>
               <p className="text-[11px] text-slate-500">
@@ -226,15 +226,15 @@ export function SafetyCentreScreen() {
                 jobs are unaffected.
               </p>
               {blocks.length === 0 && (
-                <p className="text-xs text-slate-400 text-center py-2">You have not blocked anyone.</p>
+                <p className="text-xs text-slate-500 text-center py-2">You have not blocked anyone.</p>
               )}
               {blocks.map((block) => (
                 <div key={block.blocked_id} className="flex items-center justify-between gap-2 border border-slate-100 rounded-xl px-3 py-2.5">
                   <p className="text-sm font-bold text-[#0E3B40] flex items-center gap-1.5 min-w-0">
-                    <UserRound className="w-4 h-4 text-slate-400 shrink-0" />
+                    <UserRound className="w-4 h-4 text-slate-500 shrink-0" />
                     <span className="truncate">
                       {block.name}
-                      {block.trade ? <span className="text-slate-400 font-semibold"> · {block.trade}</span> : null}
+                      {block.trade ? <span className="text-slate-500 font-semibold"> · {block.trade}</span> : null}
                     </span>
                   </p>
                   <button
@@ -254,11 +254,11 @@ export function SafetyCentreScreen() {
             </section>
 
             <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
-              <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] flex items-center gap-1.5">
+              <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif] flex items-center gap-1.5">
                 <Flag className="w-4 h-4 text-[#147A84]" /> {t('safety.reports')} ({reports.length})
               </h2>
               {reports.length === 0 && (
-                <p className="text-xs text-slate-400 text-center py-2">
+                <p className="text-xs text-slate-500 text-center py-2">
                   No reports. Use “Report user” on a job chat if something goes wrong.
                 </p>
               )}
@@ -273,11 +273,11 @@ export function SafetyCentreScreen() {
             </section>
 
             <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
-              <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] flex items-center gap-1.5">
+              <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif] flex items-center gap-1.5">
                 <Siren className="w-4 h-4 text-red-600" /> My SOS incidents ({incidents.length})
               </h2>
               {incidents.length === 0 && (
-                <p className="text-xs text-slate-400 text-center py-2">No SOS incidents. Stay safe.</p>
+                <p className="text-xs text-slate-500 text-center py-2">No SOS incidents. Stay safe.</p>
               )}
               {incidents.map((incident) => (
                 <div key={incident.id} className="flex items-center justify-between border border-slate-100 rounded-xl px-3 py-2.5">

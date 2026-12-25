@@ -53,7 +53,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
 
             <div className="flex-1 pt-2">
               <div className="flex items-start justify-between gap-2">
-                <h1 className="font-extrabold text-[#0E3B40] text-2xl font-['Outfit'] leading-tight">
+                <h1 className="font-extrabold text-[#0E3B40] text-2xl font-['Outfit',sans-serif] leading-tight">
                   {artisan.first_name} {artisan.last_name}
                 </h1>
                 {favoritesEnabled && (
@@ -87,7 +87,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
                 <Star className="w-4 h-4 fill-current" />
               </div>
               <p className="font-bold text-[#0E3B40] text-sm">{artisan.reputation_score || 'New'}</p>
-              <p className="text-[10px] text-slate-500 font-medium">Rating</p>
+              <p className="text-[11px] text-slate-500 font-medium">Rating</p>
             </div>
             
             <div className="bg-slate-50 p-2.5 rounded-2xl text-center">
@@ -95,7 +95,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
                 <Award className="w-4 h-4" />
               </div>
               <p className="font-bold text-[#0E3B40] text-sm">{artisan.completed_jobs || 0}</p>
-              <p className="text-[10px] text-slate-500 font-medium">Jobs Done</p>
+              <p className="text-[11px] text-slate-500 font-medium">Jobs Done</p>
             </div>
 
           </div>
@@ -104,7 +104,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
         {/* Services & Skills */}
         <div className="p-4 space-y-4">
           <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-xs space-y-4">
-            <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit']">Specialized Services</h3>
+            <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit',sans-serif]">Specialized Services</h3>
             <div className="flex flex-wrap gap-2">
               {(artisan.services || []).map((service, index) => (
                 <span key={index} className="px-3 py-1.5 bg-[#E8F5F6] text-[#147A84] text-xs font-bold rounded-xl flex items-center gap-1.5">
@@ -121,7 +121,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
           {/* Work Gallery */}
           {(artisan.work_photos && artisan.work_photos.length > 0) && (
             <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-xs space-y-4">
-              <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit']">Work Gallery</h3>
+              <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit',sans-serif]">Work Gallery</h3>
               <div className="grid grid-cols-2 gap-2">
                 {artisan.work_photos.map((photo, index) => (
                   <img loading="lazy" decoding="async"
@@ -142,7 +142,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
         <div className="max-w-md mx-auto flex items-center justify-between gap-4">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Match Fee</p>
-            <p className="font-extrabold text-[#0E3B40] text-xl font-['Outfit']">₦500</p>
+            <p className="font-extrabold text-[#0E3B40] text-xl font-['Outfit',sans-serif]">₦500</p>
           </div>
           
           <button

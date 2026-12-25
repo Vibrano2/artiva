@@ -101,11 +101,11 @@ export function HelpCenterPage({ initialSlug = null }) {
       <main className="flex-1">
         <section className="bg-splash-radial text-white py-14 px-4 sm:px-6 lg:px-8 text-center">
           <CircleHelp className="w-8 h-8 text-[#16D4C6] mx-auto mb-3" strokeWidth={1.6} />
-          <h1 className="text-2xl sm:text-4xl font-extrabold font-['Outfit']">{t('support.title')}</h1>
+          <h1 className="text-2xl sm:text-4xl font-extrabold font-['Outfit',sans-serif]">{t('support.title')}</h1>
           <p className="text-xs sm:text-sm text-slate-200 max-w-xl mx-auto mt-2">{t('support.subtitle')}</p>
           {!openArticle && (
             <div className="max-w-xl mx-auto mt-6 relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -130,7 +130,7 @@ export function HelpCenterPage({ initialSlug = null }) {
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#147A84]">
                 {helpCategoryLabel(openArticle.category)}
               </p>
-              <h2 className="text-xl font-extrabold text-[#0E3B40] font-['Outfit'] mt-1">{openArticle.title}</h2>
+              <h2 className="text-xl font-extrabold text-[#0E3B40] font-['Outfit',sans-serif] mt-1">{openArticle.title}</h2>
               {openArticle.updated_at && (
                 <p className="text-[11px] text-slate-500 mt-2">
                   Last updated{' '}
@@ -154,7 +154,7 @@ export function HelpCenterPage({ initialSlug = null }) {
                 <button
                   type="button"
                   onClick={() => setCategory('')}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold btn-press ${category === '' ? 'bg-[#147A84] text-white' : 'bg-white border border-slate-200 text-[#0E3B40]'}`}
+                  className={`min-h-[44px] px-4 py-1.5 rounded-full text-sm font-bold btn-press ${category === '' ? 'bg-[#147A84] text-white' : 'bg-white border border-slate-200 text-[#0E3B40]'}`}
                 >
                   {t('support.allCategories')}
                 </button>
@@ -163,7 +163,7 @@ export function HelpCenterPage({ initialSlug = null }) {
                     key={cat}
                     type="button"
                     onClick={() => setCategory(cat === category ? '' : cat)}
-                    className={`px-3 py-1.5 rounded-full text-xs font-bold btn-press ${category === cat ? 'bg-[#147A84] text-white' : 'bg-white border border-slate-200 text-[#0E3B40]'}`}
+                    className={`min-h-[44px] px-4 py-1.5 rounded-full text-sm font-bold btn-press ${category === cat ? 'bg-[#147A84] text-white' : 'bg-white border border-slate-200 text-[#0E3B40]'}`}
                   >
                     {helpCategoryLabel(cat)}
                   </button>
@@ -178,7 +178,7 @@ export function HelpCenterPage({ initialSlug = null }) {
                   <button
                     type="button"
                     onClick={() => load(search.trim(), category)}
-                    className="mt-3 px-4 py-2 bg-[#147A84] text-white text-xs font-bold rounded-xl btn-press"
+                    className="mt-3 min-h-[44px] px-4 py-2 bg-[#147A84] text-white text-sm font-bold rounded-xl btn-press"
                   >
                     {t('common.retry')}
                   </button>
@@ -198,7 +198,7 @@ export function HelpCenterPage({ initialSlug = null }) {
                         <span className="block text-[11px] font-bold uppercase tracking-wider text-[#147A84]">
                           {helpCategoryLabel(article.category)}
                         </span>
-                        <span className="block font-bold text-[#0E3B40] text-sm sm:text-base font-['Outfit'] mt-0.5">
+                        <span className="block font-bold text-[#0E3B40] text-sm sm:text-base font-['Outfit',sans-serif] mt-0.5">
                           {article.title}
                         </span>
                       </span>
@@ -221,7 +221,7 @@ export function HelpCenterPage({ initialSlug = null }) {
             <button
               type="button"
               onClick={() => navigateTo('support')}
-              className="w-full sm:w-auto px-4 py-2.5 bg-[#147A84] hover:bg-[#0E5C63] text-white text-xs font-bold rounded-xl btn-press"
+              className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 bg-[#147A84] hover:bg-[#0E5C63] text-white text-sm font-bold rounded-xl btn-press"
             >
               {t('support.contactSupport')}
             </button>

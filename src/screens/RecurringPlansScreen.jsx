@@ -120,7 +120,7 @@ export function RecurringPlansScreen() {
   };
 
   const inputCls = 'w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden';
-  const labelCls = 'block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5';
+  const labelCls = 'block text-xs font-bold text-slate-600 uppercase tracking-widest mb-1.5';
 
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
@@ -134,7 +134,7 @@ export function RecurringPlansScreen() {
 
         {isClient && unpaidOccurrences.length > 0 && (
           <div className="space-y-2">
-            <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit']">Visits waiting for payment</h3>
+            <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif]">Visits waiting for payment</h3>
             {unpaidOccurrences.map((job) => (
               <div key={job.job_id} className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2">
                 <p className="text-xs text-amber-900">
@@ -183,7 +183,7 @@ export function RecurringPlansScreen() {
                 ))}
               </select>
               {favorites.length === 0 && completedJobs.length === 0 && (
-                <p className="text-[11px] text-slate-400 mt-1">Favorite an artisan or complete a job first, then set up a recurring plan with them.</p>
+                <p className="text-[11px] text-slate-500 mt-1">Favorite an artisan or complete a job first, then set up a recurring plan with them.</p>
               )}
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -272,7 +272,7 @@ export function RecurringPlansScreen() {
                       {CADENCE_LABEL[plan.cadence] || plan.cadence} · {plan.time_local} (Africa/Lagos) · ₦{Number(plan.budget).toLocaleString()}/visit
                     </p>
                   </div>
-                  <span className="px-2 py-1 bg-[#E8F5F6] text-[#0E5C63] text-[10px] font-bold rounded-full shrink-0">
+                  <span className="px-2 py-1 bg-[#E8F5F6] text-[#0E5C63] text-[11px] font-bold rounded-full shrink-0">
                     {STATUS_LABEL[plan.status] || plan.status}
                   </span>
                 </div>

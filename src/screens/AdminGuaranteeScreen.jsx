@@ -40,7 +40,7 @@ function ClaimAdminCard({ claim, onChanged, showToast }) {
             client {claim.client_id} · artisan {claim.artisan_id}
           </p>
         </div>
-        <span className="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-[#E8F5F6] text-[#0E5C63] shrink-0">
+        <span className="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-[#E8F5F6] text-[#0E5C63] shrink-0">
           {claim.status.replaceAll('_', ' ')}
         </span>
       </div>
@@ -355,7 +355,7 @@ export function AdminGuaranteeScreen() {
                     <strong className="text-[#0E3B40]">{entry.type.replaceAll('_', ' ')}</strong>
                     {entry.reason ? ` — ${entry.reason}` : ''}
                     {entry.override ? ' (balance override)' : ''}
-                    <span className="block text-[11px] text-slate-400">
+                    <span className="block text-[11px] text-slate-500">
                       {String(entry.created_at || '').slice(0, 10)}
                       {entry.job_id ? ` · job ${entry.job_id}` : ''}
                       {entry.claim_id ? ` · claim ${entry.claim_id}` : ''}

@@ -60,7 +60,7 @@ export function AvailabilityEditor() {
 
   return (
     <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
-      <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] flex items-center gap-1.5">
+      <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif] flex items-center gap-1.5">
         <CalendarClock className="w-4 h-4 text-[#147A84]" /> Weekly Availability
       </h3>
       <p className="text-[11px] text-slate-500">
@@ -88,7 +88,7 @@ export function AvailabilityEditor() {
               onChange={(e) => setDays((prev) => prev.map((d, i) => (i === day ? { ...d, start: e.target.value } : d)))}
               className="p-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold disabled:opacity-40"
             />
-            <span className="text-slate-400">to</span>
+            <span className="text-slate-500">to</span>
             <input
               type="time"
               disabled={!days[day].enabled}
@@ -100,7 +100,7 @@ export function AvailabilityEditor() {
         ))}
       </div>
       <div className="space-y-2">
-        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Blocked dates</span>
+        <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Blocked dates</span>
         <div className="flex flex-wrap gap-1.5">
           {blockedDates.map((date) => (
             <span key={date} className="inline-flex items-center gap-1 px-2 py-1 bg-red-50 text-red-700 text-[11px] font-bold rounded-full">
@@ -110,7 +110,7 @@ export function AvailabilityEditor() {
               </button>
             </span>
           ))}
-          {blockedDates.length === 0 && <span className="text-[11px] text-slate-400">None</span>}
+          {blockedDates.length === 0 && <span className="text-[11px] text-slate-500">None</span>}
         </div>
         <div className="flex gap-2">
           <input

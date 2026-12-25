@@ -126,7 +126,7 @@ export function ClientQuotesScreen() {
             </p>
             <button
               onClick={() => navigateTo('client_dash')}
-              className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl"
+              className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl"
             >
               Go to Dashboard
             </button>
@@ -264,10 +264,10 @@ export function ClientQuotesScreen() {
         <section className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="font-bold text-[#0E3B40] font-['Outfit']">{job?.trade || 'Trade'} job</h2>
+              <h2 className="font-bold text-[#0E3B40] font-['Outfit',sans-serif]">{job?.trade || 'Trade'} job</h2>
               <p className="text-xs text-slate-500 line-clamp-2">{job?.description || 'Job request'}</p>
             </div>
-            <span className={`px-2.5 py-1 text-[10px] font-extrabold uppercase rounded-full flex-shrink-0 ${
+            <span className={`px-2.5 py-1 text-[11px] font-extrabold uppercase rounded-full flex-shrink-0 ${
               isOpen ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
             }`}>
               {quoteStatus ? `Quotes ${quoteStatus}` : 'Quotes'}
@@ -362,7 +362,7 @@ export function ClientQuotesScreen() {
         )}
 
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit']">Quotes received</h3>
+          <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif]">Quotes received</h3>
           <div className="flex items-center gap-1">
             {[['price', 'Price'], ['rating', 'Rating'], ['newest', 'Newest']].map(([value, label]) => (
               <button
@@ -395,7 +395,7 @@ export function ClientQuotesScreen() {
             <AlertTriangle className="w-8 h-8 text-red-500 mx-auto" />
             <h4 className="font-bold text-[#0E3B40]">Couldn&apos;t load quotes</h4>
             <p className="text-xs text-slate-500">{loadError}</p>
-            <button onClick={() => load()} className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl">
+            <button onClick={() => load()} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl">
               Try Again
             </button>
           </div>
@@ -409,7 +409,7 @@ export function ClientQuotesScreen() {
                 : 'No artisan sent a quote before this round ended.'}
             </p>
             {isOpen && (
-              <button onClick={() => load()} className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl">
+              <button onClick={() => load()} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl">
                 Refresh
               </button>
             )}
@@ -447,7 +447,7 @@ export function ClientQuotesScreen() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
                         <h4 className="font-bold text-[#0E3B40] truncate">{artisanName(artisan)}</h4>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase flex-shrink-0 ${meta.classes}`}>
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold uppercase flex-shrink-0 ${meta.classes}`}>
                           {meta.label}
                         </span>
                       </div>
@@ -480,8 +480,8 @@ export function ClientQuotesScreen() {
 
                   <div className="flex items-end justify-between gap-3 bg-[#F4F8F8] rounded-xl px-3 py-2.5">
                     <div>
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Quote price</p>
-                      <p className="text-xl font-extrabold text-[#0E3B40] font-['Outfit']">{formatNaira(quote.price)}</p>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Quote price</p>
+                      <p className="text-xl font-extrabold text-[#0E3B40] font-['Outfit',sans-serif]">{formatNaira(quote.price)}</p>
                     </div>
                     {diffPct != null && (
                       <p className="text-[11px] font-semibold text-slate-500 text-right">
@@ -532,7 +532,7 @@ export function ClientQuotesScreen() {
         {/* Round management */}
         {(isOpen || quoteStatus === 'expired') && !loading && !loadError && (
           <section className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
-            <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit']">Manage this quote round</h3>
+            <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif]">Manage this quote round</h3>
 
             {isOpen && (
               <div className="space-y-2">
@@ -569,7 +569,7 @@ export function ClientQuotesScreen() {
                               />
                               <span className="flex-1 truncate">
                                 {`${fav.first_name || ''} ${fav.last_name || ''}`.trim() || fav.name || 'Artisan'}
-                                <span className="text-slate-400 font-medium"> • {fav.trade}</span>
+                                <span className="text-slate-500 font-medium"> • {fav.trade}</span>
                               </span>
                             </label>
                           );
@@ -606,7 +606,7 @@ export function ClientQuotesScreen() {
                 {busy === 'extend' ? 'Extending…' : 'Extend deadline'}
               </button>
             </div>
-            <p className="text-[11px] text-slate-400 -mt-2">The deadline can be extended once.</p>
+            <p className="text-[11px] text-slate-500 -mt-2">The deadline can be extended once.</p>
 
             <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
               <button
@@ -632,7 +632,7 @@ export function ClientQuotesScreen() {
       {confirmQuote && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-4" role="dialog" aria-modal="true">
           <div className="bg-white rounded-3xl p-6 w-full max-w-md space-y-4 animate-fade-in">
-            <h3 className="font-extrabold text-[#0E3B40] font-['Outfit'] text-lg">
+            <h3 className="font-extrabold text-[#0E3B40] font-['Outfit',sans-serif] text-lg">
               Accept {artisanName(confirmQuote.artisan)}&apos;s quote?
             </h3>
             <div className="bg-[#F4F8F8] rounded-2xl p-4 text-sm space-y-2">
@@ -671,7 +671,7 @@ export function ClientQuotesScreen() {
       {closeAction && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-4" role="dialog" aria-modal="true">
           <div className="bg-white rounded-3xl p-6 w-full max-w-md space-y-4 animate-fade-in">
-            <h3 className="font-extrabold text-[#0E3B40] font-['Outfit'] text-lg">
+            <h3 className="font-extrabold text-[#0E3B40] font-['Outfit',sans-serif] text-lg">
               {closeAction === 'convert' ? 'Convert to normal matching?' : 'Cancel this job?'}
             </h3>
             <p className="text-xs text-slate-500 leading-relaxed">

@@ -206,7 +206,7 @@ export function PublicArtisanProfileScreen({ slug }) {
               <p className="text-xs mt-1.5">
                 {profile.is_available
                   ? <span className="text-emerald-600 font-bold">Available now</span>
-                  : <span className="text-slate-400 font-bold">Currently unavailable</span>}
+                  : <span className="text-slate-500 font-bold">Currently unavailable</span>}
               </p>
             </div>
             {favoritesEnabled && (
@@ -223,17 +223,17 @@ export function PublicArtisanProfileScreen({ slug }) {
               <p className="text-base font-bold text-[#0E3B40] flex items-center justify-center gap-1">
                 {profile.review_count ? <>{profile.rating}<Star className="w-4 h-4 text-amber-500 fill-current" /></> : '—'}
               </p>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                 {profile.review_count ? `${profile.review_count} review${profile.review_count === 1 ? '' : 's'}` : 'No reviews yet'}
               </p>
             </div>
             <div className="bg-slate-50 rounded-2xl py-3 px-1">
               <p className="text-base font-bold text-[#0E3B40]">{profile.completed_jobs}</p>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Jobs done</p>
+              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Jobs done</p>
             </div>
             <div className="bg-slate-50 rounded-2xl py-3 px-1">
               <p className="text-base font-bold text-[#0E3B40]">{profile.experience_years || '—'}</p>
-              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Years exp.</p>
+              <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Years exp.</p>
             </div>
           </div>
 
@@ -250,7 +250,7 @@ export function PublicArtisanProfileScreen({ slug }) {
 
           {profile.trust_badges?.length > 0 && (
             <div className="mt-4 bg-[#F4F8F8] rounded-2xl p-3.5 space-y-1.5">
-              <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+              <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
                 Trust tier: {profile.trust_tier_label || 'Verified'} — how badges are earned
               </p>
               {profile.trust_badges.map((badge) => (
@@ -340,7 +340,7 @@ export function PublicArtisanProfileScreen({ slug }) {
                     <span className="inline-flex items-center gap-0.5 text-amber-500">
                       {review.rating}<Star className="w-3.5 h-3.5 fill-current" />
                     </span>
-                    {review.trade && <span className="text-slate-400 font-semibold">· {review.trade}</span>}
+                    {review.trade && <span className="text-slate-500 font-semibold">· {review.trade}</span>}
                   </p>
                   {review.text && <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">{review.text}</p>}
                 </article>
@@ -384,7 +384,7 @@ export function PublicArtisanProfileScreen({ slug }) {
               </button>
             </div>
             <label className="block space-y-1.5">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">What do you need done?</span>
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">What do you need done?</span>
               <textarea
                 value={description} onChange={(e) => setDescription(e.target.value)} rows={3}
                 placeholder="e.g. Kitchen sink leaking under the cabinet"
@@ -392,7 +392,7 @@ export function PublicArtisanProfileScreen({ slug }) {
               />
             </label>
             <label className="block space-y-1.5">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Your budget (₦)</span>
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Your budget (₦)</span>
               <input
                 type="number" min="1" inputMode="numeric" value={budget}
                 onChange={(e) => setBudget(e.target.value)} placeholder="25000"
@@ -405,7 +405,7 @@ export function PublicArtisanProfileScreen({ slug }) {
             <OrgBookingPicker value={orgBooking} onChange={setOrgBooking} />
             {!orgBooking?.org_id && (
             <label className="block space-y-1.5">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Address / area</span>
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Address / area</span>
               <input
                 value={location} onChange={(e) => setLocation(e.target.value)}
                 placeholder="Life Camp, Abuja"

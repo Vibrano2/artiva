@@ -383,11 +383,11 @@ export function ChatScreen({ job, artisan }) {
         {artisan && (
           <div className="flex items-center justify-between px-4 pb-3 bg-white border-t border-slate-50 pt-2">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold text-[#147A84] bg-[#E8F5F6] px-2 py-0.5 rounded-md uppercase tracking-wider">
+              <span className="text-[11px] font-bold text-[#147A84] bg-[#E8F5F6] px-2 py-0.5 rounded-md uppercase tracking-wider">
                 {artisan.trade}
               </span>
               {artisanVerified && (
-                <div className="flex items-center gap-1 text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+                <div className="flex items-center gap-1 text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
                   <CheckCircle2 className="w-3 h-3" />
                   <span className="font-bold uppercase tracking-wider">Verified</span>
                 </div>
@@ -504,7 +504,7 @@ export function ChatScreen({ job, artisan }) {
       <main className="flex-1 px-4 py-4 overflow-y-auto space-y-4">
         {paymentStatus && (
           <div className="text-center pb-4">
-            <span className="inline-block bg-slate-100 text-slate-500 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full">
+            <span className="inline-block bg-slate-100 text-slate-500 text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full">
               {paymentHeld
                 ? `${Number.isFinite(heldAmount) ? `₦${heldAmount.toLocaleString()} ` : ''}Held in Escrow`
                 : `Payment status: ${paymentStatus.replaceAll('_', ' ')}`}
@@ -556,14 +556,14 @@ export function ChatScreen({ job, artisan }) {
                         {showTranslated ? translation.text : (msg.content || msg.text)}
                       </p>
                       {showTranslated && (
-                        <p className={`text-[10px] mt-1 font-semibold ${isMe ? 'text-white/70' : 'text-slate-400'}`}>
+                        <p className={`text-[11px] mt-1 font-semibold ${isMe ? 'text-white/70' : 'text-slate-500'}`}>
                           {t('chat.translatedLabel')}
                         </p>
                       )}
                     </>
                   )}
                 </div>
-                <span className={`text-[10px] mt-1 px-1 flex items-center gap-2 ${msg.local_status === 'failed' ? 'text-red-600 font-bold' : 'text-slate-400'}`}>
+                <span className={`text-[11px] mt-1 px-1 flex items-center gap-2 ${msg.local_status === 'failed' ? 'text-red-600 font-bold' : 'text-slate-500'}`}>
                   <span>
                     {msg.local_status === 'failed'
                       ? 'Failed to send — not delivered'
@@ -598,7 +598,7 @@ export function ChatScreen({ job, artisan }) {
                       type="button"
                       onClick={() => handleDeleteMessage(msg)}
                       aria-label={t('chat.deleteMessage')}
-                      className="font-bold text-slate-400 hover:text-red-600 inline-flex items-center gap-0.5"
+                      className="font-bold text-slate-500 hover:text-red-600 inline-flex items-center gap-0.5"
                     >
                       <Trash2 className="w-3 h-3" />
                       {t('chat.deleteMessage')}
@@ -610,7 +610,7 @@ export function ChatScreen({ job, artisan }) {
           })
         )}
         {messages.length === 0 && !loading && !loadError && (
-          <div className="text-center text-slate-400 text-sm mt-10">
+          <div className="text-center text-slate-500 text-sm mt-10">
             {t('chat.noMessages')}
           </div>
         )}

@@ -17,7 +17,7 @@ function RolePicker({ value, onChange }) {
     <div className="flex flex-wrap gap-2">
       {ALL_ROLES.map((role) => (
         <button key={role} type="button" onClick={() => toggle(role)}
-          className={`px-3 py-1.5 rounded-full text-xs font-bold border ${value.includes(role) ? 'bg-[#147A84] text-white border-[#147A84]' : 'bg-white text-slate-600 border-slate-200'}`}>
+          className={`min-h-[44px] px-4 py-1.5 rounded-full text-sm font-bold border ${value.includes(role) ? 'bg-[#147A84] text-white border-[#147A84]' : 'bg-white text-slate-600 border-slate-200'}`}>
           {ADMIN_ROLE_LABELS[role]}
         </button>
       ))}
@@ -98,7 +98,7 @@ export function AdminAdminsScreen() {
                     )}
                   </div>
                 )}
-                {admin.uid === currentUser?.uid && <p className="text-xs text-slate-400">You cannot change your own roles.</p>}
+                {admin.uid === currentUser?.uid && <p className="text-xs text-slate-500">You cannot change your own roles.</p>}
               </div>
             ))}
             {data.invites.map((invite) => (

@@ -1,6 +1,24 @@
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
+/* Self-hosted brand fonts (OFL, see public/fonts/OFL-*.txt). These were
+   referenced by name across the app but never loaded, so headings and
+   the logo wordmark fell back to the browser serif. */
+@font-face {
+  font-family: 'Outfit';
+  src: url('/fonts/Outfit-var.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/PlusJakartaSans-var.woff2') format('woff2-variations');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Tailwind v4 defaults border-color to currentColor; v3 used gray-200. Keep v3 look. */
 @layer base {
   *,
@@ -29,13 +47,28 @@
   body {
     background: linear-gradient(135deg, #06151F 0%, #0B3033 100%);
     color: var(--color-surface);
-    font-family: 'Inter', sans-serif;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     -webkit-tap-highlight-color: transparent;
     overflow-x: hidden;
+    text-rendering: optimizeLegibility;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Outfit', sans-serif;
+    font-family: 'Outfit', 'Plus Jakarta Sans', sans-serif;
+  }
+
+  /* iOS Safari zooms the page when a focused field is under 16px.
+     Keep fields at 16px on phones; desktop sizes are unchanged. */
+  @media (max-width: 767px) {
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  /* Placeholder text is still text: slate-400 on white is 2.56:1. */
+  ::placeholder {
+    color: #64748B;
+    opacity: 1;
   }
 }
 
@@ -467,7 +500,9 @@ input:-webkit-autofill:active {
 /* WCAG 2.2 AA: visible keyboard focus everywhere (2.4.7 / 2.4.11),
    never removed by utility outline resets on interactive elements. */
 :focus-visible {
-  outline: 3px solid #16D4C6;
+  /* !important so utility outline resets (focus:outline-hidden etc.)
+     cannot suppress the keyboard focus ring. */
+  outline: 3px solid #0E7C86 !important;
   outline-offset: 2px;
   border-radius: 4px;
 }

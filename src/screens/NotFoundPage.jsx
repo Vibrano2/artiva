@@ -20,7 +20,7 @@ export function NotFoundPage() {
           Error 404
         </span>
 
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0E3B40] font-['Outfit'] mb-3">
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0E3B40] font-['Outfit',sans-serif] mb-3">
           Page Not Found
         </h1>
 

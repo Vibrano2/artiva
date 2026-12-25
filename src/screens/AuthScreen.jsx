@@ -349,20 +349,21 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
 
   const consentBlock = (
     <>
-      <label className="flex items-start gap-3 cursor-pointer select-none p-2 min-h-[44px] rounded-xl hover:bg-white/30 transition-colors text-left">
+      <div className="flex items-start gap-3 select-none p-2 min-h-[44px] rounded-xl hover:bg-white/30 transition-colors text-left">
         <input
+          id="auth-ndpr-consent"
           type="checkbox"
           checked={ndprConsent}
           onChange={(e) => setNdprConsent(e.target.checked)}
           className="w-5 h-5 mt-0.5 accent-[#147A84] flex-shrink-0"
         />
-        <span className="text-[13px] text-[#444] leading-5">
-          I agree to{' '}
-          <a href="/terms" onClick={(e) => { e.preventDefault(); navigateTo('terms'); }} className="font-bold underline">Artiva's Terms</a>
+        <span className="text-sm text-[#444] leading-6">
+          <label htmlFor="auth-ndpr-consent" className="cursor-pointer">I agree to</label>{' '}
+          <a href="/terms" onClick={(e) => { e.preventDefault(); navigateTo('terms'); }} className="font-bold underline text-[#0E5C63]">Artiva's Terms</a>
           {' '}and{' '}
-          <a href="/privacy" onClick={(e) => { e.preventDefault(); navigateTo('privacy'); }} className="font-bold underline">Privacy Policy</a>.
+          <a href="/privacy" onClick={(e) => { e.preventDefault(); navigateTo('privacy'); }} className="font-bold underline text-[#0E5C63]">Privacy Policy</a>.
         </span>
-      </label>
+      </div>
       <Turnstile key={turnstileKey} action="auth" />
     </>
   );
@@ -428,7 +429,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
             </h1>
             <p className="text-[14px] text-[#595959] mb-[30px]">
               {step === 1
-                ? (authMode === 'signup' ? t('auth.needAccount') : t('auth.already'))
+                ? (authMode === 'signup' ? t('auth.already') : t('auth.needAccount'))
                 : (sentPhone ? t('auth.codeSentTo', { phone: sentPhone }) : t('auth.otpSent'))}
             </p>
           </div>
@@ -438,7 +439,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
               <span aria-hidden="true" className="tab-slide absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg bg-[#147A84] shadow-xs" style={{ transform: authMode === 'login' ? 'translateX(100%)' : 'translateX(0)' }} />
               <button
                 onClick={() => setAuthMode('signup')}
-                className={`relative z-10 flex-1 py-2 text-sm font-bold rounded-lg transition-colors btn-press ${
+                className={`relative z-10 flex-1 min-h-[44px] py-2.5 text-sm font-bold rounded-lg transition-colors btn-press ${
                   authMode === 'signup' ? 'text-white' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
                 }`}
                 type="button"
@@ -447,7 +448,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
               </button>
               <button
                 onClick={() => setAuthMode('login')}
-                className={`relative z-10 flex-1 py-2 text-sm font-bold rounded-lg transition-colors btn-press ${
+                className={`relative z-10 flex-1 min-h-[44px] py-2.5 text-sm font-bold rounded-lg transition-colors btn-press ${
                   authMode === 'login' ? 'text-white' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
                 }`}
                 type="button"
@@ -463,7 +464,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
                 type="button"
                 onClick={handleAppleSignIn}
                 disabled={loading}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-[#1f1f1f] hover:bg-black text-white text-[13px] font-bold rounded-xl transition-all shadow-xs disabled:opacity-50"
+                className="flex-1 flex items-center justify-center gap-2 min-h-[44px] py-2.5 bg-[#1f1f1f] hover:bg-black text-white text-[13px] font-bold rounded-xl transition-all shadow-xs disabled:opacity-50"
               >
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M16.636 12.008c0-3.033 2.47-4.49 2.584-4.568-1.423-2.083-3.626-2.368-4.407-2.4-1.879-.191-3.676 1.106-4.636 1.106-.962 0-2.441-1.077-3.987-1.047-2.016.03-3.882 1.171-4.918 2.975-2.093 3.625-.536 8.988 1.503 11.936 1.004 1.442 2.183 3.06 3.743 3.003 1.498-.059 2.062-.969 3.864-.969 1.796 0 2.308.97 3.867.94 1.603-.027 2.61-1.465 3.593-2.923 1.144-1.677 1.614-3.3 1.637-3.385-.035-.015-3.178-1.218-3.178-4.664M11.979 4.398c.816-1.004 1.365-2.404 1.215-3.805-1.205.048-2.673.811-3.518 1.815-.758.88-1.421 2.3-1.245 3.68 1.346.104 2.73-.708 3.548-1.69" /></svg>
                 Apple
@@ -472,7 +473,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
                 type="button"
                 onClick={handleGoogleSignIn}
                 disabled={loading}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white hover:bg-gray-50 text-[#1f1f1f] text-[13px] font-bold rounded-xl transition-all shadow-xs border border-[#e0e0e0] disabled:opacity-50"
+                className="flex-1 flex items-center justify-center gap-2 min-h-[44px] py-2.5 bg-white hover:bg-gray-50 text-[#1f1f1f] text-[13px] font-bold rounded-xl transition-all shadow-xs border border-[#e0e0e0] disabled:opacity-50"
               >
                 <svg className="w-4 h-4" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
                 Google
@@ -529,7 +530,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
               <span aria-hidden="true" className="tab-slide absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg bg-[#147A84] shadow-xs" style={{ transform: method === 'phone' ? 'translateX(100%)' : 'translateX(0)' }} />
               <button
                 onClick={() => { setMethod('email'); setError(null); setNotice(null); }}
-                className={`relative z-10 flex-1 py-2 text-sm font-bold rounded-lg transition-colors btn-press ${
+                className={`relative z-10 flex-1 min-h-[44px] py-2.5 text-sm font-bold rounded-lg transition-colors btn-press ${
                   method === 'email' ? 'text-white' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
                 }`}
                 type="button"
@@ -542,7 +543,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
                 onClick={() => { if (!phoneAuthEnabled) return; setMethod('phone'); setError(null); setNotice(null); }}
                 disabled={!phoneAuthEnabled}
                 aria-disabled={!phoneAuthEnabled}
-                className={`relative z-10 flex-1 py-2 text-sm font-bold rounded-lg transition-colors btn-press ${
+                className={`relative z-10 flex-1 min-h-[44px] py-2.5 text-sm font-bold rounded-lg transition-colors btn-press ${
                   method === 'phone' ? 'text-white' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
                 } ${!phoneAuthEnabled ? 'opacity-60 cursor-not-allowed hover:text-[#6b6b6b]' : ''}`}
                 type="button"
@@ -551,7 +552,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
               >
                 {t('auth.methodPhone')}
                 {!phoneAuthEnabled && (
-                  <span className="ml-1.5 align-middle text-[10px] font-extrabold uppercase tracking-wide bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">
+                  <span className="ml-1.5 align-middle whitespace-nowrap text-[10px] font-extrabold uppercase tracking-wide bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">
                     {t('auth.comingSoon')}
                   </span>
                 )}
@@ -598,7 +599,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
-                    className="px-3 py-[13px] text-[#6b6b6b] hover:text-[#1f1f1f] transition-colors"
+                    className="min-w-[44px] min-h-[44px] px-3 py-[13px] text-[#595959] hover:text-[#1f1f1f] transition-colors"
                   >
                     {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
@@ -611,7 +612,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
                     type="button"
                     onClick={handleForgotPassword}
                     disabled={loading}
-                    className="mt-2 text-[13px] font-bold text-[#147A84] hover:underline disabled:opacity-50"
+                    className="mt-1 min-h-[44px] px-1 text-sm font-bold text-[#0E5C63] hover:underline disabled:opacity-50"
                   >
                     {t('auth.forgotPassword')}
                   </button>

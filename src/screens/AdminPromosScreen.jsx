@@ -213,7 +213,7 @@ export function AdminPromosScreen() {
               <span className="min-w-0">
                 <span className="block font-extrabold text-[#0E3B40]">
                   {promo.code}
-                  <span className={`ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full ${promo.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>
+                  <span className={`ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full ${promo.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>
                     {promo.active ? 'ACTIVE' : 'OFF'}
                   </span>
                 </span>

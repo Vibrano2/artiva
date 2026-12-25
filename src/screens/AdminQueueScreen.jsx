@@ -80,11 +80,11 @@ export function AdminQueueScreen() {
             <span className="text-xs font-bold text-purple-300 uppercase tracking-wider">
               Internal Verification Console
             </span>
-            <span className="px-2 py-0.5 bg-purple-700 text-purple-100 text-[10px] font-bold rounded-full">
+            <span className="px-2 py-0.5 bg-purple-700 text-purple-100 text-[11px] font-bold rounded-full">
               {queue.length} Pending
             </span>
           </div>
-          <h1 className="text-xl font-bold font-['Outfit']">NIN & Credentials Review</h1>
+          <h1 className="text-xl font-bold font-['Outfit',sans-serif]">NIN & Credentials Review</h1>
           <p className="text-xs text-purple-200">
             Review and approve pending artisan profiles before they go live in Life Camp Abuja.
           </p>
@@ -115,7 +115,7 @@ export function AdminQueueScreen() {
           <div className="bg-red-50 border border-red-200 p-4 rounded-3xl shadow-xs space-y-2">
             <div className="flex items-center gap-2 text-red-700">
               <Flag className="w-5 h-5" />
-              <h2 className="font-bold font-['Outfit'] text-sm">Non-Response Flags ({flags.length})</h2>
+              <h2 className="font-bold font-['Outfit',sans-serif] text-sm">Non-Response Flags ({flags.length})</h2>
             </div>
             <p className="text-xs text-red-600 leading-relaxed">
               Artisans below accumulated non-response flags. Investigate through the operations process before taking account action.
@@ -127,7 +127,7 @@ export function AdminQueueScreen() {
                     <p className="text-xs font-bold text-[#0E3B40]">{a.first_name} {a.last_name}</p>
                     <p className="text-[11px] text-slate-500">{a.trade} • {a.no_response_flags} flag{a.no_response_flags !== 1 ? 's' : ''}</p>
                   </div>
-                  <span className="text-[10px] font-bold text-red-700">Manual review required</span>
+                  <span className="text-[11px] font-bold text-red-700">Manual review required</span>
                 </div>
               ))}
             </div>
@@ -140,7 +140,7 @@ export function AdminQueueScreen() {
           <div role="alert" className="bg-white p-8 rounded-3xl border border-red-200 text-center space-y-3">
             <h3 className="font-bold text-[#0E3B40]">Couldn&apos;t load the verification queue</h3>
             <p className="text-xs text-slate-500">{queueError}</p>
-            <button onClick={fetchQueue} className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl">
+            <button onClick={fetchQueue} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl">
               Try Again
             </button>
           </div>
@@ -163,7 +163,7 @@ export function AdminQueueScreen() {
                     </h3>
                     <p className="text-xs text-[#147A84] font-semibold">{artisan.trade} • {artisan.location}</p>
                   </div>
-                  <span className="px-2 py-1 bg-amber-100 text-amber-900 text-[10px] font-bold rounded-lg uppercase">
+                  <span className="px-2 py-1 bg-amber-100 text-amber-900 text-[11px] font-bold rounded-lg uppercase">
                     Pending
                   </span>
                 </div>

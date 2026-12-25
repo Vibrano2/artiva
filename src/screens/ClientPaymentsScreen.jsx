@@ -94,9 +94,9 @@ function ReceiptView({ receipt, onBack }) {
 
       <div className="print-area bg-white p-6 rounded-3xl border border-slate-200 shadow-card space-y-4">
         <div className="text-center space-y-1">
-          <p className="font-extrabold text-lg text-[#0E3B40] font-['Outfit']">Artiva</p>
+          <p className="font-extrabold text-lg text-[#0E3B40] font-['Outfit',sans-serif]">Artiva</p>
           <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Payment Receipt</p>
-          <p className="text-[11px] text-slate-400 break-all">Receipt no: {receipt.receipt_number}</p>
+          <p className="text-[11px] text-slate-500 break-all">Receipt no: {receipt.receipt_number}</p>
         </div>
 
         <div className="text-xs space-y-1.5 text-slate-600 border-t border-dashed border-slate-200 pt-3">
@@ -160,7 +160,7 @@ function ReceiptView({ receipt, onBack }) {
           </div>
         )}
         {receipt.references?.transfer && (
-          <p className="text-[10px] text-slate-400 break-all">Transfer ref: {receipt.references.transfer}</p>
+          <p className="text-[11px] text-slate-500 break-all">Transfer ref: {receipt.references.transfer}</p>
         )}
       </div>
     </div>
@@ -229,7 +229,7 @@ export function ClientPaymentsScreen() {
           </div>
         ) : (
           <>
-            <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] flex items-center gap-1.5">
+            <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif] flex items-center gap-1.5">
               <Wallet className="w-4 h-4 text-[#147A84]" /> Payment History
             </h3>
             <div className="space-y-2.5">
@@ -252,7 +252,7 @@ export function ClientPaymentsScreen() {
                         {[row.artisan_name, formatDate(row.paid_at || row.created_at)].filter(Boolean).join(' • ')}
                       </p>
                     </div>
-                    <span className={`px-2 py-0.5 text-[10px] font-extrabold rounded-full shrink-0 ${STATUS_STYLES[row.status] || 'bg-slate-100 text-slate-600'}`}>
+                    <span className={`px-2 py-0.5 text-[11px] font-extrabold rounded-full shrink-0 ${STATUS_STYLES[row.status] || 'bg-slate-100 text-slate-600'}`}>
                       {STATUS_LABELS[row.status] || row.status}
                       {row.disputed ? ' • Disputed' : ''}
                     </span>

@@ -50,7 +50,7 @@ function Dots({ active, onSelect, label }) {
           aria-selected={active === i}
           aria-label={`${label} ${i + 1}`}
           onClick={() => onSelect(i)}
-          className="p-1.5"
+          className="min-w-[44px] min-h-[44px] flex items-center justify-center"
         >
           <span
             className="onboard-dot block rounded-full"
@@ -72,7 +72,7 @@ function NextButton({ onClick, label }) {
       type="button"
       onClick={onClick}
       className="flex w-full items-center justify-center gap-2 rounded-2xl py-4 font-bold text-white btn-press"
-      style={{ background: 'linear-gradient(90deg,#0e7c8c,#14B8C4)' }}
+      style={{ background: 'linear-gradient(90deg,#0b5e6b,#0e7c8c)' }}
     >
       {label} <ArrowRight className="h-5 w-5" aria-hidden="true" />
     </button>
@@ -113,7 +113,7 @@ export function OnboardingScreen({ onFinish }) {
       <ToolPattern />
       <div className="relative z-10 mx-auto flex min-h-screen w-full max-w-md flex-col px-6 pb-10 pt-6">
         <div className="flex justify-end">
-          <button type="button" onClick={() => finish('home')} className="px-2 py-2 text-sm font-medium text-white/90 hover:text-white">
+          <button type="button" onClick={() => finish('home')} className="min-h-[44px] px-3 py-2 text-sm font-medium text-white/90 hover:text-white">
             {t('onboarding.skip')}
           </button>
         </div>
@@ -121,7 +121,7 @@ export function OnboardingScreen({ onFinish }) {
         {step === 0 && (
           <section key={step} className={`flex flex-1 flex-col items-center justify-center text-center ${direction >= 0 ? 'onboard-next' : 'onboard-prev'}`}>
             <img src="/logo/artiva-mark-dark.png" alt="" className="h-auto w-40" />
-            <h1 className="mt-2 font-['Outfit'] text-6xl font-extrabold tracking-tight">Artiva</h1>
+            <h1 className="mt-2 font-['Outfit',sans-serif] text-6xl font-extrabold tracking-tight">Artiva</h1>
             <p className="mt-2 text-lg font-semibold" style={{ color: TEAL }}>{t('onboarding.tagline')}</p>
             <div aria-hidden="true" className="mt-6 flex items-center gap-2">
               <span className="h-px w-14" style={{ backgroundColor: GOLD }} />
@@ -143,7 +143,7 @@ export function OnboardingScreen({ onFinish }) {
 
         {step === 1 && (
           <section key={step} className={`flex flex-1 flex-col ${direction >= 0 ? 'onboard-next' : 'onboard-prev'}`}>
-            <h1 className="mt-4 text-center font-['Outfit'] text-4xl font-extrabold leading-tight">
+            <h1 className="mt-4 text-center font-['Outfit',sans-serif] text-4xl font-extrabold leading-tight">
               {t('onboarding.screen2TitleA')}<br />
               <span style={{ color: TEAL }}>{t('onboarding.screen2TitleB')}</span>
             </h1>
@@ -181,7 +181,7 @@ export function OnboardingScreen({ onFinish }) {
 
         {step === 2 && (
           <section key={step} className={`flex flex-1 flex-col ${direction >= 0 ? 'onboard-next' : 'onboard-prev'}`}>
-            <h1 className="mt-8 text-center font-['Outfit'] text-4xl font-extrabold leading-tight">
+            <h1 className="mt-8 text-center font-['Outfit',sans-serif] text-4xl font-extrabold leading-tight">
               {t('onboarding.screen3TitleA')}<br />
               <span style={{ color: TEAL }}>{t('onboarding.screen3TitleB')}</span>
             </h1>

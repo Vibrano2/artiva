@@ -65,7 +65,7 @@ export function RebookSheet({ job, onClose }) {
       <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto sheet-enter">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="font-extrabold text-[#0E3B40] font-['Outfit'] flex items-center gap-1.5">
+            <h3 className="font-extrabold text-[#0E3B40] font-['Outfit',sans-serif] flex items-center gap-1.5">
               <Repeat className="w-4 h-4 text-[#147A84]" /> Book Again
             </h3>
             <p className="text-[11px] text-slate-500 mt-0.5">
@@ -78,7 +78,7 @@ export function RebookSheet({ job, onClose }) {
         </div>
 
         <label className="block space-y-1.5">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Description</span>
+          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Description</span>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -89,7 +89,7 @@ export function RebookSheet({ job, onClose }) {
 
         <div className="grid grid-cols-1 gap-3">
           <label className="block space-y-1.5">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Budget (₦)</span>
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Budget (₦)</span>
             <input
               type="number"
               min="1"
@@ -102,7 +102,7 @@ export function RebookSheet({ job, onClose }) {
         </div>
 
         <div className="space-y-1.5">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">When</span>
+          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">When</span>
           <ScheduleFields value={schedule} onChange={setSchedule} />
         </div>
 
@@ -131,7 +131,7 @@ export function RebookSheet({ job, onClose }) {
         >
           {submitting ? 'Rebooking…' : 'Confirm Rebooking'}
         </button>
-        <p className="text-[11px] text-slate-400 text-center">
+        <p className="text-[11px] text-slate-500 text-center">
           No charge yet — you pay through escrow checkout after rebooking.
         </p>
       </div>

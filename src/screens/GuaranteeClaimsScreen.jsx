@@ -67,7 +67,7 @@ function ClaimCard({ claim, isClient, onChanged, showToast }) {
           <p className="font-bold text-sm text-[#0E3B40] capitalize">{claim.category.replace('_', ' ')} claim</p>
           <p className="text-[11px] text-slate-500 break-all">Job {claim.job_id} · {claim.id}</p>
         </div>
-        <span className="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-[#E8F5F6] text-[#0E5C63] shrink-0">
+        <span className="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-[#E8F5F6] text-[#0E5C63] shrink-0">
           {STATUS_LABELS[claim.status] || claim.status}
         </span>
       </div>
@@ -108,9 +108,9 @@ function ClaimCard({ claim, isClient, onChanged, showToast }) {
       {(claim.responses || []).map((r, i) => (
         <div key={`${r.at}-${i}`} className="bg-[#F4F8F8] rounded-xl p-3 text-xs text-slate-600">
           <strong className="capitalize text-[#0E3B40]">{r.role}</strong>
-          <span className="text-slate-400"> · {String(r.at).slice(0, 10)}</span>
+          <span className="text-slate-500"> · {String(r.at).slice(0, 10)}</span>
           <p className="mt-1">{r.message}</p>
-          {r.evidence_count > 0 && <p className="text-slate-400">{r.evidence_count} evidence photo(s) attached</p>}
+          {r.evidence_count > 0 && <p className="text-slate-500">{r.evidence_count} evidence photo(s) attached</p>}
         </div>
       ))}
 

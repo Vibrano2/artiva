@@ -249,17 +249,17 @@ export function ArtisanProScreen() {
                   <div className="grid grid-cols-3 gap-2 text-center">
                     <div className="bg-slate-50 rounded-2xl py-3 px-1">
                       <p className="text-base font-bold text-[#0E3B40]">{analytics.views.total}</p>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase">Profile views</p>
+                      <p className="text-[11px] font-bold text-slate-500 uppercase">Profile views</p>
                     </div>
                     <div className="bg-slate-50 rounded-2xl py-3 px-1">
                       <p className="text-base font-bold text-[#0E3B40]">{analytics.bookings.from_profile}</p>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase">Bookings from profile</p>
+                      <p className="text-[11px] font-bold text-slate-500 uppercase">Bookings from profile</p>
                     </div>
                     <div className="bg-slate-50 rounded-2xl py-3 px-1">
                       <p className="text-base font-bold text-[#0E3B40]">
                         {analytics.conversion_percent === null ? '—' : `${analytics.conversion_percent}%`}
                       </p>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase">Conversion</p>
+                      <p className="text-[11px] font-bold text-slate-500 uppercase">Conversion</p>
                     </div>
                   </div>
                   <p className="text-xs text-slate-500">{analytics.conversion_note}</p>

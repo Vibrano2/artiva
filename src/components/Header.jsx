@@ -38,13 +38,13 @@ export function Header({ title, backTo, showLogo = true }) {
               onClick={() => {
                 if (userRole === 'artisan') navigateTo('artisan_dash');
                 else if (userRole === 'client') navigateTo('client_dash');
-                else navigateTo('onboarding');
+                else navigateTo('home');
               }}
             >
               <ArtivaLogo size="sm" showWordmark={true} />
             </button>
           ) : title ? (
-            <h1 className="text-lg font-bold text-[#0E3B40] font-['Outfit'] truncate">
+            <h1 className="text-lg font-bold text-[#0E3B40] font-['Outfit',sans-serif] truncate">
               {title}
             </h1>
           ) : null}
@@ -55,7 +55,7 @@ export function Header({ title, backTo, showLogo = true }) {
           {currentUser && (
             <div className="flex items-center gap-1.5 pl-1">
               <NotificationBell />
-              <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+              <span className={`text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
                 userRole === 'admin' 
                   ? 'bg-purple-100 text-purple-800' 
                   : userRole === 'artisan'
@@ -67,8 +67,9 @@ export function Header({ title, backTo, showLogo = true }) {
 
               <button
                 onClick={logout}
-                className="p-1.5 text-slate-400 hover:text-red-600 rounded-full hover:bg-slate-100 transition-colors"
+                className="touch-target text-slate-600 hover:text-red-700 rounded-full hover:bg-slate-100 transition-colors"
                 title={t('common.logout')}
+                aria-label={t('common.logout')}
               >
                 <LogOut className="w-4 h-4" />
               </button>

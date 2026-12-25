@@ -200,7 +200,7 @@ export function AdminEmailCampaignsScreen() {
                     {campaign.status !== 'draft' && ` · sent ${campaign.counts.sent}, failed ${campaign.counts.failed}, skipped ${campaign.counts.skipped}, queued ${campaign.counts.queued}`}
                   </p>
                 </div>
-                <span className="text-[10px] font-bold uppercase tracking-wide bg-[#E8F5F6] text-[#147A84] px-2 py-1 rounded-full flex-shrink-0">
+                <span className="text-[11px] font-bold uppercase tracking-wide bg-[#E8F5F6] text-[#147A84] px-2 py-1 rounded-full flex-shrink-0">
                   {campaign.status}
                 </span>
               </div>

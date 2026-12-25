@@ -8,10 +8,10 @@ import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 
 const inputCls = 'w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden';
-const labelCls = 'block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5';
+const labelCls = 'block text-xs font-bold text-slate-600 uppercase tracking-widest mb-1.5';
 const cardCls = 'bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-3';
-const btnCls = 'px-4 py-2.5 bg-[#147A84] text-white text-xs font-extrabold rounded-xl btn-press disabled:opacity-50';
-const ghostCls = 'px-3 py-2 bg-slate-100 text-[#0E3B40] text-xs font-bold rounded-xl btn-press disabled:opacity-50';
+const btnCls = 'min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-extrabold rounded-xl btn-press disabled:opacity-50';
+const ghostCls = 'min-h-[44px] px-4 py-2 bg-slate-100 text-[#0E3B40] text-sm font-bold rounded-xl btn-press disabled:opacity-50';
 
 const naira = (kobo) => `₦${(Number(kobo || 0) / 100).toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
 const currentMonth = () => {
@@ -310,7 +310,7 @@ export function OrganizationScreen({ inviteToken = null }) {
                     [t('org.fees'), naira(analytics?.kpis.fees_kobo)],
                   ].map(([label, value]) => (
                     <div key={label} className="bg-white p-3.5 rounded-2xl border border-slate-200/80">
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
+                      <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">{label}</p>
                       <p className="text-base font-extrabold text-[#0E3B40] mt-1">{value}</p>
                     </div>
                   ))}
@@ -471,7 +471,7 @@ export function OrganizationScreen({ inviteToken = null }) {
                         </p>
                         {perms.manage_team && member.role !== 'owner' && (
                           <div className="flex flex-wrap items-end gap-2">
-                            <label className="text-[10px] font-bold text-slate-400 uppercase">
+                            <label className="text-[11px] font-bold text-slate-500 uppercase">
                               {t('org.role')}
                               <select
                                 className="block mt-1 p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold"
@@ -487,7 +487,7 @@ export function OrganizationScreen({ inviteToken = null }) {
                                 <option value="viewer">viewer</option>
                               </select>
                             </label>
-                            <label className="text-[10px] font-bold text-slate-400 uppercase">
+                            <label className="text-[11px] font-bold text-slate-500 uppercase">
                               {t('org.perJobLimit')} (₦)
                               <input
                                 type="number" min="0" placeholder={t('org.noLimit')}
@@ -496,7 +496,7 @@ export function OrganizationScreen({ inviteToken = null }) {
                                 onChange={(e) => setLimitDrafts({ ...limitDrafts, [member.uid]: { ...draft, perJob: e.target.value } })}
                               />
                             </label>
-                            <label className="text-[10px] font-bold text-slate-400 uppercase">
+                            <label className="text-[11px] font-bold text-slate-500 uppercase">
                               {t('org.monthlyLimit')} (₦)
                               <input
                                 type="number" min="0" placeholder={t('org.noLimit')}
@@ -760,7 +760,7 @@ export function OrganizationScreen({ inviteToken = null }) {
                         [t('org.commission'), naira(statement.totals.commission_kobo)],
                       ].map(([label, value]) => (
                         <div key={label}>
-                          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{label}</p>
+                          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">{label}</p>
                           <p className="font-extrabold text-[#0E3B40]">{value}</p>
                         </div>
                       ))}
@@ -775,9 +775,9 @@ export function OrganizationScreen({ inviteToken = null }) {
                       ))}
                     </div>
                     <div className="overflow-x-auto">
-                      <table className="w-full text-xs text-left">
+                      <table className="w-full text-sm text-left">
                         <thead>
-                          <tr className="text-slate-400 uppercase tracking-wider">
+                          <tr className="text-slate-500 uppercase tracking-wider">
                             <th className="py-1.5 pr-2">{t('org.property')}</th>
                             <th className="py-1.5 pr-2">{t('org.trade')}</th>
                             <th className="py-1.5 pr-2">{t('org.status')}</th>

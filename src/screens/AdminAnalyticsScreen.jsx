@@ -71,7 +71,7 @@ const humanize = (value) => String(value || '—').replaceAll('_', ' ');
 function DeltaChip({ deltaPercent, currentValue = 0, invert = false, points = false }) {
   if (deltaPercent === null || deltaPercent === undefined || !Number.isFinite(Number(deltaPercent))) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500">
         {Number(currentValue) > 0 ? 'new vs prev' : '— vs prev'}
       </span>
     );
@@ -87,7 +87,7 @@ function DeltaChip({ deltaPercent, currentValue = 0, invert = false, points = fa
       : 'bg-red-50 text-red-700';
   const magnitude = Math.abs(delta).toLocaleString('en-NG', { maximumFractionDigits: 1 });
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${tone}`}>
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${tone}`}>
       <Icon className="w-3 h-3" />
       {magnitude}{points ? ' pts' : '%'} vs prev
     </span>
@@ -101,7 +101,7 @@ function KpiCard({ icon: Icon, label, value, sub, delta }) {
         <Icon className="w-3.5 h-3.5 text-[#147A84] shrink-0" />
         <span className="truncate">{label}</span>
       </div>
-      <p className="text-lg sm:text-xl font-extrabold text-[#0E3B40] font-['Outfit'] break-words">{value}</p>
+      <p className="text-lg sm:text-xl font-extrabold text-[#0E3B40] font-['Outfit',sans-serif] break-words">{value}</p>
       {sub ? <p className="text-[11px] text-slate-500 leading-snug">{sub}</p> : null}
       {delta}
     </div>
@@ -112,7 +112,7 @@ function SectionCard({ title, sub, children }) {
   return (
     <section className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/80 shadow-xs space-y-3">
       <div>
-        <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit']">{title}</h2>
+        <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif]">{title}</h2>
         {sub ? <p className="text-[11px] text-slate-500 mt-0.5">{sub}</p> : null}
       </div>
       {children}
@@ -237,7 +237,7 @@ function JobsBarChart({ series }) {
       <div className="flex flex-wrap gap-x-4 gap-y-1 mb-2">
         <LegendDot color="#147A84" label="Jobs posted" />
         <LegendDot color="#34D399" label="Jobs completed" />
-        {weekly && <span className="text-[11px] text-slate-400">Aggregated by week for readability</span>}
+        {weekly && <span className="text-[11px] text-slate-500">Aggregated by week for readability</span>}
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" role="img"
         aria-label="Jobs posted versus jobs completed over the selected period">
@@ -298,9 +298,9 @@ function BreakdownTable({ columns, rows, emptyText }) {
   }
   return (
     <div className="overflow-x-auto -mx-1 px-1">
-      <table className="w-full text-xs min-w-[420px]">
+      <table className="w-full text-sm min-w-[420px]">
         <thead>
-          <tr className="text-left text-slate-400 uppercase tracking-wide text-[10px]">
+          <tr className="text-left text-slate-500 uppercase tracking-wide text-[11px]">
             {columns.map((col) => (
               <th key={col.key} className={`py-1.5 pr-3 font-bold ${col.align === 'right' ? 'text-right' : ''}`}>
                 {col.label}
@@ -434,7 +434,7 @@ export function AdminAnalyticsScreen() {
         <div className="flex items-center gap-2">
           <BarChart3 className="w-5 h-5 text-[#147A84]" />
           <div>
-            <h1 className="text-lg font-bold text-[#0E3B40] font-['Outfit']">Platform analytics</h1>
+            <h1 className="text-lg font-bold text-[#0E3B40] font-['Outfit',sans-serif]">Platform analytics</h1>
             <p className="text-[11px] text-slate-500">
               {data?.range
                 ? `${shortDate(data.range.from)} – ${shortDate(data.range.to)} (${data.range.days} days, ${data.range.timezone || 'Africa/Lagos'})`
@@ -455,7 +455,7 @@ export function AdminAnalyticsScreen() {
               </button>
             ))}
             <button type="button" disabled={loading} onClick={() => void load(range)}
-              className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-[#E8F5F6] text-[#147A84] disabled:opacity-50">
+              className="ml-auto inline-flex items-center gap-1.5 min-h-[44px] px-4 py-1.5 rounded-full text-sm font-bold bg-[#E8F5F6] text-[#147A84] disabled:opacity-50">
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
             </button>
           </div>
@@ -483,12 +483,12 @@ export function AdminAnalyticsScreen() {
             {EXPORT_TYPES.map(([type, label]) => (
               <button key={type} type="button" disabled={downloading !== null}
                 onClick={() => void downloadCsv(type)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-[#0E3B40] disabled:opacity-50">
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-1.5 rounded-full text-sm font-bold bg-white border border-slate-200 text-[#0E3B40] disabled:opacity-50">
                 <Download className="w-3.5 h-3.5 text-[#147A84]" />
                 {downloading === type ? 'Preparing…' : label}
               </button>
             ))}
-            <span className="text-[11px] text-slate-400 self-center">Exports use the selected range.</span>
+            <span className="text-[11px] text-slate-500 self-center">Exports use the selected range.</span>
           </div>
         </div>
 
@@ -724,7 +724,7 @@ export function AdminAnalyticsScreen() {
               </SectionCard>
             </div>
 
-            <div className="text-[11px] text-slate-400 space-y-1 px-1">
+            <div className="text-[11px] text-slate-500 space-y-1 px-1">
               {definitions.length > 0 ? (
                 definitions.map(([key, text]) => (
                   <p key={key}><strong className="capitalize">{humanize(key)}:</strong> {text}</p>

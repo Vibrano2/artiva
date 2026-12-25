@@ -44,7 +44,7 @@ export function SharedJobStatusScreen({ token }) {
       <header className="bg-white border-b border-slate-200 px-4 py-3 flex items-center gap-2">
         <ArtivaLogo size="sm" showWordmark={false} />
         <div>
-          <p className="font-extrabold text-[#0E3B40] font-['Outfit'] leading-tight">Artiva job status</p>
+          <p className="font-extrabold text-[#0E3B40] font-['Outfit',sans-serif] leading-tight">Artiva job status</p>
           <p className="text-[11px] text-slate-500">Shared with you by a job participant</p>
         </div>
       </header>
@@ -67,7 +67,7 @@ export function SharedJobStatusScreen({ token }) {
           <>
             <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h1 className="text-lg font-extrabold text-[#0E3B40] font-['Outfit'] capitalize">
+                <h1 className="text-lg font-extrabold text-[#0E3B40] font-['Outfit',sans-serif] capitalize">
                   {data.trade} job
                 </h1>
                 <span className="px-2.5 py-1 bg-[#E8F5F6] text-[#0E5C63] text-[11px] font-extrabold rounded-full">
@@ -93,16 +93,16 @@ export function SharedJobStatusScreen({ token }) {
                   Area: {data.area}
                 </p>
               )}
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-slate-500">
                 This limited view expires {formatWhen(data.link_expires_at)}. Exact
                 address, phone numbers and payment amounts are never shown here.
               </p>
             </section>
 
             <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-5">
-              <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] mb-3">Timeline</h2>
+              <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif] mb-3">Timeline</h2>
               {(data.timeline || []).length === 0 ? (
-                <p className="text-xs text-slate-400">No updates yet.</p>
+                <p className="text-xs text-slate-500">No updates yet.</p>
               ) : (
                 <ol className="space-y-3">
                   {data.timeline.map((event, index) => (
@@ -110,7 +110,7 @@ export function SharedJobStatusScreen({ token }) {
                       <span className="mt-1 w-2.5 h-2.5 rounded-full bg-[#147A84] shrink-0" />
                       <span>
                         <span className="block text-sm font-semibold text-[#0E3B40]">{event.label}</span>
-                        <span className="block text-[11px] text-slate-400">{formatWhen(event.at)}</span>
+                        <span className="block text-[11px] text-slate-500">{formatWhen(event.at)}</span>
                       </span>
                     </li>
                   ))}

@@ -317,14 +317,14 @@ export function CatalogueScreen({ initialSlug } = {}) {
             <OrgBookingPicker value={orgBooking} onChange={setOrgBooking} />
             {!orgBooking?.org_id && (<>
             <label className="block space-y-1.5">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{t('catalogue.address')}</span>
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">{t('catalogue.address')}</span>
               <input value={address} onChange={(e) => setAddress(e.target.value)}
                 placeholder="e.g. 12 Example Street, Life Camp"
                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden" />
             </label>
             {selected.cities_served?.length > 0 && (
               <label className="block space-y-1.5">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">City</span>
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">City</span>
                 <select value={city} onChange={(e) => setCity(e.target.value)}
                   className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden">
                   <option value="">Select city</option>
@@ -335,7 +335,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
             </>)}
             <ScheduleFields value={schedule} onChange={setSchedule} />
             <label className="block space-y-1.5">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Notes for the artisan (optional)</span>
+              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Notes for the artisan (optional)</span>
               <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3}
                 placeholder="Gate colour, parking, access details…"
                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden" />
@@ -384,7 +384,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
 
         <div className="flex gap-2">
           <label className="flex-1 flex items-center gap-2 bg-white border border-slate-200 rounded-2xl px-3">
-            <Search className="w-4 h-4 text-slate-400" />
+            <Search className="w-4 h-4 text-slate-500" />
             <input value={search} onChange={(e) => setSearch(e.target.value)}
               placeholder={t('catalogue.searchPlaceholder')}
               className="w-full py-3 text-sm font-semibold text-[#0E3B40] focus:outline-hidden bg-transparent" />
@@ -419,7 +419,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
           <div role="alert" className="bg-white p-8 rounded-3xl border border-red-200 text-center space-y-3">
             <p className="font-bold text-[#0E3B40]">Couldn&apos;t load services</p>
             <p className="text-xs text-slate-500">{loadError}</p>
-            <button type="button" onClick={load} className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl">
+            <button type="button" onClick={load} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl">
               Try again
             </button>
           </div>
@@ -433,7 +433,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
                 : 'Fixed-price services are being prepared. In the meantime, post a job and get matched or collect quotes.'}
             </p>
             <button type="button" onClick={() => navigateTo(currentUser ? 'post_job' : 'signup')}
-              className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl">
+              className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl">
               Post a job instead
             </button>
           </div>
@@ -447,7 +447,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
                 )}
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#147A84]">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#147A84]">
                       {service.category} · {service.trade}
                     </p>
                     <h2 className="font-extrabold text-[#0E3B40]">{service.title}</h2>

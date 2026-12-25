@@ -112,7 +112,7 @@ export function AdminProScreen() {
             ].map(([label, value]) => (
               <div key={label} className="bg-white/10 rounded-2xl py-2.5 px-1">
                 <p className="font-bold">{loading ? '…' : (value ?? 0)}</p>
-                <p className="text-[10px] uppercase tracking-wide text-slate-300">{label}</p>
+                <p className="text-[11px] uppercase tracking-wide text-slate-300">{label}</p>
               </div>
             ))}
           </div>
@@ -175,9 +175,9 @@ export function AdminProScreen() {
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-bold text-[#0E3B40] text-sm">
                     {row.artisan_name || row.artisan_id}
-                    {row.trade ? <span className="text-slate-400 font-medium"> · {row.trade}</span> : null}
+                    {row.trade ? <span className="text-slate-500 font-medium"> · {row.trade}</span> : null}
                   </p>
-                  <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full border ${
+                  <span className={`text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full border ${
                     row.entitled
                       ? 'bg-amber-50 text-amber-900 border-amber-300'
                       : 'bg-slate-100 text-slate-600 border-slate-200'

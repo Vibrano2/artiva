@@ -36,7 +36,7 @@ export function StatusPill({ status }) {
     closed: 'bg-slate-200 text-slate-600',
   };
   return (
-    <span className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${styles[status] || styles.open}`}>
+    <span className={`text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${styles[status] || styles.open}`}>
       {statusLabel(t, status)}
     </span>
   );

@@ -250,7 +250,7 @@ export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
   return (
     <section className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-4" aria-label="Job safety tools">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] flex items-center gap-1.5">
+        <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif] flex items-center gap-1.5">
           <ShieldCheck className="w-4 h-4 text-[#147A84]" /> Safety tools
         </h3>
         <button
@@ -308,7 +308,7 @@ export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
           </p>
         ) : isClient ? (
           <div className="mt-2 flex items-center gap-3">
-            <span className="text-3xl font-extrabold tracking-[0.3em] text-[#0E3B40] font-['Outfit']" aria-label={`Arrival code ${state.arrival.code}`}>
+            <span className="text-3xl font-extrabold tracking-[0.3em] text-[#0E3B40] font-['Outfit',sans-serif]" aria-label={`Arrival code ${state.arrival.code}`}>
               {state.arrival.code}
             </span>
             <span className="text-[11px] text-slate-500 leading-snug">
@@ -452,7 +452,7 @@ export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
             </a>
           </p>
         ) : (
-          <p className="text-[11px] text-slate-400 mt-2">The other party is not sharing location.</p>
+          <p className="text-[11px] text-slate-500 mt-2">The other party is not sharing location.</p>
         )}
       </div>
 
@@ -557,7 +557,7 @@ export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
       )}
       {reportOpen && (
         <div className="border border-amber-200 bg-amber-50 rounded-xl p-3 space-y-2">
-          <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-widest">
+          <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-widest">
             Category
             <select
               value={reportCategory}
@@ -590,7 +590,7 @@ export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
       {/* Timeline */}
       {(state.timeline || []).length > 0 && (
         <div>
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1.5">
+          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">
             Safety timeline
           </p>
           <ul className="space-y-1">

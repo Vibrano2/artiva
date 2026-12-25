@@ -59,14 +59,14 @@ export function FavoritesScreen() {
             </p>
             <button
               onClick={() => navigateTo('find_artisans')}
-              className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl"
+              className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl"
             >
               Find Artisans
             </button>
           </div>
         ) : (
           <>
-            <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit'] flex items-center gap-1.5">
+            <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif] flex items-center gap-1.5">
               <Heart className="w-4 h-4 text-red-500 fill-current" />
               Saved Artisans ({favorites.length})
             </h3>

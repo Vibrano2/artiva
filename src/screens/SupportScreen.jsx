@@ -119,7 +119,7 @@ export function SupportScreen({ token = null }) {
         <div className="flex items-start gap-3">
           <LifeBuoy className="w-7 h-7 text-[#147A84] flex-shrink-0" />
           <div>
-            <h1 className="text-2xl font-extrabold text-[#0E3B40] font-['Outfit']">{t('support.contactSupport')}</h1>
+            <h1 className="text-2xl font-extrabold text-[#0E3B40] font-['Outfit',sans-serif]">{t('support.contactSupport')}</h1>
             <p className="text-xs text-slate-500 mt-1">{t('support.emergencyNote')}</p>
           </div>
         </div>
@@ -130,7 +130,7 @@ export function SupportScreen({ token = null }) {
             <button
               type="button"
               onClick={() => navigateTo('support')}
-              className="mt-3 px-4 py-2 bg-[#147A84] text-white text-xs font-bold rounded-xl btn-press"
+              className="mt-3 min-h-[44px] px-4 py-2 bg-[#147A84] text-white text-sm font-bold rounded-xl btn-press"
             >
               {t('support.newTicket')}
             </button>
@@ -151,7 +151,7 @@ export function SupportScreen({ token = null }) {
                   <button
                     type="button"
                     onClick={copyGuestLink}
-                    className="px-4 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 btn-press"
+                    className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl flex items-center justify-center gap-1.5 btn-press"
                   >
                     <Copy className="w-4 h-4" /> {t('support.copyLink')}
                   </button>
