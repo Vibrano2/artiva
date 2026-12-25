@@ -9,6 +9,7 @@ const content = {
     sections: [
       ['Using Artiva', 'Use Artiva only for legitimate local-service requests and professional artisan services.'],
       ['Job payments', 'Artiva uses pay-per-job escrow. Funds are associated with a specific job, not a stored wallet balance.'],
+      ['Fees', 'The client pays the agreed job budget plus a flat ₦500 platform fee into escrow. When the job is completed and released, Artiva deducts a 10% commission from the artisan payout (7% for artisans on Artiva Pro). Example: on a ₦20,000 job the client pays ₦20,500 and the artisan receives ₦18,000.'],
       ['Accounts', 'Keep your account information accurate and do not share verification codes with anyone.'],
     ],
   },

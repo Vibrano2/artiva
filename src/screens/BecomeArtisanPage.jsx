@@ -8,13 +8,11 @@ import { Wrench, ArrowRight, CheckCircle2, FileText, Camera } from 'lucide-react
 export function BecomeArtisanPage() {
   const { navigateTo, setUserRole } = useApp();
 
-  // TODO(fee-conflict): checkout/server charge a ₦500 flat platform fee,
-  // while this page previously claimed a 10% commission. The owner must pick
-  // one fee model; until then the visible copy stays non-numeric so the site
-  // does not state two contradictory prices.
+  // Fee model (owner confirmed 2026-12-25): client pays budget + ₦500
+  // platform fee; artisan commission is 10% (7% on Artiva Pro).
   const benefits = [
     { title: 'More Local Job Requests', desc: 'Get matched directly with clients needing repair work in your area.' },
-    { title: 'No Upfront Membership Fee', desc: 'Joining Artiva is free. A platform fee applies on completed jobs.' },
+    { title: 'No Upfront Membership Fee', desc: 'Joining Artiva is free. On a completed job, Artiva deducts a 10% commission from your payout (7% on Artiva Pro). The client separately pays a ₦500 platform fee on top of the job budget.' },
     { title: 'Protected Escrow Payouts', desc: 'No chasing payments. Job payment is collected via Paystack and held by the platform until completion is confirmed.' },
     { title: 'Build Your Verified Reputation', desc: 'Earn 5-star client ratings and verification badges to win more jobs.' },
   ];
@@ -75,6 +73,18 @@ export function BecomeArtisanPage() {
                 <p className="text-xs text-slate-600 leading-relaxed pl-7">{b.desc}</p>
               </div>
             ))}
+          </div>
+        </section>
+
+        <section className="pb-14 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
+          <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-card space-y-3">
+            <h2 className="font-extrabold text-[#0E3B40] text-lg font-['Outfit',sans-serif]">How fees work: a ₦20,000 job</h2>
+            <dl className="text-sm space-y-2">
+              <div className="flex justify-between"><dt className="text-slate-600">Client pays into escrow (budget + ₦500 platform fee)</dt><dd className="font-bold text-[#0E3B40]">₦20,500</dd></div>
+              <div className="flex justify-between"><dt className="text-slate-600">Artisan commission deducted (10%)</dt><dd className="font-bold text-[#0E3B40]">−₦2,000</dd></div>
+              <div className="flex justify-between border-t border-slate-200 pt-2"><dt className="font-bold text-[#0E3B40]">Artisan receives</dt><dd className="font-extrabold text-[#147A84]">₦18,000</dd></div>
+            </dl>
+            <p className="text-xs text-slate-500 leading-relaxed">On Artiva Pro the commission is 7%, so the artisan would receive ₦18,600 on the same job. No other Artiva fee is deducted from the artisan payout.</p>
           </div>
         </section>
 

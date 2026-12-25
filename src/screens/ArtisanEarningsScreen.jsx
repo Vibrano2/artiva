@@ -113,6 +113,7 @@ export function ArtisanEarningsScreen() {
 
             <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs text-xs space-y-1.5 text-slate-600">
               <div className="flex justify-between"><span>Paid to suppliers (proforma)</span><strong className="text-[#0E3B40]">{formatNaira(earnings.proforma_disbursed)}</strong></div>
+              <p className="text-slate-500">Artiva commission is 10% of the job budget (7% on Artiva Pro), deducted from your payout. The client separately pays a ₦500 platform fee.</p>
               <div className="flex justify-between"><span>Commission deducted (earned jobs)</span><strong className="text-[#0E3B40]">{formatNaira(earnings.commission_deducted)}</strong></div>
               {earnings.incomplete_records > 0 && (
                 <p className="text-amber-700">

@@ -644,7 +644,7 @@ export function ClientQuotesScreen() {
               </div>
             </div>
             <p className="text-xs text-slate-500 leading-relaxed">
-              You&apos;ll pay this total into escrow next; it is released to the artisan only when you
+              The ₦500 platform fee is Artiva&apos;s charge to you. The artisan&apos;s 10% commission (7% on Artiva Pro) is deducted from their payout, not added to your total. You&apos;ll pay this total into escrow next; it is released to the artisan only when you
               confirm the job is done. The other quotes will be declined and this can&apos;t be undone.
             </p>
             <div className="grid grid-cols-2 gap-2">
