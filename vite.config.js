@@ -50,7 +50,6 @@ export default defineConfig(({ mode }) => {
           'manifest.webmanifest',
           'assets/**/*.{js,css}',
           'icons/pwa/*.png',
-          'splash/artiva-splash.webp',
           'logo/artiva-mark-dark.png',
           'favicon/apple-touch-icon.png',
           'favicon/favicon-32x32.png',
@@ -71,7 +70,7 @@ export default defineConfig(({ mode }) => {
         orientation: 'portrait',
         lang: 'en-NG',
         theme_color: '#147A84',
-        background_color: '#060915',
+        background_color: '#F4F8F8',
         categories: ['business', 'productivity', 'utilities'],
         prefer_related_applications: false,
         // App shortcuts (also mirrored in android-twa/twa-manifest.json).

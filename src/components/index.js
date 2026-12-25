@@ -8,7 +8,6 @@ export { Navbar } from './Navbar';
 export { OfflineBanner } from './OfflineBanner';
 export { SkeletonLoader } from './SkeletonLoader';
 export { Toast } from './Toast';
-export { VideoOverlay } from './VideoOverlay';
 export { EscrowBadge } from './EscrowBadge';
 export { NoResponseTimer } from './NoResponseTimer';
 export { TierChip, BadgeChips, TrustChips, TIER_OPTIONS } from './TrustBadges';

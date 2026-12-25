@@ -120,7 +120,7 @@ export function OnboardingScreen({ onFinish }) {
 
         {step === 0 && (
           <section key={step} className={`flex flex-1 flex-col items-center justify-center text-center ${direction >= 0 ? 'onboard-next' : 'onboard-prev'}`}>
-            <img src="/logo/artiva-mark-dark.png" alt="" className="float-gentle h-auto w-40" />
+            <img src="/logo/artiva-mark-dark.png" alt="" className="h-auto w-40" />
             <h1 className="mt-2 font-['Outfit'] text-6xl font-extrabold tracking-tight">Artiva</h1>
             <p className="mt-2 text-lg font-semibold" style={{ color: TEAL }}>{t('onboarding.tagline')}</p>
             <div aria-hidden="true" className="mt-6 flex items-center gap-2">

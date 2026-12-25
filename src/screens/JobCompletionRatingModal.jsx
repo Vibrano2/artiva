@@ -43,7 +43,7 @@ export function JobCompletionRatingModal({ job, artisan }) {
         <section className="bg-white p-6 rounded-3xl border border-slate-200 shadow-card">
           {finished ? (
             <div className="text-center space-y-4">
-              <CheckCircle2 className="empty-icon w-14 h-14 text-emerald-600 mx-auto" />
+              <CheckCircle2 className="w-14 h-14 text-emerald-600 mx-auto" />
               <h1 className="text-xl font-extrabold text-[#0E3B40]">Completion recorded</h1>
               <p className="text-sm text-slate-600">The payout request is processing. Its final status is confirmed by Paystack’s signed webhook.</p>
               <button type="button" onClick={() => navigateTo('client_dash')} className="w-full py-3.5 bg-[#147A84] text-white font-bold rounded-2xl">

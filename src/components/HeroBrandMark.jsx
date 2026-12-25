@@ -7,10 +7,10 @@ export function HeroBrandMark() {
       <div className="absolute inset-0 bg-[#147A84]/10 blur-[60px] rounded-full" aria-hidden="true" />
       <div className="absolute inset-[15%] bg-[#16D4C6]/10 blur-[40px] rounded-full" aria-hidden="true" />
       
-      <div className="absolute inset-[10%] rounded-full border border-white/5 animate-spin-slow" style={{ animationDuration: '40s' }} />
-      <div className="absolute inset-[25%] rounded-full border border-white/10 animate-spin-reverse-slow" style={{ animationDuration: '30s' }} />
+      <div className="absolute inset-[10%] rounded-full border border-white/5" />
+      <div className="absolute inset-[25%] rounded-full border border-white/10" />
 
-      <div className="absolute top-[12%] left-[5%] z-20 animate-float-delayed bg-[#06151F]/60 backdrop-blur-md border border-white/10 p-3 rounded-2xl flex items-center gap-3 shadow-2xl">
+      <div className="absolute top-[12%] left-[5%] z-20 bg-[#06151F]/60 backdrop-blur-md border border-white/10 p-3 rounded-2xl flex items-center gap-3 shadow-2xl">
         <div className="w-10 h-10 rounded-full bg-[#FAB804]/20 flex items-center justify-center">
           <Star className="w-5 h-5 text-[#FAB804] fill-[#FAB804]" />
         </div>
@@ -20,7 +20,7 @@ export function HeroBrandMark() {
         </div>
       </div>
 
-      <div className="absolute bottom-[20%] right-[2%] z-20 animate-float bg-[#06151F]/60 backdrop-blur-md border border-white/10 p-3 rounded-2xl flex items-center gap-3 shadow-2xl">
+      <div className="absolute bottom-[20%] right-[2%] z-20 bg-[#06151F]/60 backdrop-blur-md border border-white/10 p-3 rounded-2xl flex items-center gap-3 shadow-2xl">
         <div className="w-10 h-10 rounded-full bg-[#147A84]/20 flex items-center justify-center">
           <LockKeyhole className="w-5 h-5 text-[#16D4C6]" />
         </div>
@@ -30,7 +30,7 @@ export function HeroBrandMark() {
         </div>
       </div>
 
-      <div className="absolute bottom-[5%] left-[8%] z-20 animate-float-more-delayed bg-[#06151F]/60 backdrop-blur-md border border-white/10 p-2.5 rounded-2xl flex items-center gap-3 shadow-2xl">
+      <div className="absolute bottom-[5%] left-[8%] z-20 bg-[#06151F]/60 backdrop-blur-md border border-white/10 p-2.5 rounded-2xl flex items-center gap-3 shadow-2xl">
         <div className="w-11 h-11 rounded-full bg-[#147A84]/20 border-2 border-[#147A84] flex items-center justify-center" aria-hidden="true">
           <Hammer className="w-5 h-5 text-[#16D4C6]" />
         </div>

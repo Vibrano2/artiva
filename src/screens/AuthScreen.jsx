@@ -6,7 +6,6 @@ import { ApiService } from '../services';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { Turnstile } from '../components/Turnstile';
 import { ShieldCheck, ArrowRight, RefreshCw, Eye, EyeOff, MailCheck } from 'lucide-react';
-import { VideoOverlay } from '../components/VideoOverlay';
 import {
   signInWithCustomToken,
   GoogleAuthProvider,
@@ -38,7 +37,6 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [timer, setTimer] = useState(0);
-  const [cardVisible, setCardVisible] = useState(true);
   // E.164 number the current code was sent to (verify/resend target,
   // independent of later edits to the phone input).
   const [sentPhone, setSentPhone] = useState('');
@@ -400,7 +398,6 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
 
   return (
     <div className="min-h-screen bg-[#0E3B40] flex flex-col justify-between relative overflow-hidden">
-      <VideoOverlay onCardShowTrigger={() => setCardVisible(true)} />
 
       <div className="relative z-30">
         <Header backTo="onboarding" />
@@ -415,9 +412,9 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
           className="bg-white/55 backdrop-blur-[6px] p-11 pb-9 rounded-[18px] text-center transition-all duration-800 ease-in-out"
           style={{
             boxShadow: '0 24px 60px rgba(0, 0, 0, 0.18)',
-            opacity: cardVisible ? 1 : 0,
-            pointerEvents: cardVisible ? 'auto' : 'none',
-            transform: cardVisible ? 'translateY(0)' : 'translateY(20px)'
+            opacity: 1,
+            pointerEvents: 'auto',
+            transform: 'translateY(0)'
           }}
         >
           <div className="mb-6 flex flex-col items-center">
