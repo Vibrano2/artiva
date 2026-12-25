@@ -1,7 +1,7 @@
 import React,{useState} from 'react';
 import {View,Text,ActivityIndicator} from 'react-native';
 import {useRouter,useLocalSearchParams,Stack} from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
+import {Linking} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {C,naira} from '../src/lib/theme';
 import {s,Page,Btn,Field,Chips} from '../src/components/ui';
@@ -15,7 +15,7 @@ export default function Payment(){
       const d=await api('/api/payments/initialize',{method:'POST',body:{jobId,method}});
       const url=d.authorizationUrl||d.authorization_url||d.url; setRef(d.reference||'');
       if(!url) throw new Error('Payment provider did not return a checkout link. Nothing was charged.');
-      await WebBrowser.openBrowserAsync(url);
+      await Linking.openURL(url);
       if(d.reference){ const v=await api(`/api/payments/verify/${encodeURIComponent(d.reference)}`); if(String(v.status||v.data?.status).toLowerCase()==='success'){setState('success');return;} }
       setState('idle'); setErr('Payment not confirmed yet. Check My Bookings before paying again.');
     }catch(e:any){ setState('idle'); setErr(e.message); } };

@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {View,Text,Image,Pressable,Alert,ScrollView} from 'react-native';
 import {useRouter,useLocalSearchParams} from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
+import {Linking} from 'react-native';
 import {C} from '../src/lib/theme';
 import {Btn,Field,s,Chips} from '../src/components/ui';
 import {useAuth} from '../src/lib/auth';
@@ -30,7 +30,7 @@ export default function Auth(){
       <Field label="Password" value={pass} onChangeText={setPass} secureTextEntry placeholder="Password"/>
       <Btn disabled={busy} title={busy?'Please wait...':mode} onPress={()=>go(()=>mode==='Sign up'?A.signUp(name,email,pass):A.signIn(email,pass))}/>
       <Pressable onPress={async()=>{ if(!email)return setErr('Enter your email first'); try{await A.reset(email);Alert.alert('Check your email','Password reset link sent if the account exists.');}catch(e:any){setErr(e.message);} }}><Text style={{color:C.teal,textAlign:'center',fontWeight:'600'}}>Forgot password?</Text></Pressable>
-      <Btn ghost title="Continue with Google" onPress={()=>WebBrowser.openBrowserAsync('https://myartiva.app/login')}/>
+      <Btn ghost title="Continue with Google" onPress={()=>Linking.openURL('https://myartiva.app/login')}/>
       <Text style={[s.sub,{textAlign:'center',fontSize:12}]}>Google sign-in opens the secure web sign-in until native Google config is added. Email works fully in the app.</Text>
     </View>:<View style={{gap:12}}>
       {phoneOn===false?<View style={s.card}><Text style={s.h2}>Phone sign-in coming soon</Text><Text style={s.sub}>SMS verification is not switched on yet. Use email for now.</Text></View>:<>
