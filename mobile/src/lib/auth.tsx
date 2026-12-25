@@ -1,5 +1,5 @@
 import React,{createContext,useContext,useEffect,useState} from 'react';
-import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, signOut, signInWithCustomToken } from 'firebase/auth';
+import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, sendEmailVerification, sendPasswordResetEmail, signOut, signInWithCustomToken, GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
 import { auth, firebaseConfigured } from './firebase';
 import { api } from './api';
 const Ctx=createContext<any>({user:null,profile:null,loading:true});
@@ -15,6 +15,10 @@ export function AuthProvider({children}:{children:React.ReactNode}){
     resendVerify:()=>auth?.currentUser?sendEmailVerification(auth.currentUser):Promise.reject(new Error('Not signed in')),
     signOut:()=>signOut(auth),
     customToken:(t:string)=>signInWithCustomToken(auth,t),
+    // Native Google sign-in: id_token from expo-auth-session (src/lib/google.ts)
+    // exchanged for a Firebase session; onAuthStateChanged above then syncs
+    // the backend session via POST /api/auth/login, same as email sign-in.
+    signInWithGoogleIdToken:(idToken:string)=>auth?signInWithCredential(auth,GoogleAuthProvider.credential(idToken)):Promise.reject(new Error('Sign-in is not configured yet')),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

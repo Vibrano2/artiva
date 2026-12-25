@@ -51,6 +51,13 @@ function subDocs() {
   return [...db.store.entries()].filter(([p]) => p.startsWith('pushSubscriptions/'));
 }
 
+const EXPO_TOKEN = 'ExponentPushToken[abc123XYZ_-]';
+const EXPO_TOKEN2 = 'ExpoPushToken[def456UVW]';
+
+function expoDocs() {
+  return [...db.store.entries()].filter(([p]) => p.startsWith('expoPushTokens/'));
+}
+
 let server; let base;
 before(async () => {
   seedBase();
@@ -211,4 +218,139 @@ test('test push endpoint sends only to caller devices', async () => {
   const res = await call('POST', '/api/notifications/push/test', 'tok-client', {});
   assert.equal(res.status, 200);
   assert.deepEqual(sentPayloads, [SUB.endpoint]);
+});
+
+test('expo token validation accepts both spellings, rejects malformed tokens', async () => {
+  seedBase(); unconfigureVapid();
+  assert.deepEqual(
+    PushService.validateExpoToken({ token: EXPO_TOKEN, platform: 'Android' }),
+    { token: EXPO_TOKEN, platform: 'android' },
+  );
+  assert.deepEqual(
+    PushService.validateExpoToken({ token: EXPO_TOKEN2 }),
+    { token: EXPO_TOKEN2, platform: 'unknown' },
+  );
+  for (const bad of ['', 'ExponentPushToken[]', 'ExponentPushToken[has space]',
+    'not-a-token', 'ExponentPushToken[abc', 42, null, undefined]) {
+    assert.throws(
+      () => PushService.validateExpoToken({ token: bad }),
+      (err) => err.status === 400 && err.code === 'INVALID_EXPO_PUSH_TOKEN',
+      `rejects ${String(bad)}`,
+    );
+  }
+  const httpBad = await call('POST', '/api/notifications/push/expo-token', 'tok-client',
+    { token: 'garbage', platform: 'android' });
+  assert.equal(httpBad.status, 400);
+  assert.equal(httpBad.json.code, 'INVALID_EXPO_PUSH_TOKEN');
+  const anon = await call('POST', '/api/notifications/push/expo-token', null,
+    { token: EXPO_TOKEN, platform: 'android' });
+  assert.equal(anon.status, 401);
+  assert.equal(expoDocs().length, 0);
+});
+
+test('expo register upserts same token, status counts devices, delete is own-only', async () => {
+  seedBase(); unconfigureVapid(); // Expo needs no VAPID keys
+  const first = await call('POST', '/api/notifications/push/expo-token', 'tok-client',
+    { token: EXPO_TOKEN, platform: 'ios' });
+  assert.equal(first.status, 200);
+  assert.equal(first.json.data.registered, true);
+  assert.equal(first.json.data.platform, 'ios');
+  await call('POST', '/api/notifications/push/expo-token', 'tok-client',
+    { token: EXPO_TOKEN, platform: 'ios' });
+  assert.equal(expoDocs().length, 1, 'same token upserts, no duplicate');
+  assert.equal(expoDocs()[0][1].uid, 'client1');
+  assert.equal(expoDocs()[0][1].token, EXPO_TOKEN);
+  assert.equal(expoDocs()[0][1].failureCount, 0);
+
+  const status = await call('GET', '/api/notifications/push/expo-status', 'tok-client');
+  assert.deepEqual(status.json.data, { configured: true, devices: 1, registered: true });
+  const other = await call('GET', '/api/notifications/push/expo-status', 'tok-artisan');
+  assert.deepEqual(other.json.data, { configured: true, devices: 0, registered: false });
+
+  const wrongUser = await call('DELETE', '/api/notifications/push/expo-token', 'tok-artisan',
+    { token: EXPO_TOKEN });
+  assert.equal(wrongUser.json.data.removed, false);
+  assert.equal(expoDocs().length, 1);
+  const own = await call('DELETE', '/api/notifications/push/expo-token', 'tok-client',
+    { token: EXPO_TOKEN });
+  assert.equal(own.json.data.removed, true);
+  assert.equal(expoDocs().length, 0);
+});
+
+test('notifyPush sends expo batch and prunes DeviceNotRegistered tokens', async () => {
+  seedBase(); configureVapid();
+  await PushService.registerExpoToken('artisan1', { token: EXPO_TOKEN, platform: 'android' });
+  await PushService.registerExpoToken('artisan1', { token: EXPO_TOKEN2, platform: 'ios' });
+  let batch = null;
+  PushService._setExpoSenderForTests(async (messages) => {
+    batch = messages;
+    return messages.map((m) => (m.to === EXPO_TOKEN2
+      ? { status: 'error', message: 'not registered', details: { error: 'DeviceNotRegistered' } }
+      : { status: 'ok', id: 'ticket-1' }));
+  });
+  const result = await PushService.notifyPush({
+    uid: 'artisan1', event: 'job_matched', message: 'You have a new job match.', jobId: 'job9',
+  });
+  assert.equal(result.status, 'sent');
+  assert.equal(result.sent, 1);
+  assert.equal(result.removed, 1);
+  assert.deepEqual(result.expo, { status: 'sent', sent: 1, failed: 0, removed: 1 });
+  assert.equal(expoDocs().length, 1, 'dead token deleted, live token kept');
+  assert.equal(expoDocs()[0][1].token, EXPO_TOKEN);
+  assert.equal(batch.length, 2);
+  assert.equal(batch[0].title, 'New job match');
+  assert.equal(batch[0].body, 'You have a new job match.');
+  assert.deepEqual(batch[0].data, { event: 'job_matched', jobId: 'job9', url: '/' });
+  assert.equal(batch[0].channelId, 'default');
+  assert.equal(batch[0].priority, 'high');
+  assert.equal(batch[0].ttl, 86400);
+});
+
+test('unconfigured web push still sends expo', async () => {
+  seedBase(); unconfigureVapid();
+  await PushService.registerExpoToken('client1', { token: EXPO_TOKEN, platform: 'android' });
+  PushService._setExpoSenderForTests(async (messages) => messages.map(() => ({ status: 'ok' })));
+  const result = await PushService.notifyPush({ uid: 'client1', event: 'chat_message', message: 'hi' });
+  assert.equal(result.status, 'sent');
+  assert.equal(result.web.status, 'skipped-unconfigured');
+  assert.deepEqual(result.expo, { status: 'sent', sent: 1, failed: 0, removed: 0 });
+});
+
+test('expo failures never throw, keep the token and count failures', async () => {
+  seedBase(); unconfigureVapid();
+  await PushService.registerExpoToken('artisan1', { token: EXPO_TOKEN, platform: 'android' });
+  PushService._setExpoSenderForTests(async () => { throw new Error('exp.host unreachable'); });
+  const down = await PushService.notifyPush({ uid: 'artisan1', event: 'chat_message', message: 'hi' });
+  assert.equal(down.status, 'failed');
+  assert.equal(down.expo.failed, 1);
+  assert.equal(expoDocs().length, 1);
+  assert.equal(expoDocs()[0][1].failureCount, 1);
+
+  PushService._setExpoSenderForTests(async () => [
+    { status: 'error', message: 'too big', details: { error: 'MessageTooBig' } },
+  ]);
+  const ticketError = await PushService.sendExpoToUser('artisan1', { title: 'x', body: 'y' });
+  assert.equal(ticketError.status, 'failed');
+  assert.equal(ticketError.failed, 1);
+  assert.equal(expoDocs().length, 1, 'non-DeviceNotRegistered errors keep the token');
+  assert.equal(expoDocs()[0][1].failureCount, 2);
+});
+
+test('expo-test endpoint is honest with no tokens and sends only to caller', async () => {
+  seedBase(); unconfigureVapid();
+  const none = await call('POST', '/api/notifications/push/expo-test', 'tok-client', {});
+  assert.equal(none.status, 200);
+  assert.deepEqual(none.json.data, { status: 'no-subscriptions', sent: 0, failed: 0, removed: 0 });
+
+  await PushService.registerExpoToken('artisan1', { token: EXPO_TOKEN, platform: 'ios' });
+  await PushService.registerExpoToken('client1', { token: EXPO_TOKEN2, platform: 'android' });
+  const sentTo = [];
+  PushService._setExpoSenderForTests(async (messages) => {
+    sentTo.push(...messages.map((m) => m.to));
+    return messages.map(() => ({ status: 'ok' }));
+  });
+  const res = await call('POST', '/api/notifications/push/expo-test', 'tok-artisan', {});
+  assert.equal(res.status, 200);
+  assert.equal(res.json.data.status, 'sent');
+  assert.deepEqual(sentTo, [EXPO_TOKEN], 'only the caller\'s own tokens');
 });

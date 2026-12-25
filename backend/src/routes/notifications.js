@@ -56,6 +56,36 @@ router.post('/push/test', requireAuth, pushLimiter, asyncHandler(async (req, res
 }));
 
 /**
+ * Expo native push (mobile app, docs/PUSH_NOTIFICATIONS.md). The Expo Push
+ * API needs no server key, so registration/status/test work even when
+ * VAPID web push is unconfigured. Tokens are only ever touched for the
+ * caller's own uid (from the token).
+ */
+router.get('/push/expo-status', requireAuth, asyncHandler(async (req, res) => {
+  return res.json({ success: true, data: await PushService.expoStatusFor(req.user.uid) });
+}));
+
+router.post('/push/expo-token', requireAuth, pushLimiter, asyncHandler(async (req, res) => {
+  const result = await PushService.registerExpoToken(req.user.uid, req.body || {});
+  return res.json({ success: true, data: result });
+}));
+
+router.delete('/push/expo-token', requireAuth, pushLimiter, asyncHandler(async (req, res) => {
+  const result = await PushService.removeExpoToken(req.user.uid, req.body?.token);
+  return res.json({ success: true, data: result });
+}));
+
+/** Test Expo push to the caller's own registered devices only. */
+router.post('/push/expo-test', requireAuth, pushLimiter, asyncHandler(async (req, res) => {
+  const result = await PushService.sendExpoToUser(req.user.uid, {
+    title: 'Artiva test notification',
+    body: 'Push notifications are working on this device.',
+    url: '/', event: 'push_test',
+  });
+  return res.json({ success: true, data: result });
+}));
+
+/**
  * Marketing consent (items 21-23): explicit opt-in per channel
  * (email/whatsapp/sms), default off, own record only (uid from token).
  * This never affects transactional job/payment/support messages.

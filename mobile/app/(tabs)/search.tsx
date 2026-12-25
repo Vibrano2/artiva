@@ -3,6 +3,7 @@ import {View,Text} from 'react-native';
 import {useRouter,useLocalSearchParams} from 'expo-router';
 import {TRADES,asList} from '../../src/lib/theme';
 import {s,Page,Async,Empty,ItemCard,useApi,Field,Chips} from '../../src/components/ui';
+import {t} from '../../src/lib/i18n';
 export default function Search(){
   const router=useRouter(); const p=useLocalSearchParams<any>();
   const [q,setQ]=useState(''); const [trade,setTrade]=useState(p.trade||'All'); const [sort,setSort]=useState('Top Rated');
@@ -11,12 +12,12 @@ export default function Search(){
   const st=useApi('/api/artisans?'+params.toString());
   const list=asList(st.data);
   return <Page state={st}>
-    <Text style={[s.h1,{marginTop:24}]}>Search Services</Text>
+    <Text style={[s.h1,{marginTop:24}]}>{t('Search Services')}</Text>
     <Field value={q} onChangeText={setQ} placeholder="Search for a service, e.g. Plumber"/>
-    <Text style={s.h2}>Categories</Text>
+    <Text style={s.h2}>{t('Categories')}</Text>
     <Chips options={['All',...TRADES]} value={trade} onChange={setTrade}/>
     <Chips options={['Top Rated','Nearest','Budget']} value={sort} onChange={setSort}/>
-    <Text style={s.h2}>Search Results</Text>
+    <Text style={s.h2}>{t('Search Results')}</Text>
     <Async state={st}>{list.length?list.map((a:any,i:number)=><ItemCard key={a.uid||a.id||i} item={a} onPress={()=>router.push({pathname:'/artisan',params:{id:a.uid||a.id}})}/>)
       :<Empty title="No artisans found" sub="Try another trade or post a job and artisans will quote."/>}</Async>
   </Page>;

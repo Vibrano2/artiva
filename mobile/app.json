@@ -2,7 +2,7 @@
   "expo": {
     "name": "Artiva",
     "slug": "artiva",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "artiva",
@@ -22,12 +22,21 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#060915"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 2
     },
     "plugins": [
       "expo-router",
       "expo-secure-store",
-      "expo-notifications"
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#0E7C86",
+          "defaultChannel": "default"
+        }
+      ],
+      "expo-web-browser"
     ],
     "extra": {
       "apiUrl": "https://api.myartiva.app"

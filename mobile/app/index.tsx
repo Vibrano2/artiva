@@ -4,6 +4,7 @@ import {useRouter} from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {C} from '../src/lib/theme';
 import {useAuth} from '../src/lib/auth';
+import {t} from '../src/lib/i18n';
 export default function Splash(){
   const router=useRouter(); const {user,loading}=useAuth();
   const scale=useRef(new Animated.Value(.6)).current; const fade=useRef(new Animated.Value(0)).current; const star=useRef(new Animated.Value(0)).current;
@@ -19,8 +20,8 @@ export default function Splash(){
     <Animated.View style={{opacity:fade,transform:[{scale}],alignItems:'center'}}>
       <Image source={require('../assets/logo-dark.png')} style={{width:240,height:240}} resizeMode="contain"/>
     </Animated.View>
-    <Animated.Text style={[st.tag,{opacity:star}]}>verified, <Text style={{color:C.gold}}>fast</Text> protected</Animated.Text>
-    <Text style={st.load}>Loading your creative workspace...</Text>
+    <Animated.Text style={[st.tag,{opacity:star}]}>{t('verified, fast protected')}</Animated.Text>
+    <Text style={st.load}>{t('Loading your creative workspace...')}</Text>
   </View>;
 }
 const st=StyleSheet.create({wrap:{flex:1,backgroundColor:C.darker,alignItems:'center',justifyContent:'center',gap:14},tag:{color:'#fff',fontSize:18},load:{color:'#94A3B8',fontSize:13,marginTop:24}});

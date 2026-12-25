@@ -5,25 +5,26 @@ import {Ionicons} from '@expo/vector-icons';
 import {C,asList,pick,naira} from '../src/lib/theme';
 import {s,Page,Async,Empty,Btn,useApi,ItemCard} from '../src/components/ui';
 import {api,enc} from '../src/lib/api';
+import {t} from '../src/lib/i18n';
 export default function Artisan(){
   const router=useRouter(); const {id}=useLocalSearchParams<any>(); const [fav,setFav]=useState(false);
   const st=useApi(id?`/api/artisans/${enc(id)}`:null);
   const rev=useApi(id?`/api/artisans/${enc(id)}/reviews`:null);
   const a=st.data?.artisan||st.data||{}; const reviews=asList(rev.data);
-  return <Page state={st}><Stack.Screen options={{title:'Artisan Profile'}}/>
+  return <Page state={st}><Stack.Screen options={{title:t('Artisan Profile')}}/>
     <Async state={st}><>
       <View style={[s.card,{alignItems:'center'}]}>
         {pick(a,['photoUrl','photo','avatarUrl'])?<Image source={{uri:String(pick(a,['photoUrl','photo','avatarUrl']))}} style={{width:84,height:84,borderRadius:42}}/>:null}
-        <Text style={s.h1}>{String(pick(a,['name','displayName','fullName'],'Artisan'))}</Text>
-        <Text style={s.sub}>{String(pick(a,['trade','category'],'') )}{a.verified?' · Verified':''}</Text>
-        {a.rating?<Text style={{color:C.gold,fontWeight:'700'}}>★ {a.rating} ({a.reviewCount||reviews.length} reviews)</Text>:<Text style={s.sub}>No ratings yet</Text>}
+        <Text style={s.h1}>{String(pick(a,['name','displayName','fullName'],t('Artisan')))}</Text>
+        <Text style={s.sub}>{String(pick(a,['trade','category'],'') )}{a.verified?' · '+t('Verified'):''}</Text>
+        {a.rating?<Text style={{color:C.gold,fontWeight:'700'}}>★ {a.rating} ({a.reviewCount||reviews.length} {t('reviews')})</Text>:<Text style={s.sub}>{t('No ratings yet')}</Text>}
         {a.bio?<Text style={s.sub}>{String(a.bio)}</Text>:null}
       </View>
-      <View style={s.row}><View style={{flex:1}}><Btn ghost title={fav?'♥ Favorited':'♡ Favorite'} onPress={async()=>{try{await api(`/api/favorites/${enc(id)}`,{method:fav?'DELETE':'POST',body:{}});setFav(!fav);}catch(e:any){Alert.alert('Sign in needed',e.message);}}}/></View>
+      <View style={s.row}><View style={{flex:1}}><Btn ghost title={fav?'♥ Favorited':'♡ Favorite'} onPress={async()=>{try{await api(`/api/favorites/${enc(id)}`,{method:fav?'DELETE':'POST',body:{}});setFav(!fav);}catch(e:any){Alert.alert(t('Sign in needed'),e.message);}}}/></View>
       <View style={{flex:1}}><Btn title="Hire / Request quote" onPress={()=>router.push('/(tabs)/post')}/></View></View>
-      <Text style={s.h2}>Services</Text>
+      <Text style={s.h2}>{t('Services')}</Text>
       {asList(a.services).length?asList(a.services).map((x:any,i:number)=><ItemCard key={i} item={x}/>):<Empty title="No listed services" sub="Post a job to request a quote."/>}
-      <Text style={s.h2}>Reviews & Ratings</Text>
+      <Text style={s.h2}>{t('Reviews & Ratings')}</Text>
       {reviews.length?reviews.map((r:any,i:number)=><ItemCard key={i} item={r}/>):<Empty icon="star-outline" title="No reviews yet"/>}
     </></Async>
   </Page>;

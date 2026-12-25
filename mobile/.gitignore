@@ -4,3 +4,5 @@ android/
 ios/
 .env*.local
 *.apk
+google-services.json
+GoogleService-Info.plist
