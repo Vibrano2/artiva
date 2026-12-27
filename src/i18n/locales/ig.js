@@ -71,11 +71,11 @@ export default {
     "step2Title": "Nweta onye ma ọ bụ ọnụ ahịa",
     "step2Body": "Họrọ onye ọrụ aka enyochara ma ọ bụ tụnyere ọnụ ahịa nzuzo.",
     "step3Title": "Kwụọ nchekwa, kwadoo, hapụ",
-    "step3Body": "Ego gị ga-anọ n'ego echekwara ruo mgbe ị kwadoro na ọ gwụla. Ị ga-akwụ ego ọrụ gbakwunyere ₦500 ụgwọ ikpo okwu.",
+    "step3Body": "Ego gị ga-anọ n'ego echekwara ruo mgbe ị kwadoro na ọ gwụla. Ị ga-akwụ ego ọrụ gbakwunyere ₦500 ụgwọ ikpo okwu na 1% ụtụ nkwado.",
     "imArtisan": "Abụ m onye ọrụ aka",
     "identityReviewed": "Enyochala ihe akaebe njirimara",
     "fairPricing": "Ọnụ ahịa ziri ezi",
-    "noHiddenFees": "Ụgwọ ikpo okwu ₦500, egosiri na mbido",
+    "noHiddenFees": "Ụgwọ ikpo okwu ₦500 + 1% ụtụ nkwado, egosiri na mbido",
     "howSubtitle": "Ịrụ ọrụ gị dị mfe n'ụzọ atọ dị mfe.",
     "payoutNote": "Ịkwado mmecha na-amalite nhazi ịkwụ ụgwọ.",
     "skilledTitle": "Maka aka nwere nkà",
@@ -513,7 +513,7 @@ export default {
       "howToClaim": "Otu esi akwuputa",
       "adminTitle": "Ego nkwado",
       "levyLine": "Ụtụ nkwado ({percent}%)",
-      "checkoutNote": "Na-ekpuchi mmebi, oru ezughị ezu ma ọ bụ izu ohi ruo {cap}, nke a kwuputara n'ime ụbọchị {days} mgbe emechara. A na-eweghachi ya na oru ahụ ma ọ bụrụ na enweghị nkwuputa."
+      "checkoutNote": "Ọ na-akwado ego nkwado. Enwere ike ịkwuputa mmebi, oru ezughị ezu ma ọ bụ izu ohi ruo {cap} n'ime ụbọchị {days} mgbe emechara; a na-enyocha nkwenye, ọ bụghị akpaaka. A na-eweghachi ya naanị ma ọ bụrụ na eweghachiri ego oru ahụ kpamkpam na enweghị nkwuputa."
   },
   "academy": {
     "title": "Ulo Akwukwo Ndị Ọrụ Aka",

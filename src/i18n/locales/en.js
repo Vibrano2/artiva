@@ -71,11 +71,11 @@ export default {
     "step2Title": "Match or get quotes",
     "step2Body": "Choose a verified artisan or compare sealed quotes.",
     "step3Title": "Pay safely, confirm, release",
-    "step3Body": "Your money stays in escrow until you confirm completion. You pay the job budget plus a flat ₦500 platform fee.",
+    "step3Body": "Your money stays in escrow until you confirm completion. You pay the job budget plus a flat ₦500 platform fee and a 1% guarantee levy.",
     "imArtisan": "I'm an Artisan",
     "identityReviewed": "Identity evidence reviewed",
     "fairPricing": "Fair Pricing",
-    "noHiddenFees": "Flat ₦500 platform fee, shown upfront",
+    "noHiddenFees": "Flat ₦500 platform fee + 1% guarantee levy, shown upfront",
     "howSubtitle": "Getting your job done is simple in just 3 easy steps.",
     "payoutNote": "Confirming completion starts payout processing.",
     "skilledTitle": "For skilled hands",
@@ -505,7 +505,7 @@ export default {
       "newClaim": "New guarantee claim",
       "submitClaim": "Open claim",
       "noClaims": "No guarantee claims yet. Only jobs with a guarantee levy line on the receipt can be claimed.",
-      "claimsIntro": "Guarantee claims cover eligible damage, incomplete work or theft on completed jobs where a guarantee levy was paid. Approval is reviewed, never automatic.",
+      "claimsIntro": "On completed jobs where the 1% guarantee levy was paid, eligible damage, incomplete work or theft may be claimed up to ₦50,000 within 30 days. Approval is reviewed, never automatic.",
       "levy": "Levy",
       "cap": "Cap per job",
       "window": "Claim window",
@@ -513,7 +513,7 @@ export default {
       "howToClaim": "How to claim",
       "adminTitle": "Guarantee fund",
       "levyLine": "Guarantee levy ({percent}%)",
-      "checkoutNote": "Covers eligible damage, incomplete work or theft up to {cap}, claimed within {days} days after completion. Refunded with the job if no claim is made."
+      "checkoutNote": "Funds the guarantee fund. Eligible damage, incomplete work or theft may be claimed up to {cap} within {days} days after completion; approval is reviewed, not automatic. Refunded only if the job is fully refunded and no claim was made."
   },
   "academy": {
     "title": "Artisan Academy",

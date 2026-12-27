@@ -87,7 +87,9 @@ settles released/split:
 - `> 0`: auto-credited to the referrer's wallet exactly once
   (`referralRewardStatus: credited`); a crash between qualification and
   credit is recovered on the next qualification check.
-- `0` (default): tracking only (`tracking_only`), no amount promised in UI.
+- `0`: tracking only (`tracking_only`), no amount promised in UI.
+- Live server: `REFERRAL_REWARD_KOBO=100000` (₦1,000 wallet credit,
+  owner set 2026-12-27).
 
 ## Analytics
 

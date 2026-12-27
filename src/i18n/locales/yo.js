@@ -71,11 +71,11 @@ export default {
     "step2Title": "Báramu tàbí gba owó",
     "step2Body": "Yan oníṣẹ́ ọwọ́ tí a ti ṣàyẹ̀wò tàbí fi àwọn owó ìkọ̀kọ̀ wéra.",
     "step3Title": "Sanwó láìléwu, jẹ́rìí, tú sílẹ̀",
-    "step3Body": "Owó rẹ yóò wà nínú ìpamọ́ owó títí tí o fi jẹ́rìí sí ìparí iṣẹ́. Ìwọ yóò san owó iṣẹ́ àti ₦500 owó pẹpẹ.",
+    "step3Body": "Owó rẹ yóò wà nínú ìpamọ́ owó títí tí o fi jẹ́rìí sí ìparí iṣẹ́. Ìwọ yóò san owó iṣẹ́ àti ₦500 owó pẹpẹ àti 1% owó ìdánilójú.",
     "imArtisan": "Mo jẹ́ oníṣẹ́ ọwọ́",
     "identityReviewed": "A ti ṣàyẹ̀wò ẹ̀rí ìdámọ̀",
     "fairPricing": "Owó tó tọ́",
-    "noHiddenFees": "Owó pẹpẹ ₦500, tí a fi hàn ní ìbẹ̀rẹ̀",
+    "noHiddenFees": "Owó pẹpẹ ₦500 + 1% owó ìdánilójú, tí a fi hàn ní ìbẹ̀rẹ̀",
     "howSubtitle": "Ṣíṣe iṣẹ́ rẹ rọrùn ní ìgbésẹ̀ mẹ́ta péré.",
     "payoutNote": "Ìjẹ́rìí ìparí bẹ̀rẹ̀ ìṣiṣẹ́ ìsanwó.",
     "skilledTitle": "Fún ọwọ́ tó ní ìmọ̀",
@@ -513,7 +513,7 @@ export default {
       "howToClaim": "Bí a ṣe ń béèrè",
       "adminTitle": "Àpò owó ìdánilójú",
       "levyLine": "Owó ìdánilójú ({percent}%)",
-      "checkoutNote": "Ó bo ìbàjẹ́, iṣẹ́ tí kò pé tàbí olè tó dé {cap}, tí a béèrè láàrín ọjọ́ {days} lẹ́yìn ìparí. A máa dá a padà pẹ̀lú iṣẹ́ náà bí kò bá sí ẹ̀tọ́."
+      "checkoutNote": "Ó ń ṣètìlẹ́yìn àpò owó ìdánilójú. A lè béèrè ìbàjẹ́, iṣẹ́ tí kò pé tàbí olè tó dé {cap} láàrín ọjọ́ {days} lẹ́yìn ìparí; a máa ṣàyẹ̀wò ìfọwọ́sí, kì í ṣe aládàáṣiṣẹ́. A máa dá a padà nìkan bí a bá dá owó iṣẹ́ náà padà pátápátá tí kò sì sí ẹ̀tọ́."
   },
   "academy": {
     "title": "Ile-eko Onise-ona",

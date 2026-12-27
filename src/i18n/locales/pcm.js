@@ -71,11 +71,11 @@ export default {
     "step2Title": "Match or collect quote",
     "step2Body": "Choose verified artisan or compare quote wey dem seal.",
     "step3Title": "Pay safe, confirm, release",
-    "step3Body": "Your money go stay for escrow until you confirm say work don finish. You go pay the job budget plus flat ₦500 platform fee.",
+    "step3Body": "Your money go stay for escrow until you confirm say work don finish. You go pay the job budget plus flat ₦500 platform fee and 1% guarantee levy.",
     "imArtisan": "Na artisan I be",
     "identityReviewed": "We don check identity evidence",
     "fairPricing": "Fair Price",
-    "noHiddenFees": "Flat ₦500 platform fee, we show am upfront",
+    "noHiddenFees": "Flat ₦500 platform fee + 1% guarantee levy, we show am upfront",
     "howSubtitle": "To get your work done simple, na just 3 easy steps.",
     "payoutNote": "When you confirm say work don finish, payout processing go start.",
     "skilledTitle": "For skilled hands",
@@ -513,7 +513,7 @@ export default {
       "howToClaim": "How to claim",
       "adminTitle": "Guarantee fund",
       "levyLine": "Guarantee levy ({percent}%)",
-      "checkoutNote": "E cover damage, work wey no complete or thief matter reach {cap}, claim within {days} days after completion. If no claim, dem go refund am with the job."
+      "checkoutNote": "Na guarantee fund e dey fund. Eligible damage, work wey no complete or thief matter fit claim reach {cap} within {days} days after completion; approval na review, no be automatic. Dem go refund am only if the job fully refund and no claim bin dey."
   },
   "academy": {
     "title": "Artisan Academy",

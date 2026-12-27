@@ -193,7 +193,7 @@ export function PostJobScreen({ initialTrade }) {
               </div>
               <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
                 {mode === 'quotes'
-                  ? 'Up to 5 artisans are invited to send sealed quotes — they never see each other\'s prices. You compare and pick one. Your budget is a target: quotes can come in from 10% to 300% of it, and you only pay the quote you accept (plus the ₦500 platform fee) into escrow.'
+                  ? 'Up to 5 artisans are invited to send sealed quotes — they never see each other\'s prices. You compare and pick one. Your budget is a target: quotes can come in from 10% to 300% of it, and you only pay the quote you accept (plus the ₦500 platform fee and 1% guarantee levy) into escrow.'
                   : 'We rank available artisans for your job right away and you pick one at your stated job value.'}
               </p>
               {mode === 'quotes' && (
@@ -304,7 +304,7 @@ export function PostJobScreen({ initialTrade }) {
               </div>
               <p className="text-[11px] text-slate-500 mt-1 font-medium">
                 {mode === 'quotes'
-                  ? 'Artisans quote against this target (10%–300% of it). You pay only the quote you accept, plus the ₦500 platform fee, into escrow.'
+                  ? 'Artisans quote against this target (10%–300% of it). You pay only the quote you accept, plus the ₦500 platform fee and 1% guarantee levy, into escrow.'
                   : 'The server locks this job value when payment is initialized. Completion submits the artisan payout.'}
               </p>
             </div>

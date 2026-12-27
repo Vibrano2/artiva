@@ -159,7 +159,7 @@ function publicState(cfg = config()) {
     cap_naira: nairaOf(cfg.capKobo),
     claim_window_days: cfg.windowDays,
     headline: 'Artiva guarantee fund',
-    summary: `Jobs whose checkout shows a guarantee levy line (${cfg.levyPercent}% of the job value, paid by the client) are covered by the guarantee fund for eligible damage, incomplete work or theft connected to that job, up to ₦${nairaOf(cfg.capKobo).toLocaleString('en-NG')} per job and no more than the job value. Claims must be made within ${cfg.windowDays} days after the job is completed, with photo evidence. Each claim is reviewed by Artiva; approval is not automatic. Jobs without a levy line on their receipt have no guarantee coverage.`,
+    summary: `The guarantee levy (${cfg.levyPercent}% of the job value, paid by the client as its own checkout line) funds the Artiva guarantee fund. For a job whose receipt shows the levy, the client may claim for eligible damage, incomplete work or theft connected to that job, up to ₦${nairaOf(cfg.capKobo).toLocaleString('en-NG')} per job and no more than the job value. Claims must be made within ${cfg.windowDays} days after the job is completed, with photo evidence. Each claim is reviewed by Artiva; approval and payout are not automatic. Jobs without a levy line on their receipt have no guarantee coverage.`,
     exclusions: [
       'Jobs where no guarantee levy was paid (no levy line on the receipt).',
       'Claims made after the claim window shown on the job receipt.',

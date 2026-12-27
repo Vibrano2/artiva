@@ -1,14 +1,19 @@
 # Artiva guarantee fund
 
 A per-job levy-funded guarantee for eligible client losses (damage,
-incomplete work, theft, other) on completed jobs. **It is OFF by default
-and promises nothing until the owner enables it.**
+incomplete work, theft, other) on completed jobs. **Owner enabled it
+2026-12-27: levy 1%, cap ₦50,000 per job, 30-day claim window** (server
+`.env`: `GUARANTEE_LEVY_PERCENT=1`, `GUARANTEE_CAP_KOBO=5000000`,
+`GUARANTEE_CLAIM_WINDOW_DAYS=30`). The levy funds the fund; claims are
+reviewed and approval/payout are not automatic. Legal/insurance review
+is still pending, and early claims may exceed early levies until the
+fund is topped up.
 
 ## Owner switch (env)
 
 | Env | Default | Meaning |
 |---|---|---|
-| `GUARANTEE_LEVY_PERCENT` | `0` (OFF) | Levy as a percent of job value. `0`/unset = no levy line at checkout, no coverage promised, no claim eligibility. |
+| `GUARANTEE_LEVY_PERCENT` | `1` (owner set 2026-12-27; code default `0` OFF) | Levy as a percent of job value. `0`/unset = no levy line at checkout, no coverage promised, no claim eligibility. |
 | `GUARANTEE_CAP_KOBO` | `5000000` (₦50,000) | Max claim payout per job (integer kobo), applied only once the levy is enabled. Review before enabling. |
 | `GUARANTEE_CLAIM_WINDOW_DAYS` | `30` | Days after job completion in which a claim may be opened, applied only once the levy is enabled. Review before enabling. |
 

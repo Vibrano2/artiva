@@ -71,11 +71,11 @@ export default {
     "step2Title": "Haɗu ko karɓi farashi",
     "step2Body": "Zaɓi mai sana'a tabbatacce ko kwatanta farashi a ɓoye.",
     "step3Title": "Biya cikin tsaro, tabbatar, saki",
-    "step3Body": "Kuɗinka zai kasance cikin ajiya har sai ka tabbatar an gama. Za ka biya kuɗin aiki da ƙarin ₦500 na dandali.",
+    "step3Body": "Kuɗinka zai kasance cikin ajiya har sai ka tabbatar an gama. Za ka biya kuɗin aiki da ƙarin ₦500 na dandali da harajin garanti 1%.",
     "imArtisan": "Ni mai sana'a ne",
     "identityReviewed": "An duba shaidar kai",
     "fairPricing": "Farashi mai adalci",
-    "noHiddenFees": "₦500 na dandali, a bayyane tun farko",
+    "noHiddenFees": "₦500 na dandali + harajin garanti 1%, a bayyane tun farko",
     "howSubtitle": "Samun aikin ka ya yi sauƙi a matakai 3 kawai.",
     "payoutNote": "Tabbatar da gamawa yana fara sarrafa biyan kuɗi.",
     "skilledTitle": "Ga masu sana'a",
@@ -513,7 +513,7 @@ export default {
       "howToClaim": "Yadda ake da'awa",
       "adminTitle": "Asusun garanti",
       "levyLine": "Harajin garanti ({percent}%)",
-      "checkoutNote": "Yana rufe lalacewa, aikin da bai cika ba ko sata har zuwa {cap}, ana da'awa cikin kwanaki {days} bayan kammalawa. Ana mayar da shi tare da aikin idan ba a yi da'awa ba."
+      "checkoutNote": "Yana ciyar da asusun garanti. Ana iya da'awar lalacewa, aikin da bai cika ba ko sata har zuwa {cap} cikin kwanaki {days} bayan kammalawa; ana duba amincewa, ba ta atomatik ba. Ana mayar da shi ne kawai idan an mayar da kuɗin aikin gaba ɗaya kuma ba a yi da'awa ba."
   },
   "academy": {
     "title": "Makarantar Sana'a",

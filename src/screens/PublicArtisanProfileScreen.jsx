@@ -399,7 +399,7 @@ export function PublicArtisanProfileScreen({ slug }) {
                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
               />
               <span className="block text-[11px] text-slate-500">
-                Plus ₦500 platform fee at checkout. Held in escrow until you confirm completion.
+                Plus ₦500 platform fee and 1% guarantee levy at checkout. Held in escrow until you confirm completion.
               </span>
             </label>
             <OrgBookingPicker value={orgBooking} onChange={setOrgBooking} />

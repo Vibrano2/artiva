@@ -83,7 +83,7 @@ export function AdminDashboardScreen() {
           <Package className="w-6 h-6 text-[#147A84]" /><span><strong className="block text-[#0E3B40]">Materials &amp; suppliers</strong><small className="text-slate-500">Supplier catalogue, order fulfilment, manual payout records and analytics.</small></span>
         </button>)}
         {canAccessAdminScreen(currentUser, 'admin_guarantee') && (<button type="button" onClick={() => navigateTo('admin_guarantee')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
-          <ShieldCheck className="w-6 h-6 text-[#147A84]" /><span><strong className="block text-[#0E3B40]">Guarantee fund</strong><small className="text-slate-500">Fund balance, claims queue, payouts, adjustments and ledger. Off until the levy env is set.</small></span>
+          <ShieldCheck className="w-6 h-6 text-[#147A84]" /><span><strong className="block text-[#0E3B40]">Guarantee fund</strong><small className="text-slate-500">Fund balance, claims queue, payouts, adjustments and ledger. Levy 1%, cap ₦50,000, 30-day window (server config).</small></span>
         </button>)}
         {canAccessAdminScreen(currentUser, 'admin_academy') && (<button type="button" onClick={() => navigateTo('admin_academy')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <GraduationCap className="w-6 h-6 text-[#147A84]" /><span><strong className="block text-[#0E3B40]">Artisan Academy</strong><small className="text-slate-500">Training modules, quizzes, certification stats and core seed.</small></span>

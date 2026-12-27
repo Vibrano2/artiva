@@ -6,10 +6,14 @@ past-due grace period. Downgrading (expiry, cancellation taking effect,
 or an admin revoke) only changes plan status — **it never deletes** the
 artisan's profile, jobs, quotes, catalogue opt-ins, ratings or history.
 
-## Pricing is an owner decision (no default)
+## Pricing: ₦4,900 per 30 days (owner set 2026-12-27)
 
-There is deliberately **no default price**. Until the owner sets one,
-subscribing is unavailable and the product says so honestly:
+There is deliberately **no default price in code**. The owner set
+`ARTIVA_PRO_PRICE_KOBO=490000` (₦4,900 per 30-day period) on the live
+server on 2026-12-27. Paystack on the server is still **test keys only**,
+so checkout runs in test mode until live keys are configured. The
+fail-closed behaviour below still applies whenever price or Paystack
+config is missing:
 
 - `GET /api/pro/state` always answers and reports
   `subscribe_enabled: false`, `price_kobo: null` and an
@@ -18,15 +22,15 @@ subscribing is unavailable and the product says so honestly:
   subscribe button. No placeholder price is displayed as if it were real.
 - `POST /api/pro/checkout` returns **503 `PRO_NOT_CONFIGURED`**.
 
-To launch: set `ARTIVA_PRO_PRICE_KOBO` to a positive integer kobo amount
-(e.g. `500000` = ₦5,000 per period — an example, not a decision) and make
-sure `PAYSTACK_SECRET_KEY` is configured. Both are required.
+To change the price: set `ARTIVA_PRO_PRICE_KOBO` to a positive integer
+kobo amount and restart the API. `PAYSTACK_SECRET_KEY` must also be
+configured (live keys for real subscriptions). Both are required.
 
 ## Environment
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `ARTIVA_PRO_PRICE_KOBO` | unset (unavailable) | **Owner decision.** Price per period, integer kobo. |
+| `ARTIVA_PRO_PRICE_KOBO` | `490000` (₦4,900, owner set 2026-12-27) | Price per period, integer kobo. Unset/0 = subscribe unavailable. |
 | `ARTIVA_PRO_COMMISSION_PERCENT` | `7` | Commission % while Pro is entitled. Free stays 10%. Values above 10 are rejected (fall back to 7) — a "discount" must not become a surcharge. |
 | `ARTIVA_PRO_PERIOD_DAYS` | `30` | Days per paid/granted period. |
 | `ARTIVA_PRO_GRACE_DAYS` | `7` | Past-due grace days; benefits continue through grace. |

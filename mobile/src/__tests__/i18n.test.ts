@@ -29,8 +29,8 @@ test('en dictionary is the identity map (keys are the source strings)', () => {
   for (const [key, value] of Object.entries(en)) assert.equal(value, key);
 });
 
-test('fee disclosure is present in every locale (₦500 client fee, 10%/7% artisan commission)', () => {
-  const clientFee = 'Clients pay the job budget plus a flat ₦500 platform fee.';
+test('fee disclosure is present in every locale (₦500 + 1% levy client fees, 10%/7% artisan commission, Pro/referral prices)', () => {
+  const clientFee = 'Clients pay the job budget plus a flat ₦500 platform fee and a 1% guarantee levy.';
   const artisanFee = 'Artisans pay 10% commission on earnings (7% with Artiva Pro).';
   for (const [code, dict] of Object.entries(LOCALES)) {
     assert.ok(dict[clientFee]?.includes('₦500'), `${code} client fee copy missing ₦500`);

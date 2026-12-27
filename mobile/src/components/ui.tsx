@@ -49,13 +49,13 @@ export function Chips({options,value,onChange}:any){
 }
 
 // Canonical fee disclosure, shown wherever money/pricing is presented:
-// clients pay a flat ₦500 platform fee on top of the job budget;
+// clients pay a flat ₦500 platform fee plus a 1% guarantee levy on top of the job budget;
 // artisans pay 10% commission on earnings (7% with Artiva Pro).
 // Copy only: no money logic lives here.
 export function FeeNote(){
   return <View style={[s.card,{backgroundColor:C.tealSoft,borderColor:C.teal}]}>
     <Text style={{fontWeight:'800',color:C.tealDark}}>{t('Fees, upfront')}</Text>
-    <Text style={s.sub}>{t('Clients pay the job budget plus a flat ₦500 platform fee.')}</Text>
+    <Text style={s.sub}>{t('Clients pay the job budget plus a flat ₦500 platform fee and a 1% guarantee levy.')}</Text>
     <Text style={s.sub}>{t('Artisans pay 10% commission on earnings (7% with Artiva Pro).')}</Text>
   </View>;
 }
