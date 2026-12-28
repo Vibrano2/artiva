@@ -16,6 +16,7 @@ export function AdminQueueScreen() {
   const [rejectId, setRejectId] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
   const [expandedPhotos, setExpandedPhotos] = useState(null);
+  const [attest, setAttest] = useState({});
 
   useEffect(() => {
     fetchQueue();
@@ -44,9 +45,17 @@ export function AdminQueueScreen() {
     }
   };
 
-  const handleApprove = async (uid) => {
+  const handleApprove = async (artisan) => {
     try {
-      await ApiService.verifyArtisan(uid, true);
+      const isPilot = artisan.registration_method === 'manual_pilot';
+      const a = attest[artisan.uid] || {};
+      if (isPilot && (!a.phone || !a.id)) {
+        showToast('Confirm phone and ID were checked manually before approving a pilot artisan.', 'error');
+        return;
+      }
+      await ApiService.verifyArtisan(artisan.uid, true, '', isPilot
+        ? { method: 'manual_pilot', phone_checked: true, id_checked: true }
+        : null);
       showToast('Artisan verified successfully!', 'success');
       fetchQueue();
     } catch (err) {
@@ -235,6 +244,17 @@ export function AdminQueueScreen() {
                   </div>
                 )}
 
+                {artisan.registration_method === 'manual_pilot' && (
+                  <div className="px-4 mb-3">
+                    <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-2">
+                      <p className="font-bold text-amber-900">Manual pilot registration (not SMS-verified)</p>
+                      <p className="text-amber-800">Call or WhatsApp {artisan.phone || 'the artisan'} and check ID/NIN before approving.</p>
+                      <label className="flex gap-2 items-center"><input type="checkbox" checked={Boolean(attest[artisan.uid]?.phone)} onChange={(e) => setAttest((c) => ({ ...c, [artisan.uid]: { ...c[artisan.uid], phone: e.target.checked } }))} /> I checked this phone by call/WhatsApp</label>
+                      <label className="flex gap-2 items-center"><input type="checkbox" checked={Boolean(attest[artisan.uid]?.id)} onChange={(e) => setAttest((c) => ({ ...c, [artisan.uid]: { ...c[artisan.uid], id: e.target.checked } }))} /> I checked ID/NIN details</label>
+                    </div>
+                  </div>
+                )}
+
                 {/* Action buttons */}
                 <div className="flex gap-2 px-4 pb-4">
                   {rejectId === artisan.uid ? (
@@ -263,7 +283,7 @@ export function AdminQueueScreen() {
                         Reject
                       </button>
                       <button
-                        onClick={() => handleApprove(artisan.uid)}
+                        onClick={() => handleApprove(artisan)}
                         className="flex-1 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2"
                       >
                         <UserCheck className="w-4 h-4" />

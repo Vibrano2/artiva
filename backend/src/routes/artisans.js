@@ -70,10 +70,24 @@ router.post('/', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
   const profileRef = fb.db.collection('artisanProfiles').doc(uid);
   const existingSnap = await profileRef.get();
   const existing = existingSnap.exists ? existingSnap.data() : null;
-  // New artisan registration requires a verified phone on the account
-  // (custom OTP link/sign-in sets phone_number; payload phone is never trusted).
-  if (!existing && !req.user.phone_number) {
+  // New artisan registration normally requires a verified phone (custom OTP
+  // sets phone_number; payload phone is never trusted as verified). Manual
+  // pilot exception (docs/PILOT_ONBOARDING.md, SMS parked): a signed-in
+  // email/Google user may register into PENDING verification only, with a
+  // contact phone for the owner's manual call/WhatsApp check. Pending pilot
+  // artisans are unverified and blocked from selection/matching until an
+  // admin approves with explicit manual attestation.
+  const pilotRequested = body.registration_method === 'manual_pilot' || body.registrationMethod === 'manual_pilot';
+  const pilotPhone = String(body.phone || '').replace(/[^\d+]/g, '');
+  const isPilot = !existing && !req.user.phone_number && pilotRequested;
+  if (!existing && !req.user.phone_number && !isPilot) {
     throw new ApiError(403, 'Verify your phone number before registering as an artisan.', 'PHONE_VERIFICATION_REQUIRED');
+  }
+  if (isPilot && !req.user.email) {
+    throw new ApiError(403, 'Sign in with email or Google before pilot artisan registration.', 'PILOT_EMAIL_REQUIRED');
+  }
+  if (isPilot && pilotPhone.replace(/\D/g, '').length < 10) {
+    throw new ApiError(400, 'A contact phone number is required for manual pilot verification.', 'PILOT_PHONE_REQUIRED');
   }
 
   const profile = {
@@ -90,6 +104,8 @@ router.post('/', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
     isVerified: existing?.isVerified ?? false,
     verified: existing?.verified ?? false,
     verificationStatus: existing?.verificationStatus || 'pending',
+    registrationMethod: existing?.registrationMethod || (isPilot ? 'manual_pilot' : (req.user.phone_number ? 'phone_otp' : 'standard')),
+    phoneVerification: existing?.phoneVerification || (isPilot ? 'manual_pending' : (req.user.phone_number ? 'otp_verified' : 'pending')),
     reputation_score: existing?.reputation_score ?? 0,
     completed_jobs: existing?.completed_jobs ?? 0,
     no_response_flags: existing?.no_response_flags ?? 0,

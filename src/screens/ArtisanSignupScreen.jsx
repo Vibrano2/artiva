@@ -176,6 +176,20 @@ export function ArtisanSignupScreen() {
     }
   };
 
+  // Manual pilot (SMS parked): signed-in email/Google artisan registers
+  // into pending verification; owner checks phone/ID by call/WhatsApp and
+  // an admin approves with attestation. Not SMS-verified.
+  const continuePilot = () => {
+    setError('');
+    if (!currentUser) { navigateTo('auth'); return; }
+    if (firstName.trim().length < 2 || lastName.trim().length < 2) return setError('Enter first and last names with at least two characters each.');
+    if (!Number.isInteger(Number(experienceYears)) || Number(experienceYears) < 0 || Number(experienceYears) > 100) return setError('Enter valid years of experience from 0 to 100.');
+    const { formatted, isValid } = formatNigerianPhoneNumber(phone);
+    if (!isValid) return setError(t('auth.invalidPhone'));
+    setPhone(formatted);
+    setStep(3);
+  };
+
   const continueProfile = () => {
     setError('');
     if (!services.length) return setError('Select at least one service.');
@@ -250,6 +264,7 @@ export function ArtisanSignupScreen() {
         tagline,
         nin,
         ndpr_consent: consent,
+        ...(!phoneAuthEnabled ? { registration_method: 'manual_pilot' } : {}),
         id_document: idDocument,
         work_photos: workPhotos,
         bank_details: {
@@ -279,11 +294,22 @@ export function ArtisanSignupScreen() {
           </div>
           {error && <p role="alert" className="p-3 rounded-xl bg-red-50 text-red-800 text-xs font-semibold">{error}</p>}
 
-          {step === 1 && !phoneAuthEnabled && <div className="space-y-4 text-center">
-            <span className="inline-block text-[11px] font-extrabold uppercase tracking-wide bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">{t('auth.comingSoon')}</span>
-            <h1 className="text-xl font-extrabold text-[#0E3B40]">{t('auth.artisanComingSoonTitle')}</h1>
-            <p className="text-sm text-slate-600">{t('auth.artisanComingSoonBody')}</p>
-            <button type="button" onClick={() => navigateTo('auth')} className="w-full py-3.5 bg-[#147A84] text-white font-bold rounded-2xl flex items-center justify-center gap-2">{t('auth.artisanComingSoonCta')} <ArrowRight className="w-4 h-4" /></button>
+          {step === 1 && !phoneAuthEnabled && <div className="space-y-4">
+            <span className="inline-block text-[11px] font-extrabold uppercase tracking-wide bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">Pilot onboarding</span>
+            <h1 className="text-xl font-extrabold text-[#0E3B40]">Register as a pilot artisan</h1>
+            <p className="text-sm text-slate-600">Phone sign-in is coming soon. For the pilot, sign in with email or Google, complete this profile, and Artiva will check your phone and ID manually by call or WhatsApp before approval. You cannot receive jobs until approved.</p>
+            {!currentUser ? (
+              <button type="button" onClick={() => navigateTo('auth')} className="w-full py-3.5 bg-[#147A84] text-white font-bold rounded-2xl flex items-center justify-center gap-2">{t('auth.artisanComingSoonCta')} <ArrowRight className="w-4 h-4" /></button>
+            ) : (<>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label={t('auth.firstName')}><input value={firstName} onChange={(event) => setFirstName(event.target.value.slice(0, 80))} autoComplete="given-name" className={inputClass} /></Field>
+                <Field label={t('auth.lastName')}><input value={lastName} onChange={(event) => setLastName(event.target.value.slice(0, 80))} autoComplete="family-name" className={inputClass} /></Field>
+              </div>
+              <Field label={t('auth.phone')}><input type="tel" value={phone} onChange={(event) => setPhone(event.target.value.replace(/[^\d+]/g, '').slice(0, 14))} autoComplete="tel" className={inputClass} /></Field>
+              <Field label="Years of experience"><input type="number" min="0" max="100" step="1" value={experienceYears} onChange={(event) => setExperienceYears(event.target.value)} className={inputClass} /></Field>
+              <Field label="Primary location"><select value={location} onChange={(event) => setLocation(event.target.value)} className={inputClass}>{TARGET_LOCATIONS.map((item) => <option key={item}>{item}</option>)}</select></Field>
+              <button type="button" onClick={continuePilot} className="w-full py-3.5 bg-[#147A84] text-white font-bold rounded-2xl flex items-center justify-center gap-2">Continue pilot registration <ArrowRight className="w-4 h-4" /></button>
+            </>)}
           </div>}
 
           {step === 1 && phoneAuthEnabled && <div className="space-y-4">

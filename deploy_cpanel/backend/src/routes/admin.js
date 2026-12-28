@@ -16,6 +16,7 @@ const { WalletService } = require('../services/wallet');
 const Catalogue = require('../services/catalogue');
 const PublicProfiles = require('../services/publicProfiles');
 const { serveUpload } = require('../middleware/upload');
+const { auditAdmin } = require('../services/adminAudit');
 
 const now = () => fb.FieldValue.serverTimestamp();
 
@@ -119,21 +120,51 @@ router.get('/verification-queue', asyncHandler(async (req, res) => {
           : null,
         ndpr_consent: priv.ndprConsent === true,
         bank_verified: Boolean(priv.bankDetails?.bankVerified),
+        registration_method: doc.data().registrationMethod || 'standard',
+        phone_verification: doc.data().phoneVerification || null,
       },
     };
   }));
   return res.json({ success: true, count: artisans.length, data: { artisans } });
 }));
 
-async function setVerification(uid, approved, reason) {
+async function setVerification(uid, approved, reason, actor = null, attestation = null) {
   const ref = fb.db.collection('artisanProfiles').doc(uid);
   const snap = await ref.get();
   if (!snap.exists) throw new ApiError(404, 'Artisan not found', 'ARTISAN_NOT_FOUND');
+  if (approved && actor?.uid && actor.uid === uid) {
+    throw new ApiError(403, 'You cannot approve your own artisan verification.', 'SELF_APPROVAL_BLOCKED');
+  }
+  const isPilot = snap.data().registrationMethod === 'manual_pilot';
+  // Manual pilot approval requires explicit attestation that the owner/admin
+  // checked phone and ID by call/WhatsApp. This is manual verification,
+  // never claimed as SMS-verified.
+  if (approved && isPilot) {
+    const a = attestation || {};
+    if (a.method !== 'manual_pilot' || a.phone_checked !== true || a.id_checked !== true) {
+      throw new ApiError(400, 'Manual pilot approval requires attestation: method manual_pilot with phone_checked and id_checked true.', 'MANUAL_ATTESTATION_REQUIRED');
+    }
+  }
   await ref.update({
     isVerified: approved, verified: approved,
     verificationStatus: approved ? 'approved' : 'rejected',
     ...(approved ? { verifiedAt: now() } : { rejectionReason: reason || '' }),
+    ...(approved && isPilot ? {
+      verificationMethod: 'manual_pilot',
+      phoneVerification: 'manual_checked',
+      manualAttestation: {
+        method: 'manual_pilot', phone_checked: true, id_checked: true,
+        approvedBy: actor?.uid || null, approvedByEmail: actor?.email || null,
+        note: String(attestation.note || '').slice(0, 500), approvedAt: now(),
+      },
+    } : {}),
     updatedAt: now(),
+  });
+  await auditAdmin(actor, approved ? 'artisan_verification_approved' : 'artisan_verification_rejected', {
+    artisanUid: uid,
+    method: isPilot ? 'manual_pilot' : 'standard',
+    ...(approved && isPilot ? { attestation: { phone_checked: true, id_checked: true } } : {}),
+    reason: reason || null,
   });
   if (approved) {
     await MatchingService.recalcReputation(uid).catch(() => {});
@@ -158,7 +189,7 @@ async function setVerification(uid, approved, reason) {
 /** Approve. (Legacy body { approved: false } still rejects; {} approves.) */
 router.post('/verify/:uid', asyncHandler(async (req, res) => {
   const approved = req.body?.approved !== false;
-  const artisan = await setVerification(req.params.uid, approved, req.body?.reason || '');
+  const artisan = await setVerification(req.params.uid, approved, req.body?.reason || '', req.user, req.body?.attestation || req.body);
   return res.json({
     success: true,
     message: approved ? 'Artisan approved and verified' : 'Artisan rejected',
@@ -167,7 +198,7 @@ router.post('/verify/:uid', asyncHandler(async (req, res) => {
 }));
 
 router.post('/reject/:uid', asyncHandler(async (req, res) => {
-  const artisan = await setVerification(req.params.uid, false, String(req.body?.reason || '').trim());
+  const artisan = await setVerification(req.params.uid, false, String(req.body?.reason || '').trim(), req.user);
   return res.json({ success: true, message: 'Artisan rejected', data: { artisan, verified: false } });
 }));
 

@@ -123,6 +123,9 @@ export const AdminService = {
           ...artisan,
           nin: artisan.verification?.nin || '',
           id_document_url: artisan.verification?.id_document_url || '',
+          registration_method: artisan.verification?.registration_method || artisan.registration_method || 'standard',
+          phone: artisan.phone || '',
+          bank_verified: artisan.verification?.bank_verified === true,
         }))
       : [];
   },
@@ -131,13 +134,13 @@ export const AdminService = {
     return this.getArtisanVerificationQueue();
   },
 
-  async verifyArtisan(uid, verified = true, reason = '') {
+  async verifyArtisan(uid, verified = true, reason = '', attestation = null) {
     const path = verified
       ? `/api/admin/verify/${encodePath(uid)}`
       : `/api/admin/reject/${encodePath(uid)}`;
     const response = await fetchWithAuth(path, {
       method: 'POST',
-      body: JSON.stringify(verified ? {} : { reason: String(reason || '').trim() }),
+      body: JSON.stringify(verified ? { ...(attestation ? { attestation } : {}) } : { reason: String(reason || '').trim() }),
     });
     return response.data || response;
   },
