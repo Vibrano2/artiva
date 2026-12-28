@@ -13,9 +13,9 @@ export function Header({ title, backTo, showLogo = true }) {
   const canGoBack = backTo || (currentScreen !== 'onboarding' && currentScreen !== 'client_dash' && currentScreen !== 'artisan_dash');
 
   return (
-    <header className={`sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 transition-shadow duration-300 ${scrolled ? 'shadow-md' : 'shadow-xs'}`}>
-      <div className="max-w-md mx-auto flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
+    <header className={`sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-4 py-2.5 transition-shadow duration-300 ${scrolled ? 'shadow-md' : 'shadow-xs'}`}>
+      <div className="max-w-md mx-auto flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 min-w-0 flex-shrink-0">
           {canGoBack ? (
             <button
               onClick={() => {
@@ -34,14 +34,14 @@ export function Header({ title, backTo, showLogo = true }) {
             <button
               type="button"
               aria-label="Artiva home"
-              className="min-h-[44px]"
+              className="min-h-[44px] flex items-center flex-shrink-0 rounded-xl"
               onClick={() => {
                 if (userRole === 'artisan') navigateTo('artisan_dash');
                 else if (userRole === 'client') navigateTo('client_dash');
                 else navigateTo('home');
               }}
             >
-              <ArtivaLogo size="sm" showWordmark={true} />
+              <ArtivaLogo size="sm" showWordmark={true} wordmarkClassName="max-[429px]:hidden" />
             </button>
           ) : title ? (
             <h1 className="text-lg font-bold text-[#0E3B40] font-['Outfit',sans-serif] truncate">
@@ -50,12 +50,12 @@ export function Header({ title, backTo, showLogo = true }) {
           ) : null}
         </div>
 
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <LanguagePicker />
+        <div className="flex items-center gap-1.5 flex-shrink-0 min-w-0">
+          <LanguagePicker compact />
           {currentUser && (
-            <div className="flex items-center gap-1.5 pl-1">
+            <div className="flex items-center gap-1 flex-shrink-0">
               <NotificationBell />
-              <span className={`text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+              <span className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-1 rounded-full whitespace-nowrap flex-shrink-0 ${
                 userRole === 'admin' 
                   ? 'bg-purple-100 text-purple-800' 
                   : userRole === 'artisan'
