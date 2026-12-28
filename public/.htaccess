@@ -4,6 +4,9 @@
 # API origin: https://api.myartiva.app (must match VITE_API_BASE_URL
 # at build time, or browser API calls will be blocked by CSP).
 
+# Never show directory listings (e.g. /artisans/ image folder).
+Options -Indexes
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
@@ -43,6 +46,11 @@
   # the page silently. Existing files under /assets/ are served as-is.
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteRule ^assets/ - [R=404,L]
+
+  # /artisans is both the SPA directory route and a physical image
+  # folder (public/artisans/*.svg); the route must win for the bare path,
+  # image files inside still serve as-is.
+  RewriteRule ^artisans/?$ /index.html [L]
 
   # SPA fallback: don't rewrite existing files or directories
   RewriteRule ^index\.html$ - [L]
