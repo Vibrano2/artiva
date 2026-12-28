@@ -160,12 +160,38 @@ AES-256-GCM, random IV, auth-tag verified (tamper/wrong key rejected —
 tested). `--subcollections` includes subcollections. Restore is
 merge-set per document in batches of 400.
 
-**Owner procedure:** generate the key, store it in a password manager
-*off-server*, schedule the export (cPanel cron), move `.enc` files
-off-server, and test a restore into a staging Firebase project before
-relying on it. Not covered: `backend/uploads/` files (use cPanel file
-backup/rsync) and Firebase Auth users (export separately if needed).
-No live backup was run in this slice (no key/credentials here).
+**Scheduled live since 2026-12-28:** server crontab runs
+`scripts/backup-cron.sh` daily 03:23 server time. Output
+`~/backups/artiva/artiva-backup-YYYY-MM-DD.enc` (outside docroots,
+mode 600, 14 daily retention, subcollections included). The encryption
+key was generated server-side at
+`~/backups/artiva/.backup-encryption-key` (mode 600).
+**Owner action still required:** copy that key into a password manager
+*off-server* and periodically move `.enc` files off-server; until then
+backups protect against data corruption/deletion, not server loss.
+Not covered: `backend/uploads/` files (use cPanel file backup/rsync)
+and Firebase Auth users (export separately if needed).
+
+## Security leftovers (2026-12-28)
+
+- **Committed Paystack test pair:** a real test secret/public pair was
+  committed in early history (`CPANEL_DEPLOYMENT_GUIDE.md`,
+  `backend/.env.example`); current tree has placeholders only. The same
+  test pair was restored to the server on 2026-12-28 for demo testing,
+  so it is active again. **Owner action:** regenerate test keys in the
+  Paystack dashboard (Settings, API Keys, Test mode) and put the new
+  pair in the server `.env` only; that makes the committed value
+  useless. History scrub (git filter-repo + force-push of a public
+  repo) is optional after rotation and needs explicit owner approval.
+- **Exposed Firebase service-account key (2026-12-24 chat paste):**
+  the live server key ends `...b1d9`. The service account cannot list
+  its own IAM keys (403), so **owner action:** Google Cloud Console,
+  IAM, Service Accounts,
+  `firebase-adminsdk-fbsvc@thematic-grin-482015-a3.iam.gserviceaccount.com`,
+  Keys: delete every key that does not end `b1d9`. If only `b1d9`
+  exists, the exposed key is the live one and must be rotated: create
+  a new key, upload it to the server as `serviceAccountKey.json`,
+  restart the API, verify health, then delete `b1d9`.
 
 ## 21–23. Email/phone consent, unsubscribe, suppression
 
