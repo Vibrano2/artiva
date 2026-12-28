@@ -34,7 +34,7 @@ export function LegalPage({ type }) {
     <div className="min-h-screen bg-[#F4F8F8] flex flex-col justify-between">
       <Navbar />
       <main className="flex-1">
-        <section className="bg-splash-radial text-white py-14 px-4 sm:px-6 lg:px-8 text-center">
+        <section className="bg-[#08222B] text-white py-14 px-4 sm:px-6 lg:px-8 text-center">
           <h1 className="text-2xl sm:text-4xl font-extrabold font-['Outfit',sans-serif]">{page.title}</h1>
           <p className="text-xs sm:text-sm text-slate-200 max-w-xl mx-auto mt-2">{page.intro}</p>
         </section>

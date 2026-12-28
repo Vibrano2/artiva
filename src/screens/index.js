@@ -8,7 +8,6 @@ export { SafetyPage } from './SafetyPage';
 export { LegalPage } from './LegalPage';
 export { NotFoundPage } from './NotFoundPage';
 
-export { OnboardingScreen } from './OnboardingScreen';
 export { AuthScreen } from './AuthScreen';
 export { LoginPage } from './LoginPage';
 export { SignUpPage } from './SignUpPage';

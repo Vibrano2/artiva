@@ -284,7 +284,7 @@ export function ArtisanSignupScreen() {
 
   return (
     <div className="min-h-screen bg-[#0E3B40] pb-12">
-      <Header title="Artisan registration" backTo="onboarding" />
+      <Header title="Artisan registration" backTo="home" />
       <OfflineBanner onRetry={step === 1 ? sendOtp : undefined} />
       <main className="max-w-md mx-auto px-4 py-8">
         <section className="bg-white p-6 rounded-3xl shadow-card space-y-5">

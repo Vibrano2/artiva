@@ -7,9 +7,11 @@ import { DemoBadge, isDemoArtisan } from './DemoBadge';
 import { artisanLocationText } from '../utils/artisanLocation';
 
 export function ArtisanCard({ artisan, onSelect, selected = false, showSelectButton = true, isFavorite, onToggleFavorite }) {
+  const displayName = artisan.name || [artisan.first_name, artisan.last_name].filter(Boolean).join(' ') || 'Artisan';
+  const initials = displayName.replace(/^Demo Artisan:\s*/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   return (
     <div 
-      className={`card-lift img-zoom bg-white rounded-2xl p-4 border shadow-card hover:shadow-card-hover ${
+      className={`card-lift card-surface img-zoom p-5 ${
         selected ? 'border-[#147A84] ring-2 ring-[#147A84]/20' : 'border-slate-100'
       }`}
     >
@@ -22,7 +24,7 @@ export function ArtisanCard({ artisan, onSelect, selected = false, showSelectBut
               className="img-fade w-14 h-14 rounded-2xl object-cover border border-slate-100 shadow-xs"
             />
           ) : (
-            <div className="w-14 h-14 rounded-2xl bg-slate-200 border border-slate-100" aria-hidden="true" />
+            <div className="w-14 h-14 rounded-2xl bg-[#0E3B40] text-white flex items-center justify-center font-extrabold text-lg" aria-hidden="true">{initials}</div>
           )}
           {artisan.verified && (
             <span className="absolute -bottom-1 -right-1 bg-[#147A84] text-white p-0.5 rounded-full ring-2 ring-white" title="Profile approved">
@@ -34,10 +36,10 @@ export function ArtisanCard({ artisan, onSelect, selected = false, showSelectBut
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-1">
             <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit',sans-serif] truncate">
-              {artisan.first_name} {artisan.last_name}
+              {displayName}
             </h3>
             <div className="flex items-center gap-1.5 flex-shrink-0">
-              {artisan.reputation_score && (
+              {Number(artisan.reputation_score) > 0 && (
                 <div className="flex items-center gap-1 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200/60">
                   <Star className="w-3.5 h-3.5 fill-[#FAB804] text-[#D59F0F]" />
                   <span className="text-xs font-bold text-amber-900">{artisan.reputation_score}</span>
@@ -78,7 +80,9 @@ export function ArtisanCard({ artisan, onSelect, selected = false, showSelectBut
 
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-medium text-[11px]">
           <Award className="w-3 h-3 text-[#147A84]" />
-          {Number(artisan.completed_jobs || 0)} Jobs Completed
+          {Number(artisan.completed_jobs || 0) > 0
+            ? `${Number(artisan.completed_jobs)} Jobs Completed`
+            : 'New on Artiva'}
         </span>
       </div>
 
@@ -122,7 +126,7 @@ export function ArtisanCard({ artisan, onSelect, selected = false, showSelectBut
 
           <button
             onClick={() => onSelect && onSelect(artisan)}
-            className="px-4 py-2 bg-[#147A84] hover:bg-[#0E5C63] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-xs transition-all btn-press touch-target"
+            className="btn-primary !min-h-[44px] px-4 py-2 text-sm"
           >
             <span>Select Artisan</span>
             <ChevronRight className="w-4 h-4" />

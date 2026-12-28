@@ -34,9 +34,9 @@ export default {
         'gold-glow': '0 0 15px rgba(250, 184, 4, 0.4)',
       },
       backgroundImage: {
-        'splash-radial': 'radial-gradient(circle at 50% 0%, #0E3B40 0%, #08222B 55%, #06151F 100%)',
-        'primary-gradient': 'linear-gradient(135deg, #147A84 0%, #0E5C63 100%)',
-        'gold-gradient': 'linear-gradient(135deg, #FDC80B 0%, #FAB804 50%, #D59F0F 100%)',
+        'splash-radial': 'none',
+        'primary-gradient': 'none',
+        'gold-gradient': 'none',
       },
       animation: {
         'fade-in': 'fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards',

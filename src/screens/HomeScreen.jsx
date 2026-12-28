@@ -2,10 +2,9 @@ import React from 'react';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/Footer';
 import { PublicLinks } from '../components/PublicLinks';
-import { HeroGraphic } from '../components/HeroGraphic';
 import { useApp } from '../context/AppContext';
 import { Reveal } from '../components/Reveal';
-import { ArrowRight, FilePenLine, HardHat, LockKeyhole, ShieldCheck, Sparkles, Tag, UsersRound } from 'lucide-react';
+import { ArrowRight, BadgeCheck, FilePenLine, HardHat, LockKeyhole, ShieldCheck, Sparkles, Tag, UsersRound, Wallet } from 'lucide-react';
 
 export function HomeScreen() {
   const { navigateTo, setUserRole, currentUser, t } = useApp();
@@ -18,7 +17,7 @@ export function HomeScreen() {
         <section className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-16 sm:pt-20 lg:pt-24 lg:pb-20 flex flex-col lg:flex-row items-center justify-between gap-8 lg:gap-12">
           <div className="w-full lg:w-1/2 space-y-8 z-10 motion-stagger">
             <div className="space-y-4">
-              <p className="text-[#16D4C6] font-semibold text-[11px] sm:text-[13px] tracking-wide uppercase">
+              <p className="eyebrow text-[#16D4C6]">
                 {t('home.eyebrow')}
               </p>
               <h1 className="text-4xl sm:text-5xl lg:text-[50px] font-extrabold font-sans tracking-tight leading-[1.1] text-white">
@@ -40,7 +39,7 @@ export function HomeScreen() {
                     navigateTo('signup');
                   }
                 }}
-                className="w-full sm:w-[211px] h-[44px] bg-[#147A84] hover:bg-[#0E5C63] text-white font-normal text-[15px] rounded-lg flex items-center justify-center gap-2 transition-all btn-press"
+                className="btn-primary w-full sm:w-auto sm:min-w-[211px]"
               >
                 <span>{t('home.findArtisan')}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -51,7 +50,7 @@ export function HomeScreen() {
                   setUserRole('artisan');
                   navigateTo('artisan_signup');
                 }}
-                className="w-full sm:w-[194px] h-[44px] bg-transparent hover:bg-white/5 border border-[#F5B700] text-[#F5B700] font-normal text-[15px] rounded-lg flex items-center justify-center gap-2 transition-all btn-press"
+                className="btn-outline-gold w-full sm:w-auto sm:min-w-[194px]"
               >
                 <HardHat className="w-4 h-4 text-[#F5B700]" />
                 <span>{t('home.imArtisan')}</span>
@@ -109,9 +108,31 @@ export function HomeScreen() {
             </div>
           </div>
 
-          <div className="w-full lg:w-1/2 relative flex justify-center items-center z-0 min-h-[280px] sm:min-h-[390px] lg:min-h-[500px] mt-4 lg:mt-0 overflow-hidden sm:overflow-visible">
-            <div className="transform scale-[0.9] xs:scale-[1.0] sm:scale-[1.2] lg:scale-[1.5] origin-center transition-transform">
-              <HeroGraphic />
+          <div className="w-full lg:w-1/2 z-10">
+            <div className="rounded-3xl border border-[#147A84]/40 bg-[#0A2027] p-6 sm:p-8 shadow-2xl">
+              <p className="eyebrow text-[#16D4C6]">{t('home.protectedPayment')}</p>
+              <h2 className="mt-2 text-2xl font-extrabold text-white">{t('checkout.protectedNote')}</h2>
+              <ol className="mt-6 space-y-5">
+                {[
+                  { Icon: FilePenLine, title: t('home.step1Title'), body: t('home.step1Body') },
+                  { Icon: LockKeyhole, title: t('chat.heldInEscrow'), body: t('home.payoutNote') },
+                  { Icon: BadgeCheck, title: t('home.step3Title'), body: t('home.step3Body') },
+                ].map(({ Icon, title, body }, i) => (
+                  <li key={title} className="flex gap-4">
+                    <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-[#147A84] text-white">
+                      <Icon aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
+                    </span>
+                    <span>
+                      <span className="block text-[15px] font-bold text-white">{i + 1}. {title}</span>
+                      <span className="mt-0.5 block text-sm leading-relaxed text-slate-300">{body}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-7 flex items-center gap-3 rounded-2xl bg-[#06151F] px-4 py-3.5">
+                <Wallet aria-hidden="true" className="h-5 w-5 flex-shrink-0 text-[#F5B700]" strokeWidth={1.75} />
+                <p className="text-sm text-slate-200">{t('home.noHiddenFees')}</p>
+              </div>
             </div>
           </div>
         </section>
@@ -195,7 +216,7 @@ export function HomeScreen() {
             <div className="pt-4">
               <button
                 onClick={() => navigateTo('become_artisan')}
-                className="min-h-[44px] px-8 py-3 bg-[#147A84] hover:bg-[#0E5C63] text-white font-medium rounded-lg transition-all btn-press"
+                className="btn-primary px-8"
               >
                 {t('nav.becomeArtisan')}
               </button>

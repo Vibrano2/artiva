@@ -228,7 +228,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
     return (
       <div className="min-h-screen bg-[#F4F8F8] pb-24">
         <Header title={t('catalogue.title')} backTo="catalogue" />
-        <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-4 list-stagger">
+        <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-6 space-y-5 list-stagger">
           <button type="button" onClick={() => setSelected(null)} className="flex items-center gap-1 text-xs font-bold text-[#147A84]">
             <ArrowLeft className="w-4 h-4" /> All services
           </button>
@@ -385,23 +385,23 @@ export function CatalogueScreen({ initialSlug } = {}) {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-24">
       <Header title={t('catalogue.title')} backTo={currentUser ? 'client_dash' : 'home'} />
-      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-4 list-stagger">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-6 space-y-5 list-stagger">
         <div>
-          <h1 className="text-xl font-extrabold text-[#0E3B40]">{t('catalogue.title')}</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0E3B40]">{t('catalogue.title')}</h1>
           <p className="text-sm text-slate-600 mt-1">
             Known price up front, payment held in escrow, first available verified artisan accepts.
           </p>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2">
-          <label className="flex-1 flex items-center gap-2 bg-white border border-slate-200 rounded-2xl px-3">
+          <label className="flex-1 flex items-center gap-2 bg-white border border-slate-300 rounded-xl px-3 min-h-[48px] focus-within:border-[#147A84] focus-within:ring-4 focus-within:ring-[#147A84]/10">
             <Search className="w-4 h-4 text-slate-600" />
             <input value={search} onChange={(e) => setSearch(e.target.value)}
               placeholder={t('catalogue.searchPlaceholder')}
               className="w-full py-3 text-sm font-semibold text-[#0E3B40] focus:outline-hidden bg-transparent" />
           </label>
           <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort services"
-            className="min-h-[44px] bg-white border border-slate-200 rounded-2xl px-3 text-sm font-bold text-[#0E3B40] focus:outline-hidden">
+            className="input-field sm:w-52 cursor-pointer">
             <option value="sort_order">Featured</option>
             <option value="price_asc">Price: low to high</option>
             <option value="price_desc">Price: high to low</option>
@@ -413,7 +413,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
           <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
             {trades.map((t) => (
               <button key={t} type="button" onClick={() => setTrade(t)}
-                className={`min-h-[40px] px-4 py-2 rounded-xl text-[13px] font-bold whitespace-nowrap btn-press ${
+                className={`min-h-[44px] px-4 py-2 rounded-xl text-[13px] font-bold whitespace-nowrap btn-press ${
                   trade === t ? 'bg-[#147A84] text-white' : 'bg-white text-slate-700 border border-slate-200'
                 }`}>
                 {t}
@@ -424,18 +424,26 @@ export function CatalogueScreen({ initialSlug } = {}) {
 
         {loading && services.length === 0 ? (
           <div className="space-y-3" role="status" aria-label="Loading services">
-            {[1, 2, 3].map((i) => <div key={i} className="h-28 bg-white rounded-3xl border border-slate-200 animate-pulse" />)}
+            <p className="text-sm font-medium text-slate-600">Loading services…</p>
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="card-surface p-4 space-y-3" aria-hidden="true">
+                <div className="h-4 w-1/3 rounded skeleton-shimmer" />
+                <div className="h-5 w-2/3 rounded skeleton-shimmer" />
+                <div className="h-3 w-full rounded skeleton-shimmer" />
+                <div className="h-3 w-1/2 rounded skeleton-shimmer" />
+              </div>
+            ))}
           </div>
         ) : loadError ? (
-          <div role="alert" className="bg-white p-8 rounded-3xl border border-red-200 text-center space-y-3">
+          <div role="alert" className="card-surface p-8 border-red-200 text-center space-y-3">
             <p className="font-bold text-[#0E3B40]">Couldn&apos;t load services</p>
             <p className="text-xs text-slate-600">{loadError}</p>
-            <button type="button" onClick={load} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl">
+            <button type="button" onClick={load} className="btn-primary">
               Try again
             </button>
           </div>
         ) : services.length === 0 ? (
-          <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-3">
+          <div className="card-surface p-8 text-center space-y-3">
             <Tag className="w-10 h-10 text-slate-300 mx-auto" />
             <h2 className="font-bold text-[#0E3B40]">{t('catalogue.noServices')}</h2>
             <p className="text-xs text-slate-600">
@@ -444,7 +452,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
                 : 'Fixed-price services are being prepared. In the meantime, post a job and get matched or collect quotes.'}
             </p>
             <button type="button" onClick={() => navigateTo(currentUser ? 'post_job' : 'signup')}
-              className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl">
+              className="btn-primary">
               {currentUser ? 'Post a job instead' : 'Sign up to post a job'}
             </button>
           </div>
@@ -452,7 +460,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {services.map((service) => (
               <button key={service.id} type="button" onClick={() => openService(service)}
-                className="w-full h-full bg-white p-4 rounded-3xl border border-slate-200 text-left space-y-2 hover:border-[#147A84] hover:shadow-lg transition-all card-lift">
+                className="card-surface w-full h-full p-5 text-left space-y-2.5 hover:border-[#147A84] transition-all card-lift">
                 {service.image_url && (
                   <img loading="lazy" decoding="async" src={service.image_url} alt={service.title || 'Service image'} className="w-full h-32 object-cover rounded-2xl" />
                 )}

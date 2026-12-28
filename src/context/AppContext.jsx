@@ -204,7 +204,8 @@ export function AppProvider({ children }) {
     setActiveMatchId(null);
     setPostJobInitialTrade(null);
     setActiveOrgId(null);
-    setCurrentScreen('onboarding');
+    setCurrentScreen('home');
+    if (window.location.pathname !== '/') window.history.pushState({}, '', '/');
     try {
       await ApiService.logout();
     } catch {

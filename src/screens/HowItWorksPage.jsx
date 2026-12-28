@@ -34,7 +34,7 @@ export function HowItWorksPage() {
       <Navbar activeTab="how" />
 
       <main className="flex-1">
-        <section className="bg-splash-radial text-white py-14 px-4 sm:px-6 lg:px-8 text-center space-y-3">
+        <section className="bg-[#08222B] text-white py-14 px-4 sm:px-6 lg:px-8 text-center space-y-3">
           <div className="max-w-4xl mx-auto space-y-2">
             <h1 className="text-2xl sm:text-4xl font-extrabold font-['Outfit',sans-serif]">
               How Artiva Works

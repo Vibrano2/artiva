@@ -33,10 +33,10 @@ export function BecomeArtisanPage() {
       <Navbar activeTab="become" />
 
       <main className="flex-1">
-        <section className="bg-splash-radial text-white py-16 px-4 sm:px-6 lg:px-8 text-center space-y-4">
+        <section className="bg-[#08222B] text-white py-14 sm:py-20 px-4 sm:px-6 lg:px-8 text-center">
           <div className="max-w-4xl mx-auto space-y-3">
             <h1 className="text-2xl sm:text-5xl font-extrabold font-['Outfit',sans-serif] tracking-tight">
-              Get More Jobs. Build Your Reputation. Grow Your Business.
+              Get more jobs. Build your reputation.
             </h1>
             <p className="text-sm sm:text-base text-slate-200 max-w-xl mx-auto leading-relaxed">
               Join Abuja's network of reviewed artisan profiles and receive direct job opportunities with protected payments.
@@ -45,7 +45,7 @@ export function BecomeArtisanPage() {
             <div className="pt-4">
               <button
                 onClick={handleStartSignup}
-                className="px-8 py-4 bg-[#FAB804] hover:bg-[#FDC80B] text-[#0E3B40] font-extrabold text-base rounded-2xl inline-flex items-center gap-2 shadow-gold-glow transition-all btn-press touch-target"
+                className="btn-primary px-8 text-base"
               >
                 <Wrench className="w-5 h-5 stroke-[2.5]" />
                 <span>Become an Artisan</span>
@@ -58,14 +58,14 @@ export function BecomeArtisanPage() {
         <section className="py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-8">
           <div className="text-center space-y-2">
             <h2 className="text-2xl sm:text-4xl font-extrabold font-['Outfit',sans-serif] text-[#0E3B40]">
-              Why Skilled Artisans Join Artiva
+              Why skilled artisans join Artiva
             </h2>
             <p className="text-xs sm:text-sm text-slate-500">Clear platform fees and protected payments.</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {benefits.map((b, i) => (
-              <div key={i} className="p-6 bg-white rounded-3xl border border-slate-200/80 shadow-card space-y-2">
+              <div key={i} className="card-surface p-6 space-y-2">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-5 h-5 text-[#147A84]" />
                   <h3 className="font-bold text-[#0E3B40] text-base font-['Outfit',sans-serif]">{b.title}</h3>

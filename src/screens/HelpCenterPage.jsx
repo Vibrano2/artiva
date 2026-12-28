@@ -99,7 +99,7 @@ export function HelpCenterPage({ initialSlug = null }) {
     <div className="min-h-screen bg-[#F4F8F8] flex flex-col justify-between">
       <Navbar />
       <main className="flex-1">
-        <section className="bg-splash-radial text-white py-14 px-4 sm:px-6 lg:px-8 text-center">
+        <section className="bg-[#08222B] text-white py-14 px-4 sm:px-6 lg:px-8 text-center">
           <CircleHelp className="w-8 h-8 text-[#16D4C6] mx-auto mb-3" strokeWidth={1.6} />
           <h1 className="text-2xl sm:text-4xl font-extrabold font-['Outfit',sans-serif]">{t('support.title')}</h1>
           <p className="text-sm text-slate-200 max-w-xl mx-auto mt-2">{t('support.subtitle')}</p>

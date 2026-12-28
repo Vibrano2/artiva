@@ -10,7 +10,7 @@ export function AboutUsPage() {
       <Navbar activeTab="about" />
 
       <main className="flex-1">
-        <section className="bg-splash-radial text-white py-16 px-4 sm:px-6 lg:px-8 text-center space-y-4">
+        <section className="bg-[#08222B] text-white py-16 px-4 sm:px-6 lg:px-8 text-center space-y-4">
           <div className="max-w-4xl mx-auto space-y-3">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 text-xs font-semibold text-[#16D4C6]">
               <ShieldCheck className="w-4 h-4 text-[#FAB804]" />

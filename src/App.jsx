@@ -8,7 +8,6 @@ import { HelpCenterPage } from './screens/HelpCenterPage';
 import { SafetyPage } from './screens/SafetyPage';
 import { LegalPage } from './screens/LegalPage';
 import { NotFoundPage } from './screens/NotFoundPage';
-import { OnboardingScreen, hasSeenOnboarding } from './screens/OnboardingScreen';
 import { AuthScreen } from './screens/AuthScreen';
 import { LoginPage } from './screens/LoginPage';
 import { SignUpPage } from './screens/SignUpPage';
@@ -179,11 +178,6 @@ export function AppContent() {
     showToast,
   } = useApp();
   const [paymentReturn, setPaymentReturn] = useState(null);
-  // First-visit onboarding: only for signed-out visitors landing on the
-  // root path who have never completed/skipped it. Deep links and
-  // signed-in users are never hijacked.
-  const [onboardingDone, setOnboardingDone] = useState(() => hasSeenOnboarding());
-  const [landedOnRoot] = useState(() => window.location.pathname === '/');
   const paymentCheckStarted = useRef(false);
   const proCheckStarted = useRef(false);
   const materialsCheckStarted = useRef(false);
@@ -497,27 +491,9 @@ export function AppContent() {
 
     switch (currentScreen) {
       case 'home':
-        if (landedOnRoot && !onboardingDone && !authReady) {
-          // Hold a dark loading screen until auth state resolves so
-          // signed-in users never see onboarding flash.
-          return (
-            <div className="min-h-screen flex flex-col items-center justify-center gap-4" style={{ backgroundColor: '#02090d' }} role="status" aria-label="Loading Artiva">
-              <img src="/logo/artiva-mark-dark.png" alt="" className="w-16 h-auto" />
-              <div className="w-8 h-8 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" aria-hidden="true" />
-              <p className="text-sm text-white/80">Loading Artiva…</p>
-            </div>
-          );
-        }
-        if (landedOnRoot && authReady && !currentUser && !onboardingDone) {
-          return (
-            <OnboardingScreen
-              onFinish={(screen, params) => {
-                setOnboardingDone(true);
-                if (screen && screen !== 'home') navigateTo(screen, params);
-              }}
-            />
-          );
-        }
+        // Website opens directly on the homepage: no splash, no
+        // onboarding gate (owner direction 2026-12-28). Splash and
+        // onboarding live in the mobile app only.
         return <HomeScreen />;
       case 'find_artisans':
         return <FindArtisansPage />;
@@ -557,7 +533,8 @@ export function AppContent() {
         return currentUser ? (userRole === 'artisan' ? <ArtisanDashboardScreen /> : <ClientDashboardScreen />) : <FindArtisansPage />;
 
       case 'onboarding':
-        return <OnboardingScreen />;
+        // Legacy screen name: website has no onboarding/splash.
+        return <HomeScreen />;
       case 'auth':
         return <AuthScreen role={userRole} initialMethod={routeParams.initialMethod} />;
       case 'login':
@@ -708,7 +685,7 @@ export function AppContent() {
         </Suspense>
       </div>
       {!currentAdminHostKind() && <PwaPrompts />}
-      <ConsentBanner suppressed={Boolean(currentAdminHostKind()) || (landedOnRoot && !onboardingDone && !currentUser && currentScreen === 'home')} />
+      <ConsentBanner suppressed={Boolean(currentAdminHostKind())} />
       <Toast />
     </div>
   );

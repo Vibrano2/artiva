@@ -50,8 +50,6 @@ export function ConsentBanner({ suppressed = false }) {
     return () => window.removeEventListener(OPEN_CONSENT_EVENT, open);
   }, []);
 
-  // Suppressed during first-visit onboarding: the banner covered the
-  // onboarding Next button on phones. It appears right after.
   if (!shown) return null;
 
   const decide = (choice, source) => {
@@ -60,7 +58,7 @@ export function ConsentBanner({ suppressed = false }) {
     setManaging(false);
   };
 
-  const buttonClass = 'min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-[13px] sm:text-sm font-bold btn-press';
+  const buttonClass = 'min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold btn-press';
 
   return (
     <div
@@ -70,11 +68,11 @@ export function ConsentBanner({ suppressed = false }) {
       className="fixed bottom-0 inset-x-0 z-[70] p-3 sm:p-4"
       style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
     >
-      <div className="max-w-3xl mx-auto bg-white text-[#0E3B40] rounded-2xl border border-slate-200 shadow-2xl p-3.5 sm:p-5 space-y-2.5 sm:space-y-3">
-        <p className="text-[13px] sm:text-sm leading-snug sm:leading-relaxed">
-          We use essential storage to run Artiva. With your permission we also use
-          analytics to understand how the marketplace is used. No analytics or
-          marketing tracking runs unless you accept.
+      <div className="max-w-5xl mx-auto bg-white text-[#0E3B40] rounded-2xl border border-slate-200 shadow-2xl p-4 sm:p-5">
+        <div className={`flex flex-col gap-3 ${managing ? '' : 'lg:flex-row lg:items-center lg:justify-between'}`}>
+        <p className="text-sm leading-relaxed max-w-xl">
+          Essential storage runs Artiva. Analytics only with your permission.
+          No tracking unless you accept.
           {gpcEnabled() && (
             <span className="block mt-1 font-semibold">
               Your browser is sending a Global Privacy Control signal, so tracking
@@ -84,7 +82,7 @@ export function ConsentBanner({ suppressed = false }) {
         </p>
 
         {managing && (
-          <fieldset className="space-y-2">
+          <fieldset className="space-y-2 mt-4">
             <legend className="text-sm font-bold">Manage choices</legend>
             <label className="flex items-center justify-between gap-4 min-h-[44px] cursor-pointer">
               <span className="text-sm">Essential (always on, sign-in, security, your choices)</span>
@@ -113,7 +111,7 @@ export function ConsentBanner({ suppressed = false }) {
           </fieldset>
         )}
 
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap lg:flex-nowrap lg:flex-shrink-0">
           <button
             type="button"
             className={`${buttonClass} bg-[#147A84] text-white hover:bg-[#0E5C63]`}
@@ -153,6 +151,7 @@ export function ConsentBanner({ suppressed = false }) {
           >
             Privacy policy
           </a>
+        </div>
         </div>
       </div>
     </div>
