@@ -6,6 +6,7 @@
  * robots meta are maintained (duplicates are removed).
  */
 import { INDEXABLE_SCREENS, SITE_ORIGIN, screenMetadata, screenPaths } from './siteRoutes';
+import { currentAdminHostKind, ADMIN_HOST_LABELS } from './adminHost';
 
 function setMeta(selector, attr, value) {
   if (!value) return;
@@ -85,11 +86,12 @@ export function applyRouteMeta(screen, routeParams = {}) {
   } else if (screen === 'help_center' && routeParams.slug) {
     canonicalPath = `/help-center/${routeParams.slug}`;
   }
+  const adminKind = currentAdminHostKind();
   setPageMeta({
-    title: meta.title,
+    title: adminKind ? `${ADMIN_HOST_LABELS[adminKind]} | Artiva` : meta.title,
     description: meta.description,
     canonicalPath,
-    indexable: INDEXABLE_SCREENS.has(screen),
+    indexable: !adminKind && INDEXABLE_SCREENS.has(screen),
   });
   // FAQ schema belongs to the visible help article only; drop it on
   // every other route so it never describes content not on the page.

@@ -8,6 +8,7 @@ import {
 } from '../i18n';
 import { pathScreens, screenPaths } from '../utils/siteRoutes';
 import { applyRouteMeta } from '../utils/seo';
+import { currentAdminHostKind } from '../utils/adminHost';
 
 const AppContext = createContext();
 
@@ -17,6 +18,11 @@ const AppContext = createContext();
  * /artisan/:slug, /services/:trade/:city, /catalogue/:slug.
  */
 export function parseRoute(pathname) {
+  // Admin subdomains land straight on the admin dashboard (login gate
+  // renders when signed out); public pages never show on these hosts.
+  if (currentAdminHostKind() && (pathname === '/' || pathname === '/login')) {
+    return { screen: 'admin_dash', params: {} };
+  }
   const parts = pathname.split('/').filter(Boolean).map((part) => {
     try { return decodeURIComponent(part); } catch { return part; }
   });

@@ -75,6 +75,7 @@ import { Toast } from './components/Toast';
 import { PwaPrompts } from './components/PwaPrompts';
 import { ConsentBanner } from './components/ConsentBanner';
 import { canAccessAdminScreen, ADMIN_SCREEN_ROLES, ADMIN_ROLE_LABELS } from './utils/adminRoles';
+import { currentAdminHostKind, canUseAdminHost, ADMIN_HOST_LABELS } from './utils/adminHost';
 import { PENDING_PROFILE_HIRE_KEY } from './screens/PublicArtisanProfileScreen';
 
 const PROTECTED_SCREENS = new Set([
@@ -443,6 +444,24 @@ export function AppContent() {
     if (!authReady) {
       return (<div className="min-h-screen bg-[#F4F8F8] flex flex-col items-center justify-center gap-4" role="status" aria-label="Loading Artiva"><div className="w-10 h-10 border-4 border-[#147A84] border-t-transparent rounded-full animate-spin" aria-hidden="true" /><p className="text-sm font-medium text-[#0E3B40]">Loading Artiva…</p></div>);
     }
+    const adminKind = currentAdminHostKind();
+    if (adminKind) {
+      if (!currentUser) return <LoginPage />;
+      if (!canUseAdminHost(currentUser, adminKind)) {
+        return (
+          <div className="min-h-screen bg-[#F4F8F8] flex items-center justify-center px-4">
+            <div className="bg-white p-6 rounded-3xl border border-slate-200 max-w-sm text-center space-y-3">
+              <h1 className="font-extrabold text-[#0E3B40]">403 — {ADMIN_HOST_LABELS[adminKind]} only</h1>
+              <p className="text-sm text-slate-600">{adminKind === 'superadmin'
+                ? 'This site is for the Artiva super admin only. Your account does not have the super admin role.'
+                : 'This site is for Artiva admins with an allocated role. Your account does not have one.'}</p>
+              <a href="https://myartiva.app" className="inline-flex min-h-[44px] items-center bg-[#147A84] text-white font-bold px-4 py-2 rounded-xl">Go to myartiva.app</a>
+            </div>
+          </div>
+        );
+      }
+      if (!currentScreen.startsWith('admin_')) return <AdminDashboardScreen />;
+    }
     if (PROTECTED_SCREENS.has(currentScreen) && !currentUser) {
       return <LoginPage />;
     }
@@ -688,8 +707,8 @@ export function AppContent() {
           <div key={currentScreen} className="page-enter">{renderScreen()}</div>
         </Suspense>
       </div>
-      <PwaPrompts />
-      <ConsentBanner suppressed={landedOnRoot && !onboardingDone && !currentUser && currentScreen === 'home'} />
+      {!currentAdminHostKind() && <PwaPrompts />}
+      <ConsentBanner suppressed={Boolean(currentAdminHostKind()) || (landedOnRoot && !onboardingDone && !currentUser && currentScreen === 'home')} />
       <Toast />
     </div>
   );

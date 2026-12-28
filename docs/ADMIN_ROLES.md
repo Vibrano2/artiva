@@ -37,3 +37,20 @@ their existing maker-checker/idempotency rules.
   `details.required_roles`. `GET /api/auth/me` returns `admin_roles`.
 - Legacy `POST /api/auth/set-admin-claim` still works (super only):
   `isAdmin:true` grants `super_admin`, `false` revokes all.
+
+## Admin subdomains (2026-12-28)
+
+- `https://admin.myartiva.app` — any allocated scoped admin role.
+- `https://superadmin.myartiva.app` — `super_admin` only; scoped admins
+  and clients get an honest 403 screen.
+- Same frontend build and shared cPanel docroot (`~/myartiva.app`) as the
+  main site; hostname detection in `src/utils/adminHost.js` gates before
+  rendering, root lands on the admin dashboard / login. Main-site
+  `/admin` (and `/admin/<section>` deep links) keep working.
+- Admin hosts are noindex everywhere: `X-Robots-Tag` header, meta robots,
+  disallow-all `robots.txt`, sitemap 404. No service worker, PWA prompt
+  or consent banner on admin hosts.
+- API CORS production defaults include both admin origins
+  (`CORS_ORIGINS` env overrides). Server role enforcement unchanged.
+- Owner step: add both hostnames to Firebase Auth authorized domains
+  for Google sign-in popups (email/password sign-in works regardless).

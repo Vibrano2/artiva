@@ -22,5 +22,5 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   </React.StrictMode>,
 )
 
-registerServiceWorker();
+if (!/^(admin|superadmin)\.myartiva\.app$/.test(window.location.hostname)) registerServiceWorker();
 

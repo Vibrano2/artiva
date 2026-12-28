@@ -10,7 +10,10 @@ function allowedOrigins() {
   if (process.env.NODE_ENV !== 'production') {
     return ['http://localhost:3000', 'http://localhost:5173', 'http://127.0.0.1:3000', 'http://127.0.0.1:5173'];
   }
-  return []; // production: same-origin / no-Origin only unless CORS_ORIGINS set
+  // Production defaults: the Artiva web origins (main + admin hosts).
+  // CORS_ORIGINS env overrides when set.
+  return ['https://myartiva.app', 'https://www.myartiva.app',
+    'https://admin.myartiva.app', 'https://superadmin.myartiva.app'];
 }
 
 const corsMiddleware = cors({

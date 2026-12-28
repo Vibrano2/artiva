@@ -1,0 +1,3 @@
+# admin.myartiva.app / superadmin.myartiva.app: private, never index.
+User-agent: *
+Disallow: /

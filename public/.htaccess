@@ -24,6 +24,12 @@
   # Enabled 2026-12-24 once api.myartiva.app went live. Redirect, not
   # proxy: [P] returns 400 on this LiteSpeed host. Static sitemap.xml
   # removed so the dynamic one is the only sitemap.
+  # Admin subdomains share this docroot/build (2026-12-28): crawlers get
+  # disallow-all robots and no sitemap; the SPA gates by admin role.
+  RewriteCond %{HTTP_HOST} ^(admin|superadmin)\.myartiva\.app$ [NC]
+  RewriteRule ^robots\.txt$ /robots-admin.txt [L]
+  RewriteCond %{HTTP_HOST} ^(admin|superadmin)\.myartiva\.app$ [NC]
+  RewriteRule ^sitemap\.xml$ - [R=404,L]
   RewriteRule ^sitemap\.xml$ https://api.myartiva.app/sitemap.xml [R=301,L]
 
   # SEO: crawlers/social scrapers get prerendered HTML (meta/OG/JSON-LD)
@@ -74,6 +80,7 @@
   # Private/auth/admin SPA paths: never index (meta robots in the SPA
   # says the same; this header covers crawlers that don't run JS).
   SetEnvIf Request_URI "^/(login|signup|admin|jobs|support|organizations|org-invite|academy|safety-centre|my-public-profile|job-status)(/|$)" ARTIVA_NOINDEX=1
+  SetEnvIf Host "^(admin|superadmin)\.myartiva\.app$" ARTIVA_NOINDEX=1
   Header set X-Robots-Tag "noindex, nofollow" env=ARTIVA_NOINDEX
 
   # --- Cache-Control ---
