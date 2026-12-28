@@ -1,7 +1,7 @@
 import { fetchWithAuth } from './apiConfig';
 
 /**
- * AI job helper (docs/AI_JOB_HELPER.md). Returns a DRAFT only — posting
+ * AI job helper (docs/AI_JOB_HELPER.md). Returns a DRAFT only, posting
  * still goes through the normal Post Job form + POST /api/jobs.
  *
  * BYOK: when the user supplies their own AI key it is sent once in a

@@ -11,7 +11,7 @@ import { ApiService, resolveApiUrl } from '../services';
  * Artisan public-profile editor: bio, service areas, public toggle,
  * profile link (slug), portfolio photos (upload/reorder/delete, max 12),
  * share card, and own views/bookings-from-profile stats.
- * No QR code (no new dependency) — copy/share/WhatsApp link only.
+ * No QR code (no new dependency), copy/share/WhatsApp link only.
  */
 export function ArtisanPublicProfileScreen() {
   const { navigateTo, showToast } = useApp();
@@ -50,7 +50,7 @@ export function ArtisanPublicProfileScreen() {
 
   const shareUrl = profile ? `${window.location.origin}/artisan/${profile.slug}` : '';
   const shareText = profile
-    ? `Hire me on Artiva — verified artisan, payment held in escrow until the job is done: ${shareUrl}`
+    ? `Hire me on Artiva, verified artisan, payment held in escrow until the job is done: ${shareUrl}`
     : '';
 
   const save = async (payload, successMessage) => {
@@ -169,10 +169,10 @@ export function ArtisanPublicProfileScreen() {
               </h1>
               <p className="text-xs text-slate-500 mt-1">
                 {profile.is_public
-                  ? 'Live — anyone with your link can view it and hire you.'
+                  ? 'Live, anyone with your link can view it and hire you.'
                   : profile.is_verified
-                    ? 'Hidden — clients cannot find or book you from your profile.'
-                    : 'Not public yet — profiles go live once your verification is approved.'}
+                    ? 'Hidden, clients cannot find or book you from your profile.'
+                    : 'Not public yet, profiles go live once your verification is approved.'}
               </p>
             </div>
             <button
@@ -249,7 +249,7 @@ export function ArtisanPublicProfileScreen() {
             <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">About you</span>
             <textarea
               value={bio} onChange={(e) => setBio(e.target.value)} rows={4} maxLength={2000}
-              placeholder="Your experience, specialties, and how you work. Phone numbers and emails are hidden automatically — clients contact you in the app."
+              placeholder="Your experience, specialties, and how you work. Phone numbers and emails are hidden automatically, clients contact you in the app."
               className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
             />
           </label>
@@ -260,7 +260,7 @@ export function ArtisanPublicProfileScreen() {
               placeholder="Life Camp, Gwarinpa, Jahi"
               className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
             />
-            <span className="block text-[11px] text-slate-500">Areas only — your exact address is never shown.</span>
+            <span className="block text-[11px] text-slate-500">Areas only, your exact address is never shown.</span>
           </label>
           <button
             type="button" onClick={saveDetails} disabled={saving}

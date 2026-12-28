@@ -49,7 +49,7 @@ export function MatchListScreen({ job }) {
       <Header title={`Matched ${targetJob?.trade || 'Artisans'}`} backTo="client_dash" />
       <OfflineBanner onRetry={fetchMatches} />
 
-      <main className="max-w-md mx-auto px-4 py-4 space-y-4">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-4">
         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-1.5 text-xs text-[#147A84] font-bold">

@@ -19,7 +19,7 @@ export function AboutUsPage() {
             <h1 className="text-2xl sm:text-5xl font-extrabold font-['Outfit',sans-serif] tracking-tight">
               Creating a Safer, More Reliable Way to Hire Local Artisans.
             </h1>
-            <p className="text-xs sm:text-base text-slate-200 max-w-2xl mx-auto leading-relaxed">
+            <p className="text-sm sm:text-base text-slate-200 max-w-2xl mx-auto leading-relaxed">
               Starting in Life Camp Abuja and expanding across Nigeria, Artiva bridges the trust gap between homeowners and verified skilled craftspeople.
             </p>
           </div>

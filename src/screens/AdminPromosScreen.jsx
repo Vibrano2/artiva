@@ -122,12 +122,13 @@ export function AdminPromosScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title="Promos & wallet" backTo="admin_dash" />
-      <main className="max-w-md mx-auto px-4 py-6 space-y-4">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-6 space-y-4">
+        <h1 className="text-xl font-bold text-[#0E3B40]">Promos and wallet</h1>
         <section className="bg-white p-5 rounded-3xl border border-slate-200 shadow-card space-y-3">
           <h2 className="flex items-center gap-2 font-extrabold text-[#0E3B40]">
             <Plus className="w-5 h-5 text-[#147A84]" /> Create promo code
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             Discounts are platform-funded: the artisan is paid in full and platform
             revenue falls by the discount on settlement.
           </p>
@@ -145,7 +146,7 @@ export function AdminPromosScreen() {
             </label>
             {form.type === 'percent' ? (
               <label className={labelClass}>
-                Percent (1–100)
+                Percent (1-100)
                 <input type="number" min="1" max="100" className={inputClass} value={form.percent} onChange={setField('percent')} />
               </label>
             ) : (
@@ -191,7 +192,7 @@ export function AdminPromosScreen() {
             type="button"
             disabled={busy || !form.code.trim()}
             onClick={createPromo}
-            className="w-full py-3.5 bg-[#147A84] hover:bg-[#0E5C63] text-white font-extrabold rounded-2xl disabled:opacity-50"
+            className="min-h-[44px] w-full py-3.5 bg-[#147A84] hover:bg-[#0E5C63] text-white font-extrabold rounded-2xl disabled:opacity-50"
           >
             {busy ? 'Working…' : 'Create promo'}
           </button>
@@ -204,20 +205,20 @@ export function AdminPromosScreen() {
           {loading ? <SkeletonLoader type="metrics" /> : error ? (
             <div role="alert" className="text-sm text-red-700 space-y-2">
               <p>{error}</p>
-              <button type="button" onClick={load} className="px-3 py-1.5 bg-[#147A84] text-white font-bold rounded-xl">Try again</button>
+              <button type="button" onClick={load} className="min-h-[44px] px-3 py-1.5 bg-[#147A84] text-white font-bold rounded-xl">Try again</button>
             </div>
           ) : promos.length === 0 ? (
-            <p className="text-sm text-slate-500">No promo codes yet.</p>
+            <p className="text-sm text-slate-600">No promo codes yet.</p>
           ) : promos.map((promo) => (
             <div key={promo.code} className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3 first:border-0 first:pt-0">
               <span className="min-w-0">
                 <span className="block font-extrabold text-[#0E3B40]">
                   {promo.code}
-                  <span className={`ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full ${promo.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>
+                  <span className={`ml-2 text-xs font-bold px-2 py-0.5 rounded-full ${promo.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
                     {promo.active ? 'ACTIVE' : 'OFF'}
                   </span>
                 </span>
-                <span className="block text-[11px] text-slate-500">{promoSummary(promo)}</span>
+                <span className="block text-xs text-slate-600">{promoSummary(promo)}</span>
               </span>
               <button
                 type="button"
@@ -235,7 +236,7 @@ export function AdminPromosScreen() {
           <h2 className="flex items-center gap-2 font-extrabold text-[#0E3B40]">
             <Wallet className="w-5 h-5 text-[#147A84]" /> Grant wallet credit
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             Ledger-recorded with your admin id and reason. Default expiry 90 days.
           </p>
           <label className={labelClass}>
@@ -260,7 +261,7 @@ export function AdminPromosScreen() {
             type="button"
             disabled={busy || !grant.uid.trim() || !grant.amount_naira || !grant.reason.trim()}
             onClick={grantCredit}
-            className="w-full py-3.5 bg-[#0E3B40] text-white font-extrabold rounded-2xl disabled:opacity-50 flex items-center justify-center gap-2"
+            className="min-h-[44px] w-full py-3.5 bg-[#0E3B40] text-white font-extrabold rounded-2xl disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <Gift className="w-4 h-4" /> {busy ? 'Working…' : 'Grant credit'}
           </button>

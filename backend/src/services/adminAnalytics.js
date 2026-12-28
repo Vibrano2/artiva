@@ -8,7 +8,7 @@ const Scheduling = require('./scheduling');
  * Admin analytics + operations queues.
  *
  * Everything is derived from stored job/payment/proforma/dispute/user
- * records — nothing is invented. Money is integer kobo (naira mirrors are
+ * records, nothing is invented. Money is integer kobo (naira mirrors are
  * kobo/100). Day boundaries are Africa/Lagos. Legacy payments missing core
  * amounts are flagged incomplete and excluded from money totals (same
  * honesty pattern as services/earnings); derived breakdown fields are
@@ -20,9 +20,9 @@ const Scheduling = require('./scheduling');
  *
  * Definitions:
  * - GMV: job value of payments actually paid in the period (paidAt),
- *   gross — a later refund does not remove it from GMV.
+ *   gross, a later refund does not remove it from GMV.
  * - Platform revenue: platform fee + commission actually kept (at each
- *   job's snapshotted rate — Free 10% / Artiva Pro rate frozen at payment
+ *   job's snapshotted rate, Free 10% / Artiva Pro rate frozen at payment
  *   confirmation) minus the
  *   platform-funded promo discount, counted when escrow settles RELEASED
  *   or SPLIT_SETTLED (can be negative on a heavily discounted job). Refunds
@@ -666,7 +666,7 @@ function currentSnapshot(prep) {
   }
   for (const a of prep.artisanProfiles) if (a.verified) users.verified_artisans += 1;
   // Trust tier distribution (stored tier; verified/unverified fallback for
-  // profiles not yet recomputed — same rule as the public payload).
+  // profiles not yet recomputed, same rule as the public payload).
   const Trust = require('./trust');
   const trustTiers = Object.fromEntries(Trust.TIERS.map((name) => [name, 0]));
   const trustBadges = {};
@@ -725,7 +725,7 @@ function dataQuality(prep, truncated) {
   if (missingPaidAt > 0) notes.push(`${missingPaidAt} paid payment(s) have no paid date and are excluded from GMV.`);
   const truncatedNames = Object.entries(truncated).filter(([, v]) => v).map(([k]) => k);
   if (truncatedNames.length) {
-    notes.push(`Query bound (${QUERY_LIMIT}) reached for: ${truncatedNames.join(', ')} — figures may be partial.`);
+    notes.push(`Query bound (${QUERY_LIMIT}) reached for: ${truncatedNames.join(', ')}, figures may be partial.`);
   }
   return {
     incomplete_records: incomplete,

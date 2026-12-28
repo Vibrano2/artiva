@@ -33,10 +33,10 @@ const OUTCOME_COPY = {
 };
 
 function formatDate(iso) {
-  if (!iso) return '—';
+  if (!iso) return '-';
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
-    ? '—'
+    ? '-'
     : d.toLocaleString('en-NG', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
@@ -100,9 +100,9 @@ function ReceiptView({ receipt, onBack }) {
         </div>
 
         <div className="text-xs space-y-1.5 text-slate-600 border-t border-dashed border-slate-200 pt-3">
-          <div className="flex justify-between gap-3"><span>Client</span><strong className="text-[#0E3B40] text-right">{receipt.client_name || '—'}</strong></div>
-          <div className="flex justify-between gap-3"><span>Artisan</span><strong className="text-[#0E3B40] text-right">{receipt.artisan_name || '—'}</strong></div>
-          <div className="flex justify-between gap-3"><span>Job</span><strong className="text-[#0E3B40] text-right">{receipt.job?.title || receipt.job?.trade || '—'}</strong></div>
+          <div className="flex justify-between gap-3"><span>Client</span><strong className="text-[#0E3B40] text-right">{receipt.client_name || '-'}</strong></div>
+          <div className="flex justify-between gap-3"><span>Artisan</span><strong className="text-[#0E3B40] text-right">{receipt.artisan_name || '-'}</strong></div>
+          <div className="flex justify-between gap-3"><span>Job</span><strong className="text-[#0E3B40] text-right">{receipt.job?.title || receipt.job?.trade || '-'}</strong></div>
           {receipt.job?.trade && (
             <div className="flex justify-between gap-3"><span>Trade</span><span>{receipt.job.trade}</span></div>
           )}
@@ -211,7 +211,7 @@ export function ClientPaymentsScreen() {
       <div className="no-print">
         <Header title="Payments & Receipts" backTo="client_dash" />
       </div>
-      <main className="max-w-md mx-auto px-4 py-4 space-y-4 animate-fade-in">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-4 animate-fade-in">
         {receipt ? (
           <ReceiptView receipt={receipt} onBack={() => setReceipt(null)} />
         ) : loading ? (

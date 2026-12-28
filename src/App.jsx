@@ -130,7 +130,7 @@ const PENDING_PRO_REFERENCE_KEY = 'artiva_pending_pro_reference';
 const PENDING_MATERIALS_REFERENCE_KEY = 'artiva_pending_materials_reference';
 
 // Read the payment status the server reports, wherever it nests it. The
-// verify response's own `success` flag is not proof of payment — only an
+// verify response's own `success` flag is not proof of payment, only an
 // explicit paid/held status from the server counts as paid.
 function paymentStatusFrom(data) {
   const candidates = [
@@ -275,7 +275,7 @@ export function AppContent() {
         } else if (status && ['failed', 'abandoned', 'cancelled', 'canceled', 'reversed', 'declined'].includes(status)) {
           setPaymentReturn({
             tone: 'error',
-            message: `The server reports this payment as ${status}. No funds were confirmed for the job — you can try paying again from your dashboard.`,
+            message: `The server reports this payment as ${status}. No funds were confirmed for the job, you can try paying again from your dashboard.`,
           });
           showToast('Payment was not completed.', 'error');
           navigateTo(dashboard);
@@ -288,7 +288,7 @@ export function AppContent() {
         } else if (status && ['pending', 'processing', 'ongoing', 'queued', 'initialized'].includes(status)) {
           setPaymentReturn({
             tone: 'info',
-            message: 'Your payment is still pending confirmation from the server. Check your dashboard shortly — do not pay again yet.',
+            message: 'Your payment is still pending confirmation from the server. Check your dashboard shortly, do not pay again yet.',
           });
           showToast('Payment pending confirmation.', 'info');
           navigateTo(dashboard);
@@ -303,7 +303,7 @@ export function AppContent() {
       } catch (error) {
         setPaymentReturn({
           tone: 'error',
-          message: `Payment verification failed${error?.message ? `: ${error.message}` : ''}. The payment has not been confirmed — do not pay again until you have checked your dashboard or contacted support.`,
+          message: `Payment verification failed${error?.message ? `: ${error.message}` : ''}. The payment has not been confirmed, do not pay again until you have checked your dashboard or contacted support.`,
         });
         showToast('Payment verification failed.', 'error');
         navigateTo(dashboard);
@@ -312,8 +312,8 @@ export function AppContent() {
   }, [authReady, currentUser, navigateTo, showToast]);
 
   // Artiva Pro checkout returns with ?pro_reference= (distinct from the
-  // escrow ?reference=). Verify it with the server — only an explicit
-  // success from the server counts as subscribed — then land on the Pro
+  // escrow ?reference=). Verify it with the server, only an explicit
+  // success from the server counts as subscribed, then land on the Pro
   // screen showing the resulting status/period end.
   useEffect(() => {
     if (!authReady) return;
@@ -355,7 +355,7 @@ export function AppContent() {
           showToast('Artiva Pro is active. Welcome to Pro!', 'success');
         } else {
           showToast(
-            `Artiva Pro payment status: ${result?.status || 'unconfirmed'}. It has not been confirmed as active — check your Pro screen before paying again.`,
+            `Artiva Pro payment status: ${result?.status || 'unconfirmed'}. It has not been confirmed as active, check your Pro screen before paying again.`,
             'info'
           );
         }
@@ -451,7 +451,7 @@ export function AppContent() {
         return (
           <div className="min-h-screen bg-[#F4F8F8] flex items-center justify-center px-4">
             <div className="bg-white p-6 rounded-3xl border border-slate-200 max-w-sm text-center space-y-3">
-              <h1 className="font-extrabold text-[#0E3B40]">403 — {ADMIN_HOST_LABELS[adminKind]} only</h1>
+              <h1 className="font-extrabold text-[#0E3B40]">403, {ADMIN_HOST_LABELS[adminKind]} only</h1>
               <p className="text-sm text-slate-600">{adminKind === 'superadmin'
                 ? 'This site is for the Artiva super admin only. Your account does not have the super admin role.'
                 : 'This site is for Artiva admins with an allocated role. Your account does not have one.'}</p>
@@ -473,7 +473,7 @@ export function AppContent() {
       return (
         <div className="min-h-screen bg-[#F4F8F8] flex items-center justify-center px-4">
           <div className="bg-white p-6 rounded-3xl border border-slate-200 max-w-sm text-center space-y-3">
-            <h1 className="font-extrabold text-[#0E3B40]">403 — section not allocated to you</h1>
+            <h1 className="font-extrabold text-[#0E3B40]">403, section not allocated to you</h1>
             <p className="text-sm text-slate-600">This admin section requires the {needed || 'super admin'} role. Ask a super admin to allocate it to your account.</p>
             <button type="button" onClick={() => navigateTo('admin_dash')} className="min-h-[44px] bg-[#147A84] text-white font-bold px-4 py-2 rounded-xl">Back to my admin sections</button>
           </div>

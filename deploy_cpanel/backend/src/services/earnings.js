@@ -7,7 +7,7 @@ const { toIso } = require('../utils/helpers');
  * Artisan earnings / payout history and client payments / receipts.
  *
  * Everything is derived from stored payment, job, proforma and dispute
- * records — nothing is invented. Amounts are computed in integer kobo and
+ * records, nothing is invented. Amounts are computed in integer kobo and
  * also returned as naira numbers. Legacy payments missing core amounts
  * (jobValue / amount) are flagged `incomplete` and excluded from totals;
  * missing breakdown fields (commission / artisanLabor / platformFee) are

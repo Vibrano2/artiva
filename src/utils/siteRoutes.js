@@ -104,7 +104,7 @@ export const screenMetadata = {
     description: 'Learn how Artiva connects clients and approved artisans and tracks job-specific payments.',
   },
   become_artisan: {
-    title: 'Become an Artisan — Grow Your Trade Business | Artiva',
+    title: 'Become an Artisan, Grow Your Trade Business | Artiva',
     description: 'Join Artiva as a skilled artisan and receive direct local job opportunities with protected payments.',
   },
   jobs_board: {
@@ -189,7 +189,7 @@ export const screenMetadata = {
   },
   public_directory: {
     title: 'Verified Artisans | Artiva',
-    description: 'Browse verified local artisans on Artiva — ratings, completed jobs and protected escrow payment.',
+    description: 'Browse verified local artisans on Artiva, ratings, completed jobs and protected escrow payment.',
   },
   catalogue: {
     title: 'Fixed-Price Services | Artiva',

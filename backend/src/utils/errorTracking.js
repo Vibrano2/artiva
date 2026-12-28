@@ -30,7 +30,7 @@ function scrub(value) {
   return out.slice(0, 4000);
 }
 
-/** Parse https://<publicKey>@<host>/<projectId> — returns null if invalid. */
+/** Parse https://<publicKey>@<host>/<projectId>, returns null if invalid. */
 function parseDsn(dsn) {
   try {
     const url = new URL(dsn);

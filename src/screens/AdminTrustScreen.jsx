@@ -11,11 +11,11 @@ import { ApiService } from '../services';
  * Admin trust management: tier distribution, near-promotion/demotion
  * lists, artisan list with detail panel for background-check attestation
  * and manual tier override (reason + expiry, audit-logged server-side).
- * Override detail is internal — clients and artisans never see it.
+ * Override detail is internal, clients and artisans never see it.
  */
 
 const inputClass = 'w-full p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden';
-const labelClass = 'block text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1';
+const labelClass = 'block text-xs font-bold text-slate-600 uppercase tracking-widest mb-1';
 
 function ArtisanRow({ row, onSelect, extra }) {
   return (
@@ -27,20 +27,20 @@ function ArtisanRow({ row, onSelect, extra }) {
       <span className="flex items-center justify-between gap-2">
         <span className="min-w-0">
           <span className="block text-sm font-bold text-[#0E3B40] truncate">{row.name}</span>
-          <span className="block text-[11px] font-semibold text-slate-500">
+          <span className="block text-xs font-semibold text-slate-600">
             {row.trade}
-            {row.stats ? ` • ${row.stats.completed_jobs} jobs • ${row.stats.rating ?? '—'} rating • ${row.stats.review_count} reviews` : ' • not computed yet'}
+            {row.stats ? ` • ${row.stats.completed_jobs} jobs • ${row.stats.rating ?? '-'} rating • ${row.stats.review_count} reviews` : ' • not computed yet'}
           </span>
         </span>
         <TierChip tier={row.tier} label={row.tier_label} />
       </span>
       {(row.computed_tier && row.computed_tier !== row.tier) && (
-        <span className="block text-[11px] font-bold text-amber-700 mt-1">
-          Computed tier: {row.computed_tier} (override active — internal only)
+        <span className="block text-xs font-bold text-amber-700 mt-1">
+          Computed tier: {row.computed_tier} (override active, internal only)
         </span>
       )}
       {row.background_check?.active && (
-        <span className="block text-[11px] font-semibold text-emerald-700 mt-0.5">
+        <span className="block text-xs font-semibold text-emerald-700 mt-0.5">
           Background check recorded, valid until {String(row.background_check.expires_at || '').slice(0, 10)}
         </span>
       )}
@@ -109,14 +109,14 @@ export function AdminTrustScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title="Trust tiers" backTo="admin_dash" />
-      <main className="max-w-md mx-auto px-4 py-5 space-y-5">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-5 space-y-5">
         <div>
           <h1 className="text-xl font-bold text-[#0E3B40] flex items-center gap-2">
             <Trophy className="w-5 h-5 text-[#147A84]" /> Trust tiers &amp; badges
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Computed from completed jobs, ratings and disputes. Background checks
-            and overrides are admin attestations — recorded with reason and expiry,
+            and overrides are admin attestations, recorded with reason and expiry,
             never shown as a provider integration.
           </p>
         </div>
@@ -128,7 +128,7 @@ export function AdminTrustScreen() {
         ) : loadError ? (
           <div className="bg-white rounded-3xl border border-slate-200/80 p-6 text-center space-y-3">
             <p className="text-sm text-slate-600">{loadError}</p>
-            <button type="button" onClick={load} className="px-5 py-2.5 rounded-xl bg-[#147A84] text-white text-xs font-bold btn-press">
+            <button type="button" onClick={load} className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#147A84] text-white text-xs font-bold btn-press">
               Try again
             </button>
           </div>
@@ -138,12 +138,12 @@ export function AdminTrustScreen() {
               {(data.distribution_labels || []).map((row) => (
                 <div key={row.tier} className="bg-white rounded-2xl border border-slate-200/80 p-3 text-center">
                   <p className="text-lg font-extrabold text-[#0E3B40]">{row.count}</p>
-                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{row.label}</p>
+                  <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">{row.label}</p>
                 </div>
               ))}
               <div className="bg-white rounded-2xl border border-slate-200/80 p-3 text-center">
                 <p className="text-lg font-extrabold text-[#0E3B40]">{data.total_artisans}</p>
-                <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Total artisans</p>
+                <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">Total artisans</p>
               </div>
             </section>
 
@@ -158,7 +158,7 @@ export function AdminTrustScreen() {
                     row={row}
                     onSelect={openDetail}
                     extra={(
-                      <span className="block text-[11px] text-slate-500 mt-1">
+                      <span className="block text-xs text-slate-600 mt-1">
                         Close to {row.next_tier_label}: {row.unmet.map((u) => u.label).join(', ')}
                       </span>
                     )}
@@ -178,7 +178,7 @@ export function AdminTrustScreen() {
                     row={row}
                     onSelect={openDetail}
                     extra={row.risks.map((risk) => (
-                      <span key={risk} className="block text-[11px] text-amber-700 mt-0.5">{risk}</span>
+                      <span key={risk} className="block text-xs text-amber-700 mt-0.5">{risk}</span>
                     ))}
                   />
                 ))}
@@ -189,7 +189,7 @@ export function AdminTrustScreen() {
               <h2 className="text-sm font-bold text-[#0E3B40]">All artisans ({data.artisans_total})</h2>
               <div className="flex gap-2">
                 <label className="flex-1 flex items-center gap-2 bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5">
-                  <Search className="w-4 h-4 text-slate-500" />
+                  <Search className="w-4 h-4 text-slate-600" />
                   <input
                     value={search} onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search name or trade"
@@ -210,7 +210,7 @@ export function AdminTrustScreen() {
               {data.artisans?.length ? data.artisans.map((row) => (
                 <ArtisanRow key={row.artisan_id} row={row} onSelect={openDetail} />
               )) : (
-                <p className="text-sm text-slate-500 bg-white rounded-2xl border border-slate-200/80 p-5 text-center">
+                <p className="text-sm text-slate-600 bg-white rounded-2xl border border-slate-200/80 p-5 text-center">
                   No artisans match this filter.
                 </p>
               )}
@@ -224,7 +224,7 @@ export function AdminTrustScreen() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-bold text-[#0E3B40]">{detail?.name || 'Loading…'}</h2>
-                  <p className="text-xs font-semibold text-slate-500">{detail?.trade}</p>
+                  <p className="text-xs font-semibold text-slate-600">{detail?.trade}</p>
                 </div>
                 <button
                   type="button" onClick={() => setDetail(null)} aria-label="Close"
@@ -242,7 +242,7 @@ export function AdminTrustScreen() {
                 <>
                   <div className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Displayed tier</span>
+                      <span className="text-xs font-bold text-slate-600 uppercase tracking-wider">Displayed tier</span>
                       <TierChip tier={trust.tier} label={trust.tier_label} />
                     </div>
                     <p className="text-xs text-slate-600">
@@ -250,18 +250,18 @@ export function AdminTrustScreen() {
                       {trust.override_active ? ' • override active (internal only)' : ''}
                     </p>
                     <p className="text-xs text-slate-600">
-                      {trust.stats.completed_jobs} jobs • {trust.stats.rating ?? '—'} rating
+                      {trust.stats.completed_jobs} jobs • {trust.stats.rating ?? '-'} rating
                       ({trust.stats.review_count} reviews) • dispute rate {((trust.stats.dispute_rate || 0) * 100).toFixed(1)}%
                       • {trust.stats.favorites_count} favourites • {trust.stats.repeat_bookings} repeat bookings
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {(trust.earned_badges || []).map((badge) => (
-                        <span key={badge.id} title={badge.criteria} className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold">
+                        <span key={badge.id} title={badge.criteria} className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
                           {badge.label}
                         </span>
                       ))}
                       {!trust.earned_badges?.length && (
-                        <span className="text-[11px] text-slate-500 font-semibold">No badges earned yet</span>
+                        <span className="text-xs text-slate-600 font-semibold">No badges earned yet</span>
                       )}
                     </div>
                     <button
@@ -286,7 +286,7 @@ export function AdminTrustScreen() {
                           ? <span className="block mt-1">Provider note (internal): {detail.background_check.provider_note}</span> : null}
                       </p>
                     ) : (
-                      <p className="text-xs text-slate-500">No background check recorded.</p>
+                      <p className="text-xs text-slate-600">No background check recorded.</p>
                     )}
                     <div>
                       <label className={labelClass} htmlFor="bg-check-type">Check type</label>
@@ -358,7 +358,7 @@ export function AdminTrustScreen() {
                         <span className="block mt-1">Reason: {detail.tier_override.reason}</span>
                       </p>
                     ) : (
-                      <p className="text-xs text-slate-500">No override. The computed tier is displayed.</p>
+                      <p className="text-xs text-slate-600">No override. The computed tier is displayed.</p>
                     )}
                     <div className="grid grid-cols-2 gap-2">
                       <div>
@@ -417,14 +417,14 @@ export function AdminTrustScreen() {
                     <div className="bg-white rounded-2xl border border-slate-200/80 p-4 space-y-2">
                       <h3 className="text-sm font-bold text-[#0E3B40]">History &amp; audit</h3>
                       {(trust.history || []).slice().reverse().map((entry, i) => (
-                        <p key={`h-${i}`} className="text-[11px] text-slate-600">
-                          {String(entry.at || '').slice(0, 10)} • {entry.from || '—'} → {entry.to} ({entry.reason})
+                        <p key={`h-${i}`} className="text-xs text-slate-600">
+                          {String(entry.at || '').slice(0, 10)} • {entry.from || '-'} → {entry.to} ({entry.reason})
                         </p>
                       ))}
                       {(detail.audit_log || []).map((entry) => (
-                        <p key={entry.id} className="text-[11px] text-slate-500">
+                        <p key={entry.id} className="text-xs text-slate-600">
                           {String(entry.created_at || '').slice(0, 10)} • {entry.action}
-                          {entry.reason ? ` — ${entry.reason}` : ''}
+                          {entry.reason ? `, ${entry.reason}` : ''}
                         </p>
                       ))}
                     </div>

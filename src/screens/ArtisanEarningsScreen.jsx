@@ -25,9 +25,9 @@ const STATUS_LABELS = {
 };
 
 function formatDate(iso) {
-  if (!iso) return '—';
+  if (!iso) return '-';
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
+  return Number.isNaN(d.getTime()) ? '-' : d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 function SummaryCard({ icon: Icon, label, value, sub, className }) {
@@ -76,7 +76,7 @@ export function ArtisanEarningsScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title="Earnings & Payouts" backTo="artisan_dash" />
-      <main className="max-w-md mx-auto px-4 py-4 space-y-5 animate-fade-in">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-5 animate-fade-in">
         {loading && !earnings ? (
           <SkeletonLoader type="metrics" />
         ) : error && !earnings ? (

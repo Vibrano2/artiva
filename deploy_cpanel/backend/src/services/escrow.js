@@ -570,7 +570,7 @@ const EscrowService = {
   },
 
   /**
-   * Transactional, idempotent mark-paid. Validates cash amount (kobo —
+   * Transactional, idempotent mark-paid. Validates cash amount (kobo
    * gross minus promo minus wallet), currency and payable state; claims the
    * promo redemption and debits the wallet reservation in the same
    * transaction. A replay after refund/release can never resurrect payment.
@@ -632,7 +632,7 @@ const EscrowService = {
    * Release escrow to the artisan: held − proforma disbursed − ₦500 fee − snapshotted commission (10% Free / Pro rate)
    * (= jobValue − commission − disbursed, existing logic). Transactional claim
    * HELD→RELEASING→RELEASED with a deterministic transfer reference: pays exactly once.
-   * actor: { uid, isAdmin } — client owner or admin. Job must be completed, unless
+   * actor: { uid, isAdmin }, client owner or admin. Job must be completed, unless
    * opts.completeTransition (the /complete endpoint completing + releasing in one step).
    */
   async releaseEscrowPayout(jobId, actor, opts = {}) {

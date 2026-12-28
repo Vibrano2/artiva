@@ -1,6 +1,6 @@
 'use strict';
 /**
- * SMTP mailer (nodemailer). First email sender in the backend — built for
+ * SMTP mailer (nodemailer). First email sender in the backend, built for
  * marketing campaigns (docs/EMAIL_CAMPAIGNS.md); transactional email (OTP,
  * password reset) stays with Firebase and must not move here casually.
  *

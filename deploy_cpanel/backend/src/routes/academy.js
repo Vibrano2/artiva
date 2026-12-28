@@ -37,7 +37,7 @@ router.post('/modules/:moduleId/quiz', asyncHandler(async (req, res) => {
     success: true,
     message: data.passed
       ? `Passed with ${data.score_percent}%.`
-      : `Scored ${data.score_percent}% — pass mark is ${data.pass_mark}%. Review the lessons and retake after the cooldown.`,
+      : `Scored ${data.score_percent}%, pass mark is ${data.pass_mark}%. Review the lessons and retake after the cooldown.`,
     data,
   });
 }));

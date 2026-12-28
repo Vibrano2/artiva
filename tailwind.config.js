@@ -34,7 +34,7 @@ export default {
         'gold-glow': '0 0 15px rgba(250, 184, 4, 0.4)',
       },
       backgroundImage: {
-        'splash-radial': 'radial-gradient(circle at center, #184E53 0%, #1A5B61 50%, #0B3033 100%)',
+        'splash-radial': 'radial-gradient(circle at 50% 0%, #0E3B40 0%, #08222B 55%, #06151F 100%)',
         'primary-gradient': 'linear-gradient(135deg, #147A84 0%, #0E5C63 100%)',
         'gold-gradient': 'linear-gradient(135deg, #FDC80B 0%, #FAB804 50%, #D59F0F 100%)',
       },

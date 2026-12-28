@@ -14,7 +14,7 @@ const Organizations = require('./organizations');
 /**
  * Public artisan profiles + SEO.
  *
- * Privacy contract: the public payload/HTML is built field-by-field here —
+ * Privacy contract: the public payload/HTML is built field-by-field here
  * never by spreading the stored profile. Phone, email, bank details, NIN,
  * ID documents and exact address are never read into a public response
  * (privateArtisans is not touched at all), and contact details that an
@@ -31,7 +31,7 @@ const Organizations = require('./organizations');
  * - artisanProfiles: publicSlug, publicProfileOptOut, bio, serviceAreas[],
  *   portfolioPhotos[] (uploads/artisan-photos/* paths or https URLs, max 12;
  *   falls back to legacy work_photos), profileViews (counter).
- * - profileViewDedupe/{sha256(date|artisanId|ip|ua)} — hash only, no PII;
+ * - profileViewDedupe/{sha256(date|artisanId|ip|ua)}, hash only, no PII;
  *   a visitor counts once per artisan per day.
  * - jobs: source ('public_profile'), sourceArtisanId, sourceArtisanSlug
  *   for booking attribution (direct hire and catalogue bookings alike).
@@ -41,7 +41,7 @@ const Organizations = require('./organizations');
  * frontend .htaccess routes crawlers to these endpoints and everyone else
  * to the SPA (see public/.htaccess + docs/PUBLIC_PROFILES_SEO.md).
  * AggregateRating is emitted only when real reviews exist; response-time
- * is computed from real accept timestamps or omitted — never fabricated.
+ * is computed from real accept timestamps or omitted, never fabricated.
  */
 
 const now = () => fb.FieldValue.serverTimestamp();
@@ -622,7 +622,7 @@ async function landingData(tradeSlug, citySlug) {
 
 /**
  * Count a profile view, deduped per visitor per day. Only a hash of
- * date|artisan|ip|user-agent is stored — no IP or user-agent PII.
+ * date|artisan|ip|user-agent is stored, no IP or user-agent PII.
  */
 async function recordView(rawSlug, { ip = '', userAgent = '', viewerUid = null } = {}) {
   const resolved = await resolveSlug(rawSlug);
@@ -1069,7 +1069,7 @@ async function renderArtisanHtml(rawSlug) {
   const { profile, redirectedFrom } = result;
   if (redirectedFrom) return { status: 301, redirect: `/artisan/${profile.slug}` };
   const place = [profile.service_areas[0], profile.city].filter(Boolean).join(', ');
-  const title = `${profile.name} — ${profile.trade}${profile.city ? ` in ${profile.city}` : ''} | Artiva`;
+  const title = `${profile.name}, ${profile.trade}${profile.city ? ` in ${profile.city}` : ''} | Artiva`;
   const description = profile.bio
     || `Hire ${profile.name}, a verified ${profile.trade}${place ? ` serving ${place}` : ''}, `
       + `on Artiva with protected escrow payment.${profile.review_count
@@ -1087,7 +1087,7 @@ async function renderArtisanHtml(rawSlug) {
       address: { '@type': 'PostalAddress', addressLocality: profile.city, addressCountry: 'NG' },
     } : {}),
     ...(profile.service_areas.length ? { areaServed: profile.service_areas } : {}),
-    // Only with real reviews — never an invented rating.
+    // Only with real reviews, never an invented rating.
     ...(profile.review_count > 0 ? {
       aggregateRating: {
         '@type': 'AggregateRating',
@@ -1121,7 +1121,7 @@ async function renderArtisanHtml(rawSlug) {
   const servicesHtml = profile.catalogue_services.length
     ? `<section><h2>Fixed-price services</h2><ul>${profile.catalogue_services.map((s) => (
       `<li><a href="${escapeHtml(canonicalUrl(s.url))}">${escapeHtml(s.title)}</a>`
-      + ` — ₦${Number(s.base_price).toLocaleString('en-NG')}</li>`)).join('')}</ul></section>`
+      + `, ₦${Number(s.base_price).toLocaleString('en-NG')}</li>`)).join('')}</ul></section>`
     : '';
   const bodyHtml = `<main>
 <h1>${escapeHtml(profile.name)}</h1>
@@ -1137,7 +1137,7 @@ ${profile.availability.label ? `<li>${escapeHtml(profile.availability.label)}</l
 </ul>
 ${servicesHtml}
 ${reviewsHtml}
-<p><a href="${escapeHtml(profile.canonical_url)}">Hire ${escapeHtml(profile.name)} on Artiva</a> — payment is held in escrow until the job is done.</p>
+<p><a href="${escapeHtml(profile.canonical_url)}">Hire ${escapeHtml(profile.name)} on Artiva</a>, payment is held in escrow until the job is done.</p>
 </main>`;
   return {
     status: 200,
@@ -1153,7 +1153,7 @@ async function renderLandingHtml(tradeSlug, citySlug) {
     if (err.status === 404) return { status: 404, html: notFoundHtml() };
     throw err;
   }
-  const title = `${landing.trade} in ${landing.city} — Verified Artisans | Artiva`;
+  const title = `${landing.trade} in ${landing.city}, Verified Artisans | Artiva`;
   const description = `Find verified ${landing.trade} artisans in ${landing.city} on Artiva. `
     + `${landing.stats.artisan_count} verified artisan${landing.stats.artisan_count === 1 ? '' : 's'}`
     + `${landing.stats.review_count ? `, rated ${landing.stats.average_rating}/5 from ${landing.stats.review_count} reviews` : ''}, `
@@ -1186,12 +1186,12 @@ async function renderLandingHtml(tradeSlug, citySlug) {
 <p>${escapeHtml(description)}</p>
 <section><h2>Verified artisans</h2><ul>${landing.artisans.map((a) => (
     `<li><a href="${escapeHtml(canonicalUrl(a.url))}">${escapeHtml(a.name)}</a>`
-    + `${a.review_count ? ` — ${escapeHtml(a.rating)}/5 (${escapeHtml(a.review_count)} reviews)` : ''}`
+    + `${a.review_count ? `, ${escapeHtml(a.rating)}/5 (${escapeHtml(a.review_count)} reviews)` : ''}`
     + ` · ${escapeHtml(a.completed_jobs)} completed jobs</li>`)).join('')}</ul></section>
 ${landing.catalogue_services.length ? `<section><h2>Fixed-price services</h2><ul>${landing.catalogue_services.map((s) => (
     `<li><a href="${escapeHtml(canonicalUrl(s.url))}">${escapeHtml(s.title)}</a>`
-    + ` — ₦${Number(s.base_price).toLocaleString('en-NG')}</li>`)).join('')}</ul></section>` : ''}
-<p><a href="${escapeHtml(landing.canonical_url)}">Book on Artiva</a> — payment is held in escrow until the job is done.</p>
+    + `, ₦${Number(s.base_price).toLocaleString('en-NG')}</li>`)).join('')}</ul></section>` : ''}
+<p><a href="${escapeHtml(landing.canonical_url)}">Book on Artiva</a>, payment is held in escrow until the job is done.</p>
 </main>`;
   return {
     status: 200,
@@ -1215,7 +1215,7 @@ async function renderCatalogueHtml(rawSlug) {
   const view = Catalogue.serviceView(id, service);
   const canonical = canonicalUrl(`/catalogue/${view.slug}`);
   const cities = view.cities_served.length ? ` in ${view.cities_served.join(', ')}` : '';
-  const title = `${view.title}${cities} — ₦${Number(view.base_price).toLocaleString('en-NG')} | Artiva`;
+  const title = `${view.title}${cities}, ₦${Number(view.base_price).toLocaleString('en-NG')} | Artiva`;
   const description = view.description
     || `Book ${view.title}${cities} at a fixed price on Artiva, with protected escrow payment.`;
   const jsonLd = {
@@ -1244,7 +1244,7 @@ async function renderCatalogueHtml(rawSlug) {
 ${view.description ? `<p>${escapeHtml(view.description)}</p>` : ''}
 ${list('Included', view.inclusions)}
 ${list('Not included', view.exclusions)}
-<p><a href="${escapeHtml(canonical)}">Book this service on Artiva</a> — payment is held in escrow until the job is done.</p>
+<p><a href="${escapeHtml(canonical)}">Book this service on Artiva</a>, payment is held in escrow until the job is done.</p>
 </main>`;
   return {
     status: 200,

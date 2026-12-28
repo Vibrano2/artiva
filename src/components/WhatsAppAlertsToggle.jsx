@@ -56,7 +56,7 @@ export function WhatsAppAlertsToggle() {
                 ? 'Add a phone number to your profile to receive WhatsApp alerts.'
                 : prefs.whatsappConfigured
                   ? 'Matches, escrow, arrival and payout alerts on WhatsApp. Reply STOP anytime.'
-                  : 'Coming soon — alerts stay in-app until WhatsApp is switched on.'}
+                  : 'Coming soon, alerts stay in-app until WhatsApp is switched on.'}
         </p>
         {error && (
           <button onClick={load} className="text-[11px] font-bold text-[#147A84] mt-1 btn-press">

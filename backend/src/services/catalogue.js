@@ -14,7 +14,7 @@ const { sanitizeAttribution } = require('../utils/attribution');
  *
  * Admin defines services at a fixed price (integer kobo). A client books:
  * the price (base + selected add-ons) is SNAPSHOT-frozen on the job, and
- * eligible artisans are invited — verified, available, trade-matched,
+ * eligible artisans are invited, verified, available, trade-matched,
  * serving the booking city, and OPTED IN to catalogue work (per-service
  * opt-out respected). First accept wins transactionally at the catalogue
  * price; the job then flows through the normal escrow checkout (promo /
@@ -28,10 +28,10 @@ const { sanitizeAttribution } = require('../utils/attribution');
  * taken before an artisan accepts, so expiry never holds client funds.
  *
  * Collections:
- * - catalogueServices/{slug} — doc id IS the slug (unique by construction;
+ * - catalogueServices/{slug}, doc id IS the slug (unique by construction;
  *   slug is immutable after creation, like promo codes). Seeded examples
  *   are INACTIVE drafts flagged isExample with example prices the owner
- *   must edit/activate — never live by default, no fake claims.
+ *   must edit/activate, never live by default, no fake claims.
  * - catalogueInvites/{jobId}_{artisanId} {jobId, artisanId, clientId,
  *   serviceId, status invited|accepted|declined|filled|expired|closed}
  *
@@ -42,7 +42,7 @@ const { sanitizeAttribution } = require('../utils/attribution');
  * in naira, so escrow math is identical to every other job.
  *
  * Artisan opt-in lives on the public profile: catalogueOptIn (default
- * false — nobody is invited until they opt in) and
+ * false, nobody is invited until they opt in) and
  * catalogueOptOutServiceIds[].
  *
  * Org bookings (org_id + property_id): property address/city are used,
@@ -296,7 +296,7 @@ function serviceView(id, s = {}, { admin = false } = {}) {
     add_ons: addOns,
     is_example: s.isExample === true,
     ...(s.isExample ? {
-      example_note: 'Example draft with placeholder pricing — the owner must review the price and scope before activating.',
+      example_note: 'Example draft with placeholder pricing, the owner must review the price and scope before activating.',
     } : {}),
     ...(admin ? {
       created_by: s.createdBy || null,
@@ -428,7 +428,7 @@ const EXAMPLE_SERVICES = [
     ],
   },
   {
-    title: 'Deep cleaning — 2-bedroom flat', trade: 'Home cleaners', category: 'Cleaning',
+    title: 'Deep cleaning, 2-bedroom flat', trade: 'Home cleaners', category: 'Cleaning',
     basePriceKobo: 3_500_000, durationMinutes: 240, sortOrder: 20,
     description: 'Top-to-bottom deep clean of a 2-bedroom flat, including kitchen degreasing and bathroom descaling.',
     inclusions: ['All rooms dusted, swept and mopped', 'Kitchen surfaces and cooker degreased', 'Bathrooms descaled and sanitised', 'Windows cleaned inside'],
@@ -532,7 +532,7 @@ const EXAMPLE_SERVICES = [
     ],
   },
   {
-    title: 'Interior painting — one room', trade: 'Painters', category: 'Painting',
+    title: 'Interior painting, one room', trade: 'Painters', category: 'Painting',
     basePriceKobo: 4_500_000, durationMinutes: 360, sortOrder: 120,
     description: 'Paint the walls of one standard room (up to about 4m x 4m), two coats, furniture covered and edges taped.',
     inclusions: ['Surface prep and minor crack filling', 'Two coats of paint (paint included)', 'Furniture covering and cleanup'],
@@ -800,7 +800,7 @@ function bookingCityOf(body, location, service) {
 
 /**
  * Book a catalogue service: freeze the price snapshot on a new job and
- * invite eligible artisans. No payment is taken here — checkout happens
+ * invite eligible artisans. No payment is taken here, checkout happens
  * after an artisan accepts, through the normal escrow flow.
  */
 async function bookService(idOrSlug, uid, body = {}, nowDate = new Date()) {
@@ -832,7 +832,7 @@ async function bookService(idOrSlug, uid, body = {}, nowDate = new Date()) {
     if (!city) {
       throw new ApiError(
         400,
-        `Please include your city — this service is currently offered in: ${cities.join(', ')}.`,
+        `Please include your city, this service is currently offered in: ${cities.join(', ')}.`,
         'CITY_REQUIRED',
         { cities_served: cities },
       );

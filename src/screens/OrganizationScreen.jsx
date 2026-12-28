@@ -153,7 +153,7 @@ export function OrganizationScreen({ inviteToken = null }) {
     return (
       <div className="min-h-screen bg-[#F4F8F8] pb-12">
         <Header title={t('org.title')} backTo="home" />
-        <main className="max-w-md mx-auto px-4 py-8 space-y-4">
+        <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-8 space-y-4">
           <div className={cardCls}>
             <Building2 className="w-8 h-8 text-[#147A84]" />
             {inviteError && <p className="text-sm text-red-600 font-semibold">{inviteError}</p>}
@@ -229,7 +229,7 @@ export function OrganizationScreen({ inviteToken = null }) {
           >
             <option value="">{t('org.personal')}</option>
             {orgs.map((o) => (
-              <option key={o.id} value={o.id}>{o.name} — {o.my_role}</option>
+              <option key={o.id} value={o.id}>{o.name}, {o.my_role}</option>
             ))}
           </select>
           {org && (
@@ -744,7 +744,7 @@ export function OrganizationScreen({ inviteToken = null }) {
                     <style>{'@media print { body * { visibility: hidden; } #org-statement, #org-statement * { visibility: visible; } #org-statement { position: absolute; inset: 0; border: none; } }'}</style>
                     <div>
                       <h2 className="text-lg font-extrabold text-[#0E3B40]">
-                        {statement.organisation.name} — {t('org.statement')} {statement.month}
+                        {statement.organisation.name}, {t('org.statement')} {statement.month}
                       </h2>
                       <p className="text-xs text-slate-500 mt-1">{statement.note}</p>
                     </div>
@@ -789,7 +789,7 @@ export function OrganizationScreen({ inviteToken = null }) {
                         <tbody>
                           {statement.lines.map((line) => (
                             <tr key={line.job_id} className="border-t border-slate-100 text-slate-700">
-                              <td className="py-1.5 pr-2 font-semibold">{line.property_name || '—'}</td>
+                              <td className="py-1.5 pr-2 font-semibold">{line.property_name || '-'}</td>
                               <td className="py-1.5 pr-2">{line.trade}</td>
                               <td className="py-1.5 pr-2">{line.status} / {line.escrow_status}</td>
                               <td className="py-1.5 pr-2 text-right">{naira(line.job_value_kobo)}</td>

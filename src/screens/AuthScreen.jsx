@@ -359,9 +359,9 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
         />
         <span className="text-sm text-[#444] leading-6">
           <label htmlFor="auth-ndpr-consent" className="cursor-pointer">I agree to</label>{' '}
-          <a href="/terms" onClick={(e) => { e.preventDefault(); navigateTo('terms'); }} className="font-bold underline text-[#0E5C63]">Artiva's Terms</a>
+          <a href="/terms" onClick={(e) => { e.preventDefault(); navigateTo('terms'); }} className="font-bold underline text-[#0E5C63] inline-block py-2 -my-2">Artiva's Terms</a>
           {' '}and{' '}
-          <a href="/privacy" onClick={(e) => { e.preventDefault(); navigateTo('privacy'); }} className="font-bold underline text-[#0E5C63]">Privacy Policy</a>.
+          <a href="/privacy" onClick={(e) => { e.preventDefault(); navigateTo('privacy'); }} className="font-bold underline text-[#0E5C63] inline-block py-2 -my-2">Privacy Policy</a>.
         </span>
       </div>
       <Turnstile key={turnstileKey} action="auth" />
@@ -398,7 +398,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
   );
 
   return (
-    <div className="min-h-screen bg-[#0E3B40] flex flex-col justify-between relative overflow-hidden">
+    <div className="min-h-screen bg-[#06151F] flex flex-col justify-between relative overflow-hidden">
 
       <div className="relative z-30">
         <Header backTo="onboarding" />
@@ -410,7 +410,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
 
       <main className="max-w-md mx-auto w-full px-4 py-8 flex-1 flex flex-col justify-center relative z-20">
         <div 
-          className="bg-white/55 backdrop-blur-[6px] p-11 pb-9 rounded-[18px] text-center transition-all duration-800 ease-in-out"
+          className="bg-white p-6 sm:p-11 pb-7 sm:pb-9 shadow-2xl rounded-[18px] text-center transition-all duration-800 ease-in-out"
           style={{
             boxShadow: '0 24px 60px rgba(0, 0, 0, 0.18)',
             opacity: 1,
@@ -435,7 +435,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
           </div>
 
           {step === 1 && (
-            <div className="relative flex bg-white/40 p-1 rounded-xl mb-6 shadow-xs border border-white/50">
+            <div className="relative flex bg-slate-100 p-1 rounded-xl mb-6 shadow-xs border border-slate-200">
               <span aria-hidden="true" className="tab-slide absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg bg-[#147A84] shadow-xs" style={{ transform: authMode === 'login' ? 'translateX(100%)' : 'translateX(0)' }} />
               <button
                 onClick={() => setAuthMode('signup')}
@@ -506,7 +506,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
                 type="button"
                 onClick={handleResendVerification}
                 disabled={loading}
-                className="w-full p-[14px] text-[15px] font-bold text-[#147A84] bg-white border-[1.5px] border-[#147A84] rounded-[10px] cursor-pointer transition-all hover:bg-[#147A84]/5 disabled:opacity-50 flex justify-center items-center gap-2"
+                className="min-h-[44px] w-full p-[14px] text-[15px] font-bold text-[#147A84] bg-white border-[1.5px] border-[#147A84] rounded-[10px] cursor-pointer transition-all hover:bg-[#147A84]/5 disabled:opacity-50 flex justify-center items-center gap-2"
               >
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-[#147A84] border-t-transparent rounded-full animate-spin" />
@@ -526,7 +526,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
             </div>
           ) : step === 1 ? (
             <>
-            <div className="relative flex bg-white/40 p-1 rounded-xl mb-6 shadow-xs border border-white/50" role="tablist" aria-label="Sign-in method">
+            <div className="relative flex bg-slate-100 p-1 rounded-xl mb-6 shadow-xs border border-slate-200" role="tablist" aria-label="Sign-in method">
               <span aria-hidden="true" className="tab-slide absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-lg bg-[#147A84] shadow-xs" style={{ transform: method === 'phone' ? 'translateX(100%)' : 'translateX(0)' }} />
               <button
                 onClick={() => { setMethod('email'); setError(null); setNotice(null); }}
@@ -543,7 +543,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
                 onClick={() => { if (!phoneAuthEnabled) return; setMethod('phone'); setError(null); setNotice(null); }}
                 disabled={!phoneAuthEnabled}
                 aria-disabled={!phoneAuthEnabled}
-                className={`relative z-10 flex-1 min-h-[44px] py-2.5 text-sm font-bold rounded-lg transition-colors btn-press ${
+                className={`relative z-10 flex-1 min-h-[44px] py-2.5 px-1 text-sm font-bold rounded-lg transition-colors btn-press flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 ${
                   method === 'phone' ? 'text-white' : 'text-[#6b6b6b] hover:text-[#1f1f1f]'
                 } ${!phoneAuthEnabled ? 'opacity-60 cursor-not-allowed hover:text-[#6b6b6b]' : ''}`}
                 type="button"
@@ -552,7 +552,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
               >
                 {t('auth.methodPhone')}
                 {!phoneAuthEnabled && (
-                  <span className="ml-1.5 align-middle whitespace-nowrap text-[10px] font-extrabold uppercase tracking-wide bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">
+                  <span className="align-middle whitespace-nowrap text-xs font-extrabold uppercase tracking-wide bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full">
                     {t('auth.comingSoon')}
                   </span>
                 )}
@@ -622,7 +622,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full p-[14px] text-[15px] font-bold text-white bg-[#147A84] border-none rounded-[10px] cursor-pointer transition-all hover:bg-[#0E5C63] active:translate-y-px disabled:opacity-50 mt-1.5 flex justify-center items-center gap-2 shadow-[0_4px_10px_rgba(22,133,143,0.3)]"
+                className="min-h-[44px] w-full p-[14px] text-[15px] font-bold text-white bg-[#147A84] border-none rounded-[10px] cursor-pointer transition-all hover:bg-[#0E5C63] active:translate-y-px disabled:opacity-50 mt-1.5 flex justify-center items-center gap-2 shadow-[0_4px_10px_rgba(22,133,143,0.3)]"
               >
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -664,7 +664,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full p-[14px] text-[15px] font-bold text-white bg-[#147A84] border-none rounded-[10px] cursor-pointer transition-all hover:bg-[#0E5C63] active:translate-y-px disabled:opacity-50 mt-1.5 flex justify-center items-center gap-2 shadow-[0_4px_10px_rgba(22,133,143,0.3)]"
+                className="min-h-[44px] w-full p-[14px] text-[15px] font-bold text-white bg-[#147A84] border-none rounded-[10px] cursor-pointer transition-all hover:bg-[#0E5C63] active:translate-y-px disabled:opacity-50 mt-1.5 flex justify-center items-center gap-2 shadow-[0_4px_10px_rgba(22,133,143,0.3)]"
               >
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -713,7 +713,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
                     type="button"
                     onClick={handleSendOtp}
                     disabled={loading}
-                    className="font-bold hover:text-[#1f1f1f] flex items-center gap-1 transition-colors disabled:opacity-50"
+                    className="min-h-[44px] font-bold hover:text-[#1f1f1f] flex items-center gap-1 transition-colors disabled:opacity-50"
                   >
                     <RefreshCw className="w-3 h-3" /> {t('auth.resendCode')}
                   </button>
@@ -725,7 +725,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
               <button
                 type="submit"
                 disabled={loading || otp.length < 6}
-                className="w-full p-[14px] text-[15px] font-bold text-white bg-[#147A84] border-none rounded-[10px] cursor-pointer transition-all hover:bg-[#0E5C63] active:translate-y-px disabled:opacity-50 mt-1.5 flex justify-center items-center gap-2 shadow-[0_4px_10px_rgba(22,133,143,0.3)]"
+                className="min-h-[44px] w-full p-[14px] text-[15px] font-bold text-white bg-[#147A84] border-none rounded-[10px] cursor-pointer transition-all hover:bg-[#0E5C63] active:translate-y-px disabled:opacity-50 mt-1.5 flex justify-center items-center gap-2 shadow-[0_4px_10px_rgba(22,133,143,0.3)]"
               >
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -741,7 +741,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
         </div>
       </main>
 
-      <footer className="p-4 text-center text-xs text-[#595959] flex items-center justify-center gap-1.5 relative z-20 mix-blend-multiply">
+      <footer className="p-4 text-center text-xs text-white/80 flex items-center justify-center gap-1.5 relative z-20">
         <ShieldCheck className="w-4 h-4" />
         <span>Protected job payments • Life Camp, Abuja</span>
       </footer>

@@ -66,7 +66,7 @@ export function AvailabilityEditor() {
       <p className="text-[11px] text-slate-500">
         {configured
           ? 'Scheduled jobs are only matched inside these hours (Africa/Lagos).'
-          : 'Not set yet — you can be matched at any time. Set your hours so scheduled jobs fit your week.'}
+          : 'Not set yet, you can be matched at any time. Set your hours so scheduled jobs fit your week.'}
       </p>
       {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
       <div className="space-y-2">

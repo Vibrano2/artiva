@@ -58,7 +58,7 @@ const supportGuestLimiter = rateLimit({
 });
 
 // Profile/registration writes (artisan registration, profile updates):
-// 30/hour per IP+uid — generous for a human, tight for account farming.
+// 30/hour per IP+uid, generous for a human, tight for account farming.
 const profileLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false,
   keyGenerator: (req) => `${ipKeyGenerator(req.ip)}:${req.user?.uid || 'anon'}`,

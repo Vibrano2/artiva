@@ -23,7 +23,7 @@ const emptyQuestion = {
  * Admin Academy manager: completion stats, core seed, module/lesson/
  * question CRUD. Correct answers are visible here only (admin route).
  * Publishing a new core module lapses the Academy Certified badge until
- * artisans pass it — the server syncs badges and notifies artisans.
+ * artisans pass it, the server syncs badges and notifies artisans.
  */
 export function AdminAcademyScreen() {
   const { showToast } = useApp();
@@ -37,8 +37,12 @@ export function AdminAcademyScreen() {
   const [questionForm, setQuestionForm] = useState(null);
   const [editingQuestionId, setEditingQuestionId] = useState(null);
   const [busy, setBusy] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   const load = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
     try {
       const [statsData, moduleData] = await Promise.all([
         ApiService.getAdminAcademyStats(),
@@ -47,7 +51,9 @@ export function AdminAcademyScreen() {
       setStats(statsData);
       setModules(moduleData);
     } catch (err) {
-      showToast(err?.message || 'Academy admin could not be loaded.', 'error');
+      setLoadError(err?.message || 'Academy admin could not be loaded.');
+    } finally {
+      setLoading(false);
     }
   }, [showToast]);
 
@@ -113,7 +119,14 @@ export function AdminAcademyScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title="Artisan Academy" backTo="admin_dash" />
-      <main className="max-w-md mx-auto px-4 py-6 space-y-5">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-6 space-y-5">
+        {loadError && (
+          <div role="alert" className="bg-white p-5 rounded-2xl border border-red-200 text-center space-y-3">
+            <p className="text-sm font-bold text-red-700">{loadError}</p>
+            <button type="button" onClick={load} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl btn-press">Try again</button>
+          </div>
+        )}
+        {loading && <p className="text-sm text-slate-600">Loading…</p>}
         <div className="bg-slate-900 text-white p-6 rounded-3xl flex items-center gap-3">
           <GraduationCap className="w-8 h-8 text-amber-400" />
           <div>
@@ -132,14 +145,14 @@ export function AdminAcademyScreen() {
               {[
                 [stats.enrolled, 'Enrolled'],
                 [stats.certified, 'Certified'],
-                [`${stats.certification_rate ?? '—'}%`, 'Cert. rate'],
+                [`${stats.certification_rate ?? '-'}%`, 'Cert. rate'],
                 [stats.attempts, 'Quiz attempts'],
-                [`${stats.pass_rate ?? '—'}%`, 'Pass rate'],
+                [`${stats.pass_rate ?? '-'}%`, 'Pass rate'],
                 [`${stats.core_modules}/${stats.modules_published}`, 'Core / published'],
               ].map(([value, label]) => (
                 <div key={label} className="bg-slate-50 rounded-2xl py-2.5 px-1">
                   <p className="text-sm font-extrabold text-[#0E3B40]">{value}</p>
-                  <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">{label}</p>
+                  <p className="text-xs font-bold text-slate-600 uppercase tracking-wider">{label}</p>
                 </div>
               ))}
             </div>
@@ -148,12 +161,12 @@ export function AdminAcademyScreen() {
                 <li key={row.module_id} className="py-2 flex items-center gap-2">
                   <span className="flex-1 min-w-0">
                     <span className="block font-bold text-[#0E3B40] truncate">{row.title}</span>
-                    <span className="text-slate-500">
+                    <span className="text-slate-600">
                       {row.core ? 'Core · ' : ''}{row.enrolled} started · {row.completed} passed
                     </span>
                   </span>
                   <span className="font-bold text-slate-600">
-                    {row.pass_rate == null ? '—' : `${row.pass_rate}% pass`}
+                    {row.pass_rate == null ? '-' : `${row.pass_rate}% pass`}
                   </span>
                 </li>
               ))}
@@ -180,8 +193,8 @@ export function AdminAcademyScreen() {
               <Plus className="w-3.5 h-3.5" /> New module
             </button>
           </div>
-          {modules.length === 0 && (
-            <p className="bg-white p-5 rounded-2xl border border-slate-200 text-xs text-slate-500 text-center">
+          {!loading && !loadError && modules.length === 0 && (
+            <p className="bg-white p-5 rounded-2xl border border-slate-200 text-xs text-slate-600 text-center">
               No modules yet. Seed the core modules or create one.
             </p>
           )}
@@ -193,7 +206,7 @@ export function AdminAcademyScreen() {
                 className="w-full text-left"
               >
                 <span className="block font-bold text-sm text-[#0E3B40]">{mod.title}</span>
-                <span className="block text-[11px] text-slate-500">
+                <span className="block text-xs text-slate-600">
                   {mod.category} · order {mod.order} · pass mark {mod.pass_mark}%
                   {mod.core ? ' · CORE' : ''} · {mod.published ? 'Published' : 'Draft'}
                   {' · '}{mod.lessons.length} lessons · {mod.questions.length} questions
@@ -283,14 +296,14 @@ export function AdminAcademyScreen() {
               Published (visible to artisans)
             </label>
             {moduleForm.core && moduleForm.published && (
-              <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+              <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
                 Publishing a core module pauses every certified artisan&apos;s badge
                 until they pass it. They are notified in-app.
               </p>
             )}
             <div className="flex gap-2">
               <button type="button" disabled={busy === 'module'} onClick={saveModule}
-                className="flex-1 py-3 bg-[#147A84] disabled:opacity-60 text-white text-sm font-bold rounded-xl">
+                className="min-h-[44px] flex-1 py-3 bg-[#147A84] disabled:opacity-60 text-white text-sm font-bold rounded-xl">
                 Save module
               </button>
               <button type="button" onClick={() => { setModuleForm(null); setEditingModuleId(null); }}
@@ -303,13 +316,13 @@ export function AdminAcademyScreen() {
 
         {selected && (
           <section className="bg-white p-5 rounded-3xl border border-slate-200 space-y-4">
-            <h2 className="font-bold text-sm text-[#0E3B40]">{selected.title} — lessons &amp; quiz</h2>
+            <h2 className="font-bold text-sm text-[#0E3B40]">{selected.title}, lessons &amp; quiz</h2>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-extrabold uppercase tracking-wide text-slate-500">Lessons</h3>
+                <h3 className="text-xs font-extrabold uppercase tracking-wide text-slate-600">Lessons</h3>
                 <button type="button"
                   onClick={() => { setLessonForm({ ...emptyLesson }); setEditingLessonId(null); }}
-                  className="px-2.5 py-1 bg-[#E8F5F6] text-[#0E5C63] text-[11px] font-bold rounded-lg">
+                  className="px-2.5 py-1 bg-[#E8F5F6] text-[#0E5C63] text-xs font-bold rounded-lg">
                   + Lesson
                 </button>
               </div>
@@ -317,12 +330,12 @@ export function AdminAcademyScreen() {
                 <div key={lesson.id} className="flex items-center gap-2 text-xs border border-slate-100 rounded-xl p-2.5">
                   <span className="flex-1 min-w-0">
                     <span className="block font-bold text-[#0E3B40] truncate">{lesson.title}</span>
-                    <span className="text-slate-500">
+                    <span className="text-slate-600">
                       order {lesson.order} · {lesson.estimated_minutes} min
                       {lesson.published ? '' : ' · draft'}{lesson.video_url ? ' · video' : ''}
                     </span>
                   </span>
-                  <button type="button" className="font-bold text-[#147A84]"
+                  <button type="button" className="min-h-[44px] font-bold text-[#147A84]"
                     onClick={() => {
                       setEditingLessonId(lesson.id);
                       setLessonForm({
@@ -333,7 +346,7 @@ export function AdminAcademyScreen() {
                     }}>
                     Edit
                   </button>
-                  <button type="button" className="font-bold text-red-600"
+                  <button type="button" className="min-h-[44px] font-bold text-red-600"
                     onClick={() => void run(`lesson-del-${lesson.id}`,
                       () => ApiService.adminDeleteAcademyLesson(selected.id, lesson.id), 'Lesson deleted.')}>
                     Delete
@@ -380,7 +393,7 @@ export function AdminAcademyScreen() {
                 </label>
                 <div className="flex gap-2">
                   <button type="button" disabled={busy === 'lesson'} onClick={saveLesson}
-                    className="flex-1 py-2.5 bg-[#147A84] disabled:opacity-60 text-white text-xs font-bold rounded-xl">
+                    className="min-h-[44px] flex-1 py-2.5 bg-[#147A84] disabled:opacity-60 text-white text-xs font-bold rounded-xl">
                     Save lesson
                   </button>
                   <button type="button" onClick={() => { setLessonForm(null); setEditingLessonId(null); }}
@@ -393,24 +406,24 @@ export function AdminAcademyScreen() {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                <h3 className="text-xs font-extrabold uppercase tracking-wide text-slate-600">
                   Quiz questions (answers admin-only)
                 </h3>
                 <button type="button"
                   onClick={() => { setQuestionForm({ ...emptyQuestion, options: ['', '', ''] }); setEditingQuestionId(null); }}
-                  className="px-2.5 py-1 bg-[#E8F5F6] text-[#0E5C63] text-[11px] font-bold rounded-lg">
+                  className="px-2.5 py-1 bg-[#E8F5F6] text-[#0E5C63] text-xs font-bold rounded-lg">
                   + Question
                 </button>
               </div>
               {selected.questions.map((question) => (
                 <div key={question.id} className="text-xs border border-slate-100 rounded-xl p-2.5 space-y-1">
                   <p className="font-bold text-[#0E3B40]">{question.prompt}</p>
-                  <p className="text-slate-500">
-                    Correct: {question.options[question.correct_index] || '—'}
+                  <p className="text-slate-600">
+                    Correct: {question.options[question.correct_index] || '-'}
                     {question.published ? '' : ' · draft'}
                   </p>
                   <div className="flex gap-3">
-                    <button type="button" className="font-bold text-[#147A84]"
+                    <button type="button" className="min-h-[44px] font-bold text-[#147A84]"
                       onClick={() => {
                         setEditingQuestionId(question.id);
                         setQuestionForm({
@@ -421,7 +434,7 @@ export function AdminAcademyScreen() {
                       }}>
                       Edit
                     </button>
-                    <button type="button" className="font-bold text-red-600"
+                    <button type="button" className="min-h-[44px] font-bold text-red-600"
                       onClick={() => void run(`q-del-${question.id}`,
                         () => ApiService.adminDeleteAcademyQuestion(selected.id, question.id), 'Question deleted.')}>
                       Delete
@@ -459,7 +472,7 @@ export function AdminAcademyScreen() {
                     />
                   </div>
                 ))}
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-600">
                   Select the radio button beside the correct option. Artisans never see it.
                 </p>
                 <div className="flex gap-2">
@@ -478,7 +491,7 @@ export function AdminAcademyScreen() {
                 </div>
                 <div className="flex gap-2">
                   <button type="button" disabled={busy === 'question'} onClick={saveQuestion}
-                    className="flex-1 py-2.5 bg-[#147A84] disabled:opacity-60 text-white text-xs font-bold rounded-xl">
+                    className="min-h-[44px] flex-1 py-2.5 bg-[#147A84] disabled:opacity-60 text-white text-xs font-bold rounded-xl">
                     Save question
                   </button>
                   <button type="button" onClick={() => { setQuestionForm(null); setEditingQuestionId(null); }}

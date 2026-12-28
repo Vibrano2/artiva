@@ -15,7 +15,7 @@ const { publicArtisan, jobView, toIso, notify } = require('../utils/helpers');
  * - orgInvites/{id} {orgId,email,phone,role,tokenHash,expiresAt,status
  *   pending|accepted|revoked|expired,invitedBy,acceptedBy}
  * - orgProperties/{id} {orgId,name,address,city,area,unitsCount,notes,
- *   accessInstructions,status active|archived} — address/notes/access are
+ *   accessInstructions,status active|archived}, address/notes/access are
  *   private to org members; only the address is copied onto a job as its
  *   location (visible to job participants, like any job location).
  * - orgPreferredArtisans/{orgId}_{artisanId} {orgId,artisanId,addedBy}
@@ -436,7 +436,7 @@ async function invitePreview(token) {
 
 /**
  * Accept an invite as the signed-in user (existing or newly signed up).
- * The account's email/phone must match the invited contact — a forwarded
+ * The account's email/phone must match the invited contact, a forwarded
  * link alone does not grant membership to a different account.
  */
 async function acceptInvite(token, user) {
@@ -787,7 +787,7 @@ function toDate(value) {
  * Committed spend by one member this Lagos month: org jobs they booked
  * (excluding cancelled/refunded) at job value, plus their still-pending
  * approval requests. Approved-but-not-yet-booked requests are not double
- * counted — they become jobs when completed.
+ * counted, they become jobs when completed.
  */
 async function monthlyCommittedKobo(orgId, uid, nowDate = new Date()) {
   const month = lagosMonthKey(nowDate);
@@ -996,7 +996,7 @@ async function decideApproval(orgId, uid, approvalId, { approve, reason = '' } =
   await notifyMembers(orgId, [request.requestedBy], {
     type: approve ? 'org_approval_approved' : 'org_approval_rejected',
     message: approve
-      ? `Your ${request.mode} booking of ₦${(request.amountKobo / 100).toLocaleString('en-NG')} in ${org.name} was approved. Open the organisation dashboard to complete the booking — no job exists until you do.`
+      ? `Your ${request.mode} booking of ₦${(request.amountKobo / 100).toLocaleString('en-NG')} in ${org.name} was approved. Open the organisation dashboard to complete the booking, no job exists until you do.`
       : `Your ${request.mode} booking of ₦${(request.amountKobo / 100).toLocaleString('en-NG')} in ${org.name} was rejected${update.decisionReason ? `: ${update.decisionReason}` : ''}. No job was created.`,
     amount: request.amountKobo / 100,
     extra: { approvalId },

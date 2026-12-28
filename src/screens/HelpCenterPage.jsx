@@ -102,7 +102,7 @@ export function HelpCenterPage({ initialSlug = null }) {
         <section className="bg-splash-radial text-white py-14 px-4 sm:px-6 lg:px-8 text-center">
           <CircleHelp className="w-8 h-8 text-[#16D4C6] mx-auto mb-3" strokeWidth={1.6} />
           <h1 className="text-2xl sm:text-4xl font-extrabold font-['Outfit',sans-serif]">{t('support.title')}</h1>
-          <p className="text-xs sm:text-sm text-slate-200 max-w-xl mx-auto mt-2">{t('support.subtitle')}</p>
+          <p className="text-sm text-slate-200 max-w-xl mx-auto mt-2">{t('support.subtitle')}</p>
           {!openArticle && (
             <div className="max-w-xl mx-auto mt-6 relative">
               <Search className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2" />
@@ -111,7 +111,7 @@ export function HelpCenterPage({ initialSlug = null }) {
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('support.searchPlaceholder')}
                 aria-label={t('support.searchPlaceholder')}
-                className="w-full pl-11 pr-4 py-3 rounded-2xl text-sm text-[#0E3B40] focus:outline-hidden focus:ring-2 focus:ring-[#16D4C6]"
+                className="w-full bg-white pl-11 pr-4 py-3 rounded-2xl text-sm text-[#0E3B40] focus:outline-hidden focus:ring-2 focus:ring-[#16D4C6]"
               />
             </div>
           )}
@@ -123,7 +123,7 @@ export function HelpCenterPage({ initialSlug = null }) {
               <button
                 type="button"
                 onClick={backToList}
-                className="text-xs font-bold text-[#147A84] flex items-center gap-1 mb-4 btn-press"
+                className="min-h-[44px] text-sm font-bold text-[#147A84] flex items-center gap-1 mb-2 btn-press"
               >
                 <ArrowLeft className="w-4 h-4" /> {t('support.backToHelp')}
               </button>

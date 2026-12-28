@@ -35,17 +35,17 @@ function ClaimAdminCard({ claim, onChanged, showToast }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-bold text-sm text-[#0E3B40] capitalize">{claim.category} claim · {formatKobo(claim.claimed_amount_kobo)}</p>
-          <p className="text-[11px] text-slate-500 break-all">
+          <p className="text-xs text-slate-600 break-all">
             {claim.id} · job {claim.job_id}<br />
             client {claim.client_id} · artisan {claim.artisan_id}
           </p>
         </div>
-        <span className="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-[#E8F5F6] text-[#0E5C63] shrink-0">
+        <span className="px-2 py-0.5 text-xs font-extrabold rounded-full bg-[#E8F5F6] text-[#0E5C63] shrink-0">
           {claim.status.replaceAll('_', ' ')}
         </span>
       </div>
       <p className="text-sm text-slate-600">{claim.description}</p>
-      <p className="text-[11px] text-slate-500">
+      <p className="text-xs text-slate-600">
         Levy {formatKobo(claim.levy_kobo)} ({claim.levy_percent}%) · cap {formatKobo(claim.cap_kobo)} ·
         job value {formatKobo(claim.job_value_kobo)} · deadline {String(claim.claim_deadline || '').slice(0, 10)}
       </p>
@@ -65,10 +65,10 @@ function ClaimAdminCard({ claim, onChanged, showToast }) {
         </div>
       ))}
       {(claim.timeline || []).length > 0 && (
-        <ol className="text-[11px] text-slate-500 space-y-1 border-t border-slate-100 pt-2">
+        <ol className="text-xs text-slate-600 space-y-1 border-t border-slate-100 pt-2">
           {claim.timeline.map((entry, i) => (
             <li key={`${entry.at}-${i}`}>
-              {String(entry.at).slice(0, 10)} — {entry.action.replaceAll('_', ' ')}
+              {String(entry.at).slice(0, 10)}, {entry.action.replaceAll('_', ' ')}
               {entry.reason ? `: ${entry.reason}` : ''}
             </li>
           ))}
@@ -115,7 +115,7 @@ function ClaimAdminCard({ claim, onChanged, showToast }) {
                 () => ApiService.decideGuaranteeClaim(claim.id, { outcome: 'approve_full', reason }),
                 'Claim approved in full. Record the payout next.',
               )}
-              className="py-2.5 bg-emerald-600 text-white text-xs font-bold rounded-xl disabled:opacity-50"
+              className="py-2.5 bg-emerald-700 text-white text-xs font-bold rounded-xl disabled:opacity-50"
             >
               Approve full
             </button>
@@ -130,7 +130,7 @@ function ClaimAdminCard({ claim, onChanged, showToast }) {
                 }),
                 'Claim partially approved. Record the payout next.',
               )}
-              className="py-2.5 bg-amber-500 text-white text-xs font-bold rounded-xl disabled:opacity-50"
+              className="py-2.5 bg-amber-700 text-white text-xs font-bold rounded-xl disabled:opacity-50"
             >
               Approve partial
             </button>
@@ -184,8 +184,8 @@ function ClaimAdminCard({ claim, onChanged, showToast }) {
                   className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-normal"
                 />
               </label>
-              <p className="text-[11px] text-slate-500">
-                Recording only — the system does not send this transfer. Enter the reference
+              <p className="text-xs text-slate-600">
+                Recording only, the system does not send this transfer. Enter the reference
                 and date of the transfer you actually made.
               </p>
             </>
@@ -285,8 +285,14 @@ export function AdminGuaranteeScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title={t('guarantee.adminTitle')} backTo="admin_dash" />
-      <main className="max-w-md mx-auto px-4 py-4 space-y-4 animate-fade-in">
-        {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-4 animate-fade-in">
+        <h1 className="text-xl font-bold text-[#0E3B40]">Guarantee fund</h1>
+        {error && (
+          <div role="alert" className="bg-white p-5 rounded-2xl border border-red-200 text-center space-y-3">
+            <p className="text-sm font-bold text-red-700">{error}</p>
+            <button type="button" onClick={() => load()} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl btn-press">Try again</button>
+          </div>
+        )}
         {loading ? <SkeletonLoader type="metrics" /> : dashboard && (
           <>
             <div className={`p-4 rounded-2xl border flex gap-3 ${dashboard.config.active ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200'}`}>
@@ -300,7 +306,7 @@ export function AdminGuaranteeScreen() {
             <div className="grid grid-cols-2 gap-3">
               {metrics.map(([label, value]) => (
                 <div key={label} className="bg-white p-4 rounded-2xl border border-slate-200">
-                  <p className="text-xs text-slate-500">{label}</p>
+                  <p className="text-xs text-slate-600">{label}</p>
                   <p className="font-extrabold text-[#0E3B40]">{value}</p>
                 </div>
               ))}
@@ -330,7 +336,7 @@ export function AdminGuaranteeScreen() {
                 type="button"
                 onClick={adjust}
                 disabled={busy || !Number(adjustNaira) || !adjustReason.trim()}
-                className="w-full py-2.5 bg-[#147A84] text-white text-xs font-extrabold rounded-xl disabled:opacity-50"
+                className="min-h-[44px] w-full py-2.5 bg-[#147A84] text-white text-xs font-extrabold rounded-xl disabled:opacity-50"
               >
                 Record adjustment
               </button>
@@ -338,7 +344,7 @@ export function AdminGuaranteeScreen() {
 
             <h2 className="font-bold text-[#0E3B40] text-sm">Claims queue ({dashboard.queue.length})</h2>
             {dashboard.queue.length === 0 ? (
-              <div className="bg-white p-6 rounded-2xl border border-slate-200 text-center text-xs text-slate-500">
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 text-center text-xs text-slate-600">
                 No open guarantee claims.
               </div>
             ) : dashboard.queue.map((claim) => (
@@ -348,14 +354,14 @@ export function AdminGuaranteeScreen() {
             <section className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-2">
               <h2 className="font-bold text-sm text-[#0E3B40]">Fund ledger (append-only)</h2>
               {dashboard.ledger.length === 0 ? (
-                <p className="text-xs text-slate-500">No ledger entries yet.</p>
+                <p className="text-xs text-slate-600">No ledger entries yet.</p>
               ) : dashboard.ledger.map((entry) => (
                 <div key={entry.id} className="flex justify-between gap-3 text-xs border-b border-slate-100 pb-2">
                   <span className="text-slate-600">
                     <strong className="text-[#0E3B40]">{entry.type.replaceAll('_', ' ')}</strong>
-                    {entry.reason ? ` — ${entry.reason}` : ''}
+                    {entry.reason ? `, ${entry.reason}` : ''}
                     {entry.override ? ' (balance override)' : ''}
-                    <span className="block text-[11px] text-slate-500">
+                    <span className="block text-xs text-slate-600">
                       {String(entry.created_at || '').slice(0, 10)}
                       {entry.job_id ? ` · job ${entry.job_id}` : ''}
                       {entry.claim_id ? ` · claim ${entry.claim_id}` : ''}
@@ -367,7 +373,7 @@ export function AdminGuaranteeScreen() {
                 </div>
               ))}
               {dashboard.truncated && (
-                <p className="text-[11px] text-amber-700">Ledger query bound reached — figures may be partial.</p>
+                <p className="text-xs text-amber-700">Ledger query bound reached, figures may be partial.</p>
               )}
             </section>
           </>

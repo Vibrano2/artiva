@@ -6,7 +6,7 @@ const { toIso, notify } = require('../utils/helpers');
 /**
  * Trust tiers + badges. Every tier/badge is computed from real records
  * (jobs, ratings, disputes, favorites, arrival/accept timestamps) or from
- * an explicit admin attestation (background check, tier override) — never
+ * an explicit admin attestation (background check, tier override), never
  * fabricated. See docs/TRUST_TIERS.md for thresholds and ranking weights.
  *
  * Storage:
@@ -45,7 +45,7 @@ const tierRank = (tier) => Math.max(TIERS.indexOf(tier), 0);
 const ACADEMY_BADGE = {
   id: 'academy_certified',
   label: 'Academy Certified',
-  criteria: 'Passed every published core module of the Artiva Academy (Artiva internal training — not an external accreditation or trade licence). The badge lapses if a new core module is published until it is passed.',
+  criteria: 'Passed every published core module of the Artiva Academy (Artiva internal training, not an external accreditation or trade licence). The badge lapses if a new core module is published until it is passed.',
 };
 
 /** Ranking boost added to the 0..1 matching priority score (documented). */
@@ -146,7 +146,7 @@ async function computeStats(uid, profile, nowDate = new Date()) {
   ]);
   // Academy certification from real passes vs the published core set
   // (same rule as services/academy.certificationState; duplicated here to
-  // avoid a require cycle — academy requires trust, not vice versa).
+  // avoid a require cycle, academy requires trust, not vice versa).
   const academyPassed = (academyProgressSnap.exists
     && academyProgressSnap.data().passedModules) || {};
   const academyCore = academyModulesSnap.docs
@@ -448,7 +448,7 @@ function storedTrust(profile = {}) {
   }
   if (!verified) badges = badges.filter((b) => b.id !== 'id_verified');
   // Academy badge shows only while the synced certification flag is true
-  // (a new core module lapses it — services/academy.syncCertifications).
+  // (a new core module lapses it, services/academy.syncCertifications).
   if (profile.academyCertified === true) {
     if (!badges.some((b) => b.id === ACADEMY_BADGE.id)) {
       badges.push({
@@ -531,7 +531,7 @@ async function recompute(uid, { reason = 'recompute', nowDate = new Date(), noti
         type: 'trust_tier_changed',
         dedupeState: `${previousTier}_to_${effectiveTier}_${nowDate.toISOString().slice(0, 10)}`,
         message: promoted
-          ? `Congratulations — you are now a ${TIER_LABELS[effectiveTier]} artisan on Artiva. Keep up the good work.`
+          ? `Congratulations, you are now a ${TIER_LABELS[effectiveTier]} artisan on Artiva. Keep up the good work.`
           : `Your Artiva trust tier is now ${TIER_LABELS[effectiveTier]}. Open your dashboard to see the criteria and how to move back up.`,
       }).catch(() => {});
     }
@@ -607,7 +607,7 @@ async function requireArtisan(uid) {
 
 /**
  * Record a background check attestation. This is an admin attestation
- * only — there is no provider integration, and public copy says so.
+ * only, there is no provider integration, and public copy says so.
  */
 async function grantBackgroundCheck(uid, body = {}, actorUid, nowDate = new Date()) {
   await requireArtisan(uid);

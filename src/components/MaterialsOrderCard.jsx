@@ -4,8 +4,8 @@ import { formatKobo } from '../services/walletService';
 
 export const MATERIALS_STATUS_LABELS = {
   pending_approval: 'Awaiting client approval',
-  awaiting_payment: 'Approved — awaiting payment',
-  paid: 'Paid — held in materials escrow',
+  awaiting_payment: 'Approved, awaiting payment',
+  paid: 'Paid, held in materials escrow',
   preparing: 'Preparing',
   out_for_delivery: 'Out for delivery',
   delivered: 'Delivered',

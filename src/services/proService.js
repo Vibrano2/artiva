@@ -2,7 +2,7 @@ import { fetchWithAuth, encodePath } from './apiConfig';
 
 /**
  * Artiva Pro artisan subscriptions (docs/ARTIVA_PRO.md). The state
- * endpoint always answers — including when Pro is not configured yet —
+ * endpoint always answers, including when Pro is not configured yet
  * so the UI shows honest "not yet available" copy instead of a price
  * that was never decided.
  */

@@ -71,7 +71,7 @@ export const QuoteService = {
   },
 
   /**
-   * Accept one quote. Returns { job, match_id, agreed_price } — the caller
+   * Accept one quote. Returns { job, match_id, agreed_price }, the caller
    * proceeds to checkout with the agreed price as the job value.
    */
   async acceptQuote(jobId, quoteId, options = {}) {

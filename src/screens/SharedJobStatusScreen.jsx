@@ -6,7 +6,7 @@ import { ArtivaLogo } from '../components/ArtivaLogo';
 /**
  * Public, no-login job status for a trusted person holding a signed,
  * expiring share link. Limited by design: trade, artisan first name +
- * trust tier, scheduled time, area and timeline — never exact address,
+ * trust tier, scheduled time, area and timeline, never exact address,
  * phone numbers, or amounts.
  */
 export function SharedJobStatusScreen({ token }) {

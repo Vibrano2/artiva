@@ -38,7 +38,7 @@ export function BecomeArtisanPage() {
             <h1 className="text-2xl sm:text-5xl font-extrabold font-['Outfit',sans-serif] tracking-tight">
               Get More Jobs. Build Your Reputation. Grow Your Business.
             </h1>
-            <p className="text-xs sm:text-base text-slate-200 max-w-xl mx-auto leading-relaxed">
+            <p className="text-sm sm:text-base text-slate-200 max-w-xl mx-auto leading-relaxed">
               Join Abuja's network of reviewed artisan profiles and receive direct job opportunities with protected payments.
             </p>
 

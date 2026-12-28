@@ -28,7 +28,7 @@ export function Navbar({ activeTab = 'home' }) {
       else navigateTo('home');
     } else if (screen === 'jobs') {
       if (currentUser) {
-        navigateTo(userRole === 'artisan' ? 'artisan_dash' : 'client_dash');
+        navigateTo(userRole === 'admin' ? 'admin_dash' : userRole === 'artisan' ? 'artisan_dash' : 'client_dash');
       } else {
         navigateTo('login');
       }
@@ -75,7 +75,7 @@ export function Navbar({ activeTab = 'home' }) {
           {currentUser ? (
             <div className="flex items-center gap-3">
               <button
-                onClick={() => navigateTo(userRole === 'artisan' ? 'artisan_dash' : 'client_dash')}
+                onClick={() => navigateTo(userRole === 'admin' ? 'admin_dash' : userRole === 'artisan' ? 'artisan_dash' : 'client_dash')}
                 className="min-h-[44px] px-4 py-2 bg-[#147A84] text-white text-sm font-bold rounded-xl hover:bg-[#0E5C63] transition-all btn-press"
               >
                 {t('common.dashboard')} ({userRole})
@@ -117,7 +117,7 @@ export function Navbar({ activeTab = 'home' }) {
       </div>
 
       {mobileMenuOpen && (
-        <div id="mobile-nav" className="lg:hidden bg-[#0E3B40] border-b border-white/10 px-4 pt-3 pb-6 space-y-3 mobile-menu-enter">
+        <div id="mobile-nav" className="lg:hidden max-h-[calc(100dvh-64px)] overflow-y-auto bg-[#0E3B40] border-b border-white/10 px-4 pt-3 pb-6 space-y-3 mobile-menu-enter">
           <div className="flex flex-col space-y-1">
             <LanguagePicker variant="dark" className="self-start" />
             {navLinks.map((link) => (
@@ -154,7 +154,7 @@ export function Navbar({ activeTab = 'home' }) {
             ) : (
               <>
                 <button
-                  onClick={() => { setMobileMenuOpen(false); navigateTo(userRole === 'artisan' ? 'artisan_dash' : 'client_dash'); }}
+                  onClick={() => { setMobileMenuOpen(false); navigateTo(userRole === 'admin' ? 'admin_dash' : userRole === 'artisan' ? 'artisan_dash' : 'client_dash'); }}
                   className="w-full min-h-[44px] py-3 bg-[#147A84] text-white font-extrabold text-sm rounded-xl text-center"
                 >
                   {t('common.dashboard')}

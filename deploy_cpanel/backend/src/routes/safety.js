@@ -54,7 +54,7 @@ router.get('/centre', requireAuth, asyncHandler(async (req, res) => {
       incidents,
       emergency_number: '112',
       honest_note: 'Artiva alerts its admin team and your emergency contacts. '
-        + 'It is not connected to police or emergency services — in immediate danger call 112.',
+        + 'It is not connected to police or emergency services, in immediate danger call 112.',
     },
   });
 }));

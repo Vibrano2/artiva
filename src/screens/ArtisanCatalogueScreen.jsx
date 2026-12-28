@@ -92,7 +92,7 @@ export function ArtisanCatalogueScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-24">
       <Header title={t('dashboard.catalogueJobs')} backTo="artisan_dash" />
-      <main className="max-w-md mx-auto px-4 py-4 space-y-4">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-4">
         {loading ? (
           <div className="space-y-3" aria-label="Loading">
             {[1, 2].map((i) => <div key={i} className="h-28 bg-white rounded-3xl border border-slate-200 animate-pulse" />)}
@@ -100,7 +100,7 @@ export function ArtisanCatalogueScreen() {
         ) : loadError ? (
           <div role="alert" className="bg-white p-8 rounded-3xl border border-red-200 text-center space-y-3">
             <p className="font-bold text-[#0E3B40]">Couldn&apos;t load catalogue bookings</p>
-            <p className="text-xs text-slate-500">{loadError}</p>
+            <p className="text-xs text-slate-600">{loadError}</p>
             <button type="button" onClick={load} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl">
               Try again
             </button>
@@ -113,16 +113,16 @@ export function ArtisanCatalogueScreen() {
                   <h1 className="font-extrabold text-[#0E3B40] flex items-center gap-2">
                     <Tag className="w-5 h-5 text-[#147A84]" /> Fixed-price catalogue work
                   </h1>
-                  <p className="text-xs text-slate-500 mt-1">
+                  <p className="text-xs text-slate-600 mt-1">
                     Clients book services at a set price. If you opt in, you are invited to bookings
-                    in your trade and city — the first artisan to accept gets the job at that price,
+                    in your trade and city, the first artisan to accept gets the job at that price,
                     paid through escrow. Extra work or materials go through a proforma.
                   </p>
                 </div>
                 <button type="button" role="switch" aria-checked={Boolean(preferences?.opt_in)}
                   aria-label="Receive fixed-price catalogue bookings"
                   onClick={toggleOptIn} disabled={busy === 'opt-in'}
-                  className={`shrink-0 w-12 h-7 rounded-full p-1 transition-colors disabled:opacity-50 ${
+                  className={`min-h-[44px] shrink-0 w-12 h-7 rounded-full p-1 transition-colors disabled:opacity-50 ${
                     preferences?.opt_in ? 'bg-[#147A84]' : 'bg-slate-300'
                   }`}>
                   <span className={`block w-5 h-5 bg-white rounded-full transition-transform ${
@@ -133,7 +133,7 @@ export function ArtisanCatalogueScreen() {
               <p className="text-xs font-bold text-[#0E3B40]">
                 {preferences?.opt_in
                   ? 'You are receiving catalogue invitations.'
-                  : 'Catalogue invitations are off — you will not be invited until you opt in.'}
+                  : 'Catalogue invitations are off, you will not be invited until you opt in.'}
               </p>
               {preferences?.opt_in && services.length > 0 && (
                 <div className="space-y-2 border-t border-slate-100 pt-3">
@@ -146,7 +146,7 @@ export function ArtisanCatalogueScreen() {
                       <label key={service.id} className="flex items-center justify-between gap-3 text-sm">
                         <span className="min-w-0">
                           <span className="block font-semibold text-[#0E3B40] truncate">{service.title}</span>
-                          <span className="block text-[11px] text-slate-500">
+                          <span className="block text-xs text-slate-600">
                             {service.trade} · {formatKobo(service.base_price_kobo)}
                           </span>
                         </span>
@@ -160,7 +160,7 @@ export function ArtisanCatalogueScreen() {
                 </div>
               )}
               {preferences?.opt_in && services.length === 0 && (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-600">
                   No fixed-price services are live yet. You will be invited as soon as one in your trade opens.
                 </p>
               )}
@@ -171,12 +171,12 @@ export function ArtisanCatalogueScreen() {
                 <h2 className="font-bold text-[#0E3B40] text-sm">
                   Invitations {openInvites.length > 0 && `(${openInvites.length} open)`}
                 </h2>
-                <button type="button" onClick={load} aria-label="Refresh invitations" className="p-2 text-[#147A84]">
+                <button type="button" onClick={load} aria-label="Refresh invitations" className="min-h-[44px] p-2 text-[#147A84]">
                   <RefreshCw className="w-4 h-4" />
                 </button>
               </div>
               {openInvites.length === 0 ? (
-                <p className="text-xs text-slate-500 bg-white p-4 rounded-2xl border border-slate-200">
+                <p className="text-xs text-slate-600 bg-white p-4 rounded-2xl border border-slate-200">
                   {preferences?.opt_in
                     ? 'No open catalogue invitations right now. New bookings in your trade will appear here.'
                     : 'Opt in above to start receiving fixed-price invitations.'}
@@ -189,13 +189,13 @@ export function ArtisanCatalogueScreen() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="font-bold text-sm text-[#0E3B40]">{snapshot.title || job.title}</p>
-                        <p className="text-[11px] text-slate-500 line-clamp-2">{job.description}</p>
+                        <p className="text-xs text-slate-600 line-clamp-2">{job.description}</p>
                       </div>
                       <span className="font-extrabold text-[#147A84] whitespace-nowrap">
                         {formatKobo(snapshot.totalPriceKobo ?? Math.round(Number(job.budget || 0) * 100))}
                       </span>
                     </div>
-                    <div className="flex flex-wrap gap-2 text-[11px] font-semibold text-slate-500">
+                    <div className="flex flex-wrap gap-2 text-xs font-semibold text-slate-600">
                       <span className="flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5" />
                         {typeof job.location === 'string' ? job.location : (job.location?.address || job.catalogue_city || 'Location in chat')}
@@ -211,7 +211,7 @@ export function ArtisanCatalogueScreen() {
                       )}
                     </div>
                     {snapshot.addOns?.length > 0 && (
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-xs text-slate-600">
                         Includes: {snapshot.addOns.map((a) => `${a.label}${a.quantity > 1 ? ` × ${a.quantity}` : ''}`).join(', ')}
                       </p>
                     )}
@@ -242,7 +242,7 @@ export function ArtisanCatalogueScreen() {
                       <p className="text-sm font-semibold text-[#0E3B40] truncate">
                         {invitation.job?.catalogue_snapshot?.title || invitation.job?.title}
                       </p>
-                      <p className="text-[11px] text-slate-500 capitalize">
+                      <p className="text-xs text-slate-600 capitalize">
                         {invitation.status === 'filled' ? 'Taken by another artisan' : invitation.status}
                       </p>
                     </div>

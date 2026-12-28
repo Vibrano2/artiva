@@ -144,7 +144,7 @@ function unsubscribeSecret() {
 /**
  * Signed, non-expiring unsubscribe token carrying only channel + address
  * hash (no raw PII in the link). Returns null when no secret is
- * configured — a marketing sender must refuse to send without one.
+ * configured, a marketing sender must refuse to send without one.
  */
 function makeUnsubscribeToken(channel, address) {
   assertChannel(channel);

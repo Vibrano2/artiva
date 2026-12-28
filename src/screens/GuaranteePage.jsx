@@ -49,7 +49,7 @@ export function GuaranteePage() {
               <p className="text-sm text-slate-600 leading-relaxed">{guarantee.summary}</p>
               <p className="text-sm text-slate-600 leading-relaxed">
                 If the guarantee is enabled later, the levy will appear as its own line at
-                checkout and on your receipt before you pay — jobs without that line have
+                checkout and on your receipt before you pay, jobs without that line have
                 no guarantee coverage.
               </p>
             </article>

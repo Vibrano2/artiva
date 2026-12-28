@@ -20,11 +20,11 @@ function durationLabel(minutes) {
 
 function statusLabel(job) {
   if (job.catalogue_status === 'open') return 'Waiting for an artisan to accept';
-  if (job.catalogue_status === 'expired') return 'Expired — nobody accepted in time';
+  if (job.catalogue_status === 'expired') return 'Expired, nobody accepted in time';
   if (job.catalogue_status === 'accepted') {
     return ['held', 'disbursed_partial'].includes(String(job.escrow_status || '').toLowerCase())
-      ? 'Accepted — payment held in escrow'
-      : 'Accepted — pay through escrow to confirm';
+      ? 'Accepted, payment held in escrow'
+      : 'Accepted, pay through escrow to confirm';
   }
   if (job.catalogue_status === 'converted') return 'Converted to an open job';
   if (job.catalogue_status === 'cancelled') return 'Cancelled';
@@ -49,6 +49,13 @@ export function CatalogueScreen({ initialSlug } = {}) {
   const [booking, setBooking] = useState(false);
   const [myBookings, setMyBookings] = useState([]);
   const [bookingsLoading, setBookingsLoading] = useState(false);
+  const [bookingsError, setBookingsError] = useState('');
+  const [allTrades, setAllTrades] = useState(['All']);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedSearch(search), 300);
+    return () => clearTimeout(id);
+  }, [search]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -56,26 +63,30 @@ export function CatalogueScreen({ initialSlug } = {}) {
     try {
       const list = await ApiService.getCatalogue({
         trade: trade !== 'All' ? trade : undefined,
-        search: search.trim() || undefined,
+        search: debouncedSearch.trim() || undefined,
         sort,
       });
       setServices(Array.isArray(list) ? list : []);
+      if (trade === 'All' && !debouncedSearch.trim()) {
+        setAllTrades(['All', ...new Set((Array.isArray(list) ? list : []).map((s) => s.trade).filter(Boolean))]);
+      }
     } catch (err) {
       setLoadError(err?.message || 'Services could not be loaded.');
     } finally {
       setLoading(false);
     }
-  }, [trade, search, sort]);
+  }, [trade, debouncedSearch, sort]);
 
   const loadMyBookings = useCallback(async () => {
     if (!currentUser || currentUser.role === 'artisan') return;
     setBookingsLoading(true);
+    setBookingsError('');
     try {
       const jobs = await ApiService.getJobs();
       setMyBookings((Array.isArray(jobs) ? jobs : [])
         .filter((j) => j.mode === 'catalogue' || j.catalogue_service_id));
-    } catch {
-      setMyBookings([]);
+    } catch (err) {
+      setBookingsError(err?.message || 'Your bookings could not be loaded.');
     } finally {
       setBookingsLoading(false);
     }
@@ -95,10 +106,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
   }, [initialSlug]);
   useEffect(() => { void loadMyBookings(); }, [loadMyBookings]);
 
-  const trades = useMemo(
-    () => ['All', ...new Set(services.map((s) => s.trade).filter(Boolean))],
-    [services],
-  );
+  const trades = allTrades;
 
   const openService = (service) => {
     setSelected(service);
@@ -217,7 +225,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
     return (
       <div className="min-h-screen bg-[#F4F8F8] pb-24">
         <Header title={t('catalogue.title')} backTo="catalogue" />
-        <main className="max-w-md mx-auto px-4 py-4 space-y-4 list-stagger">
+        <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-4 list-stagger">
           <button type="button" onClick={() => setSelected(null)} className="flex items-center gap-1 text-xs font-bold text-[#147A84]">
             <ArrowLeft className="w-4 h-4" /> All services
           </button>
@@ -226,7 +234,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
               <img loading="lazy" decoding="async" src={selected.image_url} alt={selected.title || 'Service image'} className="w-full h-44 object-cover rounded-2xl" />
             )}
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#147A84]">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#147A84]">
                 {selected.category} · {selected.trade}
               </p>
               <h1 className="text-xl font-extrabold text-[#0E3B40]">{selected.title}</h1>
@@ -269,10 +277,10 @@ export function CatalogueScreen({ initialSlug } = {}) {
                 </ul>
               </div>
             )}
-            <p className="text-[11px] text-slate-500 flex gap-1.5">
+            <p className="text-xs text-slate-600 flex gap-1.5">
               <ShieldCheck className="w-4 h-4 text-[#147A84] shrink-0" />
               The price is fixed for the scope above and held in escrow once an artisan accepts.
-              Extra work or materials are agreed separately through a proforma — never renegotiated in chat.
+              Extra work or materials are agreed separately through a proforma, never renegotiated in chat.
             </p>
           </section>
 
@@ -285,8 +293,8 @@ export function CatalogueScreen({ initialSlug } = {}) {
                   <div key={addOn.id} className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-[#0E3B40]">{addOn.label}</p>
-                      {addOn.description && <p className="text-[11px] text-slate-500">{addOn.description}</p>}
-                      <p className="text-xs text-slate-500">
+                      {addOn.description && <p className="text-xs text-slate-600">{addOn.description}</p>}
+                      <p className="text-xs text-slate-600">
                         {addOn.price_delta_kobo >= 0 ? '+' : '−'}{formatKobo(Math.abs(addOn.price_delta_kobo))}
                         {addOn.allow_quantity !== false ? ' each' : ''}
                       </p>
@@ -317,14 +325,14 @@ export function CatalogueScreen({ initialSlug } = {}) {
             <OrgBookingPicker value={orgBooking} onChange={setOrgBooking} />
             {!orgBooking?.org_id && (<>
             <label className="block space-y-1.5">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">{t('catalogue.address')}</span>
+              <span className="text-xs font-bold text-slate-600 uppercase tracking-widest">{t('catalogue.address')}</span>
               <input value={address} onChange={(e) => setAddress(e.target.value)}
                 placeholder="e.g. 12 Example Street, Life Camp"
                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden" />
             </label>
             {selected.cities_served?.length > 0 && (
               <label className="block space-y-1.5">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">City</span>
+                <span className="text-xs font-bold text-slate-600 uppercase tracking-widest">City</span>
                 <select value={city} onChange={(e) => setCity(e.target.value)}
                   className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden">
                   <option value="">Select city</option>
@@ -335,7 +343,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
             </>)}
             <ScheduleFields value={schedule} onChange={setSchedule} />
             <label className="block space-y-1.5">
-              <span className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Notes for the artisan (optional)</span>
+              <span className="text-xs font-bold text-slate-600 uppercase tracking-widest">Notes for the artisan (optional)</span>
               <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3}
                 placeholder="Gate colour, parking, access details…"
                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden" />
@@ -356,14 +364,14 @@ export function CatalogueScreen({ initialSlug } = {}) {
               <div className="flex justify-between font-extrabold text-[#0E3B40] pt-1">
                 <span>{t('catalogue.total')}</span><span>{formatKobo(totalKobo + PLATFORM_FEE_KOBO)}</span>
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-600">
                 No payment now. Eligible artisans are invited and the first to accept gets the job;
                 you then pay through escrow (promo codes and wallet credit apply at checkout).
               </p>
             </div>
             <button type="button" onClick={handleBook} disabled={booking}
-              className="w-full py-3.5 bg-[#147A84] text-white font-extrabold text-sm rounded-2xl disabled:opacity-50">
-              {booking ? 'Booking…' : currentUser ? `Book for ${formatKobo(totalKobo)}` : 'Sign in to book'}
+              className="min-h-[44px] w-full py-3.5 bg-[#147A84] text-white font-extrabold text-sm rounded-2xl disabled:opacity-50">
+              {booking ? 'Booking…' : currentUser ? `Book for ${formatKobo(totalKobo + PLATFORM_FEE_KOBO)}` : 'Sign in to book'}
             </button>
           </section>
         </main>
@@ -374,23 +382,23 @@ export function CatalogueScreen({ initialSlug } = {}) {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-24">
       <Header title={t('catalogue.title')} backTo={currentUser ? 'client_dash' : 'home'} />
-      <main className="max-w-md mx-auto px-4 py-4 space-y-4 list-stagger">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-4 list-stagger">
         <div>
           <h1 className="text-xl font-extrabold text-[#0E3B40]">{t('catalogue.title')}</h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Known price up front, payment held in escrow, first available verified artisan accepts.
           </p>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-col sm:flex-row gap-2">
           <label className="flex-1 flex items-center gap-2 bg-white border border-slate-200 rounded-2xl px-3">
-            <Search className="w-4 h-4 text-slate-500" />
+            <Search className="w-4 h-4 text-slate-600" />
             <input value={search} onChange={(e) => setSearch(e.target.value)}
               placeholder={t('catalogue.searchPlaceholder')}
               className="w-full py-3 text-sm font-semibold text-[#0E3B40] focus:outline-hidden bg-transparent" />
           </label>
           <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort services"
-            className="bg-white border border-slate-200 rounded-2xl px-2 text-xs font-bold text-[#0E3B40] focus:outline-hidden">
+            className="min-h-[44px] bg-white border border-slate-200 rounded-2xl px-3 text-sm font-bold text-[#0E3B40] focus:outline-hidden">
             <option value="sort_order">Featured</option>
             <option value="price_asc">Price: low to high</option>
             <option value="price_desc">Price: high to low</option>
@@ -402,7 +410,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
           <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
             {trades.map((t) => (
               <button key={t} type="button" onClick={() => setTrade(t)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap ${
+                className={`min-h-[40px] px-4 py-2 rounded-xl text-[13px] font-bold whitespace-nowrap btn-press ${
                   trade === t ? 'bg-[#147A84] text-white' : 'bg-white text-slate-700 border border-slate-200'
                 }`}>
                 {t}
@@ -411,14 +419,14 @@ export function CatalogueScreen({ initialSlug } = {}) {
           </div>
         )}
 
-        {loading ? (
-          <div className="space-y-3" aria-label="Loading services">
+        {loading && services.length === 0 ? (
+          <div className="space-y-3" role="status" aria-label="Loading services">
             {[1, 2, 3].map((i) => <div key={i} className="h-28 bg-white rounded-3xl border border-slate-200 animate-pulse" />)}
           </div>
         ) : loadError ? (
           <div role="alert" className="bg-white p-8 rounded-3xl border border-red-200 text-center space-y-3">
             <p className="font-bold text-[#0E3B40]">Couldn&apos;t load services</p>
-            <p className="text-xs text-slate-500">{loadError}</p>
+            <p className="text-xs text-slate-600">{loadError}</p>
             <button type="button" onClick={load} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl">
               Try again
             </button>
@@ -427,27 +435,27 @@ export function CatalogueScreen({ initialSlug } = {}) {
           <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-3">
             <Tag className="w-10 h-10 text-slate-300 mx-auto" />
             <h2 className="font-bold text-[#0E3B40]">{t('catalogue.noServices')}</h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-600">
               {search || trade !== 'All'
                 ? 'Nothing matches that search yet. Try a different term, or post a job and artisans will come to you.'
                 : 'Fixed-price services are being prepared. In the meantime, post a job and get matched or collect quotes.'}
             </p>
             <button type="button" onClick={() => navigateTo(currentUser ? 'post_job' : 'signup')}
               className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl">
-              Post a job instead
+              {currentUser ? 'Post a job instead' : 'Sign up to post a job'}
             </button>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {services.map((service) => (
               <button key={service.id} type="button" onClick={() => openService(service)}
-                className="w-full bg-white p-4 rounded-3xl border border-slate-200 text-left space-y-2 hover:border-[#147A84] transition-all">
+                className="w-full h-full bg-white p-4 rounded-3xl border border-slate-200 text-left space-y-2 hover:border-[#147A84] hover:shadow-lg transition-all card-lift">
                 {service.image_url && (
                   <img loading="lazy" decoding="async" src={service.image_url} alt={service.title || 'Service image'} className="w-full h-32 object-cover rounded-2xl" />
                 )}
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#147A84]">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#147A84]">
                       {service.category} · {service.trade}
                     </p>
                     <h2 className="font-extrabold text-[#0E3B40]">{service.title}</h2>
@@ -456,8 +464,8 @@ export function CatalogueScreen({ initialSlug } = {}) {
                     {formatKobo(service.base_price_kobo)}
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 line-clamp-2">{service.description}</p>
-                <div className="flex flex-wrap gap-2 text-[11px] font-semibold text-slate-500">
+                <p className="text-[13px] leading-relaxed text-slate-600 line-clamp-2">{service.description}</p>
+                <div className="flex flex-wrap gap-2 text-xs font-semibold text-slate-600">
                   <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {durationLabel(service.duration_minutes)}</span>
                   {service.cities_served?.length > 0 && (
                     <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {service.cities_served.join(', ')}</span>
@@ -474,12 +482,19 @@ export function CatalogueScreen({ initialSlug } = {}) {
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-[#0E3B40] text-sm">{t('dashboard.catalogueJobs')}</h2>
               <button type="button" onClick={loadMyBookings} aria-label="Refresh bookings"
-                className="p-2 text-[#147A84]">
+                className="min-h-[44px] p-2 text-[#147A84]">
                 <RefreshCw className={`w-4 h-4 ${bookingsLoading ? 'animate-spin' : ''}`} />
               </button>
             </div>
-            {myBookings.length === 0 ? (
-              <p className="text-xs text-slate-500 bg-white p-4 rounded-2xl border border-slate-200">
+            {bookingsLoading ? (
+              <p className="text-sm text-slate-600 bg-white p-4 rounded-2xl border border-slate-200" role="status">Loading your bookings…</p>
+            ) : bookingsError ? (
+              <div role="alert" className="bg-white p-4 rounded-2xl border border-red-200 text-center space-y-2">
+                <p className="text-sm font-bold text-red-700">{bookingsError}</p>
+                <button type="button" onClick={() => loadMyBookings()} className="min-h-[44px] px-4 py-2 bg-[#147A84] text-white text-sm font-bold rounded-xl btn-press">Try again</button>
+              </div>
+            ) : myBookings.length === 0 ? (
+              <p className="text-sm text-slate-600 bg-white p-4 rounded-2xl border border-slate-200">
                 No fixed-price bookings yet. Book one above and it will appear here.
               </p>
             ) : myBookings.map((job) => (
@@ -487,9 +502,9 @@ export function CatalogueScreen({ initialSlug } = {}) {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-bold text-sm text-[#0E3B40]">{job.title}</p>
-                    <p className="text-[11px] text-slate-500">{statusLabel(job)}</p>
+                    <p className="text-xs text-slate-600">{statusLabel(job)}</p>
                     {job.scheduled_for && (
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-xs text-slate-600">
                         {new Date(job.scheduled_for).toLocaleString('en-NG', { timeZone: 'Africa/Lagos' })} (Africa/Lagos)
                       </p>
                     )}

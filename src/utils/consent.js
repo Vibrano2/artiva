@@ -10,7 +10,7 @@
  * GPC (navigator.globalPrivacyControl === true) is honoured as an
  * opt-out: analytics/marketing are denied and the banner is not
  * shown. A user may still make an explicit, informed choice via
- * "Privacy choices" (footer) — that explicit choice is recorded with
+ * "Privacy choices" (footer), that explicit choice is recorded with
  * gpcOverride so the signal is not silently ignored either way.
  */
 export const CONSENT_STORAGE_KEY = 'artiva_consent_v1';

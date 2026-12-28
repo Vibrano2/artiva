@@ -18,7 +18,7 @@
  * a generic message (provider detail is logged server-side only).
  *
  * Logging rule: never log the message body (it contains the OTP code)
- * or the full phone number — last 4 digits only.
+ * or the full phone number, last 4 digits only.
  */
 const { ApiError } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
@@ -140,7 +140,7 @@ async function sendSms({ to, message }) {
     Logger.info(`SMS sent via ${c.provider} to ...${last4(to)}`);
     return { provider: c.provider, ...result };
   } catch (err) {
-    // Provider detail (status/reason only — never body, code or full
+    // Provider detail (status/reason only, never body, code or full
     // number) stays in server logs; the client gets a generic failure.
     Logger.warn(`SMS send via ${c.provider} to ...${last4(to)} failed: ${err.message}`);
     throw new ApiError(502, 'We could not send the SMS code. Please try again shortly.', 'SMS_SEND_FAILED');

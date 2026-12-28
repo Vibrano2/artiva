@@ -3,7 +3,7 @@ import { encodePath, fetchWithAuth } from './apiConfig';
 /** Format a { kobo, naira } money object (or plain naira number) as ₦. */
 export function formatNaira(money) {
   const naira = money && typeof money === 'object' ? Number(money.naira) : Number(money);
-  if (!Number.isFinite(naira)) return '₦—';
+  if (!Number.isFinite(naira)) return '₦-';
   return `₦${naira.toLocaleString('en-NG', {
     minimumFractionDigits: Number.isInteger(naira) ? 0 : 2,
     maximumFractionDigits: 2,

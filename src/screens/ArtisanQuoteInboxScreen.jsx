@@ -22,8 +22,8 @@ function statusChip(invitation) {
   if (round === 'closed') return { label: 'Round closed', classes: 'bg-slate-100 text-slate-500' };
   if (round === 'converted') return { label: 'Converted to matching', classes: 'bg-slate-100 text-slate-500' };
   if (round === 'accepted') return { label: 'Another quote was accepted', classes: 'bg-slate-100 text-slate-500' };
-  if (invitation.my_quote) return { label: 'Quoted — awaiting client', classes: 'bg-[#E8F5F6] text-[#147A84]' };
-  return { label: 'Invited — send your quote', classes: 'bg-amber-100 text-amber-900' };
+  if (invitation.my_quote) return { label: 'Quoted, awaiting client', classes: 'bg-[#E8F5F6] text-[#147A84]' };
+  return { label: 'Invited, send your quote', classes: 'bg-amber-100 text-amber-900' };
 }
 
 function toLocalInputValue(iso) {
@@ -87,7 +87,7 @@ export function ArtisanQuoteInboxScreen() {
 
   const friendlyError = (err) => {
     if (err?.code === 'CONTACT_INFO_BLOCKED') {
-      return 'Your message looks like it contains contact details (phone, WhatsApp or email). Remove them — clients contact you in-app after accepting a quote.';
+      return 'Your message looks like it contains contact details (phone, WhatsApp or email). Remove them, clients contact you in-app after accepting a quote.';
     }
     if (err?.code === 'ARTISAN_UNAVAILABLE') {
       return err.message || 'You are marked unavailable for this job, so the quote was not sent.';
@@ -162,7 +162,7 @@ export function ArtisanQuoteInboxScreen() {
       <Header title="Quote Invitations" backTo="artisan_dash" />
       <OfflineBanner onRetry={() => load()} />
 
-      <main className="max-w-md mx-auto px-4 py-4 space-y-4">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-4">
         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-1.5">
           <h2 className="font-bold text-[#0E3B40] font-['Outfit',sans-serif] flex items-center gap-2">
             <FileText className="w-4 h-4 text-[#147A84]" />
@@ -176,7 +176,7 @@ export function ArtisanQuoteInboxScreen() {
           <p className="text-xs text-slate-500 flex items-start gap-1.5 leading-relaxed">
             <EyeOff className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 text-[#147A84]" />
             Quotes are sealed: other artisans&apos; quotes are hidden, and yours stays hidden from them.
-            The client compares quotes and picks one — you&apos;re paid through escrow if yours is accepted.
+            The client compares quotes and picks one, you&apos;re paid through escrow if yours is accepted.
           </p>
         </div>
 
@@ -364,7 +364,7 @@ export function ArtisanQuoteInboxScreen() {
                         </div>
                         {minPrice != null && (
                           <p className="text-[11px] text-slate-500 mt-1">
-                            Must be between {formatNaira(minPrice)} and {formatNaira(maxPrice)} — 10%–300% of the client&apos;s {formatNaira(target)} target.
+                            Must be between {formatNaira(minPrice)} and {formatNaira(maxPrice)}, 10%–300% of the client&apos;s {formatNaira(target)} target.
                             If accepted, this exact price is paid into escrow for you.
                           </p>
                         )}
@@ -377,12 +377,12 @@ export function ArtisanQuoteInboxScreen() {
                         <textarea
                           value={form.message}
                           onChange={(e) => setForm(jobId, { message: e.target.value })}
-                          placeholder="e.g. I can fix this today — price includes parts and a 30-day workmanship guarantee."
+                          placeholder="e.g. I can fix this today, price includes parts and a 30-day workmanship guarantee."
                           rows={3}
                           className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
                         />
                         <p className="text-[11px] text-amber-700 mt-1">
-                          Don&apos;t include phone numbers, WhatsApp or email — messages with contact details are blocked.
+                          Don&apos;t include phone numbers, WhatsApp or email, messages with contact details are blocked.
                           You&apos;ll chat in-app once your quote is accepted.
                         </p>
                       </div>

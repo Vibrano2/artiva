@@ -12,7 +12,7 @@ const Safety = require('../services/safety');
  *   Headers (BYOK, optional): x-artiva-ai-provider, x-artiva-ai-key,
  *   x-artiva-ai-model. The key is used for this one request only and is
  *   never stored or logged; BYOK requires HTTPS outside local dev/test.
- *   Returns a DRAFT only — no job is created. The user edits/confirms in
+ *   Returns a DRAFT only, no job is created. The user edits/confirms in
  *   the Post Job form and posts through POST /api/jobs as usual.
  * GET  /api/job-helper/status  provider/fallback configuration (no keys).
  */

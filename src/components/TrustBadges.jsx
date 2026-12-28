@@ -7,7 +7,7 @@ import {
  * Trust tier + badge chips. Data comes from the API (trust_tier /
  * trust_tier_label / trust_badges on artisan payloads); every chip's
  * tooltip states the exact criteria, and background-check copy always
- * says the check was recorded by an Artiva admin — no provider claim.
+ * says the check was recorded by an Artiva admin, no provider claim.
  */
 
 export const TIER_OPTIONS = [
@@ -57,7 +57,7 @@ export function TierChip({ artisan, tier, label, className = '' }) {
   const Icon = TIER_ICONS[value] || ShieldCheck;
   return (
     <span
-      title={`${text} trust tier — earned from completed jobs, ratings and dispute record on Artiva.`}
+      title={`${text} trust tier, earned from completed jobs, ratings and dispute record on Artiva.`}
       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-extrabold uppercase tracking-wide ${TIER_STYLES[value] || TIER_STYLES.verified} ${className}`}
     >
       <Icon className="w-3 h-3" />

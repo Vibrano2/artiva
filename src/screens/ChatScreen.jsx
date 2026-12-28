@@ -483,7 +483,7 @@ export function ChatScreen({ job, artisan }) {
           <p className="text-[11px] leading-relaxed bg-[#E8F5F6] border border-[#147A84]/30 text-[#0E3B40] rounded-2xl px-3.5 py-2.5">
             <strong>Fixed-price booking:</strong> {job.title}
             {job.budget ? <> at <strong>₦{Number(job.budget).toLocaleString('en-NG')}</strong></> : null}.
-            The price covers the catalogue scope and is not renegotiated here — extra work or
+            The price covers the catalogue scope and is not renegotiated here, extra work or
             materials are agreed through a proforma before purchase.
           </p>
         </div>
@@ -566,7 +566,7 @@ export function ChatScreen({ job, artisan }) {
                 <span className={`text-[11px] mt-1 px-1 flex items-center gap-2 ${msg.local_status === 'failed' ? 'text-red-600 font-bold' : 'text-slate-500'}`}>
                   <span>
                     {msg.local_status === 'failed'
-                      ? 'Failed to send — not delivered'
+                      ? 'Failed to send, not delivered'
                       : msg.local_status === 'sending'
                         ? 'Sending…'
                         : msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Now'}

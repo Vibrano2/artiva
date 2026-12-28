@@ -270,7 +270,7 @@ router.post('/wallet/grant', asyncHandler(async (req, res) => {
 
 /**
  * Fixed-price catalogue: admin CRUD (slug immutable), reorder, and seeding
- * example drafts (always inactive — owner reviews price/scope, then activates).
+ * example drafts (always inactive, owner reviews price/scope, then activates).
  */
 router.get('/catalogue', asyncHandler(async (req, res) => {
   const { services, total } = await Catalogue.listServices({
@@ -398,7 +398,7 @@ router.post('/proforma/:id/reject', asyncHandler(async (req, res) => {
  * Safety queue: SOS incidents + user reports, oldest first, with
  * acknowledge/resolve (notes required to resolve) and a suspend shortcut.
  * Every action is audit-logged (safetyAuditLog). Artiva alerts admins and
- * emergency contacts only — no police/emergency-services integration.
+ * emergency contacts only, no police/emergency-services integration.
  */
 const Safety = require('../services/safety');
 
@@ -518,7 +518,7 @@ router.delete('/help/articles/:slug', asyncHandler(async (req, res) => {
 
 /**
  * Artiva Pro subscriptions (docs/ARTIVA_PRO.md): list with lifecycle
- * counts, comped grant and revoke — both require a reason and are
+ * counts, comped grant and revoke, both require a reason and are
  * audit-logged (proAuditLog). Revoke/expiry never deletes artisan data.
  */
 const ArtivaPro = require('../services/artivaPro');
@@ -542,7 +542,7 @@ router.post('/pro-subscriptions/:uid/revoke', asyncHandler(async (req, res) => {
 /**
  * Materials + supplier orders (docs/MATERIALS.md): supplier/item catalogue
  * CRUD (contact details private, admin only), inactive example seed, order
- * fulfilment (admin contacts the supplier manually — no integration),
+ * fulfilment (admin contacts the supplier manually, no integration),
  * manual payout recording (never an automatic payment), admin-decided
  * partial refunds, and materials analytics.
  */
@@ -654,7 +654,7 @@ router.post('/materials/orders/:id/payouts', asyncHandler(async (req, res) => {
     success: true,
     message: result.already_recorded
       ? 'That manual payout was already recorded; nothing was recorded twice.'
-      : 'Manual payout recorded. This records a transfer you made outside Artiva — no automatic payment was sent.',
+      : 'Manual payout recorded. This records a transfer you made outside Artiva, no automatic payment was sent.',
     data: result,
   });
 }));

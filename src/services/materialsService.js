@@ -4,7 +4,7 @@ import { encodePath, fetchWithAuth } from './apiConfig';
  * Materials + supplier orders. Amounts are integer kobo from the server.
  * The order total is paid into a separate materials escrow (wallet allowed,
  * promo codes do not apply); fulfilment is admin-managed with the supplier
- * contacted manually — no automatic supplier payment exists.
+ * contacted manually, no automatic supplier payment exists.
  */
 export const MaterialsService = {
   async getMaterialItems({ search, category, trade, supplierId, city, stockStatus, sort } = {}) {

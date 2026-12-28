@@ -21,7 +21,7 @@ import { SkeletonLoader } from '../components/SkeletonLoader';
 import { useApp } from '../context/AppContext';
 import { ApiService, formatNaira } from '../services';
 
-const humanize = (value) => String(value || '—').replaceAll('_', ' ');
+const humanize = (value) => String(value || '-').replaceAll('_', ' ');
 
 function shortId(id) {
   if (id === null || id === undefined || id === '') return null;
@@ -50,7 +50,7 @@ function IdLine({ entries }) {
     .map(([label, id]) => (shortId(id) ? `${label} ${shortId(id)}` : null))
     .filter(Boolean);
   if (parts.length === 0) return null;
-  return <p className="text-[11px] text-slate-500 break-all">{parts.join(' · ')}</p>;
+  return <p className="text-xs text-slate-600 break-all">{parts.join(' · ')}</p>;
 }
 
 function Chip({ children, tone = 'slate' }) {
@@ -61,7 +61,7 @@ function Chip({ children, tone = 'slate' }) {
     teal: 'bg-[#E8F5F6] text-[#147A84]',
   };
   return (
-    <span className={`px-2 py-0.5 text-[11px] font-extrabold rounded-full capitalize shrink-0 ${tones[tone] || tones.slate}`}>
+    <span className={`px-2 py-0.5 text-xs font-extrabold rounded-full capitalize shrink-0 ${tones[tone] || tones.slate}`}>
       {children}
     </span>
   );
@@ -73,7 +73,7 @@ function ItemCard({ title, subtitle, amountNaira, chips, children }) {
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-bold text-xs text-[#0E3B40] truncate">{title}</p>
-          {subtitle ? <p className="text-[11px] text-slate-500 mt-0.5">{subtitle}</p> : null}
+          {subtitle ? <p className="text-xs text-slate-600 mt-0.5">{subtitle}</p> : null}
         </div>
         <div className="flex flex-col items-end gap-1 shrink-0">
           {amountNaira !== undefined && amountNaira !== null && (
@@ -90,7 +90,7 @@ function ItemCard({ title, subtitle, amountNaira, chips, children }) {
 function ErrorNote({ error }) {
   if (!error) return null;
   return (
-    <p className="text-[11px] text-red-700 bg-red-50 border border-red-100 rounded-xl px-2.5 py-2 break-words">
+    <p className="text-xs text-red-700 bg-red-50 border border-red-100 rounded-xl px-2.5 py-2 break-words">
       {error}
     </p>
   );
@@ -109,33 +109,33 @@ function QueueSection({
           <div className="min-w-0">
             <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif] flex items-center gap-2 flex-wrap">
               {title}
-              <span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${
+              <span className={`px-2 py-0.5 rounded-full text-xs font-extrabold ${
                 count > 0 ? 'bg-amber-100 text-amber-900' : 'bg-emerald-50 text-emerald-700'
               }`}>
                 {count}
               </span>
             </h2>
-            <p className="text-[11px] text-slate-500 mt-0.5">{description}</p>
+            <p className="text-xs text-slate-600 mt-0.5">{description}</p>
           </div>
         </div>
         {linkLabel && onLink && (
           <button type="button" onClick={onLink}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-bold bg-[#E8F5F6] text-[#147A84] shrink-0">
+            className="min-h-[44px] inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-bold bg-[#E8F5F6] text-[#147A84] shrink-0">
             {linkLabel} <ArrowRight className="w-3 h-3" />
           </button>
         )}
       </div>
       {count === 0 || items.length === 0 ? (
-        <p className="flex items-center gap-2 text-xs text-slate-500 bg-slate-50 rounded-xl px-3 py-2.5">
+        <p className="flex items-center gap-2 text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2.5">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-          {emptyText || 'All clear — nothing waiting here.'}
+          {emptyText || 'All clear, nothing waiting here.'}
         </p>
       ) : (
         <div className="space-y-2.5">
           {children}
           {items.length < count && (
-            <p className="text-[11px] text-slate-500 text-center">
-              Showing {items.length} of {count} — oldest first.
+            <p className="text-xs text-slate-600 text-center">
+              Showing {items.length} of {count}, oldest first.
             </p>
           )}
         </div>
@@ -174,7 +174,7 @@ export function AdminOpsScreen() {
         : `job ${shortId(retry.job_id)}`;
     const confirmed = window.confirm(
       `Retry the ${humanize(retry.type)} for ${target}?\n\n`
-      + 'This resumes the original operation — it is designed to be safe against double-paying.'
+      + 'This resumes the original operation, it is designed to be safe against double-paying.'
     );
     if (!confirmed) return;
     setRetryingKey(JSON.stringify(retry));
@@ -230,7 +230,7 @@ export function AdminOpsScreen() {
                   {data
                     ? `${Number(data.summary?.total_actionable || 0)} item(s) need attention`
                       + (data.generated_at ? ` · updated ${dateTimeLabel(data.generated_at) || ''}` : '')
-                    : 'Everything stuck, failed, or about to expire — oldest first.'}
+                    : 'Everything stuck, failed, or about to expire, oldest first.'}
                 </p>
               </div>
             </div>
@@ -244,7 +244,7 @@ export function AdminOpsScreen() {
               {summaryChips.map(([anchor, label, count]) => (
                 <button key={anchor} type="button"
                   onClick={() => document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth' })}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                  className={`px-2.5 py-1 rounded-full text-xs font-bold ${
                     Number(count || 0) > 0 ? 'bg-amber-400/20 text-amber-200' : 'bg-white/10 text-slate-300'
                   }`}>
                   {label}: {Number(count || 0)}
@@ -277,7 +277,7 @@ export function AdminOpsScreen() {
                 <p>
                   Some queues hit the query limit
                   {data.data_quality.query_limit ? ` (${data.data_quality.query_limit} records)` : ''}
-                  {' '}— counts may be higher than shown. Work the oldest items first, then refresh.
+                  {' '}, counts may be higher than shown. Work the oldest items first, then refresh.
                 </p>
               </div>
             )}
@@ -302,7 +302,7 @@ export function AdminOpsScreen() {
                   )}
                 >
                   {(item.reasons || []).length > 0 && (
-                    <ul className="text-[11px] text-amber-900 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2 space-y-0.5 list-disc list-inside">
+                    <ul className="text-xs text-amber-900 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2 space-y-0.5 list-disc list-inside">
                       {item.reasons.map((reason, j) => <li key={j}>{reason}</li>)}
                     </ul>
                   )}
@@ -311,9 +311,9 @@ export function AdminOpsScreen() {
                     ['Client', item.client_id], ['Artisan', item.artisan_id],
                   ]} />
                   {item.retry ? retryButton(item.retry) : (
-                    <p className="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
+                    <p className="text-xs font-bold text-slate-600 flex items-center gap-1.5">
                       <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                      No safe automatic retry — manual check needed.
+                      No safe automatic retry, manual check needed.
                     </p>
                   )}
                 </ItemCard>
@@ -349,7 +349,7 @@ export function AdminOpsScreen() {
               description="Frozen funds awaiting a decision, oldest first."
               queue={queues.open_disputes}
               linkLabel="Dispute queue" onLink={() => navigateTo('admin_disputes')}
-              emptyText="All clear — no open disputes."
+              emptyText="All clear, no open disputes."
             >
               {(queues.open_disputes?.items || []).map((item, i) => (
                 <ItemCard key={item.dispute_id || i}
@@ -373,7 +373,7 @@ export function AdminOpsScreen() {
               description="Artisans waiting on identity review, oldest first."
               queue={queues.pending_verifications}
               linkLabel="Verification queue" onLink={() => navigateTo('admin_queue')}
-              emptyText="All clear — no artisans waiting for verification."
+              emptyText="All clear, no artisans waiting for verification."
             >
               {(queues.pending_verifications?.items || []).map((item, i) => (
                 <ItemCard key={item.artisan_id || i}
@@ -392,7 +392,7 @@ export function AdminOpsScreen() {
               description="Supplier invoices awaiting approval or payout."
               queue={queues.pending_proformas}
               linkLabel="Proforma queue" onLink={() => navigateTo('admin_proforma')}
-              emptyText="All clear — no proformas pending."
+              emptyText="All clear, no proformas pending."
             >
               {(queues.pending_proformas?.items || []).map((item, i) => (
                 <ItemCard key={item.proforma_id || i}
@@ -418,7 +418,7 @@ export function AdminOpsScreen() {
               id="ops-unpaid-recurring" icon={CalendarClock} title="Unpaid recurring visits expiring"
               description="Scheduled recurring jobs whose payment deadline is near or passed."
               queue={queues.unpaid_recurring_expiring}
-              emptyText="All clear — no unpaid recurring visits expiring."
+              emptyText="All clear, no unpaid recurring visits expiring."
             >
               {(queues.unpaid_recurring_expiring?.items || []).map((item, i) => (
                 <ItemCard key={item.job_id || i}
@@ -442,7 +442,7 @@ export function AdminOpsScreen() {
               id="ops-quote-rounds" icon={ClipboardList} title="Quote rounds expiring with no quotes"
               description="Open quote rounds near deadline that no artisan has answered yet."
               queue={queues.quote_rounds_expiring_no_quotes}
-              emptyText="All clear — every open quote round has interest or time."
+              emptyText="All clear, every open quote round has interest or time."
             >
               {(queues.quote_rounds_expiring_no_quotes?.items || []).map((item, i) => (
                 <ItemCard key={item.job_id || i}
@@ -460,9 +460,9 @@ export function AdminOpsScreen() {
 
             <QueueSection
               id="ops-safety-incidents" icon={Siren} title="Open SOS incidents"
-              description="Safety incidents awaiting admin action, oldest first. Artiva alerts admins + emergency contacts only — no police integration."
+              description="Safety incidents awaiting admin action, oldest first. Artiva alerts admins + emergency contacts only, no police integration."
               queue={queues.safety_incidents_open}
-              emptyText="All clear — no open SOS incidents."
+              emptyText="All clear, no open SOS incidents."
               linkLabel="Safety queue" onLink={() => navigateTo('admin_safety')}
             >
               {(queues.safety_incidents_open?.items || []).map((item, i) => (
@@ -485,7 +485,7 @@ export function AdminOpsScreen() {
               id="ops-safety-reports" icon={Flag} title="Open safety reports"
               description="User reports awaiting review, oldest first."
               queue={queues.safety_reports_open}
-              emptyText="All clear — no open safety reports."
+              emptyText="All clear, no open safety reports."
               linkLabel="Safety queue" onLink={() => navigateTo('admin_safety')}
             >
               {(queues.safety_reports_open?.items || []).map((item, i) => (
@@ -508,7 +508,7 @@ export function AdminOpsScreen() {
               id="ops-failed-whatsapp" icon={MessageCircleWarning} title="Failed WhatsApp messages"
               description="Notifications that could not be delivered. Phone numbers are masked."
               queue={queues.failed_whatsapp}
-              emptyText="All clear — no failed WhatsApp messages."
+              emptyText="All clear, no failed WhatsApp messages."
             >
               {Object.keys(queues.failed_whatsapp?.by_event || {}).length > 0 && (
                 <div className="flex flex-wrap gap-1.5">

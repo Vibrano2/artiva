@@ -8,15 +8,17 @@ export function AdminProformaQueueScreen() {
   const { showToast } = useApp();
   const [queue, setQueue] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [workingId, setWorkingId] = useState('');
   const [recipientCodes, setRecipientCodes] = useState({});
 
   const load = async () => {
     setLoading(true);
+    setLoadError('');
     try {
       setQueue(await ApiService.getAdminProformaQueue());
     } catch (error) {
-      showToast(error.message || 'Proforma queue could not be loaded.', 'error');
+      setLoadError(error.message || 'Proforma queue could not be loaded.');
     } finally {
       setLoading(false);
     }
@@ -60,16 +62,23 @@ export function AdminProformaQueueScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title="Proforma approvals" backTo="admin_dash" />
-      <main className="max-w-md mx-auto px-4 py-6 space-y-4">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-6 space-y-4">
+        <h1 className="text-xl font-bold text-[#0E3B40]">Proforma review</h1>
+        {loadError && (
+          <div role="alert" className="bg-white p-5 rounded-2xl border border-red-200 text-center space-y-3">
+            <p className="text-sm font-bold text-red-700">{loadError}</p>
+            <button type="button" onClick={load} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl btn-press">Try again</button>
+          </div>
+        )}
         <div className="flex justify-between items-center">
-          <p className="text-xs text-slate-500">{queue.length} item(s) awaiting review</p>
-          <button type="button" onClick={load} disabled={loading} className="p-2 rounded-full bg-white border border-slate-200" aria-label="Refresh"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /></button>
+          <p className="text-xs text-slate-600">{queue.length} item(s) awaiting review</p>
+          <button type="button" onClick={load} disabled={loading} className="min-h-[44px] p-2 rounded-full bg-white border border-slate-200" aria-label="Refresh"><RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /></button>
         </div>
-        {!loading && queue.length === 0 && <div className="bg-white p-8 rounded-3xl text-center text-sm text-slate-500">The queue is clear.</div>}
+        {!loading && !loadError && queue.length === 0 && <div className="bg-white p-8 rounded-3xl text-center text-sm text-slate-600">The queue is clear.</div>}
         {queue.map((item) => (
           <section key={item.id} className="bg-white p-5 rounded-3xl border border-slate-200 space-y-4">
             <div className="flex justify-between gap-3">
-              <div><p className="font-bold text-[#0E3B40]">{item.supplier_name}</p><p className="text-xs text-slate-500">Job {item.job_id}</p></div>
+              <div><p className="font-bold text-[#0E3B40]">{item.supplier_name}</p><p className="text-xs text-slate-600">Job {item.job_id}</p></div>
               <p className="font-extrabold text-[#0E3B40]">₦{Number(item.amount || 0).toLocaleString()}</p>
             </div>
             {item.invoice_document_url ? (

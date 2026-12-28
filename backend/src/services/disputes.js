@@ -238,7 +238,7 @@ const DisputeService = {
     await NotificationService.notifyUser({
       uid: counterparty, event: 'dispute_opened', jobId, entityId: disputeId,
       amount: money?.distributable ?? null, dedupeState: 'opened',
-      message: 'A dispute was opened on your job. Funds are frozen until Artiva reviews it — please respond with your side and any evidence.',
+      message: 'A dispute was opened on your job. Funds are frozen until Artiva reviews it, please respond with your side and any evidence.',
       extra: { disputeId },
     });
     if (process.env.ADMIN_UID && process.env.ADMIN_UID !== uid) {

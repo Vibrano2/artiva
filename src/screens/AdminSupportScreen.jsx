@@ -36,6 +36,7 @@ export function AdminSupportScreen() {
   const [loadError, setLoadError] = useState(null);
 
   const [articles, setArticles] = useState(null);
+  const [articlesError, setArticlesError] = useState('');
   const [editing, setEditing] = useState(null); // article being edited or 'new'
   const [articleForm, setArticleForm] = useState(null);
   const [articleLang, setArticleLang] = useState('en');
@@ -52,9 +53,9 @@ export function AdminSupportScreen() {
   const loadArticles = useCallback(async () => {
     try {
       setArticles(await ApiService.getAdminHelpArticles());
+      setArticlesError('');
     } catch (err) {
-      showToast(err?.message || 'Help articles could not be loaded.', 'error');
-      setArticles([]);
+      setArticlesError(err?.message || 'Help articles could not be loaded.');
     }
   }, [showToast]);
 
@@ -144,7 +145,7 @@ export function AdminSupportScreen() {
               <h1 className="text-lg font-bold font-['Outfit',sans-serif]">Support queue</h1>
               <p className="text-xs text-slate-300">
                 {queue
-                  ? `${counts.open || 0} open · ${counts.pending_admin || 0} waiting for support · ${counts.unassigned || 0} unassigned — oldest first`
+                  ? `${counts.open || 0} open · ${counts.pending_admin || 0} waiting for support · ${counts.unassigned || 0} unassigned, oldest first`
                   : 'Tickets oldest first. Internal notes are never shown to requesters.'}
               </p>
             </div>
@@ -198,11 +199,11 @@ export function AdminSupportScreen() {
                 <div className="bg-white rounded-2xl border border-slate-200 p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#147A84]">
+                      <p className="text-xs font-bold uppercase tracking-wider text-[#147A84]">
                         {detail.ticket.reference} · {categoryLabel(detail.ticket.category)} · {detail.ticket.priority}
                       </p>
                       <h2 className="font-bold text-[#0E3B40] mt-1">{detail.ticket.subject}</h2>
-                      <p className="text-xs text-slate-500 mt-1">
+                      <p className="text-xs text-slate-600 mt-1">
                         {detail.ticket.requester_uid
                           ? `User ${detail.ticket.requester_uid}`
                           : `Guest ${detail.ticket.guest?.name || ''} ${detail.ticket.guest?.email || ''} ${detail.ticket.guest?.phone ? `+${detail.ticket.guest.phone}` : ''}`}
@@ -212,7 +213,7 @@ export function AdminSupportScreen() {
                     </div>
                     <StatusPill status={detail.ticket.status} />
                   </div>
-                  <div className="grid grid-cols-3 gap-2 mt-4">
+                  <div className="grid grid-cols-2 min-[420px]:grid-cols-3 gap-2 mt-4">
                     <select
                       aria-label="Ticket status"
                       value={detail.ticket.status}
@@ -264,7 +265,7 @@ export function AdminSupportScreen() {
                             : 'bg-white border-slate-200'
                       }`}
                     >
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1">
+                      <p className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1">
                         {m.internal && <Lock className="w-3 h-3" />}
                         {m.internal ? 'Internal note (admins only)' : m.author_type} · {formatWhen(m.created_at)}
                       </p>
@@ -303,7 +304,7 @@ export function AdminSupportScreen() {
                       const result = await run('note', () => ApiService.adminNoteSupportTicket(detail.ticket.id, note.trim()), 'Internal note added.');
                       if (result) { setNote(''); void refreshDetail(detail.ticket.id); }
                     }}
-                    className="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl btn-press"
+                    className="px-4 py-2.5 bg-amber-700 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl btn-press"
                   >
                     Add internal note
                   </button>
@@ -311,7 +312,7 @@ export function AdminSupportScreen() {
 
                 {detail.audit_log?.length > 0 && (
                   <div className="bg-white rounded-2xl border border-slate-200 p-4">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">Audit log</h3>
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600">Audit log</h3>
                     <ul className="mt-2 space-y-1">
                       {detail.audit_log.map((entry) => (
                         <li key={entry.id} className="text-xs text-slate-600">
@@ -326,9 +327,9 @@ export function AdminSupportScreen() {
             ) : (
               <section className="space-y-3">
                 {queue === null ? (
-                  <p className="text-sm text-slate-500">Loading…</p>
+                  loadError ? null : <p className="text-sm text-slate-600">Loading…</p>
                 ) : tickets.length === 0 ? (
-                  <p className="text-sm text-slate-500">No tickets match these filters.</p>
+                  <p className="text-sm text-slate-600">No tickets match these filters.</p>
                 ) : tickets.map((ticket) => (
                   <button
                     key={ticket.id}
@@ -337,11 +338,11 @@ export function AdminSupportScreen() {
                     className="w-full bg-white rounded-2xl border border-slate-200 p-4 text-left flex items-center justify-between gap-3 hover:bg-slate-50/60 btn-press"
                   >
                     <span>
-                      <span className="block text-[11px] font-bold uppercase tracking-wider text-[#147A84]">
+                      <span className="block text-xs font-bold uppercase tracking-wider text-[#147A84]">
                         {ticket.reference} · {categoryLabel(ticket.category)} · {ticket.priority} · {formatWhen(ticket.created_at)}
                       </span>
                       <span className="block font-bold text-[#0E3B40] text-sm mt-0.5">{ticket.subject}</span>
-                      <span className="block text-xs text-slate-500">
+                      <span className="block text-xs text-slate-600">
                         {ticket.requester.type === 'guest' ? 'Guest' : 'Signed-in user'}
                         {ticket.assigned_to ? ` · assigned ${ticket.assigned_to}` : ' · unassigned'}
                       </span>
@@ -372,7 +373,7 @@ export function AdminSupportScreen() {
                 Seed default articles
               </button>
             </div>
-            <p className="text-xs text-slate-500 flex items-center gap-1.5">
+            <p className="text-xs text-slate-600 flex items-center gap-1.5">
               <BookOpen className="w-4 h-4" />
               English is the source language; Hausa/Yoruba/Igbo/Pidgin fall back to English until translated here.
             </p>
@@ -425,7 +426,7 @@ export function AdminSupportScreen() {
                   Published (visible in the help centre)
                 </label>
                 <div className="flex gap-2">
-                  <button type="button" disabled={busy !== ''} onClick={saveArticle} className="px-4 py-2.5 bg-[#147A84] disabled:opacity-50 text-white text-xs font-bold rounded-xl btn-press">
+                  <button type="button" disabled={busy !== ''} onClick={saveArticle} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] disabled:opacity-50 text-white text-xs font-bold rounded-xl btn-press">
                     Save article
                   </button>
                   <button type="button" onClick={() => { setEditing(null); setArticleForm(null); }} className="px-4 py-2.5 bg-slate-100 text-[#0E3B40] text-xs font-bold rounded-xl btn-press">
@@ -436,13 +437,18 @@ export function AdminSupportScreen() {
             )}
 
             {articles === null ? (
-              <p className="text-sm text-slate-500">Loading…</p>
+              articlesError ? (
+                <div role="alert" className="bg-white p-5 rounded-2xl border border-red-200 text-center space-y-3">
+                  <p className="text-sm font-bold text-red-700">{articlesError}</p>
+                  <button type="button" onClick={() => loadArticles()} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl btn-press">Try again</button>
+                </div>
+              ) : <p className="text-sm text-slate-600">Loading…</p>
             ) : articles.length === 0 ? (
-              <p className="text-sm text-slate-500">No articles yet. Seed the defaults or create one.</p>
+              <p className="text-sm text-slate-600">No articles yet. Seed the defaults or create one.</p>
             ) : articles.map((article) => (
               <div key={article.slug} className="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#147A84]">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#147A84]">
                     {helpCategoryLabel(article.category)} · {article.slug} · {article.published ? 'published' : 'draft'}
                     {article.available_languages?.length > 1 ? ` · ${article.available_languages.join(', ')}` : ''}
                   </p>

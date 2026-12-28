@@ -117,7 +117,7 @@ export function ClientQuotesScreen() {
     return (
       <div className="min-h-screen bg-[#F4F8F8] pb-12">
         <Header title={t('dashboard.quotes')} backTo="client_dash" />
-        <main className="max-w-md mx-auto px-4 py-10">
+        <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-10">
           <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-3">
             <FileText className="w-10 h-10 text-slate-300 mx-auto" />
             <h3 className="font-bold text-[#0E3B40]">No quote request selected</h3>
@@ -178,7 +178,7 @@ export function ClientQuotesScreen() {
     try {
       const result = await ApiService.closeQuoteRound(jobId, closeAction);
       if (closeAction === 'convert') {
-        showToast('Converted to matching — here are your matched artisans.', 'success');
+        showToast('Converted to matching, here are your matched artisans.', 'success');
         navigateTo('match_list', { job: result.job || job });
       } else {
         showToast('Quote request cancelled. No payment was taken.', 'success');
@@ -259,7 +259,7 @@ export function ClientQuotesScreen() {
       <Header title={t('dashboard.quotes')} backTo="client_dash" />
       <OfflineBanner onRetry={() => load()} />
 
-      <main className="max-w-md mx-auto px-4 py-4 space-y-4">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-4">
         {/* Job summary */}
         <section className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
           <div className="flex items-start justify-between gap-3">
@@ -405,7 +405,7 @@ export function ClientQuotesScreen() {
             <h4 className="font-bold text-[#0E3B40]">No quotes yet</h4>
             <p className="text-xs text-slate-500 leading-relaxed">
               {isOpen
-                ? `Invited artisans have until the deadline to send a sealed quote${deadline ? ` (${quoteTimeLeft(deadline, now).toLowerCase()})` : ''}. We'll notify you as quotes arrive — or invite a favorite artisan below.`
+                ? `Invited artisans have until the deadline to send a sealed quote${deadline ? ` (${quoteTimeLeft(deadline, now).toLowerCase()})` : ''}. We'll notify you as quotes arrive, or invite a favorite artisan below.`
                 : 'No artisan sent a quote before this round ended.'}
             </p>
             {isOpen && (

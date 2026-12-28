@@ -79,7 +79,7 @@ router.post('/:id/invites', requireAuth, asyncHandler(async (req, res) => {
   const result = await Organizations.createInvite(req.params.id, req.user.uid, req.body || {});
   return res.status(201).json({
     success: true,
-    message: 'Invite created. Share the invite link with your teammate — Artiva has not emailed or texted it.',
+    message: 'Invite created. Share the invite link with your teammate, Artiva has not emailed or texted it.',
     data: result,
   });
 }));

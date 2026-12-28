@@ -3,7 +3,7 @@ import { apiClient, fetchWithAuth } from './apiConfig';
 /**
  * Web push opt-in (docs/PUSH_NOTIFICATIONS.md).
  * The browser subscription is created with the server's VAPID public key
- * (fetched from /api/notifications/push/status — never hardcoded, so a key
+ * (fetched from /api/notifications/push/status, never hardcoded, so a key
  * rotation only needs the server env changed) and stored server-side
  * against the signed-in user. Honest states throughout: unsupported
  * browser, permission denied, and server-unconfigured are distinct.

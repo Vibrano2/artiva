@@ -3,8 +3,8 @@
  * Cloudflare Turnstile verification (launch checklist item 5).
  *
  * Env-gated: when TURNSTILE_SECRET_KEY is unset the middleware is a no-op
- * (no friction, current behaviour). Once the owner sets the secret — which
- * must only happen after the frontend widget is live and sending tokens —
+ * (no friction, current behaviour). Once the owner sets the secret, which
+ * must only happen after the frontend widget is live and sending tokens
  * verification is FAIL-CLOSED: a missing/invalid token, a siteverify
  * rejection, or a network error all reject the request with 403.
  *
@@ -46,8 +46,8 @@ async function verifyTurnstileToken(token, remoteIp) {
 }
 
 /**
- * verifyTurnstile() — apply to public/guest forms.
- * verifyTurnstile({ guestOnly: true }) — signed-in users skip the check
+ * verifyTurnstile(), apply to public/guest forms.
+ * verifyTurnstile({ guestOnly: true }), signed-in users skip the check
  * (they already passed Firebase auth); guests must pass when configured.
  */
 function verifyTurnstile({ guestOnly = false } = {}) {

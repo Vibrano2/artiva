@@ -27,7 +27,7 @@ const now = () => fb.FieldValue.serverTimestamp();
 
 // event -> template. Env override: WHATSAPP_TEMPLATE_<EVENT_UPPERCASE>.
 // Body params are built by templateParams() below; exact template text for
-// Meta approval lives in docs/WHATSAPP_TEMPLATES.md — keep the two in sync.
+// Meta approval lives in docs/WHATSAPP_TEMPLATES.md, keep the two in sync.
 const TEMPLATES = {
   job_matched: 'artiva_job_matched',
   payment_held_client: 'artiva_payment_held',
@@ -115,7 +115,7 @@ function appLink() {
   return frontend || 'the Artiva app';
 }
 
-/** Ordered body parameters per event — must match docs/WHATSAPP_TEMPLATES.md. */
+/** Ordered body parameters per event, must match docs/WHATSAPP_TEMPLATES.md. */
 function templateParams(event, ctx) {
   const name = ctx.name || 'there';
   const trade = ctx.trade || 'your job';
@@ -170,7 +170,7 @@ function defaultDedupeState(event) {
 /**
  * Resolve recipient from backend-private data only: users/{uid} and
  * privateArtisans/{uid}. The public artisanProfiles doc is used for display
- * name/trade only — never for phone.
+ * name/trade only, never for phone.
  */
 async function resolveRecipient(uid) {
   const [userSnap, privSnap, profSnap] = await Promise.all([

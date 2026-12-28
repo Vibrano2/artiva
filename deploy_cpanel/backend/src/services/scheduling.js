@@ -552,7 +552,7 @@ async function listPlans(uid) {
  * Generate occurrence jobs due within GENERATE_AHEAD_DAYS for active plans.
  * Idempotent: deterministic job id occ_<planId>_<date> claimed in a
  * transaction, plan cursor advanced in the same transaction. Each occurrence
- * is a normal directly-matched job with its own escrow checkout — the client
+ * is a normal directly-matched job with its own escrow checkout, the client
  * pays per visit, nothing is auto-charged. Occurrences whose slot conflicts
  * with the artisan's availability/calendar are skipped with notice to both.
  */
@@ -663,7 +663,7 @@ async function generateOccurrences(nowDate = new Date()) {
           await Promise.all([
             notify(plan.clientId, {
               type: 'recurring_visit_created',
-              message: `Your recurring ${plan.trade} visit on ${formatLagos(scheduledFor)} is booked. Pay through escrow to confirm it — payment is per visit, never auto-charged.`,
+              message: `Your recurring ${plan.trade} visit on ${formatLagos(scheduledFor)} is booked. Pay through escrow to confirm it, payment is per visit, never auto-charged.`,
               jobId, trade: plan.trade, amount: plan.budget, extra: { planId: planDoc.id },
             }),
             notify(plan.artisanId, {
@@ -742,7 +742,7 @@ async function sendJobReminders(nowDate = new Date()) {
         const result = await notify(uid, {
           type: 'job_reminder',
           message: kind === 'two_hours_before'
-            ? `Reminder: your ${job.trade} job is in about 2 hours — ${when}.`
+            ? `Reminder: your ${job.trade} job is in about 2 hours, ${when}.`
             : `Reminder: your ${job.trade} job is scheduled for ${when}.`,
           jobId: doc.id, trade: job.trade, when,
           dedupeState: `${kind}:${scheduledFor.toISOString()}`,

@@ -8,7 +8,7 @@ export function DisputeScreen({ job }) {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title="Dispute resolution" backTo={currentUser?.role === 'artisan' ? 'artisan_dash' : 'client_dash'} />
-      <main className="max-w-md mx-auto px-4 py-6 space-y-4">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-6 space-y-4">
         {job ? (
           <>
             <p className="text-sm text-slate-600">

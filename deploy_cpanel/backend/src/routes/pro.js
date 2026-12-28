@@ -7,8 +7,8 @@ const { asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 
 /**
- * Artiva Pro (docs/ARTIVA_PRO.md). The state endpoint always answers —
- * including when Pro is not configured yet — so the UI can show honest
+ * Artiva Pro (docs/ARTIVA_PRO.md). The state endpoint always answers
+ * including when Pro is not configured yet, so the UI can show honest
  * "not yet available" copy instead of a subscribe button that fails.
  */
 router.get('/state', requireAuth, asyncHandler(async (req, res) => {

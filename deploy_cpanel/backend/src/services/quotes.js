@@ -13,7 +13,7 @@ const Organizations = require('./organizations');
  * Multi-quote ("get quotes") mode.
  *
  * A client posts a job with mode 'quotes' and a target budget. Up to
- * QUOTE_INVITE_LIMIT (default 5) eligible artisans are invited — specific
+ * QUOTE_INVITE_LIMIT (default 5) eligible artisans are invited, specific
  * favorites first, then other favorites in the trade, then matching rank.
  * Artiva Pro: up to ARTIVA_PRO_EXTRA_INVITES (default 2) ADDITIONAL slots
  * beyond the base cap may be filled, but only by Pro-entitled artisans
@@ -42,7 +42,7 @@ const Organizations = require('./organizations');
  * (quoteStatus 'expired', active quotes/invites 'expired') but the job stays
  * 'open' in quotes mode. Accept/submit/invite/extend are then 409; the
  * client closes (cancel job) or converts to normal matching to proceed.
- * Select-artisan/match stay blocked only while a round is 'open' — after
+ * Select-artisan/match stay blocked only while a round is 'open', after
  * expiry the client must still convert/close first so the round state is
  * never ambiguous (convert is one tap and keeps the same job).
  */
@@ -368,7 +368,7 @@ function assertNoContactInfo(message) {
   if (CONTACT_PATTERNS.some((re) => re.test(message))) {
     throw new ApiError(
       400,
-      'Please keep contact details out of your quote — phone numbers, emails and links are blocked so both sides stay protected by Artiva escrow. You can exchange details in chat after your quote is accepted.',
+      'Please keep contact details out of your quote, phone numbers, emails and links are blocked so both sides stay protected by Artiva escrow. You can exchange details in chat after your quote is accepted.',
       'CONTACT_INFO_BLOCKED',
     );
   }
@@ -746,7 +746,7 @@ async function acceptQuote(jobId, quoteId, uid, body = {}) {
  * Close a round without accepting: cancel the job, or convert it to normal
  * matching. Allowed from 'open' and 'expired'. Also used by the generic
  * cancel endpoint (action 'cancel', round already being closed by caller
- * job update — pass jobAlreadyCancelled to only sweep quotes/invites).
+ * job update, pass jobAlreadyCancelled to only sweep quotes/invites).
  */
 async function closeRound(jobId, job, { action, actorUid, jobAlreadyCancelled = false }) {
   const [quotesSnap, invitesSnap] = await Promise.all([

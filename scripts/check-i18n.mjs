@@ -60,7 +60,7 @@ for (const { code } of LANGUAGES) {
   assert.ok(formatNumber(code, 1234).length > 0, `${code} number`);
   assert.ok(formatDate(code, '2026-12-24').length > 0, `${code} date`);
 }
-assert.equal(formatCurrency('en', 'junk'), '₦—');
+assert.equal(formatCurrency('en', 'junk'), '₦-');
 
 // Coverage summary: which screens/components actually call t()
 function walk(dir, out = []) {

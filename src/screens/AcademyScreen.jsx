@@ -112,7 +112,7 @@ export function AcademyScreen() {
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title={t('academy.title')} backTo="artisan_dash" />
       <OfflineBanner onRetry={load} />
-      <main className="max-w-md mx-auto px-4 py-4 space-y-5 animate-fade-in">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-5 animate-fade-in">
         <div className="bg-[#0E3B40] text-white p-5 rounded-3xl space-y-1.5">
           <h1 className="text-lg font-bold font-['Outfit',sans-serif] flex items-center gap-2">
             <GraduationCap className="w-6 h-6 text-[#FAB804]" /> {t('academy.title')}
@@ -163,14 +163,14 @@ export function AcademyScreen() {
                 value={bankForm.bank_code}
                 onChange={(e) => setBankForm({ ...bankForm, bank_code: e.target.value })}
               >
-                <option value="">—</option>
+                <option value="">-</option>
                 {banks.map((bank) => (
                   <option key={bank.code || bank.id} value={bank.code}>{bank.name}</option>
                 ))}
               </select>
               {banks.length === 0 && (
                 <p className="text-[11px] text-amber-700 mt-1">
-                  Bank list could not be loaded right now — try again shortly.
+                  Bank list could not be loaded right now, try again shortly.
                 </p>
               )}
             </div>
@@ -224,7 +224,7 @@ export function AcademyScreen() {
             <p className="text-[11px] text-slate-500">
               {t('academy.certifiedOn', {
                 date: certificate.certified_at
-                  ? new Date(certificate.certified_at).toLocaleDateString('en-NG') : '—',
+                  ? new Date(certificate.certified_at).toLocaleDateString('en-NG') : '-',
               })}
               {' · '}{certificate.reference}
             </p>
@@ -394,7 +394,7 @@ export function AcademyScreen() {
                   {progress.passed && (
                     <p className="text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-2xl p-3">
                       {t('academy.modulePassed', {
-                        score: progress.best_score_percent ?? '—',
+                        score: progress.best_score_percent ?? '-',
                       })}
                     </p>
                   )}

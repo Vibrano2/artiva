@@ -8,7 +8,7 @@ import { ApiService } from '../services';
  * Marketing-email unsubscribe landing page (/unsubscribe?token=…).
  * The signed token comes from the email footer; confirming POSTs it to the
  * backend suppression endpoint. Transactional job/payment messages are
- * unaffected. No login required — the token is the credential.
+ * unaffected. No login required, the token is the credential.
  */
 export function UnsubscribePage() {
   const { navigateTo } = useApp();

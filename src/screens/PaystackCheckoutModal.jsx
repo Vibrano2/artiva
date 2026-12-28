@@ -176,7 +176,7 @@ export function PaystackCheckoutModal({ job, artisan }) {
         ...walletRequest(),
       });
       if (payment.data.funded) {
-        showToast('Paid from your wallet/promo — funds held in escrow.', 'success');
+        showToast('Paid from your wallet/promo, funds held in escrow.', 'success');
         navigateTo('chat_screen', { job: targetJob, artisan: targetArtisan });
         return;
       }
@@ -333,7 +333,7 @@ export function PaystackCheckoutModal({ job, artisan }) {
             The server calculates the final amount from the stored job, promo and wallet.
             {cashDueKobo > 0
               ? ' Paystack will display the authoritative card charge before you approve it.'
-              : ' No card charge is needed — escrow funds immediately.'}
+              : ' No card charge is needed, escrow funds immediately.'}
           </p>
 
           <label className="block text-xs font-bold text-slate-600">

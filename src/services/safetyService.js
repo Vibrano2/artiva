@@ -3,7 +3,7 @@ import { fetchWithAuth, encodePath } from './apiConfig';
 /**
  * Safety toolkit. Honest scope: SOS alerts the Artiva admin team and the
  * user's own emergency contacts (WhatsApp when configured). Artiva is not
- * connected to police or emergency services — 112 is static info only.
+ * connected to police or emergency services, 112 is static info only.
  */
 export const SafetyService = {
   async getSafetyCentre() {
@@ -55,7 +55,7 @@ export const SafetyService = {
     return response.data || null;
   },
 
-  /** Public shared job status — no login, signed expiring link token. */
+  /** Public shared job status, no login, signed expiring link token. */
   async getSharedJobStatus(token) {
     const response = await fetchWithAuth(`/api/safety/shared/${encodePath(token)}`);
     return response.data || null;

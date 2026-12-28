@@ -9,7 +9,7 @@ import { ApiService } from '../services';
 /**
  * Admin safety queue: SOS incidents and user reports, oldest first.
  * Acknowledge/resolve with notes (audit-logged server-side) and a suspend
- * shortcut. Artiva alerts admins + emergency contacts only — there is no
+ * shortcut. Artiva alerts admins + emergency contacts only, there is no
  * police/emergency-services integration to trigger from here.
  */
 
@@ -84,12 +84,12 @@ export function AdminSafetyScreen() {
               <h1 className="text-lg font-bold font-['Outfit',sans-serif]">Safety queue</h1>
               <p className="text-xs text-slate-300">
                 {data
-                  ? `${data.counts.open_incidents} open SOS · ${data.counts.open_reports} open reports — oldest first`
+                  ? `${data.counts.open_incidents} open SOS · ${data.counts.open_reports} open reports, oldest first`
                   : 'SOS incidents and user reports, oldest first.'}
               </p>
-              <p className="text-[11px] text-slate-500 mt-1">
+              <p className="text-xs text-slate-300 mt-1">
                 Artiva alerts admins + emergency contacts only. No police/emergency
-                integration — advise callers to dial 112 in immediate danger.
+                integration, advise callers to dial 112 in immediate danger.
               </p>
             </div>
           </div>
@@ -121,7 +121,7 @@ export function AdminSafetyScreen() {
                 <Siren className="w-4 h-4 text-red-600" /> Open SOS incidents ({incidents.length})
               </h2>
               {incidents.length === 0 && (
-                <p className="bg-white rounded-2xl border border-slate-200 p-4 text-xs text-slate-500 text-center flex items-center justify-center gap-1.5">
+                <p className="bg-white rounded-2xl border border-slate-200 p-4 text-xs text-slate-600 text-center flex items-center justify-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" /> No open SOS incidents.
                 </p>
               )}
@@ -131,9 +131,9 @@ export function AdminSafetyScreen() {
                     <p className="text-sm font-bold text-[#0E3B40] capitalize">
                       {incident.trade || 'Job'} SOS · {incident.status}
                     </p>
-                    <span className="text-[11px] text-slate-500">{formatWhen(incident.created_at)}</span>
+                    <span className="text-xs text-slate-600">{formatWhen(incident.created_at)}</span>
                   </div>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-600">
                     Triggered by {incident.triggerer_role} ({incident.triggerer_id}) · job {incident.job_id}
                     {incident.area ? ` · ${incident.area}` : ''}
                     {incident.job_status ? ` · job ${incident.job_status}` : ''}
@@ -142,7 +142,7 @@ export function AdminSafetyScreen() {
                     <p className="text-xs text-slate-700 bg-red-50 rounded-xl px-3 py-2">{incident.note}</p>
                   )}
                   {incident.location && (
-                    <p className="text-[11px] text-slate-600 flex items-center gap-1">
+                    <p className="text-xs text-slate-600 flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5 text-red-600" />
                       SOS location shared ·{' '}
                       <a
@@ -156,7 +156,7 @@ export function AdminSafetyScreen() {
                     </p>
                   )}
                   {(incident.shared_locations || []).filter((l) => l.latest).map((loc) => (
-                    <p key={loc.uid} className="text-[11px] text-slate-600 flex items-center gap-1">
+                    <p key={loc.uid} className="text-xs text-slate-600 flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5 text-[#147A84]" />
                       {loc.role} live location ({loc.sharing ? 'sharing' : 'stopped'}, updated {formatWhen(loc.latest.at)}) ·{' '}
                       <a
@@ -169,7 +169,7 @@ export function AdminSafetyScreen() {
                       </a>
                     </p>
                   ))}
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-600">
                     Alerts: {(incident.alerts?.admins || []).length} admin(s) in-app ·{' '}
                     {(incident.alerts?.emergency_contacts || []).map(
                       (c) => `${c.name}: WhatsApp ${c.whatsapp_status}`,
@@ -192,7 +192,7 @@ export function AdminSafetyScreen() {
                           () => ApiService.adminAcknowledgeIncident(incident.id),
                           'Incident acknowledged.',
                         )}
-                        className="px-3 py-2 bg-amber-100 text-amber-900 text-[11px] font-bold rounded-xl disabled:opacity-50 btn-press"
+                        className="px-3 py-2 bg-amber-100 text-amber-900 text-xs font-bold rounded-xl disabled:opacity-50 btn-press"
                       >
                         Acknowledge
                       </button>
@@ -205,7 +205,7 @@ export function AdminSafetyScreen() {
                         () => ApiService.adminResolveIncident(incident.id, notes[incident.id].trim()),
                         'Incident resolved.',
                       )}
-                      className="px-3 py-2 bg-emerald-600 text-white text-[11px] font-bold rounded-xl disabled:opacity-50 btn-press"
+                      className="px-3 py-2 bg-emerald-700 text-white text-xs font-bold rounded-xl disabled:opacity-50 btn-press"
                     >
                       Resolve
                     </button>
@@ -223,7 +223,7 @@ export function AdminSafetyScreen() {
                       type="button"
                       disabled={busy === `suspend-${incident.counterparty_id}`}
                       onClick={() => suspend(incident.counterparty_id)}
-                      className="px-3 bg-red-600 text-white text-[11px] font-bold rounded-2xl disabled:opacity-50 btn-press flex items-center gap-1 shrink-0"
+                      className="px-3 bg-red-600 text-white text-xs font-bold rounded-2xl disabled:opacity-50 btn-press flex items-center gap-1 shrink-0"
                     >
                       <Ban className="w-3.5 h-3.5" /> Suspend counterparty
                     </button>
@@ -237,7 +237,7 @@ export function AdminSafetyScreen() {
                 <Flag className="w-4 h-4 text-amber-600" /> Open reports ({reports.length})
               </h2>
               {reports.length === 0 && (
-                <p className="bg-white rounded-2xl border border-slate-200 p-4 text-xs text-slate-500 text-center flex items-center justify-center gap-1.5">
+                <p className="bg-white rounded-2xl border border-slate-200 p-4 text-xs text-slate-600 text-center flex items-center justify-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" /> No open reports.
                 </p>
               )}
@@ -247,9 +247,9 @@ export function AdminSafetyScreen() {
                     <p className="text-sm font-bold text-[#0E3B40] capitalize">
                       {report.category} report · {report.status}
                     </p>
-                    <span className="text-[11px] text-slate-500">{formatWhen(report.created_at)}</span>
+                    <span className="text-xs text-slate-600">{formatWhen(report.created_at)}</span>
                   </div>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-600">
                     Reporter {report.reporter_id} → reported {report.reported_id}
                     {report.job_id ? ` · job ${report.job_id}` : ''}
                   </p>
@@ -271,7 +271,7 @@ export function AdminSafetyScreen() {
                           () => ApiService.adminAcknowledgeReport(report.id),
                           'Report acknowledged.',
                         )}
-                        className="px-3 py-2 bg-amber-100 text-amber-900 text-[11px] font-bold rounded-xl disabled:opacity-50 btn-press"
+                        className="px-3 py-2 bg-amber-100 text-amber-900 text-xs font-bold rounded-xl disabled:opacity-50 btn-press"
                       >
                         Acknowledge
                       </button>
@@ -284,7 +284,7 @@ export function AdminSafetyScreen() {
                         () => ApiService.adminResolveReport(report.id, notes[report.id].trim()),
                         'Report resolved.',
                       )}
-                      className="px-3 py-2 bg-emerald-600 text-white text-[11px] font-bold rounded-xl disabled:opacity-50 btn-press"
+                      className="px-3 py-2 bg-emerald-700 text-white text-xs font-bold rounded-xl disabled:opacity-50 btn-press"
                     >
                       Resolve
                     </button>
@@ -302,7 +302,7 @@ export function AdminSafetyScreen() {
                       type="button"
                       disabled={busy === `suspend-${report.reported_id}`}
                       onClick={() => suspend(report.reported_id)}
-                      className="px-3 bg-red-600 text-white text-[11px] font-bold rounded-2xl disabled:opacity-50 btn-press flex items-center gap-1 shrink-0"
+                      className="px-3 bg-red-600 text-white text-xs font-bold rounded-2xl disabled:opacity-50 btn-press flex items-center gap-1 shrink-0"
                     >
                       <Ban className="w-3.5 h-3.5" /> Suspend reported user
                     </button>

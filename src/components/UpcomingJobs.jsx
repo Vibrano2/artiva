@@ -61,7 +61,7 @@ export function UpcomingJobs({ jobs, onChanged }) {
               </span>
               {job.recurring_plan_id && unpaid && job.payment_deadline && (
                 <span className="block text-[11px] font-semibold text-amber-700">
-                  Pay by {formatScheduled(job.payment_deadline)} or this visit auto-cancels. Payment is per visit — never auto-charged.
+                  Pay by {formatScheduled(job.payment_deadline)} or this visit auto-cancels. Payment is per visit, never auto-charged.
                 </span>
               )}
             </button>
@@ -70,7 +70,7 @@ export function UpcomingJobs({ jobs, onChanged }) {
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-900 space-y-2">
                 <p>
                   {iProposed ? 'You proposed' : 'New time proposed'}: <strong>{formatScheduled(proposal.proposed_for)}</strong>
-                  {iProposed ? ' — waiting for the other party.' : ''}
+                  {iProposed ? ', waiting for the other party.' : ''}
                 </p>
                 {!iProposed && (
                   <div className="flex gap-2">
@@ -112,7 +112,7 @@ export function UpcomingJobs({ jobs, onChanged }) {
                       scheduled_for: new Date(newTime).toISOString(),
                       duration_minutes: job.duration_minutes || 120,
                     }),
-                    'Reschedule proposed — the other party must accept.',
+                    'Reschedule proposed, the other party must accept.',
                   )}
                   className="px-3 py-2 bg-[#147A84] text-white text-xs font-bold rounded-xl disabled:opacity-50 btn-press"
                 >

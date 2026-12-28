@@ -110,8 +110,8 @@ router.post('/:id/book', requireAuth, asyncHandler(async (req, res) => {
   return res.status(201).json({
     success: true,
     message: result.invited_count > 0
-      ? `Booked at the fixed price. ${result.invited_count} artisan${result.invited_count === 1 ? '' : 's'} invited — the first to accept gets the job. No payment is taken until you confirm through escrow.`
-      : 'Booked at the fixed price, but no eligible artisan is available to invite right now. If nobody accepts in time you can convert this to an open job — no payment has been taken.',
+      ? `Booked at the fixed price. ${result.invited_count} artisan${result.invited_count === 1 ? '' : 's'} invited, the first to accept gets the job. No payment is taken until you confirm through escrow.`
+      : 'Booked at the fixed price, but no eligible artisan is available to invite right now. If nobody accepts in time you can convert this to an open job, no payment has been taken.',
     data: result,
   });
 }));

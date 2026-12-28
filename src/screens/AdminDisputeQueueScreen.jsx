@@ -88,7 +88,7 @@ function DecisionForm({ dispute, onDone }) {
                 }),
                 'Decision executed.',
               )}
-              className="flex-1 py-2.5 bg-amber-600 text-white text-xs font-bold rounded-xl disabled:opacity-50">
+              className="flex-1 py-2.5 bg-amber-700 text-white text-xs font-bold rounded-xl disabled:opacity-50">
               {busy ? 'Executing…' : 'Yes, move the money'}
             </button>
             <button type="button" disabled={busy} onClick={() => setConfirming(false)}
@@ -130,7 +130,7 @@ export function AdminDisputeQueueScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title="Dispute queue" backTo="admin_dash" />
-      <main className="max-w-md mx-auto px-4 py-6 space-y-4">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-6 space-y-4">
         <div className="flex items-center gap-2">
           <Scale className="w-5 h-5 text-[#147A84]" />
           <h1 className="text-lg font-bold text-[#0E3B40]">Open disputes, oldest first</h1>
@@ -138,9 +138,9 @@ export function AdminDisputeQueueScreen() {
         {error && (
           <p role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">{error}</p>
         )}
-        {queue === null && !error && <p className="text-sm text-slate-500">Loading…</p>}
+        {queue === null && !error && <p className="text-sm text-slate-600">Loading…</p>}
         {queue?.length === 0 && (
-          <p className="text-sm text-slate-500 bg-white border border-slate-200 rounded-2xl p-5 text-center">
+          <p className="text-sm text-slate-600 bg-white border border-slate-200 rounded-2xl p-5 text-center">
             No open disputes. Funds are flowing normally.
           </p>
         )}
@@ -151,7 +151,7 @@ export function AdminDisputeQueueScreen() {
                 <p className="font-bold text-sm text-[#0E3B40] capitalize">
                   {d.reason_category.replaceAll('_', ' ')} · {d.money?.job?.trade || 'job'}
                 </p>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-600">
                   Opened by {d.opened_by_role} · {d.created_at ? new Date(d.created_at).toLocaleString() : ''}
                   {' '}· status {d.status.replaceAll('_', ' ')}
                 </p>
@@ -165,10 +165,10 @@ export function AdminDisputeQueueScreen() {
             </div>
             <p className="text-xs text-slate-700">{d.description}</p>
             {d.money?.job?.description && (
-              <p className="text-[11px] text-slate-500">Job: {d.money.job.description}</p>
+              <p className="text-xs text-slate-600">Job: {d.money.job.description}</p>
             )}
             {(d.money?.proformas || []).length > 0 && (
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-600">
                 Proformas: {d.money.proformas.map((p) => `${p.supplier_name} ${naira(p.total_amount)} (${p.payout_status})`).join(' · ')}
               </p>
             )}
@@ -183,7 +183,7 @@ export function AdminDisputeQueueScreen() {
             )}
             {(d.responses || []).map((r, i) => (
               <div key={i} className="bg-slate-50 border border-slate-100 rounded-xl p-2.5">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">{r.role}</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-600">{r.role}</p>
                 <p className="text-xs text-slate-700 mt-0.5">{r.message}</p>
               </div>
             ))}
@@ -191,7 +191,7 @@ export function AdminDisputeQueueScreen() {
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
                 <p className="text-xs font-bold text-amber-900">
                   Decision ({d.decision?.outcome}) is executing
-                  {d.execution_error ? ` — last error: ${d.execution_error}` : ''}.
+                  {d.execution_error ? `, last error: ${d.execution_error}` : ''}.
                   Retrying resumes safely without double-paying.
                 </p>
                 <DecisionForm dispute={d} onDone={load} />

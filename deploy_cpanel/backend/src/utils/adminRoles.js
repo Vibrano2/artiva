@@ -4,7 +4,7 @@
  * Claims: { admin: true, adminRoles: ['support', ...] }.
  * Backward compat: env ADMIN_UID, or legacy claim admin:true with NO
  * adminRoles claim, is super_admin. A scoped admin (admin:true WITH
- * adminRoles) is NOT a general bypass — participant checks elsewhere use
+ * adminRoles) is NOT a general bypass, participant checks elsewhere use
  * isSuperAdmin()/hasAdminRole() explicitly.
  */
 const ADMIN_ROLES = ['super_admin', 'support', 'disputes', 'finance', 'catalogue', 'academy', 'analytics'];

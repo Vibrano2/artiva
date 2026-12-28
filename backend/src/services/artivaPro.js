@@ -6,7 +6,7 @@ const { ApiError } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 
 /**
- * Artiva Pro — paid artisan subscription (docs/ARTIVA_PRO.md).
+ * Artiva Pro, paid artisan subscription (docs/ARTIVA_PRO.md).
  *
  * Honesty / fail-closed rules:
  * - The price is an OWNER DECISION and has no default. Until

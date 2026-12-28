@@ -90,7 +90,7 @@ const ProformaService = {
    * Approve + disburse. Transactional claim pending→processing, cumulative cap
    * against escrow available for disbursement (jobValue − commission; the ₦500
    * fee and commission are never disbursable), deterministic transfer reference.
-   * Transfer failure returns the proforma to pending — never marked paid.
+   * Transfer failure returns the proforma to pending, never marked paid.
    */
   async approve(id, { supplierRecipientCode, notes, adminUid }) {
     const proformaRef = fb.db.collection('proformas').doc(id);

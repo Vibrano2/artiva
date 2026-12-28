@@ -13,10 +13,10 @@ const CATEGORIES = [
 ];
 
 const STATUS_LABELS = {
-  open: 'Open — awaiting review',
+  open: 'Open, awaiting review',
   under_review: 'Under review',
-  approved: 'Approved — payout pending',
-  partially_approved: 'Partially approved — payout pending',
+  approved: 'Approved, payout pending',
+  partially_approved: 'Partially approved, payout pending',
   rejected: 'Rejected',
   paid: 'Paid',
   withdrawn: 'Withdrawn',
@@ -118,7 +118,7 @@ function ClaimCard({ claim, isClient, onChanged, showToast }) {
         <ol className="text-[11px] text-slate-500 space-y-1 border-t border-slate-100 pt-2">
           {claim.timeline.map((entry, i) => (
             <li key={`${entry.at}-${i}`}>
-              {String(entry.at).slice(0, 10)} — {entry.action.replaceAll('_', ' ')}
+              {String(entry.at).slice(0, 10)}, {entry.action.replaceAll('_', ' ')}
               {entry.reason ? `: ${entry.reason}` : ''}
             </li>
           ))}
@@ -172,7 +172,7 @@ function ClaimCard({ claim, isClient, onChanged, showToast }) {
 
 /**
  * Client claim form + status, artisan respond. Eligibility is always the
- * server's answer — the form only opens for a job the server says is
+ * server's answer, the form only opens for a job the server says is
  * eligible (levy paid, completed/settled, inside the window).
  */
 export function GuaranteeClaimsScreen({ initialJobId = null }) {
@@ -253,7 +253,7 @@ export function GuaranteeClaimsScreen({ initialJobId = null }) {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title={t('guarantee.myClaims')} backTo={isClient ? 'client_dash' : 'artisan_dash'} />
-      <main className="max-w-md mx-auto px-4 py-4 space-y-4 animate-fade-in">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-4 animate-fade-in">
         <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex gap-3">
           <ShieldCheck className="w-5 h-5 text-[#147A84] shrink-0" />
           <p className="text-xs text-slate-600 leading-relaxed">

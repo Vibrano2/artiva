@@ -6,10 +6,10 @@ import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 
 function formatDate(iso) {
-  if (!iso) return '—';
+  if (!iso) return '-';
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
-    ? '—'
+    ? '-'
     : d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
@@ -22,6 +22,7 @@ export function AdminProScreen() {
   const { showToast } = useApp();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [search, setSearch] = useState('');
   const [grantUid, setGrantUid] = useState('');
   const [grantReason, setGrantReason] = useState('');
@@ -30,10 +31,11 @@ export function AdminProScreen() {
 
   const load = useCallback(async (q = '') => {
     setLoading(true);
+    setLoadError('');
     try {
       setData(await ApiService.getAdminProSubscriptions({ search: q }));
     } catch (err) {
-      showToast(err?.message || 'Pro subscriptions could not be loaded.', 'error');
+      setLoadError(err?.message || 'Pro subscriptions could not be loaded.');
     } finally {
       setLoading(false);
     }
@@ -88,7 +90,13 @@ export function AdminProScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title="Artiva Pro subscriptions" backTo="admin_dash" />
-      <main className="max-w-md mx-auto px-4 py-5 space-y-5">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-5 space-y-5">
+        {loadError && (
+          <div role="alert" className="bg-white p-5 rounded-2xl border border-red-200 text-center space-y-3">
+            <p className="text-sm font-bold text-red-700">{loadError}</p>
+            <button type="button" onClick={() => load()} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl btn-press">Try again</button>
+          </div>
+        )}
         <section className="bg-slate-900 text-white p-6 rounded-3xl">
           <div className="flex items-center gap-2">
             <Crown className="w-6 h-6 text-amber-400" />
@@ -103,7 +111,7 @@ export function AdminProScreen() {
                   : 'the Pro price (owner decision) has not been set.')
                 + ' Comped grants below still work.'}
           </p>
-          <div className="grid grid-cols-4 gap-2 mt-4 text-center">
+          <div className="grid grid-cols-2 min-[420px]:grid-cols-4 gap-2 mt-4 text-center">
             {[
               ['Entitled', counts.entitled],
               ['Active', counts.active],
@@ -112,7 +120,7 @@ export function AdminProScreen() {
             ].map(([label, value]) => (
               <div key={label} className="bg-white/10 rounded-2xl py-2.5 px-1">
                 <p className="font-bold">{loading ? '…' : (value ?? 0)}</p>
-                <p className="text-[11px] uppercase tracking-wide text-slate-300">{label}</p>
+                <p className="text-xs uppercase tracking-wide text-slate-300">{label}</p>
               </div>
             ))}
           </div>
@@ -165,9 +173,9 @@ export function AdminProScreen() {
               Search
             </button>
           </div>
-          {loading ? <SkeletonLoader type="metrics" /> : (
+          {loading ? <SkeletonLoader type="metrics" /> : loadError ? null : (
             (data?.subscriptions || []).length === 0 ? (
-              <p className="text-sm text-slate-500 bg-white border border-slate-200 rounded-2xl p-4">
+              <p className="text-sm text-slate-600 bg-white border border-slate-200 rounded-2xl p-4">
                 No Artiva Pro subscriptions{search ? ' match that search' : ' yet'}.
               </p>
             ) : data.subscriptions.map((row) => (
@@ -175,9 +183,9 @@ export function AdminProScreen() {
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-bold text-[#0E3B40] text-sm">
                     {row.artisan_name || row.artisan_id}
-                    {row.trade ? <span className="text-slate-500 font-medium"> · {row.trade}</span> : null}
+                    {row.trade ? <span className="text-slate-600 font-medium"> · {row.trade}</span> : null}
                   </p>
-                  <span className={`text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full border ${
+                  <span className={`text-xs font-extrabold uppercase px-2 py-0.5 rounded-full border ${
                     row.entitled
                       ? 'bg-amber-50 text-amber-900 border-amber-300'
                       : 'bg-slate-100 text-slate-600 border-slate-200'
@@ -185,7 +193,7 @@ export function AdminProScreen() {
                     {row.status.replaceAll('_', ' ')}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500 break-all">{row.artisan_id}</p>
+                <p className="text-xs text-slate-600 break-all">{row.artisan_id}</p>
                 <p className="text-xs text-slate-600">
                   {row.comped ? 'Comped grant' : 'Paid subscription'}
                   {row.current_period_end ? ` · period ends ${formatDate(row.current_period_end)}` : ''}

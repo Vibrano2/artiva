@@ -77,12 +77,12 @@ export function SafetyCentreScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8]">
       <Header title={t('safety.title')} backTo={backTo} />
-      <main className="max-w-md mx-auto px-4 py-4 space-y-4 pb-10">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-4 pb-10">
         <p className="text-[11px] leading-relaxed bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-3.5 py-3">
           <strong>How Artiva safety works:</strong> SOS on a job alerts the Artiva
           admin team and your emergency contacts below (WhatsApp). Artiva is
           <strong> not connected to police or emergency services</strong> and cannot
-          send help itself — in immediate danger call{' '}
+          send help itself, in immediate danger call{' '}
           <a href="tel:112" className="font-extrabold underline">112</a> (Nigeria emergency number).
         </p>
 
@@ -105,7 +105,7 @@ export function SafetyCentreScreen() {
               <p className="text-[11px] text-slate-500 leading-relaxed">
                 People Artiva messages on WhatsApp if you press SOS during a job.
                 Only add people who agreed to this. They can reply STOP to opt out.
-                Contacts are private — never shown to clients or artisans.
+                Contacts are private, never shown to clients or artisans.
               </p>
               {contacts.length === 0 && (
                 <p className="text-xs text-slate-500 text-center py-2">
@@ -221,7 +221,7 @@ export function SafetyCentreScreen() {
                 <Ban className="w-4 h-4 text-[#147A84]" /> {t('safety.blockedUsers')} ({blocks.length})
               </h2>
               <p className="text-[11px] text-slate-500">
-                Blocked pairs are never matched again — no matching, quotes,
+                Blocked pairs are never matched again, no matching, quotes,
                 catalogue invites, direct hire, or new chats. Existing active
                 jobs are unaffected.
               </p>

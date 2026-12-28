@@ -13,7 +13,7 @@ const { SUPPORTED_LANGUAGES, normalizeLanguage, getLanguage } = require('./langu
  * explanation. Voice notes are never transcribed or translated.
  *
  * Configuration (server-side only; the key is never sent to clients and
- * never logged — provider errors log provider name + HTTP status only):
+ * never logged, provider errors log provider name + HTTP status only):
  *   TRANSLATION_PROVIDER=google|azure|deepl|libretranslate
  *   TRANSLATION_API_KEY=...            (google/azure/deepl; libre optional)
  *   TRANSLATION_API_URL=...            (libretranslate required; deepl
@@ -35,7 +35,7 @@ const { SUPPORTED_LANGUAGES, normalizeLanguage, getLanguage } = require('./langu
  *   {text, provider, sourceLanguage, detectedSourceLanguage, translatedAt}
  *   The original content/text is never modified.
  * - chatPreferences/{jobId}_{uid} = {jobId, uid, autoTranslate,
- *   targetLanguage, updatedAt} — per user per chat.
+ *   targetLanguage, updatedAt}, per user per chat.
  */
 
 const PROVIDER_DEFAULT_LANGUAGES = {
@@ -122,7 +122,7 @@ async function providerFetch(providerName, url, options) {
     throw new ApiError(502, 'Translation provider could not be reached. The original message is still shown.', 'TRANSLATION_PROVIDER_ERROR');
   }
   if (!res.ok) {
-    // Status only — never the URL (may carry a key), body, or message text.
+    // Status only, never the URL (may carry a key), body, or message text.
     Logger.warn(`[translation] provider ${providerName} responded HTTP ${res.status}`);
     throw new ApiError(502, 'Translation provider returned an error. The original message is still shown.', 'TRANSLATION_PROVIDER_ERROR');
   }
@@ -379,7 +379,7 @@ async function setChatPreference(jobId, uid, body = {}) {
  * Best-effort auto-translation for a message list: incoming text messages
  * only, newest first, capped per list so a long history cannot burst the
  * provider (the cache makes later polls free). Failures (unconfigured,
- * rate limit, provider error) leave the original untouched and silent —
+ * rate limit, provider error) leave the original untouched and silent
  * the manual endpoint surfaces those errors honestly.
  * Mutates the in-memory message objects so the view includes translations.
  */

@@ -10,7 +10,7 @@
  * Storage (backend-only; Firestore rules deny client access):
  * - phoneOtps/{sha256(phone) hex}
  *   {phoneHash, codeHash, expiresAt, attempts, lastSentAt,
- *    sendWindowStart, sendCount, createdAt} — all times epoch ms.
+ *    sendWindowStart, sendCount, createdAt}, all times epoch ms.
  *   The plaintext code and the full phone number are NEVER stored:
  *   codeHash = HMAC-SHA256(pepper, phone + ':' + code), and the doc id
  *   / phoneHash are a plain SHA-256 of the E.164 number.
@@ -18,7 +18,7 @@
  * Pepper: OTP_PEPPER env, falling back to FILE_LINK_SECRET (the existing
  * pattern for safety/support secrets). Unlike those, there is NO
  * per-boot random fallback: without a pepper, status reports disabled
- * and send/verify answer 503 OTP_NOT_CONFIGURED — an OTP system whose
+ * and send/verify answer 503 OTP_NOT_CONFIGURED, an OTP system whose
  * hashes silently rotate on restart would strand in-flight codes.
  * Pepper and provider env are read per call (not at load) so config
  * changes apply on restart-free env reloads and tests can toggle them.
@@ -91,7 +91,7 @@ const otpRef = (phone) => fb.db.collection('phoneOtps').doc(phoneHashOf(phone));
  * Generate, store (hashed) and SMS a fresh code for `phoneRaw`.
  * Throws 400 INVALID_PHONE, 429 OTP_COOLDOWN / OTP_RATE_LIMITED,
  * 503 SMS_NOT_CONFIGURED / OTP_NOT_CONFIGURED, 502 SMS_SEND_FAILED.
- * Resolves {phone} — the caller answers enumeration-safe copy and must
+ * Resolves {phone}, the caller answers enumeration-safe copy and must
  * not reveal whether the number has an account.
  */
 async function requestOtp(phoneRaw) {

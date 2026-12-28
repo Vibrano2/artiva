@@ -19,7 +19,7 @@ router.get('/me/history', requireAuth, asyncHandler(async (req, res) => {
 
 /**
  * Checkout preview: validate a promo code and/or wallet amount against a
- * payable job and return the exact breakdown. Claims nothing — the promo
+ * payable job and return the exact breakdown. Claims nothing, the promo
  * hold and wallet reservation happen at payment initialization.
  * Body: { job_id|match_id, promo_code?, wallet_amount_kobo?, use_wallet? }
  */

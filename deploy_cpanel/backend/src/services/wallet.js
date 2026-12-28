@@ -5,7 +5,7 @@ const { Logger } = require('../utils/logger');
 const { toIso } = require('../utils/helpers');
 
 /**
- * Wallet credits — ledger-first, integer kobo, never a naked balance.
+ * Wallet credits, ledger-first, integer kobo, never a naked balance.
  *
  * Model:
  * - Every credit is a "lot" (walletLots) with its own expiry (default

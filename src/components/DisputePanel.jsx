@@ -5,14 +5,14 @@ import { ApiService, DISPUTE_CATEGORIES } from '../services';
 
 const OPEN_STATES = ['open', 'under_review', 'pending_execution'];
 const STATUS_LABELS = {
-  open: 'Open — funds frozen',
-  under_review: 'Under review — funds frozen',
+  open: 'Open, funds frozen',
+  under_review: 'Under review, funds frozen',
   pending_execution: 'Decision executing',
-  resolved_release: 'Resolved — released to artisan',
-  resolved_refund: 'Resolved — refunded to client',
-  resolved_split: 'Resolved — split',
-  rejected: 'Dismissed — funds unfrozen',
-  withdrawn: 'Withdrawn — funds unfrozen',
+  resolved_release: 'Resolved, released to artisan',
+  resolved_refund: 'Resolved, refunded to client',
+  resolved_split: 'Resolved, split',
+  rejected: 'Dismissed, funds unfrozen',
+  withdrawn: 'Withdrawn, funds unfrozen',
 };
 
 const naira = (n) => `₦${Number(n || 0).toLocaleString()}`;
@@ -130,7 +130,7 @@ export function DisputePanel({ job }) {
         <div className="space-y-3">
           <p className="flex items-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
             <Lock className="w-3.5 h-3.5" />
-            {STATUS_LABELS[open.status]} — no payout, refund or supplier payment can move until Artiva decides.
+            {STATUS_LABELS[open.status]}, no payout, refund or supplier payment can move until Artiva decides.
           </p>
           <p className="text-xs text-slate-600">
             <strong className="capitalize">{open.reason_category.replaceAll('_', ' ')}</strong>
@@ -187,7 +187,7 @@ export function DisputePanel({ job }) {
       {!open && latest && (
         <p className="text-xs text-slate-600">
           Last dispute: <strong>{STATUS_LABELS[latest.status] || latest.status}</strong>
-          {latest.decision?.reason ? ` — ${latest.decision.reason}` : ''}
+          {latest.decision?.reason ? `, ${latest.decision.reason}` : ''}
         </p>
       )}
 
@@ -204,7 +204,7 @@ export function DisputePanel({ job }) {
       {showForm && !open && (
         <form onSubmit={submitOpen} className="space-y-2">
           <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5">
-            Opening a dispute freezes the escrow funds — no payout, refund or supplier
+            Opening a dispute freezes the escrow funds, no payout, refund or supplier
             payment until Artiva reviews both sides and decides.
           </p>
           <select value={category} onChange={(e) => setCategory(e.target.value)}
@@ -215,7 +215,7 @@ export function DisputePanel({ job }) {
           </select>
           <textarea
             value={description} onChange={(e) => setDescription(e.target.value)} required rows={3}
-            placeholder="What happened? Be specific — dates, what was agreed, what went wrong."
+            placeholder="What happened? Be specific, dates, what was agreed, what went wrong."
             className="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-sm focus:border-[#147A84] focus:outline-hidden"
           />
           <div className="flex items-center justify-between gap-2">

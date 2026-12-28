@@ -9,7 +9,7 @@ import { ApiService } from '../services';
 /**
  * Per-job safety panel. Honest scope: SOS alerts the Artiva admin team and
  * your emergency contacts; Artiva is NOT connected to police or emergency
- * services — in immediate danger call 112.
+ * services, in immediate danger call 112.
  */
 
 const REPORT_CATEGORIES = [
@@ -96,7 +96,7 @@ export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
       await navigator.clipboard.writeText(text);
       showToast(`${label} copied.`, 'success');
     } catch {
-      showToast('Copy failed — long-press to copy manually.', 'error');
+      showToast('Copy failed, long-press to copy manually.', 'error');
     }
   };
 
@@ -177,7 +177,7 @@ export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
       showToast('This device does not support location sharing.', 'error');
       return;
     }
-    // Explicit tap first, browser permission second — never silent.
+    // Explicit tap first, browser permission second, never silent.
     const result = await run('location', () => ApiService.setLocationSharing(jobId, true));
     if (!result) return;
     showToast('Location sharing on for this job only. It expires 1 hour after the job ends.', 'success');
@@ -264,7 +264,7 @@ export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
 
       <p className="text-[11px] leading-relaxed bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-3 py-2">
         SOS alerts the Artiva admin team and your emergency contacts. Artiva is
-        <strong> not connected to police or emergency services</strong> — in immediate
+        <strong> not connected to police or emergency services</strong>, in immediate
         danger call <a href="tel:112" className="font-extrabold underline">112</a>.
       </p>
 
@@ -312,7 +312,7 @@ export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
               {state.arrival.code}
             </span>
             <span className="text-[11px] text-slate-500 leading-snug">
-              Show this to the artisan <strong>only when they arrive</strong> — they enter it to confirm start.
+              Show this to the artisan <strong>only when they arrive</strong>, they enter it to confirm start.
               <button
                 type="button"
                 disabled={busy === 'rotate'}
@@ -328,7 +328,7 @@ export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
             <p className="text-[11px] text-slate-500">
               Enter the 4-digit code the client shows you on arrival.
               {state.arrival.locked_until
-                ? ` Locked until ${formatWhen(state.arrival.locked_until)} — ask the client to rotate the code.`
+                ? ` Locked until ${formatWhen(state.arrival.locked_until)}, ask the client to rotate the code.`
                 : ` ${state.arrival.attempts_remaining} attempt(s) left.`}
             </p>
             <div className="flex gap-2 mt-2">
@@ -475,7 +475,7 @@ export function JobSafetyPanel({ job, evidenceMessageIds = [] }) {
               <p className="text-[11px] text-red-700 leading-relaxed">
                 This alerts the Artiva admin team and your {state.emergency_contacts_count} emergency
                 contact(s) on WhatsApp. The other party is not told you triggered it.
-                Artiva cannot send police or an ambulance — in immediate danger call 112 first.
+                Artiva cannot send police or an ambulance, in immediate danger call 112 first.
               </p>
               {state.emergency_contacts_count === 0 && (
                 <button

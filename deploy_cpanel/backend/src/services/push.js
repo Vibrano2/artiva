@@ -7,7 +7,7 @@
  *   the same browser upserts instead of duplicating).
  * - Fail closed: with VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY unset, subscribe
  *   and test endpoints answer 503 PUSH_NOT_CONFIGURED and event pushes are
- *   skipped — nothing is ever reported as sent that wasn't. Keys come from
+ *   skipped, nothing is ever reported as sent that wasn't. Keys come from
  *   env only; generate a pair with `node scripts/generate-vapid-keys.js`.
  * - Push is a best-effort mirror of the in-app notification created by
  *   services/notifications.js. A push failure NEVER fails or blocks the

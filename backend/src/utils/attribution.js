@@ -7,12 +7,12 @@
  * or `utm`. Values are validated/sanitized here and stored ONCE
  * (first-touch immutable): a later payload can never overwrite the
  * attribution captured at account creation. Anything malformed is dropped
- * silently — attribution must never break signup or a booking.
+ * silently, attribution must never break signup or a booking.
  */
 
 const UTM_FIELDS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'];
 // Campaign tags only: letters, digits and a few separators. No URLs, no
-// whitespace tricks, no markup — these strings end up in admin reports.
+// whitespace tricks, no markup, these strings end up in admin reports.
 const SAFE_VALUE = /^[A-Za-z0-9][A-Za-z0-9._+\- ]{0,99}$/;
 
 function sanitizeValue(value) {

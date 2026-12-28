@@ -2,7 +2,7 @@ import { encodePath, fetchWithAuth } from './apiConfig';
 
 /**
  * Guarantee fund. Amounts are integer kobo from the server. The fund is
- * OFF unless the server says the levy is active — the public state is the
+ * OFF unless the server says the levy is active, the public state is the
  * only source for coverage copy, never assume coverage locally.
  */
 export const GuaranteeService = {

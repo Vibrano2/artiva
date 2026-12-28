@@ -424,7 +424,7 @@ router.post('/:id/rating', requireAuth, asyncHandler(async (req, res) => {
 /**
  * Repeat booking: new job prefilled from a completed, settled job, directly
  * matched to the same artisan when still verified + available. The new job
- * goes through the normal payment/escrow flow — no payment is copied.
+ * goes through the normal payment/escrow flow, no payment is copied.
  * If the artisan is unavailable/unverified: honest 409 (with reason) unless
  * the client passes open_job: true to post it as an open job instead.
  */
@@ -654,7 +654,7 @@ router.post('/:id/reschedule/respond', requireAuth, asyncHandler(async (req, res
 
 /**
  * Cancel before payment is free. Once escrow is HELD, cancellation follows
- * the existing refund/dispute rules — no cancellation fee is invented here
+ * the existing refund/dispute rules, no cancellation fee is invented here
  * (owner policy decision pending).
  */
 router.post('/:id/cancel', requireAuth, asyncHandler(async (req, res) => {
@@ -670,7 +670,7 @@ router.post('/:id/cancel', requireAuth, asyncHandler(async (req, res) => {
   if (!['unfunded', 'pending'].includes(escrow)) {
     throw new ApiError(
       409,
-      'Payment is already held in escrow for this job. Cancellation now follows the refund/dispute process — contact support or open a dispute.',
+      'Payment is already held in escrow for this job. Cancellation now follows the refund/dispute process, contact support or open a dispute.',
       'CANCEL_REQUIRES_REFUND_FLOW',
       { escrow_status: escrow },
     );

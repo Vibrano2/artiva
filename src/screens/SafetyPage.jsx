@@ -5,11 +5,11 @@ import { useApp } from '../context/AppContext';
 import { LockKeyhole, MessageCircle, ShieldCheck } from 'lucide-react';
 
 const safeguards = [
-  ['Reviewed profiles', 'Clients see artisans only after their submitted identity evidence and profile have been reviewed and approved. Trust tiers and badges are computed from real job history — never bought or faked.'],
+  ['Reviewed profiles', 'Clients see artisans only after their submitted identity evidence and profile have been reviewed and approved. Trust tiers and badges are computed from real job history, never bought or faked.'],
   ['In-app communication', 'Keep job conversations inside Artiva after payment confirmation. You can report or block a user from any job chat; blocked pairs are never matched again.'],
   ['Pay-per-job protection', 'Payment is collected via Paystack and held by the platform for the specific job until completion is confirmed. Approval submits the payout, whose final status is confirmed by Paystack.'],
   ['Arrival code & check-out', 'Once payment is held, the client gets a 4-digit arrival code. The artisan enters it on arrival to confirm start; work-done and client confirmation are recorded on a safety timeline.'],
-  ['Share job status & live location', 'Send a trusted person an expiring, limited status link (no exact address, phone, or amounts), and optionally share your live location for one job only — it expires an hour after the job ends and is then deleted.'],
+  ['Share job status & live location', 'Send a trusted person an expiring, limited status link (no exact address, phone, or amounts), and optionally share your live location for one job only, it expires an hour after the job ends and is then deleted.'],
   ['SOS alerts', 'Pressing SOS on an active job alerts the Artiva admin team and your saved emergency contacts on WhatsApp. The other party is not told you triggered it.'],
 ];
 

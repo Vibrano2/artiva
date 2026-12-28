@@ -11,7 +11,7 @@ import { TierChip } from './TrustBadges';
 
 function formatCriterion(row) {
   if (row.format === 'percent_below') {
-    const current = row.current == null ? '—' : `${(row.current * 100).toFixed(1)}%`;
+    const current = row.current == null ? '-' : `${(row.current * 100).toFixed(1)}%`;
     return `${current} (must stay below ${(row.required * 100).toFixed(0)}%)`;
   }
   if (row.format === 'at_most') {
@@ -84,7 +84,7 @@ export function TrustProgress() {
       <div className="grid grid-cols-4 gap-2 text-center">
         {[
           [stats.completed_jobs ?? 0, 'Jobs done'],
-          [stats.rating ?? '—', 'Rating'],
+          [stats.rating ?? '-', 'Rating'],
           [stats.review_count ?? 0, 'Reviews'],
           [`${((stats.dispute_rate || 0) * 100).toFixed(1)}%`, 'Disputes'],
         ].map(([value, label]) => (
@@ -121,7 +121,7 @@ export function TrustProgress() {
         </div>
       ) : (
         <p className="text-xs text-slate-600 bg-purple-50 border border-purple-200 rounded-2xl p-3">
-          You hold the highest tier. Keep your rating high and disputes low to stay Elite —
+          You hold the highest tier. Keep your rating high and disputes low to stay Elite
           tiers move down automatically if criteria stop being met.
         </p>
       )}

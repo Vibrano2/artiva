@@ -9,7 +9,7 @@ const { asyncHandler } = require('../utils/errors');
 /**
  * Email campaigns (docs/EMAIL_CAMPAIGNS.md). Scoped admins only:
  * finance or support (super_admin passes all). Analytics and other scopes
- * get 403 ADMIN_ROLE_REQUIRED — campaign sending is a write with real
+ * get 403 ADMIN_ROLE_REQUIRED, campaign sending is a write with real
  * deliverability/legal consequences, not a read.
  */
 const campaignAdmin = requireRole('finance', 'support');

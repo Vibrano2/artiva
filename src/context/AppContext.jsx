@@ -275,7 +275,7 @@ export function AppProvider({ children }) {
   // A 401 from any API call while we believe the user is signed in means
   // the persisted Firebase session is stale (expired/revoked, or issued
   // by an old project). Clear it once and send the user to sign in with
-  // friendly copy — never leave them on a dashboard erroring per-call.
+  // friendly copy, never leave them on a dashboard erroring per-call.
   const currentUserRef = useRef(null);
   currentUserRef.current = currentUser;
   const authExpiredHandledRef = useRef(false);

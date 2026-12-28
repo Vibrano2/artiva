@@ -8,11 +8,11 @@ const Notifications = require('./notifications');
 /**
  * Safety toolkit. Honest scope: Artiva alerts its admin team and the user's
  * own emergency contacts. Artiva is NOT connected to police or any
- * emergency service — copy everywhere says so and shows 112 as static info.
+ * emergency service, copy everywhere says so and shows 112 as static info.
  *
  * Storage (all backend-only; Firestore rules deny client access):
  * - emergencyContacts/{id}   {ownerUid, name, phone (234…), relationship,
- *                             whatsappOptOut} — own-only, max 3 per user.
+ *                             whatsappOptOut}, own-only, max 3 per user.
  * - jobShareLinks/{linkId}   {jobId, createdBy, expiresAt, revokedAt,
  *                             viewCount, lastViewedAt}. Token is an HMAC
  *                             signature over linkId+jobId+expiry; revoking
@@ -106,7 +106,7 @@ async function displayName(uid) {
   return { first_name: first || null, name: full || null, profile: prof, user };
 }
 
-/** City/area only — never a street address, even from free-text locations. */
+/** City/area only, never a street address, even from free-text locations. */
 function areaOf(job) {
   if (job.catalogueCity) return String(job.catalogueCity).slice(0, 80);
   const loc = job.location_details || job.location;
@@ -408,7 +408,7 @@ async function viewSharedJob(token, viewerMeta = {}) {
     area: areaOf(job),
     timeline: publicTimeline(job, safetySnap.exists ? safetySnap.data() : null),
     link_expires_at: expiresAt.toISOString(),
-    note: 'Shared by a job participant. Artiva is not an emergency service — in immediate danger call 112.',
+    note: 'Shared by a job participant. Artiva is not an emergency service, in immediate danger call 112.',
   };
 }
 
@@ -502,7 +502,7 @@ async function confirmArrival(jobId, uid, rawCode, nowDate = new Date()) {
     throw new ApiError(
       locked ? 429 : 400,
       locked
-        ? 'Too many wrong codes. The code is locked — ask the client to rotate it.'
+        ? 'Too many wrong codes. The code is locked, ask the client to rotate it.'
         : 'That code does not match. Check the 4 digits with the client and try again.',
       locked ? 'ARRIVAL_CODE_LOCKED' : 'ARRIVAL_CODE_MISMATCH',
       { attempts_remaining: Math.max(ARRIVAL_CODE_MAX_ATTEMPTS - attempts, 0) },
@@ -677,7 +677,7 @@ async function triggerSos(jobId, uid, body = {}, nowDate = new Date()) {
       })),
     },
     honest_note: 'Artiva has alerted its admin team and your emergency contacts. '
-      + 'Artiva is not connected to police or emergency services — in immediate danger call 112.',
+      + 'Artiva is not connected to police or emergency services, in immediate danger call 112.',
   };
 }
 
@@ -698,7 +698,7 @@ async function cancelSos(incidentId, uid, body = {}) {
   });
   await recordSafetyEvent(incident.jobId, 'sos_cancelled', uid, { incidentId });
   // Admins get the all-clear in-app. Emergency contacts have no false-alarm
-  // WhatsApp template, so they are not messaged again — stated honestly.
+  // WhatsApp template, so they are not messaged again, stated honestly.
   for (const adminUid of await adminUids()) {
     if (adminUid === uid) continue;
     await notify(adminUid, {
@@ -710,7 +710,7 @@ async function cancelSos(incidentId, uid, body = {}) {
   }
   return {
     ...incidentView(incidentId, { ...incident, status: 'cancelled_false_alarm', cancelReason: reason }),
-    honest_note: 'Admins were notified in-app. Your emergency contacts were not messaged again — please tell them directly that you are safe.',
+    honest_note: 'Admins were notified in-app. Your emergency contacts were not messaged again, please tell them directly that you are safe.',
   };
 }
 
@@ -993,7 +993,7 @@ async function pingLocation(jobId, uid, body = {}, nowDate = new Date()) {
   const snap = await ref.get();
   const existing = snap.exists ? snap.data() : {};
   if (existing.sharing !== true) {
-    throw new ApiError(409, 'Turn on location sharing for this job first — sharing is always your choice.', 'LOCATION_NOT_SHARING');
+    throw new ApiError(409, 'Turn on location sharing for this job first, sharing is always your choice.', 'LOCATION_NOT_SHARING');
   }
   const entry = { ...point, at: nowDate.toISOString() };
   const trail = [...(Array.isArray(existing.trail) ? existing.trail : []), entry]
@@ -1072,7 +1072,7 @@ async function jobSafetyState(jobId, uid, nowDate = new Date()) {
   const arrived = Boolean(job.trackingArrivedAt || job.tracking_state === 'arrived');
   const lockedUntil = toDate(state.codeLockedUntil);
   // Timeline: SOS / report / block / code-failure events are never shown to
-  // the counterparty — only the actor sees their own safety actions.
+  // the counterparty, only the actor sees their own safety actions.
   const privateTypes = new Set([
     'sos_triggered', 'sos_cancelled', 'arrival_code_failed', 'arrival_code_rotated',
     'share_link_created', 'share_link_revoked',
@@ -1112,7 +1112,7 @@ async function jobSafetyState(jobId, uid, nowDate = new Date()) {
     timeline,
     emergency_number: '112',
     honest_note: 'Artiva alerts its admin team and your emergency contacts. '
-      + 'It is not connected to police or emergency services — in immediate danger call 112.',
+      + 'It is not connected to police or emergency services, in immediate danger call 112.',
   };
 }
 

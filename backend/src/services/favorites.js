@@ -5,7 +5,7 @@ const { publicArtisan, toIso } = require('../utils/helpers');
 /**
  * Client favorites: one doc per (client, artisan) at
  * favorites/{clientUid}_{artisanId}. Add/remove are idempotent. Lists return
- * public artisan card data only — never phone/bank/private fields.
+ * public artisan card data only, never phone/bank/private fields.
  */
 
 const now = () => fb.FieldValue.serverTimestamp();

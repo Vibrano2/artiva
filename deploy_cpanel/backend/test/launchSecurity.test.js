@@ -366,3 +366,21 @@ test('attribution: sanitized, junk dropped, first-touch immutable', async () => 
   assert.equal(reg2.status, 200);
   assert.equal(db.get('users/new1').attribution.utm_source, 'google');
 });
+
+test('CORS production defaults include admin subdomains', () => {
+  const { allowedOrigins } = require('../src/middleware/security');
+  const prevEnv = process.env.CORS_ORIGINS;
+  const prevNode = process.env.NODE_ENV;
+  delete process.env.CORS_ORIGINS;
+  process.env.NODE_ENV = 'production';
+  try {
+    const origins = allowedOrigins();
+    assert.ok(origins.includes('https://myartiva.app'));
+    assert.ok(origins.includes('https://admin.myartiva.app'));
+    assert.ok(origins.includes('https://superadmin.myartiva.app'));
+    assert.ok(!origins.includes('https://evil.example'));
+  } finally {
+    if (prevEnv === undefined) delete process.env.CORS_ORIGINS; else process.env.CORS_ORIGINS = prevEnv;
+    process.env.NODE_ENV = prevNode;
+  }
+});

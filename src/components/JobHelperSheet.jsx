@@ -12,7 +12,7 @@ const LANGUAGE_NAMES = {
  * Produces a labelled draft (AI or smart suggestion (no AI)) plus
  * fair-price guidance from real settled jobs. It never posts: "Use this
  * draft" only prefills the editable Post Job form via onApply.
- * A BYOK key lives in this component's state only — never storage.
+ * A BYOK key lives in this component's state only, never storage.
  */
 export function JobHelperSheet({ open, onClose, onApply, initialCity = '' }) {
   const { t, language, formatCurrency, formatDate } = useApp();

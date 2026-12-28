@@ -119,7 +119,7 @@ export function removeJsonLd(id) {
 /**
  * FAQPage schema built ONLY from a help article whose title and body
  * are both visible verbatim on the page (item 20). No article, no
- * schema — never invent Q&A.
+ * schema, never invent Q&A.
  */
 export function setFaqJsonLd(article) {
   if (!article?.title || !article?.body) {

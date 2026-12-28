@@ -182,7 +182,7 @@ export const AuthService = {
 
   /**
    * Runtime phone-auth gate: { enabled } from GET /api/auth/phone/status.
-   * Fails closed — the build-time kill switch, a malformed body, or any
+   * Fails closed, the build-time kill switch, a malformed body, or any
    * fetch error all report disabled so the UI keeps the "Coming soon"
    * state. Concurrent callers share one in-flight request; the result is
    * not cached beyond that, so each screen mount re-checks.

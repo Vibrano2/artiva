@@ -74,8 +74,8 @@ export function ClientDashboardScreen() {
       <Header />
       <OfflineBanner onRetry={loadDashboardData} />
 
-      <main className="max-w-md mx-auto px-4 py-4 space-y-5 motion-stagger">
-        <div className="bg-primary-gradient text-white p-5 rounded-3xl shadow-card relative overflow-hidden">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-5 motion-stagger">
+        <div className="bg-[#0E3B40] text-white p-5 rounded-3xl shadow-card relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
           
           <div className="flex items-center gap-1 text-xs font-semibold text-[#16D4C6] uppercase tracking-wider mb-1">
@@ -84,10 +84,10 @@ export function ClientDashboardScreen() {
           </div>
 
           <h2 className="text-2xl font-extrabold font-['Outfit',sans-serif] leading-tight">
-            {/* PRD v1.9 Section 4.2 — Mrs. Amaka is the named client persona */}
+            {/* PRD v1.9 Section 4.2, Mrs. Amaka is the named client persona */}
             Hi, {currentUser?.first_name || 'there'}! 👋
           </h2>
-          <p className="text-xs text-slate-200 mt-1 leading-relaxed">
+          <p className="text-[13px] text-white/85 mt-1 leading-relaxed">
             Connect with identity-reviewed artisan profiles and protected job payments.
           </p>
 
@@ -111,10 +111,10 @@ export function ClientDashboardScreen() {
             <span className="p-2 bg-[#E8F5F6] rounded-xl"><Tag className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('nav.fixedPrice')}</span>
-              <span className="block text-[11px] text-slate-500">Book AC servicing, cleaning and more at a known price</span>
+              <span className="block text-xs text-slate-600">Book AC servicing, cleaning and more at a known price</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-500" />
+          <ChevronRight className="w-4 h-4 text-slate-600" />
         </button>
 
         <button
@@ -125,10 +125,10 @@ export function ClientDashboardScreen() {
             <span className="p-2 bg-[#E8F5F6] rounded-xl"><Users className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">Verified Artisans</span>
-              <span className="block text-[11px] text-slate-500">Browse public profiles, ratings and work photos</span>
+              <span className="block text-xs text-slate-600">Browse public profiles, ratings and work photos</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-500" />
+          <ChevronRight className="w-4 h-4 text-slate-600" />
         </button>
 
         <button
@@ -139,10 +139,10 @@ export function ClientDashboardScreen() {
             <span className="p-2 bg-[#E8F5F6] rounded-xl"><Receipt className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.payments')}</span>
-              <span className="block text-[11px] text-slate-500">Escrow status, refunds and printable receipts</span>
+              <span className="block text-xs text-slate-600">Escrow status, refunds and printable receipts</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-500" />
+          <ChevronRight className="w-4 h-4 text-slate-600" />
         </button>
 
         <button
@@ -153,10 +153,10 @@ export function ClientDashboardScreen() {
             <span className="p-2 bg-red-50 rounded-xl"><Heart className="w-4 h-4 text-red-500" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.favorites')}</span>
-              <span className="block text-[11px] text-slate-500">Saved artisans for quick rebooking</span>
+              <span className="block text-xs text-slate-600">Saved artisans for quick rebooking</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-500" />
+          <ChevronRight className="w-4 h-4 text-slate-600" />
         </button>
 
         <button
@@ -167,10 +167,10 @@ export function ClientDashboardScreen() {
             <span className="p-2 bg-[#E8F5F6] rounded-xl"><Repeat className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.recurring')}</span>
-              <span className="block text-[11px] text-slate-500">Weekly/monthly visits, pay per visit</span>
+              <span className="block text-xs text-slate-600">Weekly/monthly visits, pay per visit</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-500" />
+          <ChevronRight className="w-4 h-4 text-slate-600" />
         </button>
 
         <button
@@ -185,19 +185,19 @@ export function ClientDashboardScreen() {
               <span className="block font-bold text-xs text-[#0E3B40]">
                 Quote Requests
                 {openQuoteJobs.length > 0 && (
-                  <span className="ml-2 px-2 py-0.5 bg-amber-100 text-amber-900 text-[11px] font-extrabold rounded-full">
+                  <span className="ml-2 px-2 py-0.5 bg-amber-100 text-amber-900 text-xs font-extrabold rounded-full">
                     {openQuoteJobs.length} open
                   </span>
                 )}
               </span>
-              <span className="block text-[11px] text-slate-500">
+              <span className="block text-xs text-slate-600">
                 {openQuoteJobs.length
                   ? 'Compare sealed artisan quotes and pick one'
                   : 'Post a job and compare sealed artisan quotes'}
               </span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-500" />
+          <ChevronRight className="w-4 h-4 text-slate-600" />
         </button>
 
         <UpcomingJobs jobs={activeJobs} onChanged={loadDashboardData} />
@@ -210,10 +210,10 @@ export function ClientDashboardScreen() {
             <span className="p-2 bg-emerald-50 rounded-xl"><Wallet className="w-4 h-4 text-emerald-700" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.wallet')}</span>
-              <span className="block text-[11px] text-slate-500">Credit balance, expiry and history</span>
+              <span className="block text-xs text-slate-600">Credit balance, expiry and history</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-500" />
+          <ChevronRight className="w-4 h-4 text-slate-600" />
         </button>
 
 
@@ -225,10 +225,10 @@ export function ClientDashboardScreen() {
             <span className="p-2 bg-red-50 rounded-xl"><ShieldCheck className="w-4 h-4 text-red-600" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.safetyCentre')}</span>
-              <span className="block text-[11px] text-slate-500">Emergency contacts, blocked users, reports & SOS</span>
+              <span className="block text-xs text-slate-600">Emergency contacts, blocked users, reports & SOS</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-500" />
+          <ChevronRight className="w-4 h-4 text-slate-600" />
         </button>
 
 
@@ -240,10 +240,10 @@ export function ClientDashboardScreen() {
             <span className="p-2 bg-[#E8F5F6] rounded-xl"><Package className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('materials.title')}</span>
-              <span className="block text-[11px] text-slate-500">{t('materials.dashboardNote')}</span>
+              <span className="block text-xs text-slate-600">{t('materials.dashboardNote')}</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-500" />
+          <ChevronRight className="w-4 h-4 text-slate-600" />
         </button>
 
         <button
@@ -254,10 +254,10 @@ export function ClientDashboardScreen() {
             <span className="p-2 bg-[#E8F5F6] rounded-xl"><Building2 className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('org.title')}</span>
-              <span className="block text-[11px] text-slate-500">{t('org.dashboardNote')}</span>
+              <span className="block text-xs text-slate-600">{t('org.dashboardNote')}</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-500" />
+          <ChevronRight className="w-4 h-4 text-slate-600" />
         </button>
 
 <button
@@ -268,10 +268,10 @@ export function ClientDashboardScreen() {
             <span className="p-2 bg-[#E8F5F6] rounded-xl"><ShieldCheck className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('guarantee.myClaims')}</span>
-              <span className="block text-[11px] text-slate-500">{t('guarantee.dashboardNote')}</span>
+              <span className="block text-xs text-slate-600">{t('guarantee.dashboardNote')}</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-500" />
+          <ChevronRight className="w-4 h-4 text-slate-600" />
         </button>
 
         <button
@@ -282,10 +282,10 @@ export function ClientDashboardScreen() {
             <span className="p-2 bg-[#E8F5F6] rounded-xl"><LifeBuoy className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('support.contactSupport')}</span>
-              <span className="block text-[11px] text-slate-500">{t('support.myTickets')}</span>
+              <span className="block text-xs text-slate-600">{t('support.myTickets')}</span>
             </span>
           </span>
-          <ChevronRight className="w-4 h-4 text-slate-500" />
+          <ChevronRight className="w-4 h-4 text-slate-600" />
         </button>
 
         <ReferralCard />
@@ -308,7 +308,7 @@ export function ClientDashboardScreen() {
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 mb-1">
                       <span className="font-bold text-xs text-[#0E3B40]">{job.trade} Repair</span>
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold uppercase ${
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-extrabold uppercase ${
                         job.status === 'completed' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
                       }`}>
                         {job.mode === 'catalogue' && job.catalogue_status
@@ -327,7 +327,7 @@ export function ClientDashboardScreen() {
                         />
                       </div>
                     )}
-                    <p className="text-xs text-slate-500 truncate">{job.description}</p>
+                    <p className="text-xs text-slate-600 truncate">{job.description}</p>
                   </div>
 
                   <div className="flex flex-col gap-1.5 flex-shrink-0">
@@ -375,7 +375,7 @@ export function ClientDashboardScreen() {
             <h3 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif]">
               Select Trade Category
             </h3>
-            <span className="text-xs text-slate-500 font-medium">Reviewed profiles</span>
+            <span className="text-xs text-slate-600 font-medium">Reviewed profiles</span>
           </div>
 
           <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-none">
@@ -411,7 +411,7 @@ export function ClientDashboardScreen() {
             <div role="alert" className="bg-white p-8 rounded-3xl border border-red-200 text-center space-y-3">
               <Wrench className="w-10 h-10 text-red-300 mx-auto" />
               <h4 className="font-bold text-[#0E3B40]">Couldn&apos;t load artisans</h4>
-              <p className="text-xs text-slate-500">{loadError}</p>
+              <p className="text-xs text-slate-600">{loadError}</p>
               <button
                 onClick={loadDashboardData}
                 className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl"
@@ -423,7 +423,7 @@ export function ClientDashboardScreen() {
             <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-3">
               <Wrench className="w-10 h-10 text-slate-300 mx-auto" />
               <h4 className="font-bold text-[#0E3B40]">No artisans found for {selectedTrade}</h4>
-              <p className="text-xs text-slate-500">Post a custom job request to get notified when an artisan opens availability.</p>
+              <p className="text-xs text-slate-600">Post a custom job request to get notified when an artisan opens availability.</p>
               <button
                 onClick={() => handleStartPostJob(selectedTrade === 'All' ? 'Plumbers' : selectedTrade)}
                 className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl"

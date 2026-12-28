@@ -73,14 +73,14 @@ export function AdminQueueScreen() {
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title="Admin Verification Queue" backTo="admin_dash" />
 
-      <main className="max-w-md mx-auto px-4 py-4 space-y-4 animate-fade-in">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-4 animate-fade-in">
 
         <div className="bg-purple-900 text-white p-5 rounded-3xl shadow-card space-y-1">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-purple-300 uppercase tracking-wider">
               Internal Verification Console
             </span>
-            <span className="px-2 py-0.5 bg-purple-700 text-purple-100 text-[11px] font-bold rounded-full">
+            <span className="px-2 py-0.5 bg-purple-700 text-purple-100 text-xs font-bold rounded-full">
               {queue.length} Pending
             </span>
           </div>
@@ -91,7 +91,7 @@ export function AdminQueueScreen() {
           <div className="pt-2 flex justify-end">
             <button
               onClick={fetchQueue}
-              className="p-2 bg-purple-700 hover:bg-purple-600 text-white rounded-xl transition-colors"
+              className="min-h-[44px] p-2 bg-purple-700 hover:bg-purple-600 text-white rounded-xl transition-colors"
               title="Refresh"
             >
               <RefreshCw className="w-4 h-4" />
@@ -125,9 +125,9 @@ export function AdminQueueScreen() {
                 <div key={a.uid} className="bg-white p-3 rounded-xl border border-red-100 flex items-center justify-between gap-2">
                   <div>
                     <p className="text-xs font-bold text-[#0E3B40]">{a.first_name} {a.last_name}</p>
-                    <p className="text-[11px] text-slate-500">{a.trade} • {a.no_response_flags} flag{a.no_response_flags !== 1 ? 's' : ''}</p>
+                    <p className="text-xs text-slate-600">{a.trade} • {a.no_response_flags} flag{a.no_response_flags !== 1 ? 's' : ''}</p>
                   </div>
-                  <span className="text-[11px] font-bold text-red-700">Manual review required</span>
+                  <span className="text-xs font-bold text-red-700">Manual review required</span>
                 </div>
               ))}
             </div>
@@ -139,7 +139,7 @@ export function AdminQueueScreen() {
         ) : queueError ? (
           <div role="alert" className="bg-white p-8 rounded-3xl border border-red-200 text-center space-y-3">
             <h3 className="font-bold text-[#0E3B40]">Couldn&apos;t load the verification queue</h3>
-            <p className="text-xs text-slate-500">{queueError}</p>
+            <p className="text-xs text-slate-600">{queueError}</p>
             <button onClick={fetchQueue} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl">
               Try Again
             </button>
@@ -148,7 +148,7 @@ export function AdminQueueScreen() {
           <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-3">
             <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
             <h3 className="font-bold text-[#0E3B40]">Queue Clear!</h3>
-            <p className="text-xs text-slate-500">All submitted artisan profiles have been reviewed.</p>
+            <p className="text-xs text-slate-600">All submitted artisan profiles have been reviewed.</p>
           </div>
         ) : (
           <div className="space-y-3.5">
@@ -163,7 +163,7 @@ export function AdminQueueScreen() {
                     </h3>
                     <p className="text-xs text-[#147A84] font-semibold">{artisan.trade} • {artisan.location}</p>
                   </div>
-                  <span className="px-2 py-1 bg-amber-100 text-amber-900 text-[11px] font-bold rounded-lg uppercase">
+                  <span className="px-2 py-1 bg-amber-100 text-amber-900 text-xs font-bold rounded-lg uppercase">
                     Pending
                   </span>
                 </div>
@@ -171,17 +171,17 @@ export function AdminQueueScreen() {
                 {/* Credential details */}
                 <div className="px-4 pb-3 bg-slate-50 mx-4 rounded-xl border border-slate-200 text-xs space-y-1.5 mb-3">
                   <div className="flex justify-between pt-2">
-                    <span className="text-slate-500">NIN:</span>
+                    <span className="text-slate-600">NIN:</span>
                     <span className="font-mono font-bold text-[#0E3B40]">
                       {artisan.nin ? `${artisan.nin.slice(0,4)}••••${artisan.nin.slice(-3)}` : 'Not provided'}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Experience:</span>
-                    <span className="font-medium text-slate-800">{artisan.experience_years || '—'} years</span>
+                    <span className="text-slate-600">Experience:</span>
+                    <span className="font-medium text-slate-800">{artisan.experience_years || '-'} years</span>
                   </div>
                   <div className="flex justify-between pb-2">
-                    <span className="text-slate-500">Services:</span>
+                    <span className="text-slate-600">Services:</span>
                     <span className="font-medium text-slate-800 text-right max-w-[55%]">
                       {artisan.services?.join(', ') || 'General'}
                     </span>

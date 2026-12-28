@@ -59,7 +59,7 @@ export function PostJobScreen({ initialTrade }) {
   const trades = ALL_TRADES;
 
   const handleSubmitJob = async (e) => {
-    e.preventDefault();
+    e?.preventDefault?.();
     if (!description.trim() || description.length < 5) {
       setError('Please enter a short description of what needs repair.');
       return;
@@ -104,8 +104,8 @@ export function PostJobScreen({ initialTrade }) {
         const invited = res.invited_count;
         showToast(
           invited != null
-            ? `Quote request posted — ${invited} artisan${invited === 1 ? '' : 's'} invited to quote.`
-            : 'Quote request posted — artisans are being invited to quote.',
+            ? `Quote request posted, ${invited} artisan${invited === 1 ? '' : 's'} invited to quote.`
+            : 'Quote request posted, artisans are being invited to quote.',
           'success'
         );
         navigateTo('client_quotes', { job: res.job });
@@ -122,9 +122,9 @@ export function PostJobScreen({ initialTrade }) {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title={t('postJob.title')} backTo="client_dash" />
-      <OfflineBanner onRetry={handleSubmitJob} />
+      <OfflineBanner onRetry={() => {}} />
 
-      <main className="max-w-md mx-auto px-4 py-6">
+      <main className="max-w-md md:max-w-2xl mx-auto px-4 py-6">
         <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-card animate-fade-in space-y-6">
           <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
             <div className="w-10 h-10 rounded-2xl bg-[#E8F5F6] text-[#147A84] flex items-center justify-center flex-shrink-0">
@@ -134,7 +134,7 @@ export function PostJobScreen({ initialTrade }) {
               <h1 className="text-lg font-bold font-['Outfit',sans-serif] text-[#0E3B40]">
                 {t('postJob.title')}
               </h1>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-600">
                 {t('postJob.subtitle')}
               </p>
             </div>
@@ -154,7 +154,7 @@ export function PostJobScreen({ initialTrade }) {
             <Sparkles className="w-5 h-5 text-[#147A84] flex-shrink-0 mt-0.5" />
             <span>
               <span className="block text-sm font-extrabold text-[#0E3B40]">{t('jobHelper.describeProblem')}</span>
-              <span className="block text-[11px] text-slate-600 leading-relaxed mt-0.5">{t('jobHelper.entryHint')}</span>
+              <span className="block text-xs text-slate-600 leading-relaxed mt-0.5">{t('jobHelper.entryHint')}</span>
             </span>
           </button>
 
@@ -191,14 +191,14 @@ export function PostJobScreen({ initialTrade }) {
                   {t('postJob.getQuotes')}
                 </button>
               </div>
-              <p className="text-[11px] text-slate-500 mt-2 leading-relaxed">
+              <p className="text-xs text-slate-600 mt-2 leading-relaxed">
                 {mode === 'quotes'
-                  ? 'Up to 5 artisans are invited to send sealed quotes — they never see each other\'s prices. You compare and pick one. Your budget is a target: quotes can come in from 10% to 300% of it, and you only pay the quote you accept (plus the ₦500 platform fee and 1% guarantee levy) into escrow.'
+                  ? 'Up to 5 artisans are invited to send sealed quotes, they never see each other\'s prices. You compare and pick one. Your budget is a target: quotes can come in from 10% to 300% of it, and you only pay the quote you accept (plus the ₦500 platform fee and 1% guarantee levy) into escrow.'
                   : 'We rank available artisans for your job right away and you pick one at your stated job value.'}
               </p>
               {mode === 'quotes' && (
                 <div className="mt-3">
-                  <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-1.5">
+                  <label className="block text-xs font-bold text-slate-600 uppercase tracking-widest mb-1.5">
                     Quotes close after
                   </label>
                   <div className="grid grid-cols-4 gap-2">
@@ -291,7 +291,7 @@ export function PostJobScreen({ initialTrade }) {
                 5. {t('postJob.budget')}
               </label>
               <div className="relative">
-                <span className="absolute left-3.5 top-3.5 text-sm font-bold text-slate-500">₦</span>
+                <span className="absolute left-3.5 top-3.5 text-sm font-bold text-slate-600">₦</span>
                 <input
                   type="number"
                   min="1"
@@ -302,7 +302,7 @@ export function PostJobScreen({ initialTrade }) {
                   required
                 />
               </div>
-              <p className="text-[11px] text-slate-500 mt-1 font-medium">
+              <p className="text-xs text-slate-600 mt-1 font-medium">
                 {mode === 'quotes'
                   ? 'Artisans quote against this target (10%–300% of it). You pay only the quote you accept, plus the ₦500 platform fee and 1% guarantee levy, into escrow.'
                   : 'The server locks this job value when payment is initialized. Completion submits the artisan payout.'}
@@ -338,7 +338,7 @@ export function PostJobScreen({ initialTrade }) {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-4 bg-[#147A84] hover:bg-[#0E5C63] text-white font-extrabold text-base rounded-2xl flex items-center justify-center gap-2 shadow-xs transition-all btn-press touch-target disabled:opacity-50"
+              className="min-h-[44px] w-full py-4 bg-[#147A84] hover:bg-[#0E5C63] text-white font-extrabold text-base rounded-2xl flex items-center justify-center gap-2 shadow-xs transition-all btn-press touch-target disabled:opacity-50"
             >
               {loading ? (
                 <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />

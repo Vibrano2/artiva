@@ -76,7 +76,7 @@ export function formatAuthError(error) {
       return 'Too many attempts. Please wait a bit and try again.';
 
     case 'auth/email-already-in-use':
-      return 'An account with this email already exists. Try signing in instead — if you originally joined with Google, use the Google button above.';
+      return 'An account with this email already exists. Try signing in instead, if you originally joined with Google, use the Google button above.';
 
     case 'auth/invalid-credential':
     case 'auth/wrong-password':

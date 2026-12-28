@@ -48,7 +48,7 @@ function presetRange(days) {
 }
 
 function shortDate(ymd) {
-  if (!ymd) return '—';
+  if (!ymd) return '-';
   const d = new Date(`${ymd}T00:00:00`);
   return Number.isNaN(d.getTime())
     ? ymd
@@ -61,18 +61,18 @@ const compactNaira = (n) => `₦${new Intl.NumberFormat('en-NG', {
   notation: 'compact',
   maximumFractionDigits: 1,
 }).format(Number(n || 0))}`;
-const humanize = (value) => String(value || '—').replaceAll('_', ' ');
+const humanize = (value) => String(value || '-').replaceAll('_', ' ');
 
 /**
  * Change vs the previous period. `invert` marks metrics where up is bad
  * (refunds, disputes, cancellations). A null delta means the previous
- * period was zero — "new" when there is current activity, else "—".
+ * period was zero, "new" when there is current activity, else "-".
  */
 function DeltaChip({ deltaPercent, currentValue = 0, invert = false, points = false }) {
   if (deltaPercent === null || deltaPercent === undefined || !Number.isFinite(Number(deltaPercent))) {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-500">
-        {Number(currentValue) > 0 ? 'new vs prev' : '— vs prev'}
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
+        {Number(currentValue) > 0 ? 'new vs prev' : ', vs prev'}
       </span>
     );
   }
@@ -81,13 +81,13 @@ function DeltaChip({ deltaPercent, currentValue = 0, invert = false, points = fa
   const good = invert ? delta < 0 : delta > 0;
   const Icon = flat ? Minus : delta > 0 ? TrendingUp : TrendingDown;
   const tone = flat
-    ? 'bg-slate-100 text-slate-500'
+    ? 'bg-slate-100 text-slate-600'
     : good
       ? 'bg-emerald-50 text-emerald-700'
       : 'bg-red-50 text-red-700';
   const magnitude = Math.abs(delta).toLocaleString('en-NG', { maximumFractionDigits: 1 });
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${tone}`}>
+    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold ${tone}`}>
       <Icon className="w-3 h-3" />
       {magnitude}{points ? ' pts' : '%'} vs prev
     </span>
@@ -97,12 +97,12 @@ function DeltaChip({ deltaPercent, currentValue = 0, invert = false, points = fa
 function KpiCard({ icon: Icon, label, value, sub, delta }) {
   return (
     <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-1.5 min-w-0">
-      <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-500">
+      <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-600">
         <Icon className="w-3.5 h-3.5 text-[#147A84] shrink-0" />
         <span className="truncate">{label}</span>
       </div>
       <p className="text-lg sm:text-xl font-extrabold text-[#0E3B40] font-['Outfit',sans-serif] break-words">{value}</p>
-      {sub ? <p className="text-[11px] text-slate-500 leading-snug">{sub}</p> : null}
+      {sub ? <p className="text-xs text-slate-600 leading-snug">{sub}</p> : null}
       {delta}
     </div>
   );
@@ -113,7 +113,7 @@ function SectionCard({ title, sub, children }) {
     <section className="bg-white p-4 sm:p-5 rounded-3xl border border-slate-200/80 shadow-xs space-y-3">
       <div>
         <h2 className="font-bold text-[#0E3B40] text-sm font-['Outfit',sans-serif]">{title}</h2>
-        {sub ? <p className="text-[11px] text-slate-500 mt-0.5">{sub}</p> : null}
+        {sub ? <p className="text-xs text-slate-600 mt-0.5">{sub}</p> : null}
       </div>
       {children}
     </section>
@@ -122,7 +122,7 @@ function SectionCard({ title, sub, children }) {
 
 function LegendDot({ color, label }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
+    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600">
       <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
       {label}
     </span>
@@ -237,7 +237,7 @@ function JobsBarChart({ series }) {
       <div className="flex flex-wrap gap-x-4 gap-y-1 mb-2">
         <LegendDot color="#147A84" label="Jobs posted" />
         <LegendDot color="#34D399" label="Jobs completed" />
-        {weekly && <span className="text-[11px] text-slate-500">Aggregated by week for readability</span>}
+        {weekly && <span className="text-xs text-slate-600">Aggregated by week for readability</span>}
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-auto" role="img"
         aria-label="Jobs posted versus jobs completed over the selected period">
@@ -294,13 +294,13 @@ function JobsBarChart({ series }) {
 
 function BreakdownTable({ columns, rows, emptyText }) {
   if (!rows || rows.length === 0) {
-    return <p className="text-xs text-slate-500 text-center py-3">{emptyText}</p>;
+    return <p className="text-xs text-slate-600 text-center py-3">{emptyText}</p>;
   }
   return (
     <div className="overflow-x-auto -mx-1 px-1">
-      <table className="w-full text-sm min-w-[420px]">
+      <table className="w-full text-xs sm:text-sm min-w-[340px]">
         <thead>
-          <tr className="text-left text-slate-500 uppercase tracking-wide text-[11px]">
+          <tr className="text-left text-slate-600 uppercase tracking-wide text-xs">
             {columns.map((col) => (
               <th key={col.key} className={`py-1.5 pr-3 font-bold ${col.align === 'right' ? 'text-right' : ''}`}>
                 {col.label}
@@ -395,7 +395,7 @@ export function AdminAnalyticsScreen() {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       if (truncated) {
         showToast(
-          `Export downloaded but truncated${rowCount !== null ? ` at ${fmtInt(rowCount)} rows` : ''} — narrow the date range for the rest.`,
+          `Export downloaded but truncated${rowCount !== null ? ` at ${fmtInt(rowCount)} rows` : ''}, narrow the date range for the rest.`,
           'info'
         );
       } else {
@@ -435,10 +435,10 @@ export function AdminAnalyticsScreen() {
           <BarChart3 className="w-5 h-5 text-[#147A84]" />
           <div>
             <h1 className="text-lg font-bold text-[#0E3B40] font-['Outfit',sans-serif]">Platform analytics</h1>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-xs text-slate-600">
               {data?.range
-                ? `${shortDate(data.range.from)} – ${shortDate(data.range.to)} (${data.range.days} days, ${data.range.timezone || 'Africa/Lagos'})`
-                  + (data.range.previous ? ` · vs ${shortDate(data.range.previous.from)} – ${shortDate(data.range.previous.to)}` : '')
+                ? `${shortDate(data.range.from)} to ${shortDate(data.range.to)} (${data.range.days} days, ${data.range.timezone || 'Africa/Lagos'})`
+                  + (data.range.previous ? ` · vs ${shortDate(data.range.previous.from)} to ${shortDate(data.range.previous.to)}` : '')
                 : 'Money and activity for the selected period, vs the period before it.'}
             </p>
           </div>
@@ -460,20 +460,20 @@ export function AdminAnalyticsScreen() {
             </button>
           </div>
           <div className="flex flex-wrap items-end gap-2">
-            <label className="text-[11px] font-bold text-slate-500">
+            <label className="text-xs font-bold text-slate-600">
               From
               <input type="date" value={customFrom} max={customTo || undefined}
                 onChange={(e) => setCustomFrom(e.target.value)}
                 className="mt-1 block bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden" />
             </label>
-            <label className="text-[11px] font-bold text-slate-500">
+            <label className="text-xs font-bold text-slate-600">
               To
               <input type="date" value={customTo} min={customFrom || undefined}
                 onChange={(e) => setCustomTo(e.target.value)}
                 className="mt-1 block bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-sm text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden" />
             </label>
             <button type="button" disabled={loading} onClick={applyCustom}
-              className={`px-4 py-2 rounded-xl text-xs font-bold disabled:opacity-50 ${
+              className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-bold disabled:opacity-50 ${
                 preset === 'custom' ? 'bg-[#0E3B40] text-white' : 'bg-[#147A84] text-white'
               }`}>
               Apply range
@@ -488,7 +488,7 @@ export function AdminAnalyticsScreen() {
                 {downloading === type ? 'Preparing…' : label}
               </button>
             ))}
-            <span className="text-[11px] text-slate-500 self-center">Exports use the selected range.</span>
+            <span className="text-xs text-slate-600 self-center">Exports use the selected range.</span>
           </div>
         </div>
 
@@ -527,7 +527,7 @@ export function AdminAnalyticsScreen() {
                 {quality.truncated_any && (
                   <p>
                     Some figures hit the query limit{quality.query_limit ? ` (${fmtInt(quality.query_limit)} records)` : ''}
-                    {' '}and may be understated — narrow the date range.
+                    {' '}and may be understated, narrow the date range.
                   </p>
                 )}
                 {(quality.notes || []).map((note, i) => <p key={i}>{note}</p>)}
@@ -626,7 +626,7 @@ export function AdminAnalyticsScreen() {
             </div>
 
             {data.current && (
-              <p className="text-[11px] text-slate-500 px-1">
+              <p className="text-xs text-slate-600 px-1">
                 Right now: {fmtInt(data.current.users?.total)} users
                 {' '}({fmtInt(data.current.users?.clients)} clients, {fmtInt(data.current.users?.artisans)} artisans,
                 {' '}{fmtInt(data.current.users?.verified_artisans)} verified)
@@ -638,7 +638,7 @@ export function AdminAnalyticsScreen() {
               <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-2">
                 <BarChart3 className="w-8 h-8 text-slate-300 mx-auto" />
                 <p className="text-sm font-bold text-[#0E3B40]">No activity in this period yet</p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-600">
                   No paid jobs or posted jobs between {shortDate(range.from)} and {shortDate(range.to)}.
                   Try a wider range.
                 </p>
@@ -692,7 +692,7 @@ export function AdminAnalyticsScreen() {
                   columns={[
                     {
                       key: 'area', label: 'Area', strong: true,
-                      render: (r) => [r.city_area, r.city].filter(Boolean).join(', ') || '—',
+                      render: (r) => [r.city_area, r.city].filter(Boolean).join(', ') || '-',
                     },
                     { key: 'jobs', label: 'Jobs', align: 'right', render: (r) => fmtInt(r.jobs_posted) },
                     { key: 'completed', label: 'Done', align: 'right', render: (r) => fmtInt(r.completed) },
@@ -724,7 +724,7 @@ export function AdminAnalyticsScreen() {
               </SectionCard>
             </div>
 
-            <div className="text-[11px] text-slate-500 space-y-1 px-1">
+            <div className="text-xs text-slate-600 space-y-1 px-1">
               {definitions.length > 0 ? (
                 definitions.map(([key, text]) => (
                   <p key={key}><strong className="capitalize">{humanize(key)}:</strong> {text}</p>
@@ -733,7 +733,7 @@ export function AdminAnalyticsScreen() {
                 <>
                   <p>GMV is the job value clients paid into escrow in the period.</p>
                   <p>
-                    Platform revenue is the match fees plus commission actually kept — counted when funds
+                    Platform revenue is the match fees plus commission actually kept, counted when funds
                     are released to the artisan or split by a dispute decision, not while held or refunded.
                   </p>
                   <p>Escrow held now is the gross amount currently held, across all periods.</p>

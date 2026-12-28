@@ -19,7 +19,7 @@ const referralCodeFrom = (req) => req.body?.referral_code || req.body?.referralC
 const now = () => fb.FieldValue.serverTimestamp();
 const VALID_ROLES = ['client', 'artisan', 'admin'];
 
-/** Role is derived server-side only — never from the request body.
+/** Role is derived server-side only, never from the request body.
  * Claims are primary; the adminUsers doc is the fallback for a token
  * minted before the claim was granted (invite acceptance revokes
  * refresh tokens, so a restored session can carry a claim-less token

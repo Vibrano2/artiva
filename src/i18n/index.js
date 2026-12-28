@@ -8,7 +8,7 @@ import pcm from './locales/pcm.js';
  * Hand-rolled i18n (no dependency). English is the source locale; every
  * other locale must carry the same core keys (scripts/check-i18n.mjs fails
  * on missing/extra keys). Long-tail screens that have not been migrated to
- * t() yet simply render their existing English copy — see docs/I18N.md for
+ * t() yet simply render their existing English copy, see docs/I18N.md for
  * the honest coverage report. Translations need native-speaker review
  * before launch.
  */
@@ -74,7 +74,7 @@ export function makeTranslator(language) {
 
 export function formatCurrency(language, amountNaira) {
   const n = Number(amountNaira);
-  if (!Number.isFinite(n)) return '₦—';
+  if (!Number.isFinite(n)) return '₦-';
   return new Intl.NumberFormat(intlLocaleFor(language), {
     style: 'currency',
     currency: 'NGN',
@@ -85,7 +85,7 @@ export function formatCurrency(language, amountNaira) {
 
 export function formatNumber(language, value, options) {
   const n = Number(value);
-  if (!Number.isFinite(n)) return '—';
+  if (!Number.isFinite(n)) return '-';
   return new Intl.NumberFormat(intlLocaleFor(language), options).format(n);
 }
 

@@ -5,13 +5,13 @@ const { toIso } = require('../utils/helpers');
 const { withLock, safeId } = require('./wallet');
 
 /**
- * Promo codes — platform-funded discounts, integer kobo.
+ * Promo codes, platform-funded discounts, integer kobo.
  *
  * Money model: the discount reduces only what the client pays
  * (jobValue + ₦500 fee − promo − wallet). Artisan payout math
  * (jobValue − 10% commission − proforma) is unchanged; platform revenue on
  * settlement is fee + commission − promoDiscount. On refund the promo
- * portion is extinguished — never paid out as cash or wallet.
+ * portion is extinguished, never paid out as cash or wallet.
  *
  * Discount: percent promos apply to the job value (not the fee); fixed
  * promos are a kobo amount. The result is capped by maxDiscountKobo (when
@@ -393,7 +393,7 @@ async function loadClaimForTx(tx, payment) {
 
 /**
  * Claim redemption inside the caller's transaction. Converts this payment's
- * hold when present; if the hold lapsed, claims fresh capacity — failing
+ * hold when present; if the hold lapsed, claims fresh capacity, failing
  * honestly (409) rather than honouring a discount beyond the limits.
  */
 function applyClaimInTx(tx, loaded, payment) {

@@ -60,7 +60,7 @@ export function ConsentBanner({ suppressed = false }) {
     setManaging(false);
   };
 
-  const buttonClass = 'min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold btn-press';
+  const buttonClass = 'min-h-[44px] px-3 sm:px-4 py-2 rounded-xl text-[13px] sm:text-sm font-bold btn-press';
 
   return (
     <div
@@ -70,8 +70,8 @@ export function ConsentBanner({ suppressed = false }) {
       className="fixed bottom-0 inset-x-0 z-[70] p-3 sm:p-4"
       style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
     >
-      <div className="max-w-3xl mx-auto bg-white text-[#0E3B40] rounded-2xl border border-slate-200 shadow-2xl p-4 sm:p-5 space-y-3">
-        <p className="text-sm leading-relaxed">
+      <div className="max-w-3xl mx-auto bg-white text-[#0E3B40] rounded-2xl border border-slate-200 shadow-2xl p-3.5 sm:p-5 space-y-2.5 sm:space-y-3">
+        <p className="text-[13px] sm:text-sm leading-snug sm:leading-relaxed">
           We use essential storage to run Artiva. With your permission we also use
           analytics to understand how the marketplace is used. No analytics or
           marketing tracking runs unless you accept.
@@ -87,7 +87,7 @@ export function ConsentBanner({ suppressed = false }) {
           <fieldset className="space-y-2">
             <legend className="text-sm font-bold">Manage choices</legend>
             <label className="flex items-center justify-between gap-4 min-h-[44px] cursor-pointer">
-              <span className="text-sm">Essential (always on — sign-in, security, your choices)</span>
+              <span className="text-sm">Essential (always on, sign-in, security, your choices)</span>
               <input type="checkbox" checked disabled aria-label="Essential storage, always on" className="w-5 h-5" />
             </label>
             <label className="flex items-center justify-between gap-4 min-h-[44px] cursor-pointer">

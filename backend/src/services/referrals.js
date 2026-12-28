@@ -9,7 +9,7 @@ const { toIso } = require('../utils/helpers');
  * the owner-configured reward snapshot at qualification time:
  * - > 0: the reward auto-credits the referrer's Artiva wallet (idempotent
  *   lot, status 'credited'); no manual payout.
- * - 0: tracking only — no reward promised or paid (status 'tracking_only').
+ * - 0: tracking only, no reward promised or paid (status 'tracking_only').
  * Admins still see qualified referrals either way.
  */
 

@@ -73,7 +73,7 @@ export const AdminService = {
 
   /**
    * Retry one queued operation. `retry` is the object the ops payload
-   * handed us, e.g. { type: 'release', job_id } — sent as-is.
+   * handed us, e.g. { type: 'release', job_id }, sent as-is.
    */
   async retryOps(retry) {
     const response = await fetchWithAuth('/api/admin/ops/retry', {

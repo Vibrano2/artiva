@@ -4,7 +4,7 @@
  *
  * Marketing email ONLY. Every recipient must pass Consent.canSendMarketing
  * (explicit email opt-in, default off + not on the suppression list) at
- * queue time AND again at send time — an unsubscribe between queueing and
+ * queue time AND again at send time, an unsubscribe between queueing and
  * sending always wins. Every message carries a signed per-recipient
  * unsubscribe link (Consent.makeUnsubscribeToken); with no unsubscribe
  * secret configured, queueing refuses (a marketing email without a working
@@ -50,7 +50,7 @@ function renderEmail({ subject, bodyText, unsubscribeLink }) {
   const paragraphs = String(bodyText).split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
   const text = [
     ...paragraphs,
-    '—',
+    '-',
     'You are receiving this because you opted in to Artiva marketing email.',
     `Unsubscribe: ${unsubscribeLink}`,
   ].join('\n\n');
@@ -177,7 +177,7 @@ async function previewCampaign(id) {
 }
 
 /**
- * Test-send to the requesting admin's OWN email only — never to an
+ * Test-send to the requesting admin's OWN email only, never to an
  * arbitrary address, so this cannot be used to spam third parties.
  */
 async function testSend(actor, id) {

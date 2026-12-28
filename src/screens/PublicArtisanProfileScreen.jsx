@@ -17,7 +17,7 @@ export const PENDING_PROFILE_HIRE_KEY = 'artiva_pending_profile_hire';
 export const PROFILE_ATTRIBUTION_KEY = 'artiva_profile_attribution';
 
 /**
- * Public artisan profile — reachable without login at /artisan/:slug.
+ * Public artisan profile, reachable without login at /artisan/:slug.
  * Hire CTA: signed-out visitors go to login and return here afterwards;
  * signed-in clients book directly (matched job, escrow checkout next).
  */
@@ -44,7 +44,7 @@ export function PublicArtisanProfileScreen({ slug }) {
       setProfile(data);
       if (data) {
         setPageMeta({
-          title: `${data.name} — ${data.trade}${data.city ? ` in ${data.city}` : ''} | Artiva`,
+          title: `${data.name}, ${data.trade}${data.city ? ` in ${data.city}` : ''} | Artiva`,
           description: data.bio
             || `Hire ${data.name}, a verified ${data.trade}${data.city ? ` in ${data.city}` : ''}, on Artiva with protected escrow payment.`,
           canonicalPath: `/artisan/${data.slug}`,
@@ -87,7 +87,7 @@ export function PublicArtisanProfileScreen({ slug }) {
   const handleHire = () => {
     if (!currentUser) {
       try { window.sessionStorage.setItem(PENDING_PROFILE_HIRE_KEY, profile.slug); } catch { /* ignore */ }
-      showToast('Sign in to hire this artisan — you will come back to this profile.', 'info');
+      showToast('Sign in to hire this artisan, you will come back to this profile.', 'info');
       navigateTo('login');
       return;
     }
@@ -221,7 +221,7 @@ export function PublicArtisanProfileScreen({ slug }) {
           <div className="grid grid-cols-3 gap-2 mt-5 text-center">
             <div className="bg-slate-50 rounded-2xl py-3 px-1">
               <p className="text-base font-bold text-[#0E3B40] flex items-center justify-center gap-1">
-                {profile.review_count ? <>{profile.rating}<Star className="w-4 h-4 text-amber-500 fill-current" /></> : '—'}
+                {profile.review_count ? <>{profile.rating}<Star className="w-4 h-4 text-amber-500 fill-current" /></> : '-'}
               </p>
               <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                 {profile.review_count ? `${profile.review_count} review${profile.review_count === 1 ? '' : 's'}` : 'No reviews yet'}
@@ -232,7 +232,7 @@ export function PublicArtisanProfileScreen({ slug }) {
               <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Jobs done</p>
             </div>
             <div className="bg-slate-50 rounded-2xl py-3 px-1">
-              <p className="text-base font-bold text-[#0E3B40]">{profile.experience_years || '—'}</p>
+              <p className="text-base font-bold text-[#0E3B40]">{profile.experience_years || '-'}</p>
               <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Years exp.</p>
             </div>
           </div>
@@ -251,7 +251,7 @@ export function PublicArtisanProfileScreen({ slug }) {
           {profile.trust_badges?.length > 0 && (
             <div className="mt-4 bg-[#F4F8F8] rounded-2xl p-3.5 space-y-1.5">
               <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-                Trust tier: {profile.trust_tier_label || 'Verified'} — how badges are earned
+                Trust tier: {profile.trust_tier_label || 'Verified'}, how badges are earned
               </p>
               {profile.trust_badges.map((badge) => (
                 <p key={badge.id} className="text-[11px] text-slate-600">
@@ -348,7 +348,7 @@ export function PublicArtisanProfileScreen({ slug }) {
             </div>
           ) : (
             <p className="text-sm text-slate-500 bg-white rounded-2xl border border-slate-200/80 p-4">
-              No reviews yet — completed jobs on Artiva will show here.
+              No reviews yet, completed jobs on Artiva will show here.
             </p>
           )}
         </section>

@@ -16,7 +16,7 @@ const SEGMENTS = [
 /**
  * Email campaigns (finance/support admins; docs/EMAIL_CAMPAIGNS.md).
  * Only users who explicitly opted in to marketing email and are not
- * suppressed ever receive a campaign — the server enforces that at queue
+ * suppressed ever receive a campaign, the server enforces that at queue
  * and send time. Test-send goes to your own inbox only.
  */
 export function AdminEmailCampaignsScreen() {
@@ -119,16 +119,16 @@ export function AdminEmailCampaignsScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title="Email campaigns" backTo="admin_dash" />
-      <main className="max-w-md mx-auto px-4 py-6 space-y-5">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-6 space-y-5">
         <div className="bg-white p-5 rounded-2xl border border-slate-200">
           <div className="flex items-center gap-3">
             <Mail className="w-6 h-6 text-[#147A84]" />
             <div>
               <h1 className="font-bold text-[#0E3B40]">Marketing email</h1>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-600">
                 {smtpConfigured
                   ? `SMTP configured · sends paced at ${ratePerMinute}/minute · opted-in addresses only`
-                  : 'SMTP is not configured on the server yet — drafts and previews work, sending is disabled.'}
+                  : 'SMTP is not configured on the server yet, drafts and previews work, sending is disabled.'}
               </p>
             </div>
           </div>
@@ -137,7 +137,7 @@ export function AdminEmailCampaignsScreen() {
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-800 p-4 rounded-2xl text-sm">
             {error}
-            <button type="button" onClick={load} className="ml-2 font-bold underline">Retry</button>
+            <button type="button" onClick={load} className="min-h-[44px] ml-2 font-bold underline">Retry</button>
           </div>
         )}
 
@@ -157,13 +157,13 @@ export function AdminEmailCampaignsScreen() {
               {SEGMENTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </label>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-xs text-slate-600">
             {audience
               ? `${audience.eligible} eligible recipient${audience.eligible === 1 ? '' : 's'} right now (opted in, not suppressed).`
               : 'Counting eligible recipients…'}
           </p>
           <div className="flex gap-2">
-            <button type="button" disabled={busy} onClick={saveDraft} className="flex-1 bg-[#147A84] text-white font-bold py-3 rounded-xl btn-press disabled:opacity-50">
+            <button type="button" disabled={busy} onClick={saveDraft} className="min-h-[44px] flex-1 bg-[#147A84] text-white font-bold py-3 rounded-xl btn-press disabled:opacity-50">
               {editingId ? 'Save changes' : 'Save draft'}
             </button>
             {editingId && (
@@ -177,7 +177,7 @@ export function AdminEmailCampaignsScreen() {
         {preview && (
           <section className="bg-white p-5 rounded-2xl border border-slate-200 space-y-2">
             <h2 className="font-bold text-[#0E3B40]">Preview</h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-600">
               Subject: <strong>{preview.subject}</strong> · {preview.audience?.eligible ?? 0} eligible recipients
             </p>
             <pre className="whitespace-pre-wrap text-sm text-slate-700 bg-slate-50 rounded-xl p-3">{preview.text}</pre>
@@ -187,7 +187,7 @@ export function AdminEmailCampaignsScreen() {
         <section className="space-y-3">
           <h2 className="font-bold text-[#0E3B40]">Campaigns</h2>
           {loading ? <SkeletonLoader /> : campaigns.length === 0 ? (
-            <p className="text-sm text-slate-500 bg-white p-5 rounded-2xl border border-slate-200">
+            <p className="text-sm text-slate-600 bg-white p-5 rounded-2xl border border-slate-200">
               No campaigns yet. Save a draft above to get started.
             </p>
           ) : campaigns.map((campaign) => (
@@ -195,12 +195,12 @@ export function AdminEmailCampaignsScreen() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="font-bold text-[#0E3B40] truncate">{campaign.subject}</h3>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-600">
                     {SEGMENTS.find(([v]) => v === campaign.segment)?.[1]} · {campaign.status}
                     {campaign.status !== 'draft' && ` · sent ${campaign.counts.sent}, failed ${campaign.counts.failed}, skipped ${campaign.counts.skipped}, queued ${campaign.counts.queued}`}
                   </p>
                 </div>
-                <span className="text-[11px] font-bold uppercase tracking-wide bg-[#E8F5F6] text-[#147A84] px-2 py-1 rounded-full flex-shrink-0">
+                <span className="text-xs font-bold uppercase tracking-wide bg-[#E8F5F6] text-[#147A84] px-2 py-1 rounded-full flex-shrink-0">
                   {campaign.status}
                 </span>
               </div>
@@ -246,7 +246,7 @@ export function AdminEmailCampaignsScreen() {
                 )}
               </div>
               {campaign.status === 'completed' && (
-                <p className="text-[11px] text-slate-500 inline-flex items-center gap-1">
+                <p className="text-xs text-slate-600 inline-flex items-center gap-1">
                   <Send className="w-3.5 h-3.5" /> Finished. Counts above are the server record.
                 </p>
               )}

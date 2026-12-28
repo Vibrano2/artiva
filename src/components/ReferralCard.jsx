@@ -39,7 +39,7 @@ export function ReferralCard() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      showToast('Copy failed — long-press the link to copy it manually.', 'error');
+      showToast('Copy failed, long-press the link to copy it manually.', 'error');
     }
   };
 
@@ -85,7 +85,7 @@ export function ReferralCard() {
           <p className="text-[11px] text-slate-500 leading-relaxed">
             {rewardConfigured
               ? `Earn ${formatNaira(referral.reward)} in wallet credit when someone you invite completes their first paid job. It lands in your Artiva wallet automatically.`
-              : 'Share Artiva with friends and neighbours. Referrals are tracked — no reward amount is currently offered.'}
+              : 'Share Artiva with friends and neighbours. Referrals are tracked, no reward amount is currently offered.'}
           </p>
         </div>
       </div>

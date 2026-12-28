@@ -71,7 +71,7 @@ function NextButton({ onClick, label }) {
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center justify-center gap-2 rounded-2xl py-4 font-bold text-white btn-press"
+      className="min-h-[44px] flex w-full items-center justify-center gap-2 rounded-2xl py-4 font-bold text-white btn-press"
       style={{ background: 'linear-gradient(90deg,#0b5e6b,#0e7c8c)' }}
     >
       {label} <ArrowRight className="h-5 w-5" aria-hidden="true" />
@@ -150,14 +150,14 @@ export function OnboardingScreen({ onFinish }) {
             <p className="mx-auto mt-4 max-w-xs text-center text-[15px] leading-relaxed text-white/85">
               {t('onboarding.screen2Body')}
             </p>
-            <div className="relative mx-auto mt-10 h-64 w-64">
+            <div className="relative mx-auto mt-10 h-56 w-56 min-[400px]:h-64 min-[400px]:w-64">
               <div aria-hidden="true" className="absolute inset-4 rounded-full border border-dashed border-white/40" />
               <img src="/logo/artiva-mark-dark.png" alt="" className="absolute left-1/2 top-1/2 w-28 -translate-x-1/2 -translate-y-1/2" />
-              <div className="absolute -left-8 top-6 flex w-20 flex-col items-center text-center">
+              <div className="absolute -left-4 top-6 flex w-20 flex-col items-center text-center">
                 <ShieldCheck className="h-7 w-7" style={{ color: TEAL }} aria-hidden="true" />
                 <span className="mt-1 text-xs font-medium leading-tight">{t('onboarding.verifiedArtisans')}</span>
               </div>
-              <div className="absolute -right-8 top-6 flex w-20 flex-col items-center text-center">
+              <div className="absolute -right-4 top-6 flex w-20 flex-col items-center text-center">
                 <Tag className="h-7 w-7" style={{ color: GOLD }} aria-hidden="true" />
                 <span className="mt-1 text-xs font-medium leading-tight">{t('onboarding.fairPricing')}</span>
               </div>
@@ -227,12 +227,12 @@ export function OnboardingScreen({ onFinish }) {
               type="button"
               disabled={!phoneAuthEnabled}
               onClick={() => finish('auth', { routeParams: { initialMethod: 'phone' } })}
-              className="mx-auto mt-5 flex items-center gap-2.5 rounded-full border border-white/40 px-7 py-3 font-semibold btn-press disabled:cursor-not-allowed disabled:opacity-60"
+              className="mx-auto mt-5 flex items-center gap-2.5 rounded-full border border-white/40 px-5 py-3 font-semibold flex-wrap justify-center btn-press disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Phone className="h-5 w-5" aria-hidden="true" />
               {t('onboarding.continuePhone')}
               {!phoneAuthEnabled && (
-                <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide">
+                <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-bold uppercase tracking-wide">
                   {t('auth.comingSoon')}
                 </span>
               )}

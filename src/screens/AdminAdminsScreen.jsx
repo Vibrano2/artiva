@@ -29,14 +29,16 @@ export function AdminAdminsScreen() {
   const { showToast, currentUser } = useApp();
   const [data, setData] = useState({ admins: [], invites: [] });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [email, setEmail] = useState('');
   const [roles, setRoles] = useState(['support']);
   const [editing, setEditing] = useState({});
 
   const load = async () => {
     setLoading(true);
+    setLoadError('');
     try { setData(await ApiService.listAdmins()); }
-    catch (error) { showToast(error.message || 'Admins could not be loaded.', 'error'); }
+    catch (error) { setLoadError(error.message || 'Admins could not be loaded.'); }
     finally { setLoading(false); }
   };
   useEffect(() => { void load(); }, []);
@@ -45,8 +47,8 @@ export function AdminAdminsScreen() {
     try {
       const result = await ApiService.assignAdminRoles({ email: email.trim(), roles });
       showToast(result.status === 'invited'
-        ? 'Invite recorded — roles apply when this email first signs in.'
-        : 'Admin roles assigned — they apply on next sign-in.', 'success');
+        ? 'Invite recorded, roles apply when this email first signs in.'
+        : 'Admin roles assigned, they apply on next sign-in.', 'success');
       setEmail(''); await load();
     } catch (error) { showToast(error.message || 'Could not assign roles.', 'error'); }
   };
@@ -66,18 +68,25 @@ export function AdminAdminsScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title="Admins & roles" backTo="admin_dash" />
-      <main className="max-w-md mx-auto px-4 py-6 space-y-5">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-6 space-y-5">
+        <h1 className="text-xl font-bold text-[#0E3B40]">Admins and roles</h1>
+        {loadError && (
+          <div role="alert" className="bg-white p-5 rounded-2xl border border-red-200 text-center space-y-3">
+            <p className="text-sm font-bold text-red-700">{loadError}</p>
+            <button type="button" onClick={load} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl btn-press">Try again</button>
+          </div>
+        )}
         <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
           <h2 className="font-extrabold text-[#0E3B40] flex items-center gap-2"><UserPlus className="w-5 h-5 text-[#147A84]" /> Add admin</h2>
-          <p className="text-xs text-slate-500">By email. If they have no account yet, the invite applies automatically at first sign-in with that email.</p>
+          <p className="text-xs text-slate-600">By email. If they have no account yet, the invite applies automatically at first sign-in with that email.</p>
           <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" type="email"
             className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
           <RolePicker value={roles} onChange={setRoles} />
           <button type="button" onClick={assign} disabled={!email.trim() || !roles.length}
-            className="w-full bg-[#147A84] text-white font-bold py-2.5 rounded-xl disabled:opacity-40">Assign roles</button>
+            className="min-h-[44px] w-full bg-[#147A84] text-white font-bold py-2.5 rounded-xl disabled:opacity-40">Assign roles</button>
         </div>
 
-        {loading ? <p className="text-sm text-slate-500">Loading…</p> : (
+        {loading ? <p className="text-sm text-slate-600">Loading…</p> : (
           <>
             {data.admins.map((admin) => (
               <div key={admin.uid} className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
@@ -85,7 +94,7 @@ export function AdminAdminsScreen() {
                   <ShieldCheck className="w-5 h-5 text-[#147A84]" />
                   <div className="min-w-0">
                     <p className="font-bold text-[#0E3B40] truncate">{admin.email || admin.uid}</p>
-                    <p className="text-xs text-slate-500">{admin.status}{admin.source === 'env' ? ' · configured super admin' : ''}</p>
+                    <p className="text-xs text-slate-600">{admin.status}{admin.source === 'env' ? ' · configured super admin' : ''}</p>
                   </div>
                 </div>
                 <RolePicker value={editing[admin.uid] || admin.roles}
@@ -98,13 +107,13 @@ export function AdminAdminsScreen() {
                     )}
                   </div>
                 )}
-                {admin.uid === currentUser?.uid && <p className="text-xs text-slate-500">You cannot change your own roles.</p>}
+                {admin.uid === currentUser?.uid && <p className="text-xs text-slate-600">You cannot change your own roles.</p>}
               </div>
             ))}
             {data.invites.map((invite) => (
               <div key={invite.email} className="bg-amber-50 p-4 rounded-2xl border border-amber-200">
-                <p className="font-bold text-[#0E3B40] text-sm">{invite.email}</p>
-                <p className="text-xs text-slate-500">Invited · {invite.roles.map((r) => ADMIN_ROLE_LABELS[r]).join(', ')} · applies at first sign-in</p>
+                <p className="font-bold text-[#0E3B40] text-sm break-all">{invite.email}</p>
+                <p className="text-xs text-slate-600">Invited · {invite.roles.map((r) => ADMIN_ROLE_LABELS[r]).join(', ')} · applies at first sign-in</p>
               </div>
             ))}
           </>

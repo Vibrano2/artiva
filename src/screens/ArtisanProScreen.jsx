@@ -8,26 +8,26 @@ import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 
 function formatDate(iso) {
-  if (!iso) return '—';
+  if (!iso) return '-';
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
-    ? '—'
+    ? '-'
     : d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 const STATUS_COPY = {
   active: 'Active',
-  past_due: 'Past due — grace period',
+  past_due: 'Past due, grace period',
   cancelled: 'Cancels at period end',
-  expired: 'Expired — back on Free',
-  revoked: 'Ended by Artiva — back on Free',
+  expired: 'Expired, back on Free',
+  revoked: 'Ended by Artiva, back on Free',
   none: 'Free plan',
 };
 
 /**
  * Artiva Pro for artisans. When Pro is not configured yet (price not set
  * by the owner, or payments not configured) this screen says so plainly
- * and offers no subscribe button — no placeholder price is ever shown.
+ * and offers no subscribe button, no placeholder price is ever shown.
  */
 export function ArtisanProScreen() {
   const { showToast } = useApp();
@@ -94,7 +94,7 @@ export function ArtisanProScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title="Artiva Pro" backTo="artisan_dash" />
-      <main className="max-w-md mx-auto px-4 py-5 space-y-5">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-5 space-y-5">
         <section className="bg-slate-900 text-white p-6 rounded-3xl">
           <div className="flex items-center gap-2">
             <Crown className="w-6 h-6 text-amber-400" />
@@ -102,7 +102,7 @@ export function ArtisanProScreen() {
           </div>
           <p className="text-xs text-slate-300 mt-2 leading-relaxed">
             Lower commission, better ranking, extra invite slots and detailed
-            profile analytics for artisans. Free stays free — Pro is optional,
+            profile analytics for artisans. Free stays free, Pro is optional,
             and downgrading never deletes your profile, jobs or history.
           </p>
           {loading ? (
@@ -157,7 +157,7 @@ export function ArtisanProScreen() {
                   <TrendingUp className="w-4 h-4 text-[#147A84] mt-0.5 shrink-0" />
                   <span>
                     Ranking boost in matching, quote invites and fixed-price
-                    booking invites. It only reorders eligible artisans — it
+                    booking invites. It only reorders eligible artisans, it
                     never overrides verification or availability.
                   </span>
                 </li>
@@ -257,7 +257,7 @@ export function ArtisanProScreen() {
                     </div>
                     <div className="bg-slate-50 rounded-2xl py-3 px-1">
                       <p className="text-base font-bold text-[#0E3B40]">
-                        {analytics.conversion_percent === null ? '—' : `${analytics.conversion_percent}%`}
+                        {analytics.conversion_percent === null ? '-' : `${analytics.conversion_percent}%`}
                       </p>
                       <p className="text-[11px] font-bold text-slate-500 uppercase">Conversion</p>
                     </div>

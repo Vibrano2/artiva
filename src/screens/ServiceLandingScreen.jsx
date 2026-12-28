@@ -7,7 +7,7 @@ import { ApiService, formatKobo } from '../services';
 import { setPageMeta } from '../utils/seo';
 
 /**
- * Trade/city landing page (/services/:trade/:city) — public, no login.
+ * Trade/city landing page (/services/:trade/:city), public, no login.
  * Stats come from real records; empty combinations show an honest
  * not-found state with a post-a-job path.
  */
@@ -26,7 +26,7 @@ export function ServiceLandingScreen({ trade, city }) {
       setLanding(data);
       if (data) {
         setPageMeta({
-          title: `${data.trade} in ${data.city} — Verified Artisans | Artiva`,
+          title: `${data.trade} in ${data.city}, Verified Artisans | Artiva`,
           description: `Find verified ${data.trade} artisans in ${data.city} on Artiva, with protected escrow payment.`,
           canonicalPath: data.url,
         });
@@ -125,7 +125,7 @@ export function ServiceLandingScreen({ trade, city }) {
             </div>
           ) : (
             <p className="text-sm text-slate-500 bg-white rounded-2xl border border-slate-200/80 p-4">
-              No verified artisans listed here yet — book a fixed-price service above or post a job.
+              No verified artisans listed here yet, book a fixed-price service above or post a job.
             </p>
           )}
         </section>

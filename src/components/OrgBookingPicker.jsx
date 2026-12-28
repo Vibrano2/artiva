@@ -61,7 +61,7 @@ export function OrgBookingPicker({ value, onChange }) {
           <option value="">{t('org.selectProperty')}</option>
           {properties.map((property) => (
             <option key={property.id} value={property.id}>
-              {property.name} — {property.area || property.city}
+              {property.name}, {property.area || property.city}
             </option>
           ))}
         </select>

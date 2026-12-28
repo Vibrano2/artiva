@@ -9,7 +9,7 @@ const INSTALL_SNOOZE_MS = 14 * 24 * 60 * 60 * 1000; // don't nag: 2 weeks
 /**
  * PWA prompts: install (beforeinstallprompt, dismissible, snoozed),
  * service-worker update (user-triggered, never silent), and a global
- * offline banner. Offline actions are never queued or faked — screens
+ * offline banner. Offline actions are never queued or faked, screens
  * surface the failure with a retry (see OfflineBanner / errors.offlineAction).
  */
 export function PwaPrompts() {
@@ -61,7 +61,7 @@ export function PwaPrompts() {
       {!online && (
         <div role="status" className="fixed top-0 inset-x-0 z-[70] bg-red-700 text-white px-4 py-2 text-center text-sm font-semibold flex items-center justify-center gap-2">
           <WifiOff className="w-4 h-4" aria-hidden="true" />
-          <span>{t('common.offlineTitle')} — {t('errors.offlineAction')}</span>
+          <span>{t('common.offlineTitle')}, {t('errors.offlineAction')}</span>
         </div>
       )}
 

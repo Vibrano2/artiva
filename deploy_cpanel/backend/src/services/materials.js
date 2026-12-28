@@ -14,7 +14,7 @@ const { WalletService, withLocks, walletLockKey } = require('./wallet');
  * artisan builds an order on a funded job (catalogue lines with snapshot
  * prices and/or custom quoted lines), the client approves and pays the
  * order total into a separate materials escrow (Paystack cash and/or wallet
- * credit — promo codes do NOT apply), and an admin manages fulfilment with
+ * credit, promo codes do NOT apply), and an admin manages fulfilment with
  * the supplier manually. There is no supplier integration and no automatic
  * supplier payment: the admin contacts the supplier outside Artiva and
  * records each manual transfer (amount/reference/date) here. The artisan
@@ -22,7 +22,7 @@ const { WalletService, withLocks, walletLockKey } = require('./wallet');
  * the client before approval (default ₦0, capped at 20% of the subtotal),
  * also paid by recorded manual transfer after delivery.
  *
- * Proforma interaction — one materials path per job, never both:
+ * Proforma interaction, one materials path per job, never both:
  * - Creating a materials order is blocked while a non-rejected proforma
  *   exists on the job, and submitting/approving a proforma is blocked while
  *   a materials order is active or was paid (see assertNoMaterialsConflict,
@@ -220,7 +220,7 @@ function supplierView(id, s = {}, { admin = false } = {}) {
     active: s.active === true,
     is_example: s.isExample === true,
     ...(s.isExample ? {
-      example_note: 'Example draft supplier — the owner must add real contact details and activate it before use.',
+      example_note: 'Example draft supplier, the owner must add real contact details and activate it before use.',
     } : {}),
     ...(admin ? {
       contact: {
@@ -376,7 +376,7 @@ function itemView(id, item = {}, supplier = null, { admin = false } = {}) {
     sort_order: Number(item.sortOrder || 0),
     is_example: item.isExample === true,
     ...(item.isExample ? {
-      example_note: 'Example draft with placeholder pricing — the owner must review the price before activating.',
+      example_note: 'Example draft with placeholder pricing, the owner must review the price before activating.',
     } : {}),
     ...(admin ? {
       supplier_active: supplier ? supplier.active === true : false,
@@ -543,7 +543,7 @@ async function seedExamples(actorUid) {
       city: EXAMPLE_SUPPLIER.city,
       areas: EXAMPLE_SUPPLIER.areas,
       contact: { contactName: '', phone: '', email: '', address: '' },
-      notes: 'Example draft — replace with a real supplier and contact details.',
+      notes: 'Example draft, replace with a real supplier and contact details.',
       active: false, isExample: true,
       createdBy: actorUid || null, updatedBy: actorUid || null,
       createdAt: now(), updatedAt: now(),
@@ -1354,7 +1354,7 @@ async function advanceOrder(orderId, adminUid, body = {}) {
   }
   if (to === 'preparing' && body.supplier_contacted !== true && body.supplierContacted !== true) {
     throw new ApiError(400,
-      'Confirm supplier_contacted: true — Artiva has no supplier integration, so an admin must contact the supplier manually before marking the order preparing.',
+      'Confirm supplier_contacted: true, Artiva has no supplier integration, so an admin must contact the supplier manually before marking the order preparing.',
       'SUPPLIER_CONTACT_REQUIRED');
   }
   if (to === 'completed') {
@@ -1492,7 +1492,7 @@ async function recordPayout(orderId, adminUid, body = {}) {
     ?? parseKoboField(body, 'amountKobo', 'amountNaira', 'payout amount', { required: true, min: 1 });
   const reference = cleanText(body.reference, 120);
   if (!reference) {
-    throw new ApiError(400, 'reference is required — record the manual transfer reference.', 'PAYOUT_REFERENCE_REQUIRED');
+    throw new ApiError(400, 'reference is required, record the manual transfer reference.', 'PAYOUT_REFERENCE_REQUIRED');
   }
   const paidAtRaw = body.paid_at || body.paidAt || body.date;
   const paidAt = paidAtRaw ? toDate(paidAtRaw) : new Date();
@@ -1583,7 +1583,7 @@ async function recordPayout(orderId, adminUid, body = {}) {
  *   exceed what has not been paid out.
  * - Preparing / out for delivery: admin only, with an explicit
  *   refund_amount_kobo (partial allowed) and reason.
- * - Delivered/completed: no refund here — open a dispute.
+ * - Delivered/completed: no refund here, open a dispute.
  * Dispute freeze blocks every paid cancel/refund.
  */
 async function cancelOrder(orderId, actor, body = {}) {

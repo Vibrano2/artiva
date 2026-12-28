@@ -22,10 +22,10 @@ const SOURCE_LABELS = {
 };
 
 function formatDate(iso) {
-  if (!iso) return '—';
+  if (!iso) return '-';
   const d = new Date(iso);
   return Number.isNaN(d.getTime())
-    ? '—'
+    ? '-'
     : d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
@@ -64,7 +64,7 @@ export function WalletScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title={t('dashboard.wallet')} backTo={backTo} />
-      <main className="max-w-md mx-auto px-4 py-6 space-y-4">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-6 space-y-4">
         {loading ? (
           <SkeletonLoader type="metrics" />
         ) : error ? (

@@ -141,7 +141,7 @@ export async function fetchWithAuth(path, options = {}) {
 
 /**
  * Same auth header, timeout, and one 401 force-refresh retry as
- * fetchWithAuth, but returns the raw Response untouched — for non-JSON
+ * fetchWithAuth, but returns the raw Response untouched, for non-JSON
  * payloads such as CSV downloads, where the caller reads the body and
  * response headers itself. HTTP error statuses do not throw here.
  */

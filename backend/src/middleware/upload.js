@@ -4,7 +4,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const { ApiError } = require('../utils/errors');
 
-/** Private on-disk uploads under backend/uploads/<kind>/ — never served statically. */
+/** Private on-disk uploads under backend/uploads/<kind>/, never served statically. */
 const UPLOAD_ROOT = path.resolve(__dirname, '..', '..', 'uploads');
 
 const IMAGE_TYPES = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
@@ -54,7 +54,7 @@ const uploadVoice = () => makeUploader('chat-voice', AUDIO_TYPES, VOICE_MAX_BYTE
 /**
  * Container sniff for voice uploads: the declared MIME type must match the
  * actual bytes (EBML=webm, OggS=ogg, ftyp box=mp4/m4a). Returns true/false.
- * This checks the container only — duration is client-declared metadata
+ * This checks the container only, duration is client-declared metadata
  * validated by the chat route; no transcription is performed anywhere.
  */
 function audioContainerMatches(absPath, mimetype) {
@@ -91,7 +91,7 @@ const CONTENT_TYPES = {
 
 /**
  * Serve one private upload by its stored relative path. The path must match
- * uploads/<kind>/<random>.<ext> exactly — no traversal, no arbitrary files.
+ * uploads/<kind>/<random>.<ext> exactly, no traversal, no arbitrary files.
  */
 function serveUpload(res, relPath, allowedKinds) {
   const match = /^uploads\/([a-z-]+)\/([a-f0-9]{16,})(\.(?:jpg|png|webp|pdf|webm|ogg|m4a|mp4))$/.exec(String(relPath || ''));

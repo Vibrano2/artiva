@@ -22,6 +22,7 @@ export function AdminMaterialsScreen() {
   const [orders, setOrders] = useState([]);
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState(null);
   const [supplierForm, setSupplierForm] = useState(null);
   const [itemForm, setItemForm] = useState(null);
@@ -30,6 +31,7 @@ export function AdminMaterialsScreen() {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError('');
     try {
       const [supplierList, itemList, orderList, stats] = await Promise.all([
         ApiService.getAdminMaterialSuppliers(),
@@ -42,7 +44,7 @@ export function AdminMaterialsScreen() {
       setOrders(orderList);
       setAnalytics(stats);
     } catch (err) {
-      showToast(err?.message || 'Materials could not be loaded.', 'error');
+      setLoadError(err?.message || 'Materials could not be loaded.');
     } finally {
       setLoading(false);
     }
@@ -128,12 +130,18 @@ export function AdminMaterialsScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title="Materials & suppliers" backTo="admin_dash" />
-      <main className="max-w-md mx-auto px-4 py-6 space-y-5">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-6 space-y-5">
+        {loadError && (
+          <div role="alert" className="bg-white p-5 rounded-2xl border border-red-200 text-center space-y-3">
+            <p className="text-sm font-bold text-red-700">{loadError}</p>
+            <button type="button" onClick={() => load()} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl btn-press">Try again</button>
+          </div>
+        )}
         <section className="bg-white p-5 rounded-3xl border border-slate-200 space-y-2">
           <h1 className="font-extrabold text-lg text-[#0E3B40] flex items-center gap-2">
             <Package className="w-5 h-5 text-[#147A84]" /> Materials &amp; supplier orders
           </h1>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             Fulfilment is manual: contact the supplier outside Artiva, then record
             each transfer here. No automatic supplier notification or payment exists.
             Supplier contact details are private to admins.
@@ -153,15 +161,15 @@ export function AdminMaterialsScreen() {
           </div>
         </section>
 
-        {loading && <p className="text-xs text-slate-500">Loading…</p>}
+        {loading && <p className="text-xs text-slate-600">Loading…</p>}
 
         {tab === 'orders' && (
           <section className="space-y-3">
-            {orders.length === 0 && !loading && <p className="text-xs text-slate-500">No materials orders yet.</p>}
+            {orders.length === 0 && !loading && !loadError && <p className="text-xs text-slate-600">No materials orders yet.</p>}
             {orders.map((order) => (
               <MaterialsOrderCard key={order.id} order={order}>
                 {(order.supplier_contacts || []).map((supplier) => (
-                  <p key={supplier.id} className="text-[11px] text-slate-600 bg-slate-50 rounded-xl p-2.5">
+                  <p key={supplier.id} className="text-xs text-slate-600 bg-slate-50 rounded-xl p-2.5">
                     <strong>{supplier.name}</strong> (private contact)
                     {supplier.contact?.contact_name && ` · ${supplier.contact.contact_name}`}
                     {supplier.contact?.phone && ` · ${supplier.contact.phone}`}
@@ -181,7 +189,7 @@ export function AdminMaterialsScreen() {
                         note: 'Admin contacted the supplier manually.',
                       }), 'Order preparing.')}
                       className="px-3 py-2 bg-[#147A84] text-white text-xs font-bold rounded-xl disabled:opacity-50">
-                      I contacted the supplier — preparing
+                      I contacted the supplier, preparing
                     </button>
                   )}
                   {order.status === 'preparing' && (
@@ -198,7 +206,7 @@ export function AdminMaterialsScreen() {
                       onClick={() => run(`advance-${order.id}`, () => ApiService.advanceMaterialsOrder(order.id, {
                         to: 'completed',
                       }), 'Order completed.')}
-                      className="px-3 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl disabled:opacity-50">
+                      className="px-3 py-2 bg-emerald-700 text-white text-xs font-bold rounded-xl disabled:opacity-50">
                       Complete (payouts recorded)
                     </button>
                   )}
@@ -208,7 +216,7 @@ export function AdminMaterialsScreen() {
                   <div className="border border-slate-100 rounded-xl p-3 space-y-2">
                     <p className="text-xs font-bold text-[#0E3B40]">
                       Record manual payout
-                      <span className="block font-normal text-slate-500">
+                      <span className="block font-normal text-slate-600">
                         Supplier payable {formatKobo(order.supplier_payable_kobo)}
                         {' '}(recorded {formatKobo(order.supplier_paid_kobo)})
                         {order.markup_kobo > 0 && ` · markup ${formatKobo(order.markup_kobo)} (recorded ${formatKobo(order.markup_paid_kobo)})`}
@@ -287,7 +295,7 @@ export function AdminMaterialsScreen() {
                   <label className={labelCls}>Areas (comma separated)<input value={supplierForm.areas}
                     onChange={(e) => setSupplierForm({ ...supplierForm, areas: e.target.value })} className={`${inputCls} mt-1`} /></label>
                 </div>
-                <p className="text-[11px] text-slate-500">Contact details are private — admins only, never shown to artisans or clients.</p>
+                <p className="text-xs text-slate-600">Contact details are private, admins only, never shown to artisans or clients.</p>
                 <div className="grid grid-cols-2 gap-2">
                   <label className={labelCls}>Contact name<input value={supplierForm.contactName}
                     onChange={(e) => setSupplierForm({ ...supplierForm, contactName: e.target.value })} className={`${inputCls} mt-1`} /></label>
@@ -307,7 +315,7 @@ export function AdminMaterialsScreen() {
                 </label>
                 <div className="flex gap-2">
                   <button type="submit" disabled={busy === 'supplier-save'}
-                    className="flex-1 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl disabled:opacity-50">Save supplier</button>
+                    className="min-h-[44px] flex-1 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl disabled:opacity-50">Save supplier</button>
                   <button type="button" onClick={() => setSupplierForm(null)}
                     className="px-4 py-2.5 border border-slate-200 text-xs font-bold rounded-xl">Cancel</button>
                 </div>
@@ -317,19 +325,19 @@ export function AdminMaterialsScreen() {
               <article key={supplier.id} className="bg-white p-4 rounded-2xl border border-slate-200 space-y-1">
                 <div className="flex justify-between gap-2">
                   <strong className="text-sm text-[#0E3B40]">{supplier.name}</strong>
-                  <span className={`px-2 py-0.5 text-[11px] font-extrabold rounded-full ${supplier.active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700'}`}>
+                  <span className={`px-2 py-0.5 text-xs font-extrabold rounded-full ${supplier.active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700'}`}>
                     {supplier.active ? 'Active' : 'Inactive draft'}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-600">
                   {supplier.city}{(supplier.areas || []).length > 0 && ` · ${supplier.areas.join(', ')}`}
                   {supplier.is_example && ' · example draft'}
                 </p>
-                <p className="text-[11px] text-slate-500">
-                  Private contact: {supplier.contact?.contact_name || '—'} · {supplier.contact?.phone || '—'} · {supplier.contact?.email || '—'}
+                <p className="text-xs text-slate-600">
+                  Private contact: {supplier.contact?.contact_name || '-'} · {supplier.contact?.phone || '-'} · {supplier.contact?.email || '-'}
                 </p>
                 <div className="flex gap-2 pt-1">
-                  <button type="button" className="text-xs font-bold text-[#147A84] flex items-center gap-1"
+                  <button type="button" className="min-h-[44px] text-xs font-bold text-[#147A84] flex items-center gap-1"
                     onClick={() => setSupplierForm({
                       id: supplier.id, name: supplier.name, city: supplier.city,
                       areas: (supplier.areas || []).join(', '),
@@ -340,7 +348,7 @@ export function AdminMaterialsScreen() {
                     })}>
                     <Pencil className="w-3.5 h-3.5" /> Edit
                   </button>
-                  <button type="button" className="text-xs font-bold text-red-600 flex items-center gap-1"
+                  <button type="button" className="min-h-[44px] text-xs font-bold text-red-600 flex items-center gap-1"
                     onClick={() => run(`supplier-delete-${supplier.id}`,
                       () => ApiService.deleteMaterialSupplier(supplier.id), 'Supplier deleted.')}>
                     <Trash2 className="w-3.5 h-3.5" /> Delete
@@ -401,7 +409,7 @@ export function AdminMaterialsScreen() {
                 </label>
                 <div className="flex gap-2">
                   <button type="submit" disabled={busy === 'item-save'}
-                    className="flex-1 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl disabled:opacity-50">Save item</button>
+                    className="min-h-[44px] flex-1 py-2.5 bg-[#147A84] text-white text-xs font-bold rounded-xl disabled:opacity-50">Save item</button>
                   <button type="button" onClick={() => setItemForm(null)}
                     className="px-4 py-2.5 border border-slate-200 text-xs font-bold rounded-xl">Cancel</button>
                 </div>
@@ -411,17 +419,17 @@ export function AdminMaterialsScreen() {
               <article key={item.id} className="bg-white p-4 rounded-2xl border border-slate-200 space-y-1">
                 <div className="flex justify-between gap-2">
                   <strong className="text-sm text-[#0E3B40]">{item.name}</strong>
-                  <span className={`px-2 py-0.5 text-[11px] font-extrabold rounded-full ${item.active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700'}`}>
+                  <span className={`px-2 py-0.5 text-xs font-extrabold rounded-full ${item.active ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-200 text-slate-700'}`}>
                     {item.active ? 'Active' : 'Inactive draft'}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-xs text-slate-600">
                   {formatKobo(item.price_kobo)} / {item.unit} · {item.category} · {item.supplier_name}
                   {' '}· stock: {item.stock_status.replaceAll('_', ' ')}
-                  {item.is_example && ' · example price — review before activating'}
+                  {item.is_example && ' · example price, review before activating'}
                 </p>
                 <div className="flex gap-2 pt-1">
-                  <button type="button" className="text-xs font-bold text-[#147A84] flex items-center gap-1"
+                  <button type="button" className="min-h-[44px] text-xs font-bold text-[#147A84] flex items-center gap-1"
                     onClick={() => setItemForm({
                       id: item.id, name: item.name, category: item.category, trade: item.trade,
                       unit: item.unit, description: item.description || '',
@@ -430,7 +438,7 @@ export function AdminMaterialsScreen() {
                     })}>
                     <Pencil className="w-3.5 h-3.5" /> Edit
                   </button>
-                  <button type="button" className="text-xs font-bold text-red-600 flex items-center gap-1"
+                  <button type="button" className="min-h-[44px] text-xs font-bold text-red-600 flex items-center gap-1"
                     onClick={() => run(`item-delete-${item.id}`,
                       () => ApiService.deleteMaterialItem(item.id), 'Item deleted.')}>
                     <Trash2 className="w-3.5 h-3.5" /> Delete
@@ -446,24 +454,24 @@ export function AdminMaterialsScreen() {
             <h2 className="font-extrabold text-[#0E3B40] flex items-center gap-2">
               <BarChart3 className="w-5 h-5 text-[#147A84]" /> Materials analytics (last 30 days)
             </h2>
-            {!analytics && <p className="text-xs text-slate-500">Analytics unavailable.</p>}
+            {!analytics && <p className="text-xs text-slate-600">Analytics unavailable.</p>}
             {analytics && (
               <>
                 <dl className="grid grid-cols-2 gap-3 text-xs">
-                  <div><dt className="text-slate-500">Materials GMV</dt><dd className="font-extrabold text-[#0E3B40]">{formatKobo(analytics.gmv_kobo)}</dd></div>
-                  <div><dt className="text-slate-500">Orders paid</dt><dd className="font-extrabold text-[#0E3B40]">{analytics.orders_paid}</dd></div>
-                  <div><dt className="text-slate-500">Orders created</dt><dd className="font-extrabold text-[#0E3B40]">{analytics.orders_created}</dd></div>
-                  <div><dt className="text-slate-500">Completed</dt><dd className="font-extrabold text-[#0E3B40]">{analytics.orders_completed}</dd></div>
-                  <div><dt className="text-slate-500">Refunds</dt><dd className="font-extrabold text-[#0E3B40]">{formatKobo(analytics.refund_kobo)} ({analytics.refund_count})</dd></div>
-                  <div><dt className="text-slate-500">Refund rate</dt><dd className="font-extrabold text-[#0E3B40]">{Math.round((analytics.refund_rate || 0) * 1000) / 10}%</dd></div>
-                  <div><dt className="text-slate-500">Avg fulfilment</dt><dd className="font-extrabold text-[#0E3B40]">{analytics.avg_fulfilment_hours === null ? '—' : `${analytics.avg_fulfilment_hours}h`}</dd></div>
-                  <div><dt className="text-slate-500">Escrow held now</dt><dd className="font-extrabold text-[#0E3B40]">{formatKobo(analytics.current?.escrow_held_kobo)}</dd></div>
+                  <div><dt className="text-slate-600">Materials GMV</dt><dd className="font-extrabold text-[#0E3B40]">{formatKobo(analytics.gmv_kobo)}</dd></div>
+                  <div><dt className="text-slate-600">Orders paid</dt><dd className="font-extrabold text-[#0E3B40]">{analytics.orders_paid}</dd></div>
+                  <div><dt className="text-slate-600">Orders created</dt><dd className="font-extrabold text-[#0E3B40]">{analytics.orders_created}</dd></div>
+                  <div><dt className="text-slate-600">Completed</dt><dd className="font-extrabold text-[#0E3B40]">{analytics.orders_completed}</dd></div>
+                  <div><dt className="text-slate-600">Refunds</dt><dd className="font-extrabold text-[#0E3B40]">{formatKobo(analytics.refund_kobo)} ({analytics.refund_count})</dd></div>
+                  <div><dt className="text-slate-600">Refund rate</dt><dd className="font-extrabold text-[#0E3B40]">{Math.round((analytics.refund_rate || 0) * 1000) / 10}%</dd></div>
+                  <div><dt className="text-slate-600">Avg fulfilment</dt><dd className="font-extrabold text-[#0E3B40]">{analytics.avg_fulfilment_hours === null ? '-' : `${analytics.avg_fulfilment_hours}h`}</dd></div>
+                  <div><dt className="text-slate-600">Escrow held now</dt><dd className="font-extrabold text-[#0E3B40]">{formatKobo(analytics.current?.escrow_held_kobo)}</dd></div>
                 </dl>
                 <div>
                   <p className="text-xs font-bold text-[#0E3B40]">Top items</p>
-                  {(analytics.top_items || []).length === 0 && <p className="text-[11px] text-slate-500">No paid orders in period.</p>}
+                  {(analytics.top_items || []).length === 0 && <p className="text-xs text-slate-600">No paid orders in period.</p>}
                   {(analytics.top_items || []).map((item) => (
-                    <p key={item.item_id || item.name} className="text-[11px] text-slate-600">
+                    <p key={item.item_id || item.name} className="text-xs text-slate-600">
                       {item.name} · qty {item.quantity} · {formatKobo(item.revenue_kobo)}
                     </p>
                   ))}
@@ -471,7 +479,7 @@ export function AdminMaterialsScreen() {
                 <div>
                   <p className="text-xs font-bold text-[#0E3B40]">Top suppliers</p>
                   {(analytics.top_suppliers || []).map((supplier) => (
-                    <p key={supplier.supplier_id || supplier.supplier_name} className="text-[11px] text-slate-600">
+                    <p key={supplier.supplier_id || supplier.supplier_name} className="text-xs text-slate-600">
                       {supplier.supplier_name} · {formatKobo(supplier.gmv_kobo)}
                     </p>
                   ))}

@@ -45,7 +45,7 @@ function auditOnFinish(req, res) {
 }
 
 /**
- * requireRole('support', 'disputes') — super_admin passes all.
+ * requireRole('support', 'disputes'), super_admin passes all.
  * analytics is read-only: it never satisfies a non-GET requirement, even
  * if a route lists it.
  */

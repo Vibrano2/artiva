@@ -41,7 +41,7 @@ router.post('/submit', requireAuth, asyncHandler(async (req, res) => {
   });
 }));
 
-/** Participants or admin only — supplier details are not public. */
+/** Participants or admin only, supplier details are not public. */
 router.get('/job/:jobId', requireAuth, asyncHandler(async (req, res) => {
   const { jobId } = req.params;
   const jobSnap = await fb.db.collection('jobs').doc(jobId).get();

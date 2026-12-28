@@ -57,7 +57,7 @@ export function PushAlertsToggle() {
       : !state.supported
         ? 'Not supported in this browser. On iPhone, add Artiva to your Home Screen first.'
         : !state.configured
-          ? 'Coming soon — alerts stay in-app until push is switched on.'
+          ? 'Coming soon, alerts stay in-app until push is switched on.'
           : state.permission === 'denied'
             ? 'Blocked in your browser site settings. Allow notifications for Artiva to enable.'
             : on

@@ -12,7 +12,7 @@ const { WalletService, withLock } = require('./wallet');
  *
  * Funding decision: when the owner enables it, the levy is an explicit
  * CLIENT line item at checkout (job value + ₦500 fee + guarantee levy),
- * shown in the breakdown and on the receipt — it is NOT deducted from the
+ * shown in the breakdown and on the receipt, it is NOT deducted from the
  * platform fee/commission and never reduces the artisan payout. It only
  * exists when GUARANTEE_LEVY_PERCENT > 0 (default 0 = OFF: no levy line,
  * no coverage promised, no claim eligibility). The percent/cap/window are
@@ -21,7 +21,7 @@ const { WalletService, withLock } = require('./wallet');
  *
  * Money: integer kobo everywhere. The levy is credited to the fund ledger
  * when escrow funding confirms (HELD), in full regardless of funding mix
- * (cash/wallet/promo — a promo discount is platform-funded as before).
+ * (cash/wallet/promo, a promo discount is platform-funded as before).
  * A full job refund returns the levy to the client (ledger reversal) when
  * no guarantee claim has been made on the job; if a claim exists the levy
  * stays in the fund. Release/split settlement keeps the levy in the fund
@@ -29,7 +29,7 @@ const { WalletService, withLock } = require('./wallet');
  *
  * Fund ledger (`guaranteeFundLedger`) is append-only: levy_in (+),
  * levy_refund (−), claim_payout (−), admin_adjustment (±, reason required).
- * Balance is always derived by summing signedKobo — never stored. A claim
+ * Balance is always derived by summing signedKobo, never stored. A claim
  * payout may not exceed the derived balance unless the admin passes an
  * explicit override flag + reason (recorded on the claim and the ledger
  * entry; the balance may then go negative and the dashboard shows it).
@@ -643,7 +643,7 @@ const GuaranteeService = {
 
   /**
    * Admin decision: approve_full | approve_partial | reject. Reason and
-   * audit are mandatory; approval only records the approved amount — money
+   * audit are mandatory; approval only records the approved amount, money
    * moves (and is recorded) in recordPayout, never automatically here.
    */
   async decide(id, adminUid, body) {
@@ -700,7 +700,7 @@ const GuaranteeService = {
       amountKobo: approvedAmountKobo || claim.claimedAmountKobo,
       message: outcome === 'reject'
         ? `Your guarantee claim was rejected: ${reason}`
-        : `Your guarantee claim was ${label} for ₦${nairaOf(approvedAmountKobo).toLocaleString('en-NG')}. Payout is recorded by Artiva admin — you will be notified when it is paid. Reason: ${reason}`,
+        : `Your guarantee claim was ${label} for ₦${nairaOf(approvedAmountKobo).toLocaleString('en-NG')}. Payout is recorded by Artiva admin, you will be notified when it is paid. Reason: ${reason}`,
     });
     Logger.info(`Guarantee claim ${id} ${outcome} (${approvedAmountKobo}k)`);
     return claimView(id, updated);

@@ -78,7 +78,7 @@ export const ChatService = {
   },
 
   /** Provider-backed translation. Rejects 503 TRANSLATION_UNAVAILABLE
-   *  when no provider is configured server-side — never fake output. */
+   *  when no provider is configured server-side, never fake output. */
   async translateChatMessage(jobId, messageId, targetLanguage) {
     const response = await fetchWithAuth(
       `/api/chat/job/${encodePath(jobId)}/messages/${encodePath(messageId)}/translate`,

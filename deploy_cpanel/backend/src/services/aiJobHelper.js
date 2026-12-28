@@ -17,7 +17,7 @@ const { SUPPORTED_LANGUAGES, normalizeLanguage } = require('./language');
  * - 'ai'         a configured provider produced the draft.
  * - 'rule_based' multilingual keyword fallback, labelled
  *                "smart suggestion (no AI)". Used when no provider is
- *                configured AND when a configured provider fails —
+ *                configured AND when a configured provider fails
  *                provider failure never produces fake AI output.
  *
  * Provider configuration (fail-closed):
@@ -25,7 +25,7 @@ const { SUPPORTED_LANGUAGES, normalizeLanguage } = require('./language');
  *   AI_JOB_HELPER_API_KEY (server-only; never logged or returned),
  *   AI_JOB_HELPER_MODEL (required; no default model is assumed),
  *   optional AI_JOB_HELPER_API_URL (OpenAI-compatible base URL,
- *   server-set only — a BYOK caller can never choose the endpoint).
+ *   server-set only, a BYOK caller can never choose the endpoint).
  * - BYOK: the user may send their own key per request in the
  *   x-artiva-ai-key header (+ x-artiva-ai-provider, optional
  *   x-artiva-ai-model) over HTTPS. It is used for that one provider
@@ -607,7 +607,7 @@ function priceGuidanceFromJobs(jobs, { trade, city } = {}) {
       + `whose payment settled${scope === 'trade_and_city' ? ` in ${city}` : ' (all areas)'}`
       + `${widened ? `; widened beyond ${city} because only ${citySamples.length} settled job(s) there` : ''}`
       + `${mixedSources ? '; mixes catalogue fixed-price and matched/quote jobs' : ''}. `
-      + 'Guidance only — not a quote. You set your own budget.',
+      + 'Guidance only, not a quote. You set your own budget.',
   };
 }
 
@@ -669,7 +669,7 @@ function helperStatus() {
 /**
  * Resolve which provider config to use. BYOK (per-request header) wins
  * over server env. The key is returned only inside this module's call
- * chain — never logged, stored, or included in any response.
+ * chain, never logged, stored, or included in any response.
  */
 function resolveConfig(byok) {
   if (byok && byok.apiKey) {
@@ -715,7 +715,7 @@ async function providerFetch(provider, url, options) {
   try {
     res = await doFetch(url, { ...options, signal: AbortSignal.timeout(15000) });
   } catch {
-    // Network/timeout only — never the URL, headers, key or body.
+    // Network/timeout only, never the URL, headers, key or body.
     Logger.warn(`[ai-job-helper] provider ${provider} request failed (network/timeout)`);
     throw new ApiError(502, 'AI provider could not be reached.', 'AI_PROVIDER_ERROR');
   }
@@ -881,7 +881,7 @@ async function createDraft({ uid, ip, description, city, languageHint, byok } = 
         Logger.warn(`[ai-job-helper] provider ${config.provider} returned an unusable draft; using fallback`);
       }
     } catch (err) {
-      // Honest fallback — never fake AI output. Error detail (which could
+      // Honest fallback, never fake AI output. Error detail (which could
       // echo provider internals) is not surfaced or logged with content.
       aiFallbackReason = 'ai_provider_failed';
       Logger.warn(`[ai-job-helper] provider ${config.provider} failed (${err.code || 'error'}); using fallback`);
@@ -923,7 +923,7 @@ async function createDraft({ uid, ip, description, city, languageHint, byok } = 
     warnings,
     requires_confirmation: true,
     never_auto_posts: true,
-    note: 'This is only a draft. Edit and confirm it in the Post Job form — nothing has been posted.',
+    note: 'This is only a draft. Edit and confirm it in the Post Job form, nothing has been posted.',
   };
 }
 

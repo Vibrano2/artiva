@@ -8,7 +8,7 @@ import { ScheduleFields, schedulePayload } from './ScheduleFields';
  * Repeat-booking confirm/edit sheet. Prefilled from the completed job;
  * budget/description/schedule are editable. If the artisan is unavailable
  * the server 409s and the sheet offers posting as an open job instead.
- * The new job pays through the normal escrow checkout — nothing is charged here.
+ * The new job pays through the normal escrow checkout, nothing is charged here.
  */
 export function RebookSheet({ job, onClose }) {
   const { navigateTo, showToast } = useApp();
@@ -69,7 +69,7 @@ export function RebookSheet({ job, onClose }) {
               <Repeat className="w-4 h-4 text-[#147A84]" /> Book Again
             </h3>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              {job.trade || 'Job'}{job.artisan_name ? ` with ${job.artisan_name}` : ''} — same artisan, new job, fresh escrow payment.
+              {job.trade || 'Job'}{job.artisan_name ? ` with ${job.artisan_name}` : ''}, same artisan, new job, fresh escrow payment.
             </p>
           </div>
           <button onClick={onClose} aria-label="Close" className="p-2 rounded-full bg-slate-100 text-slate-500 btn-press">
@@ -132,7 +132,7 @@ export function RebookSheet({ job, onClose }) {
           {submitting ? 'Rebooking…' : 'Confirm Rebooking'}
         </button>
         <p className="text-[11px] text-slate-500 text-center">
-          No charge yet — you pay through escrow checkout after rebooking.
+          No charge yet, you pay through escrow checkout after rebooking.
         </p>
       </div>
     </div>

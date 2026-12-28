@@ -14,12 +14,13 @@ export function Header({ title, backTo, showLogo = true }) {
 
   return (
     <header className={`sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-4 py-2.5 transition-shadow duration-300 ${scrolled ? 'shadow-md' : 'shadow-xs'}`}>
-      <div className="max-w-md mx-auto flex items-center justify-between gap-2">
+      <div className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0 flex-shrink-0">
           {canGoBack ? (
             <button
               onClick={() => {
                 if (backTo) navigateTo(backTo);
+                else if (userRole === 'admin') navigateTo('admin_dash');
                 else if (userRole === 'artisan') navigateTo('artisan_dash');
                 else navigateTo('client_dash');
               }}
@@ -38,6 +39,7 @@ export function Header({ title, backTo, showLogo = true }) {
               onClick={() => {
                 if (userRole === 'artisan') navigateTo('artisan_dash');
                 else if (userRole === 'client') navigateTo('client_dash');
+                else if (userRole === 'admin') navigateTo('admin_dash');
                 else navigateTo('home');
               }}
             >
@@ -55,7 +57,7 @@ export function Header({ title, backTo, showLogo = true }) {
           {currentUser && (
             <div className="flex items-center gap-1 flex-shrink-0">
               <NotificationBell />
-              <span className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-1 rounded-full whitespace-nowrap flex-shrink-0 ${
+              <span className={`hidden min-[430px]:inline-flex text-[11px] font-extrabold uppercase tracking-wider px-2 py-1 rounded-full whitespace-nowrap flex-shrink-0 ${
                 userRole === 'admin' 
                   ? 'bg-purple-100 text-purple-800' 
                   : userRole === 'artisan'

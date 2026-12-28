@@ -185,17 +185,17 @@ export function AdminCatalogueScreen() {
   };
 
   const inputClass = 'w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden';
-  const labelClass = 'text-[11px] font-bold text-slate-500 uppercase tracking-widest';
+  const labelClass = 'text-xs font-bold text-slate-600 uppercase tracking-widest';
 
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-24">
       <Header title="Service catalogue" backTo="admin_dash" />
-      <main className="max-w-md mx-auto px-4 py-4 space-y-4">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-4">
         <div>
           <h1 className="text-xl font-extrabold text-[#0E3B40] flex items-center gap-2">
             <Tag className="w-5 h-5 text-[#147A84]" /> Fixed-price catalogue
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-slate-600 mt-1">
             Services clients can book in one tap at a set price. Only active services are public;
             example drafts stay hidden until you review the price and activate them.
           </p>
@@ -207,7 +207,7 @@ export function AdminCatalogueScreen() {
             <Plus className="w-4 h-4" /> New service
           </button>
           <button type="button" onClick={handleSeed} disabled={busy === 'seed'}
-            className="py-3 bg-white border border-slate-200 text-[#0E3B40] text-xs font-extrabold rounded-2xl flex items-center justify-center gap-1.5 disabled:opacity-50">
+            className="min-h-[44px] py-3 bg-white border border-slate-200 text-[#0E3B40] text-xs font-extrabold rounded-2xl flex items-center justify-center gap-1.5 disabled:opacity-50">
             <Sparkles className="w-4 h-4 text-amber-500" /> {busy === 'seed' ? 'Loading…' : 'Load example drafts'}
           </button>
         </div>
@@ -217,9 +217,9 @@ export function AdminCatalogueScreen() {
             <div className="flex items-center justify-between">
               <h2 className="font-extrabold text-[#0E3B40] text-sm">
                 {form.id ? 'Edit service' : 'New service'}
-                {form.isExample && <span className="ml-2 px-2 py-0.5 bg-amber-100 text-amber-900 text-[11px] font-extrabold rounded-full">EXAMPLE — review price</span>}
+                {form.isExample && <span className="ml-2 px-2 py-0.5 bg-amber-100 text-amber-900 text-xs font-extrabold rounded-full">EXAMPLE, review price</span>}
               </h2>
-              <button type="button" aria-label="Close form" onClick={() => setForm(null)} className="p-1.5 text-slate-500">
+              <button type="button" aria-label="Close form" onClick={() => setForm(null)} className="p-1.5 text-slate-600">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -296,8 +296,8 @@ export function AdminCatalogueScreen() {
                 </button>
               </div>
               {form.addOns.map((addOn, index) => (
-                <div key={index} className="grid grid-cols-[1fr_90px_80px_auto] gap-2 items-end">
-                  <label className="block space-y-1">
+                <div key={index} className="grid grid-cols-2 sm:grid-cols-[1fr_90px_80px_auto] gap-2 items-end">
+                  <label className="block space-y-1 col-span-2 sm:col-span-1">
                     <span className={labelClass}>Label</span>
                     <input value={addOn.label} placeholder="Extra bedroom" className={inputClass}
                       onChange={(e) => {
@@ -340,7 +340,7 @@ export function AdminCatalogueScreen() {
                 className="w-5 h-5 accent-[#147A84]" />
             </label>
             <button type="button" onClick={handleSave} disabled={saving}
-              className="w-full py-3.5 bg-[#147A84] text-white font-extrabold text-sm rounded-2xl disabled:opacity-50">
+              className="min-h-[44px] w-full py-3.5 bg-[#147A84] text-white font-extrabold text-sm rounded-2xl disabled:opacity-50">
               {saving ? 'Saving…' : form.id ? 'Save changes' : 'Create service'}
             </button>
           </section>
@@ -353,7 +353,7 @@ export function AdminCatalogueScreen() {
         ) : loadError ? (
           <div role="alert" className="bg-white p-8 rounded-3xl border border-red-200 text-center space-y-3">
             <p className="font-bold text-[#0E3B40]">Couldn&apos;t load the catalogue</p>
-            <p className="text-xs text-slate-500">{loadError}</p>
+            <p className="text-xs text-slate-600">{loadError}</p>
             <button type="button" onClick={load} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl">
               Try again
             </button>
@@ -362,8 +362,8 @@ export function AdminCatalogueScreen() {
           <div className="bg-white p-8 rounded-3xl border border-slate-200 text-center space-y-3">
             <Tag className="w-10 h-10 text-slate-300 mx-auto" />
             <h2 className="font-bold text-[#0E3B40]">No catalogue services yet</h2>
-            <p className="text-xs text-slate-500">
-              Load the example drafts to start from realistic services, review each price, then activate —
+            <p className="text-xs text-slate-600">
+              Load the example drafts to start from realistic services, review each price, then activate
               or create your first service from scratch.
             </p>
           </div>
@@ -374,19 +374,19 @@ export function AdminCatalogueScreen() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-extrabold text-sm text-[#0E3B40]">{service.title}</p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-xs text-slate-600">
                       {service.trade} · {service.duration_minutes} mins
                       {service.cities_served?.length ? ` · ${service.cities_served.join(', ')}` : ''}
                     </p>
                     <div className="flex flex-wrap gap-1.5 mt-1.5">
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-extrabold ${
-                        service.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'
+                      <span className={`px-2 py-0.5 rounded-full text-xs font-extrabold ${
+                        service.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'
                       }`}>
                         {service.active ? 'LIVE' : 'INACTIVE'}
                       </span>
                       {service.is_example && (
-                        <span className="px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-900">
-                          EXAMPLE PRICE — REVIEW
+                        <span className="px-2 py-0.5 rounded-full text-xs font-extrabold bg-amber-100 text-amber-900">
+                          EXAMPLE PRICE, REVIEW
                         </span>
                       )}
                     </div>
@@ -402,7 +402,7 @@ export function AdminCatalogueScreen() {
                   </button>
                   <button type="button" disabled={busy === service.id} onClick={() => toggleActive(service)}
                     className={`px-3 py-2 text-xs font-bold rounded-xl disabled:opacity-50 ${
-                      service.active ? 'bg-slate-100 text-slate-700' : 'bg-emerald-600 text-white'
+                      service.active ? 'bg-slate-100 text-slate-700' : 'bg-emerald-700 text-white'
                     }`}>
                     {service.active ? 'Deactivate' : 'Activate'}
                   </button>

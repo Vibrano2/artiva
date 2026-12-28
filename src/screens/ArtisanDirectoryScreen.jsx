@@ -58,7 +58,7 @@ export function PublicArtisanCard({ artisan }) {
   );
 }
 
-/** Public directory of verified artisans — no login needed (/artisans). */
+/** Public directory of verified artisans, no login needed (/artisans). */
 export function ArtisanDirectoryScreen() {
   const { navigateTo } = useApp();
   const [artisans, setArtisans] = useState([]);
@@ -76,7 +76,7 @@ export function ArtisanDirectoryScreen() {
   useEffect(() => {
     setPageMeta({
       title: 'Verified Artisans | Artiva',
-      description: 'Browse verified local artisans on Artiva — ratings, completed jobs and protected escrow payment.',
+      description: 'Browse verified local artisans on Artiva, ratings, completed jobs and protected escrow payment.',
       canonicalPath: '/artisans',
     });
   }, []);
@@ -112,10 +112,10 @@ export function ArtisanDirectoryScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-10">
       <Header title="Verified artisans" backTo="home" />
-      <main className="max-w-md mx-auto px-4 py-5 space-y-4 list-stagger">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-5 space-y-4 list-stagger">
         <div>
           <h1 className="text-xl font-bold text-[#0E3B40]">Verified artisans</h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             Identity-verified profiles with real ratings and completed jobs.
             Payment is held in escrow until you confirm the work is done.
           </p>
@@ -136,7 +136,7 @@ export function ArtisanDirectoryScreen() {
             <select
               value={tier} onChange={(e) => setTier(e.target.value)}
               aria-label="Trust tier"
-              className="p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
+              className="min-w-0 p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
             >
               {TIER_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
@@ -145,7 +145,7 @@ export function ArtisanDirectoryScreen() {
             <select
               value={sort} onChange={(e) => setSort(e.target.value)}
               aria-label="Sort artisans"
-              className="p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
+              className="min-w-0 p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
             >
               <option value="recommended">Recommended</option>
               <option value="tier">Trust tier</option>
@@ -156,13 +156,13 @@ export function ArtisanDirectoryScreen() {
           <div className="grid grid-cols-2 gap-2">
             <input
               value={trade} onChange={(e) => setTrade(e.target.value)}
-              placeholder="Trade (e.g. Plumbing)" aria-label="Filter by trade"
-              className="p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
+              placeholder="Trade" aria-label="Filter by trade"
+              className="min-w-0 p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
             />
             <input
               value={city} onChange={(e) => setCity(e.target.value)}
-              placeholder="City (e.g. Abuja)" aria-label="Filter by city"
-              className="p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
+              placeholder="City" aria-label="Filter by city"
+              className="min-w-0 p-3 bg-white border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden"
             />
           </div>
         </div>
@@ -183,7 +183,7 @@ export function ArtisanDirectoryScreen() {
             <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
               {total} verified artisan{total === 1 ? '' : 's'}
             </p>
-            <div className="space-y-2.5">
+            <div className="grid gap-2.5 md:grid-cols-2">
               {artisans.map((artisan) => <PublicArtisanCard key={artisan.id} artisan={artisan} />)}
             </div>
             {totalPages > 1 && (
@@ -208,7 +208,7 @@ export function ArtisanDirectoryScreen() {
           <div className="bg-white rounded-3xl border border-slate-200/80 p-6 text-center space-y-3">
             <p className="text-sm font-bold text-[#0E3B40]">No verified artisans match yet</p>
             <p className="text-sm text-slate-500">
-              Try a different trade or city — or post a job and we will match you when an artisan is available.
+              Try a different trade or city, or post a job and we will match you when an artisan is available.
             </p>
             <button type="button" onClick={() => navigateTo('post_job')} className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#147A84] text-white text-sm font-bold btn-press">
               Post a job

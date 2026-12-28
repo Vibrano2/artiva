@@ -19,7 +19,7 @@ const Translation = require('../services/translation');
  * Job chat: text + voice notes, optional provider-backed text translation.
  * Participants only (client/artisan on the job; admins may read/send as
  * before). Contact-detail rules are unchanged: quotes block contact
- * details, chat after matching does not — voice notes add no new rule and
+ * details, chat after matching does not, voice notes add no new rule and
  * are never transcribed. See docs/CHAT_VOICE_TRANSLATION.md.
  */
 

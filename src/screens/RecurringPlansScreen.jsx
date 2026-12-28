@@ -18,7 +18,7 @@ const STATUS_LABEL = {
 
 /**
  * Recurring plans: the visit job is created automatically ahead of each
- * occurrence, but payment is still per visit through escrow — the client
+ * occurrence, but payment is still per visit through escrow, the client
  * is never auto-charged, and an unpaid visit auto-cancels at its deadline.
  */
 export function RecurringPlansScreen() {
@@ -125,10 +125,10 @@ export function RecurringPlansScreen() {
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title={t('dashboard.recurring')} backTo={isClient ? 'client_dash' : 'artisan_dash'} />
-      <main className="max-w-md mx-auto px-4 py-4 space-y-4 animate-fade-in">
+      <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-4 animate-fade-in">
         <div className="bg-[#E8F5F6] border border-[#147A84]/20 rounded-2xl p-3.5 text-xs text-[#0E3B40]">
           <strong>How it works:</strong> each visit is booked automatically ahead of time, but
-          payment is still <strong>per visit</strong> through escrow — you are never auto-charged.
+          payment is still <strong>per visit</strong> through escrow, you are never auto-charged.
           An unpaid visit auto-cancels at its payment deadline and the plan continues.
         </div>
 
@@ -176,10 +176,10 @@ export function RecurringPlansScreen() {
               >
                 <option value="">Choose…</option>
                 {favorites.map((a) => (
-                  <option key={`fav-${a.uid}`} value={`favorite:${a.uid}`}>{a.name} — {a.trade} (favorite)</option>
+                  <option key={`fav-${a.uid}`} value={`favorite:${a.uid}`}>{a.name}, {a.trade} (favorite)</option>
                 ))}
                 {completedJobs.map((j) => (
-                  <option key={`job-${j.job_id}`} value={`job:${j.job_id}`}>{j.trade} job — ₦{Number(j.budget).toLocaleString()} (completed)</option>
+                  <option key={`job-${j.job_id}`} value={`job:${j.job_id}`}>{j.trade} job, ₦{Number(j.budget).toLocaleString()} (completed)</option>
                 ))}
               </select>
               {favorites.length === 0 && completedJobs.length === 0 && (

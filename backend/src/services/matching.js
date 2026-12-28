@@ -40,8 +40,8 @@ const MatchingService = {
 
   /**
    * Normalised 0..1 priority score. Trust tier adds a documented boost
-   * (Trusted +0.03, Top Pro +0.06, Elite +0.10 — see docs/TRUST_TIERS.md)
-   * and Artiva Pro adds ARTIVA_PRO_RANKING_BOOST (default +0.05 — see
+   * (Trusted +0.03, Top Pro +0.06, Elite +0.10, see docs/TRUST_TIERS.md)
+   * and Artiva Pro adds ARTIVA_PRO_RANKING_BOOST (default +0.05, see
    * docs/ARTIVA_PRO.md); both only reorder eligible artisans, never
    * override eligibility, availability or slot checks.
    */

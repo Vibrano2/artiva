@@ -14,7 +14,7 @@ const Trust = require('./trust');
  *                               `core:true` + `published:true` modules are
  *                               the certification set.
  * - academyQuizQuestions/{id}  multiple-choice questions. `correctIndex`
- *                               lives ONLY here and in admin responses —
+ *                               lives ONLY here and in admin responses
  *                               artisan views are built field-by-field and
  *                               never include it (or any explanation).
  * - academyProgress/{uid}      own progress: completedLessons
@@ -31,7 +31,7 @@ const Trust = require('./trust');
  * core module is published AND every published core module is passed.
  * Publishing a new core module therefore lapses the badge until the
  * artisan passes it (syncCertifications sweeps profiles + notifies).
- * There is no time expiry and no external accreditation — the badge and
+ * There is no time expiry and no external accreditation, the badge and
  * certificate say "Artiva Academy" internal training, nothing more.
  */
 
@@ -82,7 +82,7 @@ function profileCompleteness(profile = {}) {
 }
 
 /**
- * Checklist computed from real records — profile doc, private record
+ * Checklist computed from real records, profile doc, private record
  * (bank/availability presence only, never the values), catalogue opt-in
  * decision, public-profile state, completed job records and stored trust
  * tier. Nothing is inferred from counters that could drift.
@@ -129,12 +129,12 @@ async function getChecklist(uid) {
         ? (bank.bankVerified
           ? 'Payout bank account registered and name-checked.'
           : 'Payout bank account registered (name check pending).')
-        : 'No payout bank account registered — escrow cannot pay out to you yet.',
+        : 'No payout bank account registered, escrow cannot pay out to you yet.',
       'artisan_academy', '/academy', 'Add bank details'),
     item('availability_set', 'Availability set', availability.configured,
       availability.configured
         ? 'Weekly availability schedule is set.'
-        : 'No weekly schedule set — you look available at all times.',
+        : 'No weekly schedule set, you look available at all times.',
       'artisan_dash', null, 'Set availability'),
     item('catalogue_decision', 'Fixed-price catalogue decision', catalogueDecided,
       catalogueDecided
@@ -327,7 +327,7 @@ async function syncCertificationFor(uid, { modules = null, notifyArtisan = true 
         type: state.certified ? 'academy_certified' : 'academy_badge_lapsed',
         dedupeState: `${state.certified ? 'certified' : 'lapsed'}_${state.core_passed}_of_${state.core_total}`,
         message: state.certified
-          ? 'Congratulations — you passed every core Artiva Academy module and earned the Academy Certified badge.'
+          ? 'Congratulations, you passed every core Artiva Academy module and earned the Academy Certified badge.'
           : 'A new core Artiva Academy module was published, so your Academy Certified badge is paused until you pass it. Open the Academy to continue.',
       }).catch(() => {});
     }
@@ -577,7 +577,7 @@ async function submitQuiz(uid, moduleId, body = {}, nowDate = new Date()) {
     await touchProgress(uid, {}, nowDate);
   }
 
-  // Aggregate result only — per-question correctness and correct answers
+  // Aggregate result only, per-question correctness and correct answers
   // are never returned, so retakes cannot be brute-forced from feedback.
   return {
     attempt_id: attemptRef.id,
@@ -623,7 +623,7 @@ async function getCertificate(uid) {
     artisan_name: profileName(profile),
     trade: profile.trade || '',
     issuer: 'Artiva Academy',
-    title: 'Artiva Academy — Core Training Certificate',
+    title: 'Artiva Academy, Core Training Certificate',
     certified_at: state.certified_at,
     modules: coreModules,
     reference: `ACA-${reference}`,
@@ -895,7 +895,7 @@ const SEED_MODULES = [
       {
         id: 'arrival-code', title: 'Confirm arrival with the client code', order: 1, estimatedMinutes: 4,
         body: 'When escrow is funded, the client gets a 4-digit arrival code for the job. '
-          + 'On arrival, ask the client to show you the code and enter it in the job screen — '
+          + 'On arrival, ask the client to show you the code and enter it in the job screen, '
           + 'that records your arrival time and protects both of you. Never ask the client to send the code '
           + 'before you arrive, and never share your own account codes with anyone. If the code does not work, '
           + 'the client can rotate it from their job screen. Too many wrong entries locks code entry for a while, '
@@ -904,7 +904,7 @@ const SEED_MODULES = [
       {
         id: 'sos-and-reporting', title: 'SOS, blocking and reporting', order: 2, estimatedMinutes: 4,
         body: 'On an active matched job either side can trigger SOS from the job safety panel. '
-          + 'SOS alerts the Artiva team and your emergency contacts — it does not call the police, so in immediate '
+          + 'SOS alerts the Artiva team and your emergency contacts, it does not call the police, so in immediate '
           + 'danger call 112 first. Add emergency contacts in the Safety Centre before you need them. '
           + 'You can block a user so you are never matched again, and report behaviour from the safety panel; '
           + 'reports are reviewed by admins. Keep job communication in Artiva chat so there is a record if anything goes wrong.',
@@ -936,7 +936,7 @@ const SEED_MODULES = [
     lessons: [
       {
         id: 'communicate-early', title: 'Communicate early and in chat', order: 1, estimatedMinutes: 4,
-        body: 'Reply to job invitations promptly — your median response time is measured from real accept '
+        body: 'Reply to job invitations promptly, your median response time is measured from real accept '
           + 'timestamps and feeds trust badges. Confirm the scope, arrival time and anything the client must '
           + 'prepare in Artiva chat before you travel. If you are running late, say so in chat before the '
           + 'scheduled time; scheduled jobs record arrival against the slot. If the job turns out bigger than '
@@ -946,10 +946,10 @@ const SEED_MODULES = [
       {
         id: 'finish-clean', title: 'Finish clean, confirm completion', order: 2, estimatedMinutes: 3,
         body: 'Test your work with the client present, clean the work area, and explain any care or warranty '
-          + 'limits honestly — never promise a guarantee Artiva has not stated. The client confirms completion '
+          + 'limits honestly, never promise a guarantee Artiva has not stated. The client confirms completion '
           + 'in the app, which releases escrow. Ask politely for a review after a good job; ratings and repeat '
           + 'bookings are real records that move your trust tier. If something goes wrong after completion, '
-          + 'respond in chat quickly — a fixed problem protects your rating better than silence.',
+          + 'respond in chat quickly, a fixed problem protects your rating better than silence.',
       },
     ],
     questions: [
@@ -979,19 +979,19 @@ const SEED_MODULES = [
       {
         id: 'how-escrow-works', title: 'How escrow protects your pay', order: 1, estimatedMinutes: 5,
         body: 'The client pays the job value plus fees into escrow before work starts; the money is held, '
-          + 'not sent to you immediately. Start work only when the job shows payment held — work done outside '
+          + 'not sent to you immediately. Start work only when the job shows payment held, work done outside '
           + 'a funded job has no escrow protection. On client confirmation the held amount is released to your '
           + 'registered bank account minus the snapshotted commission. Keep your bank details registered and '
-          + 'correct, or payout cannot reach you. Never ask the client to pay you directly to "avoid fees" — '
+          + 'correct, or payout cannot reach you. Never ask the client to pay you directly to "avoid fees", '
           + 'that removes their protection and yours, and can get your account suspended.',
       },
       {
         id: 'proforma-and-disputes', title: 'Proformas and disputes', order: 2, estimatedMinutes: 5,
         body: 'For materials, submit a proforma with the supplier invoice; an admin reviews it and the approved '
-          + 'amount is disbursed from held escrow to the supplier — materials money goes through either a '
+          + 'amount is disbursed from held escrow to the supplier, materials money goes through either a '
           + 'proforma or a materials order, never both. If you and the client disagree, either side can open a '
           + 'dispute on a held payment: funds freeze while an admin reviews evidence from both sides and decides '
-          + 'release, refund or a split, with reasons recorded. Upload clear photos and keep chat records — '
+          + 'release, refund or a split, with reasons recorded. Upload clear photos and keep chat records, '
           + 'decisions are made on evidence, not on who shouts loudest.',
       },
     ],
@@ -1021,7 +1021,7 @@ const SEED_MODULES = [
     lessons: [
       {
         id: 'sealed-quotes', title: 'Winning work with sealed quotes', order: 1, estimatedMinutes: 4,
-        body: 'Some jobs invite up to five eligible artisans to send sealed quotes — the client compares price, '
+        body: 'Some jobs invite up to five eligible artisans to send sealed quotes, the client compares price, '
           + 'earliest availability and your record, and other artisans cannot see your quote. Quote the real '
           + 'price for the described scope, state what is included, and give an honest earliest time you can '
           + 'actually keep. A low quote you cannot honour leads to disputes and hurts your dispute rate. '
@@ -1030,7 +1030,7 @@ const SEED_MODULES = [
       {
         id: 'catalogue-opt-in', title: 'Fixed-price catalogue bookings', order: 2, estimatedMinutes: 4,
         body: 'The catalogue lists fixed-price services with set durations. If you opt in, you can be invited '
-          + 'to catalogue bookings in your trade and service areas at the listed price — accept only slots you '
+          + 'to catalogue bookings in your trade and service areas at the listed price, accept only slots you '
           + 'can truly attend, because your availability schedule and calendar conflicts are checked. You can '
           + 'opt out of individual services or the whole catalogue at any time in catalogue settings. '
           + 'Catalogue jobs follow the same escrow, arrival and dispute rules as every other job.',
@@ -1049,7 +1049,7 @@ const SEED_MODULES = [
       },
       {
         prompt: 'Before accepting a catalogue slot you should check…',
-        options: ['That you can truly attend at that time', 'Nothing — accept everything', 'The client phone number'],
+        options: ['That you can truly attend at that time', 'Nothing, accept everything', 'The client phone number'],
         correctIndex: 0,
       },
     ],
@@ -1062,7 +1062,7 @@ const SEED_MODULES = [
     lessons: [
       {
         id: 'how-tiers-work', title: 'Tiers are computed, not bought', order: 1, estimatedMinutes: 4,
-        body: 'Trust tiers — Verified, Trusted, Top Pro, Elite — are computed from your real record: ID '
+        body: 'Trust tiers, Verified, Trusted, Top Pro, Elite, are computed from your real record: ID '
           + 'approval, completed jobs, average rating, review count, dispute rate, response time and account '
           + 'age. Higher tiers rank higher in matching. Tiers also demote automatically when criteria stop '
           + 'being met, for example if your dispute rate rises. Your dashboard shows the exact criteria and '
@@ -1073,7 +1073,7 @@ const SEED_MODULES = [
         body: 'Badges such as ID Verified, Fast Responder, Highly Rated, On-Time and Academy Certified appear '
           + 'on your card and public profile with the exact criteria behind each one. A background-check badge '
           + 'only appears when an Artiva admin has recorded a completed check, and it expires. '
-          + 'Never claim a badge, tier or certification you have not earned — clients see the same criteria text, '
+          + 'Never claim a badge, tier or certification you have not earned, clients see the same criteria text, '
           + 'and false claims are a reportable offence.',
       },
     ],
@@ -1085,7 +1085,7 @@ const SEED_MODULES = [
       },
       {
         prompt: 'Can a trust tier go down?',
-        options: ['No, tiers are permanent', 'Yes — tiers demote when criteria stop being met', 'Only if you ask'],
+        options: ['No, tiers are permanent', 'Yes, tiers demote when criteria stop being met', 'Only if you ask'],
         correctIndex: 1,
       },
       {
@@ -1130,7 +1130,7 @@ async function seedCoreModules(adminUid) {
 /* ---------------- Stats (admin + analytics) ---------------- */
 
 /**
- * Pure summary over loaded rows — shared by the admin stats endpoint and
+ * Pure summary over loaded rows, shared by the admin stats endpoint and
  * adminAnalytics so both report identical numbers.
  * modules/progress/attempts: [{id, data}] rows.
  */
