@@ -228,13 +228,11 @@ export function AppProvider({ children }) {
     };
 
     if (currentUser) {
-      const lastActivity = localStorage.getItem('artiva_last_activity');
-      if (lastActivity && Date.now() - parseInt(lastActivity, 10) > 30 * 60 * 1000) {
-        logout();
-        showToast('Session expired', 'warning');
-        return;
-      }
-      
+      // A fresh sign-in (or a restored session) is activity. Never log
+      // out on a stale timestamp left by a previous session: that
+      // signed the user straight back out after a successful login
+      // whenever their last visit was over 30 minutes ago. The timer
+      // below still enforces 30 minutes of inactivity while signed in.
       resetTimer();
       const events = ['mousedown', 'keydown', 'scroll', 'touchstart'];
       const handleActivity = () => resetTimer();
