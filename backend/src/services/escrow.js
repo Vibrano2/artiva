@@ -305,6 +305,31 @@ const EscrowService = {
         throw new ApiError(400, 'An email address is required for the payment receipt.', 'EMAIL_REQUIRED');
       }
 
+      // Idempotent initialize: an identical, unexpired pending checkout
+      // for this job is returned as-is instead of superseding it, so a
+      // double-tap / retry never strands a paid checkout.
+      const priorPending = await fb.db.collection('payments').where('jobId', '==', jobId).get();
+      for (const doc of priorPending.docs) {
+        const prior = doc.data();
+        if (prior.status === 'pending' && prior.escrowStatus === 'pending'
+          && prior.authorizationUrl
+          && Number(prior.cashDueKobo) === breakdown.cashDueKobo
+          && Number(prior.walletAppliedKobo || 0) === walletAppliedKobo
+          && Number(prior.promoDiscountKobo || 0) === promoDiscountKobo
+          && (prior.promoCode || null) === normalizedPromoCode
+          && prior.checkoutExpiresAt && new Date(prior.checkoutExpiresAt) > new Date()) {
+          return {
+            authorization_url: prior.authorizationUrl,
+            access_code: prior.accessCode || null,
+            reference: doc.id,
+            transaction_id: doc.id,
+            funded: false,
+            reused: true,
+            breakdown,
+          };
+        }
+      }
+
       const reference = `artiva_${crypto.randomBytes(16).toString('hex')}`;
       const holdMinutes = WalletService.checkoutHoldMinutes();
       const checkoutExpiresAt = new Date(Date.now() + holdMinutes * 60 * 1000).toISOString();
@@ -422,6 +447,11 @@ const EscrowService = {
         return failCheckout(err);
       }
 
+      await payRef.update({
+        authorizationUrl: paystackData.authorization_url || null,
+        accessCode: paystackData.access_code || null,
+        updatedAt: now(),
+      }).catch(() => {});
       return {
         authorization_url: paystackData.authorization_url,
         access_code: paystackData.access_code,
@@ -584,14 +614,85 @@ const EscrowService = {
     if (!paySnap.exists) throw new ApiError(404, 'Payment reference not found', 'PAYMENT_NOT_FOUND');
     const payment = paySnap.data();
     const paidKobo = Math.round(Number(paystackTx.amount));
-    return withLocks(
-      [walletLockKey(payment.clientId), payment.promoCode ? promoLockKey(payment.promoCode) : null],
-      () => this._confirmFunded(reference, {
-        cashPaidKobo: paidKobo,
-        paystackTransactionId: paystackTx.id || null,
-        validateCashKobo: paidKobo,
+    try {
+      return await withLocks(
+        [walletLockKey(payment.clientId), payment.promoCode ? promoLockKey(payment.promoCode) : null],
+        () => this._confirmFunded(reference, {
+          cashPaidKobo: paidKobo,
+          paystackTransactionId: paystackTx.id || null,
+          validateCashKobo: paidKobo,
+        }),
+      );
+    } catch (err) {
+      // Paid but no longer payable (superseded checkout, or the job was
+      // funded by a newer reference): the client's money must never sit
+      // stranded. Auto-refund the cash leg and record a reconciliation.
+      // Already-refunded/released payments rethrow (replay protection).
+      const fresh = (await fb.db.collection('payments').doc(reference).get()).data() || payment;
+      const stranded = ['PAYMENT_NOT_PAYABLE', 'JOB_NOT_PAYABLE'].includes(err.code)
+        && paidKobo > 0
+        && !['paid', 'refunded'].includes(fresh.status)
+        && !['HELD', 'DISBURSED_PARTIAL', 'RELEASING', 'RELEASE_PENDING', 'RELEASED', 'REFUNDED', 'SPLIT_SETTLED'].includes(fresh.escrowStatus);
+      if (!stranded) throw err;
+      return this._reconcileStrandedPaidCheckout(reference, fresh, paidKobo, paystackTx);
+    }
+  },
+
+  /** Auto-refund a paid superseded/duplicate checkout; audit + notify. */
+  async _reconcileStrandedPaidCheckout(reference, payment, paidKobo, paystackTx) {
+    const payRef = fb.db.collection('payments').doc(reference);
+    const reconRef = fb.db.collection('paymentReconciliations').doc(reference);
+    await reconRef.set({
+      reference, jobId: payment.jobId || null, clientId: payment.clientId || null,
+      kind: 'stranded_paid_checkout', amountKobo: paidKobo,
+      paystackTransactionId: paystackTx?.id || null,
+      status: 'refund_pending', createdAt: now(), updatedAt: now(),
+    }, { merge: true });
+    let refundResult;
+    try {
+      refundResult = await PaystackService.refundOnce({
+        claimKey: `stranded_refund_${reference}`,
+        reference,
+        amountInKobo: paidKobo,
+        merchantNote: `Artiva auto-refund of superseded checkout ${reference}`,
+      });
+    } catch (refundErr) {
+      await reconRef.update({
+        status: refundErr.code === 'REFUND_AMBIGUOUS' ? 'refund_ambiguous' : 'refund_failed',
+        error: refundErr.message, updatedAt: now(),
+      }).catch(() => {});
+      Logger.error(`Stranded checkout ${reference} refund not confirmed: ${refundErr.message}`);
+      // Ack the webhook with the reconciliation recorded; retrying the
+      // webhook/verify reconciles via the refund claim, never double-pays.
+      return {
+        reference, status: payment.status, escrowStatus: payment.escrowStatus,
+        reconciled: false, reconciliationPending: true, jobId: payment.jobId,
+      };
+    }
+    await Promise.all([
+      payRef.update({
+        status: 'refunded', escrowStatus: 'REFUNDED',
+        refundReason: 'superseded_checkout_auto_refund',
+        refundCashKobo: paidKobo, cashPaidKobo: paidKobo,
+        paystackTransactionId: paystackTx?.id || null,
+        refundedAt: now(), updatedAt: now(),
       }),
-    );
+      reconRef.update({
+        status: 'refunded', refundId: refundResult.refundId || null, updatedAt: now(),
+      }),
+    ]);
+    if (payment.clientId) {
+      await NotificationService.notifyUser({
+        uid: payment.clientId, event: 'refund_issued', jobId: payment.jobId,
+        amount: paidKobo / 100, dedupeState: reference,
+        message: 'A duplicate/superseded checkout payment was automatically refunded to your card.',
+      }).catch(() => {});
+    }
+    Logger.info(`Stranded paid checkout ${reference} auto-refunded ${paidKobo}k`);
+    return {
+      reference, status: 'refunded', escrowStatus: 'REFUNDED',
+      reconciled: true, jobId: payment.jobId,
+    };
   },
 
   /** Sum of proforma amounts already disbursed for a job (legacy fallback). */
@@ -657,6 +758,12 @@ const EscrowService = {
         throw new ApiError(409, 'Funds are frozen by an open dispute; only an admin dispute decision can move them.', 'DISPUTE_FROZEN');
       }
       if (p.escrowStatus === 'RELEASED') { claim = { alreadyReleased: true, payment: p }; return; }
+      if (p.escrowStatus === 'RELEASE_PENDING') {
+        claim = { releasePending: true, payment: p }; return;
+      }
+      if (p.disbursementInFlight) {
+        throw new ApiError(409, 'A supplier disbursement is in flight for this job; release is blocked until it settles.', 'DISBURSEMENT_IN_FLIGHT');
+      }
       if (p.status !== 'paid' || !HELD_STATES.includes(p.escrowStatus)) {
         throw new ApiError(409, `Escrow is ${p.escrowStatus}; it cannot be released.`, 'ESCROW_NOT_HELD');
       }
@@ -665,22 +772,35 @@ const EscrowService = {
         throw new ApiError(409, `Job is ${j.status}; complete it before releasing escrow.`, 'JOB_NOT_COMPLETED');
       }
       const breakdown = this.breakdownForPayment(p);
-      const artisanNetLabor = round2(breakdown.artisanLabor - disbursed);
+      // Disbursed total read inside the claim transaction: a proforma
+      // that settled after our pre-read can never be double-counted.
+      const disbursedInTx = typeof p.proformaDisbursedTotal === 'number'
+        ? round2(p.proformaDisbursedTotal) : disbursed;
+      const artisanNetLabor = round2(breakdown.artisanLabor - disbursedInTx);
       if (artisanNetLabor < 0) throw new ApiError(409, 'Proforma disbursements exceed the artisan payout.', 'DISBURSEMENT_EXCEEDS_ESCROW');
-      const transferReference = `escrow_release_${jobId}`;
+      const attempt = Number(p.releaseTransferAttempts || 0) + 1;
+      const transferReference = attempt === 1
+        ? `escrow_release_${jobId}` : `escrow_release_${jobId}_${attempt}`;
       tx.update(payRef, {
         escrowStatus: 'RELEASING', releaseTransferReference: transferReference,
-        commission: breakdown.commission, artisanNetLabor, supplierDisbursements: disbursed,
-        proformaDisbursedTotal: disbursed, updatedAt: now(),
+        releaseTransferAttempts: attempt,
+        commission: breakdown.commission, artisanNetLabor, supplierDisbursements: disbursedInTx,
+        proformaDisbursedTotal: disbursedInTx, updatedAt: now(),
       });
       claim = {
         payment: p, artisanNetLabor, commission: breakdown.commission, transferReference,
+        disbursed: disbursedInTx,
         commissionPercent: breakdown.commissionPercent, commissionPlan: breakdown.commissionPlan,
       };
     });
 
     if (claim.alreadyReleased) {
       return { success: true, alreadyReleased: true, escrowStatus: 'RELEASED', artisanNetLabor: claim.payment.artisanNetLabor ?? null, commission: claim.payment.commission ?? null };
+    }
+    if (claim.releasePending) {
+      // Reconcile with Paystack instead of paying again.
+      const settled = await this._reconcileReleaseTransfer(jobId, claim.payment);
+      return settled;
     }
 
     try {
@@ -693,6 +813,32 @@ const EscrowService = {
           reason: `Artiva escrow release for job ${jobId}`,
           reference: claim.transferReference,
         });
+      }
+      const transferStatus = transfer ? String(transfer.status || '').toLowerCase() : 'success';
+      if (transfer && !['success'].includes(transferStatus)) {
+        // Pending/processing at Paystack is NOT settled: escrow stays
+        // RELEASE_PENDING until transfer.success webhook or verify.
+        await fb.db.runTransaction(async (tx) => {
+          const pSnap = await tx.get(payRef);
+          if (pSnap.data().escrowStatus !== 'RELEASING') return;
+          tx.update(payRef, {
+            escrowStatus: 'RELEASE_PENDING',
+            releaseTransfer: { status: transfer.status, transfer_code: transfer.transfer_code || null },
+            updatedAt: now(),
+          });
+          tx.update(jobRef, { escrowStatus: 'RELEASE_PENDING', escrow_status: 'RELEASE_PENDING', updatedAt: now() });
+        });
+        await NotificationService.notifyUser({
+          uid: job.artisanId, event: 'payout_pending', jobId,
+          amount: claim.artisanNetLabor,
+          message: `Escrow release of ₦${claim.artisanNetLabor} is processing at the bank and will confirm shortly.`,
+        }).catch(() => {});
+        return {
+          success: true, escrowStatus: 'RELEASE_PENDING', transferPending: true,
+          artisanNetLabor: claim.artisanNetLabor, commission: claim.commission,
+          commissionPercent: claim.commissionPercent, commissionPlan: claim.commissionPlan,
+          supplierDisbursements: claim.disbursed, transferReference: claim.transferReference,
+        };
       }
       await fb.db.runTransaction(async (tx) => {
         const pSnap = await tx.get(payRef);
@@ -720,8 +866,8 @@ const EscrowService = {
       amount: claim.artisanNetLabor,
       message: `Escrow released: ₦${claim.artisanNetLabor} payout sent to your bank account.`,
     });
-    Logger.info(`Escrow RELEASED for job ${jobId}: artisan ₦${claim.artisanNetLabor}, commission ₦${claim.commission}, disbursed ₦${disbursed}`);
-    return { success: true, escrowStatus: 'RELEASED', artisanNetLabor: claim.artisanNetLabor, commission: claim.commission, commissionPercent: claim.commissionPercent, commissionPlan: claim.commissionPlan, supplierDisbursements: disbursed, transferReference: claim.transferReference };
+    Logger.info(`Escrow RELEASED for job ${jobId}: artisan ₦${claim.artisanNetLabor}, commission ₦${claim.commission}, disbursed ₦${claim.disbursed}`);
+    return { success: true, escrowStatus: 'RELEASED', artisanNetLabor: claim.artisanNetLabor, commission: claim.commission, commissionPercent: claim.commissionPercent, commissionPlan: claim.commissionPlan, supplierDisbursements: claim.disbursed, transferReference: claim.transferReference };
   },
 
   /**
@@ -763,10 +909,13 @@ const EscrowService = {
       if (p.escrowStatus === 'RELEASED' || p.escrowStatus === 'RELEASING') {
         throw new ApiError(409, 'Escrow has been released to the artisan; a full refund is no longer possible.', 'ALREADY_RELEASED');
       }
+      if (p.disbursementInFlight) {
+        throw new ApiError(409, 'A supplier disbursement is in flight for this job; refund is blocked until it settles.', 'DISBURSEMENT_IN_FLIGHT');
+      }
       if (disbursed > 0) {
         throw new ApiError(409, 'Supplier proforma funds have already been disbursed; a full refund is no longer possible.', 'ALREADY_DISBURSED');
       }
-      if (p.status !== 'paid' || !HELD_STATES.includes(p.escrowStatus)) {
+      if (p.status !== 'paid' || ![...HELD_STATES, 'REFUNDING'].includes(p.escrowStatus)) {
         throw new ApiError(409, `Payment is ${p.status}/${p.escrowStatus}; it cannot be refunded.`, 'NOT_REFUNDABLE');
       }
       tx.update(payRef, {
@@ -792,7 +941,8 @@ const EscrowService = {
       }
       if (allocation.cashRefundKobo > 0) {
         const funding = this.fundingOf(claim.payment);
-        await PaystackService.refundTransaction({
+        await PaystackService.refundOnce({
+          claimKey: `escrow_refund_${claim.payment.reference}`,
           reference: claim.payment.reference,
           // Legacy all-cash payments omit amount (full-transaction refund);
           // mixed funding refunds the exact cash portion.
@@ -803,6 +953,12 @@ const EscrowService = {
         });
       }
     } catch (err) {
+      if (err.code === 'REFUND_AMBIGUOUS' || err.code === 'REFUND_IN_PROGRESS') {
+        // Outcome unknown: stay REFUNDING. Retry reconciles via the
+        // refund claim; resetting to HELD here caused double refunds.
+        await payRef.update({ refundError: err.message, updatedAt: now() }).catch(() => {});
+        throw err;
+      }
       await fb.db.runTransaction(async (tx) => {
         const pSnap = await tx.get(payRef);
         if (pSnap.data().escrowStatus === 'REFUNDING') tx.update(payRef, { escrowStatus: 'HELD', refundError: err.message, updatedAt: now() });
@@ -842,6 +998,128 @@ const EscrowService = {
       guarantee_levy_refunded_kobo: allocation.guaranteeLevyRefundedKobo,
       guarantee_levy_retained_kobo: allocation.guaranteeLevyRetainedKobo,
     };
+  },
+
+  /** Verify a RELEASE_PENDING transfer with Paystack; finalize or revert. */
+  async _reconcileReleaseTransfer(jobId, payment) {
+    const reference = payment.releaseTransferReference;
+    let transfer = null;
+    try {
+      transfer = reference ? await PaystackService.verifyTransfer(reference) : null;
+    } catch { transfer = null; }
+    const status = String(transfer?.status || '').toLowerCase();
+    if (status === 'success') {
+      await this._finalizeReleaseTransfer(jobId, payment, transfer);
+      return { success: true, escrowStatus: 'RELEASED', artisanNetLabor: payment.artisanNetLabor ?? null, commission: payment.commission ?? null, transferReference: reference };
+    }
+    if (['failed', 'reversed'].includes(status)) {
+      await this._failReleaseTransfer(jobId, payment, transfer);
+      throw new ApiError(502, 'The payout transfer failed at the bank; escrow is held again and release can be retried.', 'TRANSFER_FAILED');
+    }
+    return {
+      success: true, escrowStatus: 'RELEASE_PENDING', transferPending: true,
+      artisanNetLabor: payment.artisanNetLabor ?? null,
+      commission: payment.commission ?? null, transferReference: reference,
+    };
+  },
+
+  async _finalizeReleaseTransfer(jobId, payment, transfer) {
+    const payRef = fb.db.collection('payments').doc(payment.reference || payment.paymentReference);
+    const jobRef = fb.db.collection('jobs').doc(jobId);
+    let transitioned = false;
+    await fb.db.runTransaction(async (tx) => {
+      const pSnap = await tx.get(payRef);
+      if (!pSnap.exists) return;
+      if (!['RELEASE_PENDING', 'RELEASING'].includes(pSnap.data().escrowStatus)) return;
+      transitioned = true;
+      tx.update(payRef, {
+        escrowStatus: 'RELEASED',
+        releaseTransfer: { status: transfer?.status || 'success', transfer_code: transfer?.transfer_code || null },
+        releasedAt: now(), updatedAt: now(),
+      });
+      tx.update(jobRef, {
+        escrowStatus: 'RELEASED', escrow_status: 'RELEASED',
+        status: 'completed', completedAt: now(), updatedAt: now(),
+      });
+    });
+    if (transitioned) {
+      const job = (await jobRef.get()).data() || {};
+      await require('./referrals').maybeQualifyReferral(job.clientId, jobId).catch(() => {});
+      await require('./trust').recomputeQuietly(job.artisanId, 'job_completed').catch(() => {});
+      await NotificationService.notifyUser({
+        uid: job.artisanId, event: 'payout_released', jobId,
+        amount: payment.artisanNetLabor,
+        message: `Escrow released: ₦${payment.artisanNetLabor} payout sent to your bank account.`,
+      }).catch(() => {});
+    }
+    return transitioned;
+  },
+
+  async _failReleaseTransfer(jobId, payment, transfer) {
+    const payRef = fb.db.collection('payments').doc(payment.reference || payment.paymentReference);
+    const jobRef = fb.db.collection('jobs').doc(jobId);
+    await fb.db.runTransaction(async (tx) => {
+      const pSnap = await tx.get(payRef);
+      if (!pSnap.exists) return;
+      if (!['RELEASE_PENDING', 'RELEASING'].includes(pSnap.data().escrowStatus)) return;
+      tx.update(payRef, {
+        escrowStatus: 'HELD',
+        releaseTransfer: { status: transfer?.status || 'failed', transfer_code: transfer?.transfer_code || null },
+        releaseError: `Transfer ${transfer?.status || 'failed'} at Paystack`,
+        updatedAt: now(),
+      });
+      tx.update(jobRef, { escrowStatus: 'HELD', escrow_status: 'HELD', updatedAt: now() });
+    });
+    const job = (await jobRef.get()).data() || {};
+    await NotificationService.notifyUser({
+      uid: job.artisanId, event: 'payout_failed', jobId,
+      amount: payment.artisanNetLabor,
+      message: 'Your escrow payout transfer failed at the bank. Funds remain held and release will be retried.',
+    }).catch(() => {});
+    if (process.env.ADMIN_UID) {
+      await NotificationService.notifyUser({
+        uid: process.env.ADMIN_UID, event: 'payout_failed_admin', jobId,
+        amount: payment.artisanNetLabor,
+        message: `Escrow release transfer failed for job ${jobId}; escrow reverted to HELD for retry.`,
+      }).catch(() => {});
+    }
+  },
+
+  /**
+   * Paystack transfer webhook (signature already verified by route):
+   * transfer.success / transfer.failed / transfer.reversed for escrow
+   * release, proforma and dispute references. Idempotent.
+   */
+  async handleTransferEvent(event) {
+    const type = event?.event;
+    const data = event?.data || {};
+    const reference = data.reference;
+    if (!['transfer.success', 'transfer.failed', 'transfer.reversed'].includes(type) || !reference) {
+      return { handled: false };
+    }
+    const success = type === 'transfer.success';
+    if (String(reference).startsWith('escrow_release_')) {
+      const snap = await fb.db.collection('payments')
+        .where('releaseTransferReference', '==', reference).limit(1).get();
+      if (snap.empty) return { handled: true, processed: false, error: 'PAYMENT_NOT_FOUND' };
+      const payment = { reference: snap.docs[0].id, ...snap.docs[0].data() };
+      if (success) await this._finalizeReleaseTransfer(payment.jobId, payment, data);
+      else await this._failReleaseTransfer(payment.jobId, payment, data);
+      return { handled: true, processed: true, escrow_status: success ? 'RELEASED' : 'HELD' };
+    }
+    if (String(reference).startsWith('proforma_')) {
+      const proformaId = String(reference).slice('proforma_'.length);
+      const result = await require('./proforma').ProformaService
+        .applyTransferOutcome(proformaId, success, data);
+      return { handled: true, processed: true, ...result };
+    }
+    if (String(reference).startsWith('dispute_')) {
+      const disputeId = String(reference).slice('dispute_'.length).replace(/_release$/, '');
+      const result = await require('./disputes').DisputeService
+        .applyTransferOutcome(disputeId, success, data);
+      return { handled: true, processed: true, ...result };
+    }
+    return { handled: true, processed: false, error: 'UNKNOWN_TRANSFER_REFERENCE' };
   },
 };
 

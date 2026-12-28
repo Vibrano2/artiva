@@ -475,8 +475,10 @@ test('re-checkout same job supersedes own promo hold + wallet reservation', asyn
     jobId: 'job1', clientUid: 'client1', email: 'client@example.com',
     promoCode: 'FIRST10', walletAmountKobo: 300000,
   });
-  assert.notEqual(second.reference, first.reference);
-  assert.equal(db.get(`payments/${first.reference}`).status, 'superseded');
+  // Identical re-checkout reuses the pending reference (idempotent
+  // initialize); hold/reservation are not double-counted.
+  assert.equal(second.reference, first.reference);
+  assert.equal(db.get(`payments/${first.reference}`).status, 'pending');
   assert.equal(db.get('promoCodes/FIRST10').heldCount, 1);
   const wallet = await WalletService.getWallet('client1');
   assert.equal(wallet.reserved_kobo, 300000);

@@ -128,6 +128,19 @@ router.post('/webhook', asyncHandler(async (req, res) => {
     return res.status(401).json({ success: false, error: 'Invalid signature' });
   }
   const event = req.body;
+  // Transfer outcomes settle (or revert) pending payouts: escrow
+  // release, proforma disbursement, dispute payout. Idempotent.
+  if (['transfer.success', 'transfer.failed', 'transfer.reversed'].includes(event?.event)) {
+    try {
+      const result = await EscrowService.handleTransferEvent(event);
+      return res.status(200).json({
+        received: true, processed: result.processed !== false, ...result,
+      });
+    } catch (err) {
+      Logger.error(`Webhook ${event.event} not applied: ${err.message}`);
+      return res.status(200).json({ received: true, processed: false, error: err.code || 'PROCESSING_ERROR' });
+    }
+  }
   // Artiva Pro events share this canonical Paystack webhook: Pro charges
   // (artiva_pro_* references / metadata) and subscription lifecycle events
   // are applied by the Pro service, never as escrow payments.

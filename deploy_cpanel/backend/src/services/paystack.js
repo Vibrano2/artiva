@@ -2,6 +2,7 @@ const axios = require('axios');
 const crypto = require('crypto');
 const { ApiError } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
+const fb = require('../config/firebase');
 
 const PAYSTACK_BASE_URL = 'https://api.paystack.co';
 
@@ -26,13 +27,22 @@ async function call(fn, label) {
   try {
     const response = await fn(client());
     if (response.data && response.data.status === false) {
-      throw new ApiError(400, response.data.message || `${label} failed`, 'PAYSTACK_ERROR');
+      const rejected = new ApiError(400, response.data.message || `${label} failed`, 'PAYSTACK_ERROR');
+      rejected.paystackDefinitive = true;
+      throw rejected;
     }
     return response.data;
   } catch (err) {
     if (err instanceof ApiError) throw err;
     Logger.error(`Paystack ${label} error: ${err.response?.data?.message || err.message}`);
-    throw new ApiError(err.response?.status || 502, err.response?.data?.message || err.message || `${label} failed`, 'PAYSTACK_ERROR');
+    const wrapped = new ApiError(err.response?.status || 502, err.response?.data?.message || err.message || `${label} failed`, 'PAYSTACK_ERROR');
+    // Definitive = Paystack answered with a 4xx rejection: the operation
+    // definitely did not happen, retry is safe. No response (timeout /
+    // network) or 5xx is AMBIGUOUS: it may have been processed, so money
+    // callers must reconcile before ever retrying (double-refund guard).
+    wrapped.paystackDefinitive = Boolean(err.response) && err.response.status < 500;
+    wrapped.paystackAmbiguous = !wrapped.paystackDefinitive;
+    throw wrapped;
   }
 }
 
@@ -97,11 +107,104 @@ const PaystackService = {
     return data.data;
   },
 
-  /** Paystack refunds have no caller-supplied idempotency reference; callers claim state first. */
+  /** Paystack refunds have no caller-supplied idempotency reference; use refundOnce. */
   async refundTransaction({ reference, amountInKobo, merchantNote }) {
     const payload = { transaction: reference, merchant_note: merchantNote || 'Artiva escrow refund' };
     if (amountInKobo) payload.amount = Math.round(amountInKobo);
     return call((c) => c.post('/refund', payload), 'refundTransaction');
+  },
+
+  async listRefunds() {
+    const data = await call((c) => c.get('/refund', { params: { perPage: 100 } }), 'listRefunds');
+    return data.data || [];
+  },
+
+  /**
+   * Idempotent refund: deterministic claim doc refundClaims/{claimKey}
+   * is transactionally claimed BEFORE calling Paystack (which has no
+   * idempotency key). Sent claims never re-send. Ambiguous outcomes
+   * (timeout/5xx after possible processing) reconcile against the
+   * Paystack refund list and fail closed (REFUND_AMBIGUOUS) rather than
+   * risk a double refund. Definitive 4xx rejections release the claim.
+   */
+  async refundOnce({ claimKey, reference, amountInKobo = null, merchantNote }) {
+    const claimRef = fb.db.collection('refundClaims').doc(claimKey);
+    const amount = amountInKobo ? Math.round(amountInKobo) : null;
+    let action = null;
+    await fb.db.runTransaction(async (tx) => {
+      const snap = await tx.get(claimRef);
+      const claim = snap.exists ? snap.data() : null;
+      if (claim && claim.status === 'sent') { action = { alreadySent: true, claim }; return; }
+      if (claim && claim.status === 'ambiguous') { action = { reconcile: true, claim }; return; }
+      if (claim && claim.status === 'claimed') {
+        const claimedAt = claim.claimedAtMs || 0;
+        if (Date.now() - claimedAt < 2 * 60 * 1000) {
+          throw new ApiError(409, 'This refund is already being processed. Wait and retry; it will not be sent twice.', 'REFUND_IN_PROGRESS');
+        }
+        action = { reconcile: true, claim }; return; // stale claim: outcome unknown
+      }
+      tx.set(claimRef, {
+        claimKey, reference, amountInKobo: amount, merchantNote: merchantNote || null,
+        status: 'claimed', claimedAtMs: Date.now(),
+        attempts: Number(claim?.attempts || 0) + 1,
+        createdAt: claim?.createdAt || fb.FieldValue.serverTimestamp(),
+        updatedAt: fb.FieldValue.serverTimestamp(),
+      }, { merge: true });
+      action = { send: true };
+    });
+    if (action.alreadySent) return { alreadySent: true, refundId: action.claim.refundId || null };
+    if (action.reconcile) {
+      const found = await PaystackService._findExistingRefund(reference, amount).catch(() => null);
+      if (found) {
+        await claimRef.update({
+          status: 'sent', refundId: found.id || null, reconciled: true,
+          updatedAt: fb.FieldValue.serverTimestamp(),
+        }).catch(() => {});
+        return { alreadySent: true, reconciled: true, refundId: found.id || null };
+      }
+      await claimRef.update({ status: 'ambiguous', updatedAt: fb.FieldValue.serverTimestamp() }).catch(() => {});
+      throw new ApiError(502,
+        'Refund outcome is unconfirmed at Paystack and no matching refund was found yet. It has NOT been re-sent, to avoid a double refund. Retry later to reconcile, or check the Paystack dashboard.',
+        'REFUND_AMBIGUOUS');
+    }
+    try {
+      const result = await PaystackService.refundTransaction({
+        reference, amountInKobo: amount || undefined, merchantNote,
+      });
+      await claimRef.update({
+        status: 'sent', refundId: result?.data?.id || null,
+        updatedAt: fb.FieldValue.serverTimestamp(),
+      }).catch(() => {});
+      return { sent: true, refundId: result?.data?.id || null };
+    } catch (err) {
+      if (err.paystackDefinitive) {
+        await claimRef.update({
+          status: 'failed', lastError: err.message,
+          updatedAt: fb.FieldValue.serverTimestamp(),
+        }).catch(() => {});
+        throw err;
+      }
+      await claimRef.update({
+        status: 'ambiguous', lastError: err.message,
+        updatedAt: fb.FieldValue.serverTimestamp(),
+      }).catch(() => {});
+      const ambiguous = new ApiError(502,
+        'Refund outcome is unconfirmed at Paystack. It has NOT been re-sent, to avoid a double refund. Retry to reconcile.',
+        'REFUND_AMBIGUOUS');
+      ambiguous.cause = err;
+      throw ambiguous;
+    }
+  },
+
+  async _findExistingRefund(reference, amountInKobo) {
+    const refunds = await PaystackService.listRefunds();
+    return refunds.find((r) => {
+      const txRef = r.transaction?.reference || r.transaction_reference || null;
+      const matchesRef = txRef === reference;
+      const matchesAmount = !amountInKobo || Number(r.amount) === Number(amountInKobo);
+      const live = !['failed', 'reversed'].includes(String(r.status || '').toLowerCase());
+      return matchesRef && matchesAmount && live;
+    }) || null;
   },
 
   /** Disable a Paystack plan subscription (Artiva Pro auto-renewal). */

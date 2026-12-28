@@ -1266,11 +1266,58 @@ async function markPaymentPaid(reference, paystackTx) {
   if (!paySnap.exists) throw new ApiError(404, 'Materials payment reference not found', 'PAYMENT_NOT_FOUND');
   const payment = paySnap.data();
   const paidKobo = Math.round(Number(paystackTx.amount));
-  return withLocks([walletLockKey(payment.clientId)], () => confirmFunded(reference, {
-    cashPaidKobo: paidKobo,
-    paystackTransactionId: paystackTx.id || null,
-    validateCashKobo: paidKobo,
-  }));
+  try {
+    return await withLocks([walletLockKey(payment.clientId)], () => confirmFunded(reference, {
+      cashPaidKobo: paidKobo,
+      paystackTransactionId: paystackTx.id || null,
+      validateCashKobo: paidKobo,
+    }));
+  } catch (err) {
+    // Paid superseded/cancelled materials checkout: auto-refund the
+    // cash leg and record a reconciliation, never strand the money.
+    const fresh = (await fb.db.collection('materialsPayments').doc(reference).get()).data() || payment;
+    const stranded = err.code === 'PAYMENT_NOT_PAYABLE' && paidKobo > 0
+      && !['paid', 'refunded', 'partially_refunded'].includes(fresh.status);
+    if (!stranded) throw err;
+    const reconRef = fb.db.collection('paymentReconciliations').doc(reference);
+    await reconRef.set({
+      reference, orderId: fresh.orderId || null, jobId: fresh.jobId || null,
+      clientId: fresh.clientId || null, kind: 'stranded_paid_materials_checkout',
+      amountKobo: paidKobo, status: 'refund_pending',
+      createdAt: now(), updatedAt: now(),
+    }, { merge: true });
+    try {
+      const refund = await PaystackService.refundOnce({
+        claimKey: `stranded_refund_${reference}`,
+        reference, amountInKobo: paidKobo,
+        merchantNote: `Artiva auto-refund of superseded materials checkout ${reference}`,
+      });
+      await Promise.all([
+        fb.db.collection('materialsPayments').doc(reference).update({
+          status: 'refunded', escrowStatus: 'REFUNDED',
+          refundReason: 'superseded_checkout_auto_refund',
+          refundCashKobo: paidKobo, cashPaidKobo: paidKobo,
+          refundedAt: now(), updatedAt: now(),
+        }),
+        reconRef.update({ status: 'refunded', refundId: refund.refundId || null, updatedAt: now() }),
+      ]);
+      return {
+        payment: { ...fresh, status: 'refunded', escrowStatus: 'REFUNDED' },
+        order: (await loadOrder(fresh.orderId)).order,
+        alreadyPaid: false, reconciled: true,
+      };
+    } catch (refundErr) {
+      await reconRef.update({
+        status: refundErr.code === 'REFUND_AMBIGUOUS' ? 'refund_ambiguous' : 'refund_failed',
+        error: refundErr.message, updatedAt: now(),
+      }).catch(() => {});
+      return {
+        payment: fresh,
+        order: (await loadOrder(fresh.orderId)).order,
+        alreadyPaid: false, reconciled: false, reconciliationPending: true,
+      };
+    }
+  }
 }
 
 /** Webhook entry: returns {handled} so the shared Paystack webhook can route. */
@@ -1740,7 +1787,8 @@ async function cancelOrder(orderId, actor, body = {}) {
       await ref.update({ refundWalletCreditedAt: now(), updatedAt: now() });
     }
     if (cashRefundKobo > 0 && !claimed.refundCashSentAt) {
-      await PaystackService.refundTransaction({
+      await PaystackService.refundOnce({
+        claimKey: `materials_refund_${orderId}_${cashRefundKobo}`,
         reference: order.paymentReference,
         amountInKobo: cashRefundKobo,
         merchantNote: `Artiva materials refund: ${reason} for order ${orderId}`,
@@ -1748,6 +1796,12 @@ async function cancelOrder(orderId, actor, body = {}) {
       await ref.update({ refundCashSentAt: now(), updatedAt: now() });
     }
   } catch (err) {
+    if (err.code === 'REFUND_AMBIGUOUS' || err.code === 'REFUND_IN_PROGRESS') {
+      // Stay refunding: retry reconciles via the refund claim and
+      // never re-sends blindly (double-refund guard).
+      await ref.update({ refundError: err.message, updatedAt: now() }).catch(() => {});
+      throw err;
+    }
     await ref.update({
       status: fromStatus, refundError: err.message, updatedAt: now(),
     }).catch(() => {});

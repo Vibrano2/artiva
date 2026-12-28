@@ -154,6 +154,7 @@ function normalizePayment(id, p, disbursedKoboFromProformas) {
       heldKobo = distributableKobo;
       break;
     case 'RELEASING':
+    case 'RELEASE_PENDING':
       payoutStatus = 'releasing';
       pendingKobo = koboOf(p.artisanNetLabor) ?? distributableKobo;
       break;

@@ -118,6 +118,17 @@ const ProformaService = {
         throw new ApiError(409, 'Funds are frozen by an open dispute; proforma disbursement is blocked until it is resolved.', 'DISPUTE_FROZEN');
       }
       if (p.status === 'approved' && p.payoutStatus === 'disbursed') { claim = { alreadyApproved: true, proforma: p }; return; }
+      if (p.payoutStatus === 'transfer_pending') { claim = { transferPending: true, proforma: p }; return; }
+      // One disbursement in flight per payment, enforced inside the
+      // claim transaction (concurrent proformas / release / refund all
+      // check this flag transactionally, so escrow cannot overpay).
+      if (payment.disbursementInFlight && payment.disbursementInFlight !== id) {
+        throw new ApiError(409, 'Another supplier disbursement is in flight for this job; retry after it settles.', 'DISBURSEMENT_IN_FLIGHT');
+      }
+      if (payment.disbursementInFlight === id && p.status === 'processing'
+        && Date.now() - Number(payment.disbursementClaimedAtMs || 0) < 2 * 60 * 1000) {
+        throw new ApiError(409, 'This disbursement is already being processed.', 'DISBURSEMENT_IN_FLIGHT');
+      }
       if (!['pending', 'processing'].includes(p.status)) {
         throw new ApiError(409, `Proforma is ${p.status}; it cannot be approved.`, 'PROFORMA_NOT_PENDING');
       }
@@ -125,16 +136,35 @@ const ProformaService = {
         throw new ApiError(409, `Escrow is ${payment.escrowStatus}; proforma cannot be disbursed.`, 'ESCROW_NOT_HELD');
       }
       const breakdown = EscrowService.breakdownForPayment(payment); // snapshotted commission
+      // Cap math from the payment read INSIDE this transaction, never a
+      // pre-read: concurrent approvals serialize here.
+      const disbursedInTx = typeof payment.proformaDisbursedTotal === 'number'
+        ? payment.proformaDisbursedTotal : disbursedBefore;
       const alreadyCounted = p.countedInEscrow ? Number(p.total_amount) : 0;
-      const cumulative = round2(disbursedBefore - alreadyCounted + Number(p.total_amount));
+      const cumulative = round2(disbursedInTx - alreadyCounted + Number(p.total_amount));
       if (cumulative > breakdown.artisanLabor) {
         throw new ApiError(409, `Cumulative proforma disbursement ₦${cumulative} exceeds escrow available for disbursement ₦${breakdown.artisanLabor}.`, 'PROFORMA_CAP_EXCEEDED');
       }
       tx.update(proformaRef, { status: 'processing', payoutStatus: 'processing', approvedBy: adminUid || null, approvalNotes: notes || null, updatedAt: now() });
-      tx.update(payRef, { disbursementInFlight: id, updatedAt: now() });
+      tx.update(payRef, { disbursementInFlight: id, disbursementClaimedAtMs: Date.now(), updatedAt: now() });
       claim = { proforma: p, payment };
     });
     if (claim.alreadyApproved) return { id, status: 'approved', payoutStatus: 'disbursed', alreadyApproved: true };
+    if (claim.transferPending) {
+      // Reconcile with Paystack; never initiate a second transfer.
+      let transfer = null;
+      try { transfer = await PaystackService.verifyTransfer(`proforma_${id}`); } catch { transfer = null; }
+      const status = String(transfer?.status || '').toLowerCase();
+      if (status === 'success') {
+        await this.applyTransferOutcome(id, true, transfer);
+        return { id, status: 'approved', payoutStatus: 'disbursed' };
+      }
+      if (['failed', 'reversed'].includes(status)) {
+        await this.applyTransferOutcome(id, false, transfer);
+        throw new ApiError(502, 'The supplier transfer failed at the bank; the proforma is pending again and can be re-approved.', 'TRANSFER_FAILED');
+      }
+      return { id, status: 'processing', payoutStatus: 'transfer_pending', transferPending: true };
+    }
 
     const p = claim.proforma;
     try {
@@ -157,16 +187,23 @@ const ProformaService = {
         reference: `proforma_${id}`,
       });
 
+      const transferStatus = String(transfer.status || '').toLowerCase();
+      const settled = transferStatus === 'success';
       await fb.db.runTransaction(async (tx) => {
         const [pSnap, paySnap] = await Promise.all([tx.get(proformaRef), tx.get(payRef)]);
         const current = pSnap.data();
         const payment = paySnap.data();
         const base = typeof payment.proformaDisbursedTotal === 'number' ? payment.proformaDisbursedTotal : disbursedBefore;
         tx.update(proformaRef, {
-          status: 'approved', payoutStatus: 'disbursed', countedInEscrow: true,
+          // Pending transfer is committed money (counted in escrow cap)
+          // but NOT disbursed until transfer.success / verify confirms.
+          status: settled ? 'approved' : 'processing',
+          payoutStatus: settled ? 'disbursed' : 'transfer_pending',
+          countedInEscrow: true,
           supplierRecipientCode: recipientCode,
           transferDetails: { status: transfer.status, transfer_code: transfer.transfer_code || null, reference: `proforma_${id}` },
-          approvedAt: now(), updatedAt: now(),
+          ...(settled ? { approvedAt: now() } : {}),
+          updatedAt: now(),
         });
         tx.update(payRef, {
           disbursementInFlight: fb.FieldValue.delete(),
@@ -174,6 +211,9 @@ const ProformaService = {
           updatedAt: now(),
         });
       });
+      if (!settled) {
+        return { id, status: 'processing', payoutStatus: 'transfer_pending', transferPending: true };
+      }
     } catch (err) {
       await fb.db.runTransaction(async (tx) => {
         const pSnap = await tx.get(proformaRef);
@@ -193,6 +233,55 @@ const ProformaService = {
     }).catch(() => {});
     Logger.info(`Proforma ${id} approved and disbursed (₦${p.total_amount})`);
     return { id, status: 'approved', payoutStatus: 'disbursed' };
+  },
+
+  /** Transfer webhook/verify outcome for a proforma. Idempotent. */
+  async applyTransferOutcome(id, success, transfer = {}) {
+    const proformaRef = fb.db.collection('proformas').doc(id);
+    const snap = await proformaRef.get();
+    if (!snap.exists) return { proforma_status: 'not_found' };
+    const proforma = snap.data();
+    if (proforma.payoutStatus === 'disbursed' && success) return { proforma_status: 'disbursed' };
+    const jobSnap = await fb.db.collection('jobs').doc(proforma.jobId).get();
+    const paymentReference = jobSnap.exists ? jobSnap.data().paymentReference : null;
+    const payRef = paymentReference
+      ? fb.db.collection('payments').doc(paymentReference) : null;
+    await fb.db.runTransaction(async (tx) => {
+      const pSnap = await tx.get(proformaRef);
+      const current = pSnap.data();
+      const paySnap = payRef ? await tx.get(payRef) : null;
+      if (success) {
+        tx.update(proformaRef, {
+          status: 'approved', payoutStatus: 'disbursed', countedInEscrow: true,
+          transferDetails: { status: transfer.status || 'success', transfer_code: transfer.transfer_code || null, reference: `proforma_${id}` },
+          approvedAt: now(), updatedAt: now(),
+        });
+      } else {
+        // Failed/reversed: money never left escrow; un-count and reopen.
+        tx.update(proformaRef, {
+          status: 'pending', payoutStatus: 'pending', countedInEscrow: false,
+          lastApprovalError: `Transfer ${transfer.status || 'failed'} at Paystack`,
+          transferDetails: { status: transfer.status || 'failed', transfer_code: transfer.transfer_code || null, reference: `proforma_${id}` },
+          updatedAt: now(),
+        });
+        if (payRef && paySnap?.exists && current.countedInEscrow) {
+          const base = Number(paySnap.data().proformaDisbursedTotal || 0);
+          tx.update(payRef, {
+            proformaDisbursedTotal: round2(Math.max(base - Number(current.total_amount), 0)),
+            updatedAt: now(),
+          });
+        }
+      }
+    });
+    if (success) {
+      await notify(proforma.artisanId, {
+        type: 'proforma_approved',
+        message: `Your proforma invoice for ₦${proforma.total_amount} was approved and paid to ${proforma.supplier_name}.`,
+        jobId: proforma.jobId, amount: proforma.total_amount, supplier: proforma.supplier_name,
+        extra: { proformaId: id },
+      }).catch(() => {});
+    }
+    return { proforma_status: success ? 'disbursed' : 'pending' };
   },
 
   async reject(id, reason) {

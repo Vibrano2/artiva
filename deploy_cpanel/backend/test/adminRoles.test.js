@@ -20,7 +20,7 @@ const USERS = {
   'tok-academy': roleUser('aca1', ['academy']),
   'tok-analytics': roleUser('ana1', ['analytics']),
   'tok-client': { uid: 'client1', email: 'client@example.com' },
-  'tok-newbie': { uid: 'new1', email: 'newbie@example.com' },
+  'tok-newbie': { uid: 'new1', email: 'newbie@example.com', email_verified: true },
 };
 let db; let auth; let server; let base;
 function seed() {
@@ -120,7 +120,7 @@ test('assign by uid/email, invite applies on login, revoke clears claims + sessi
   assert.equal(r.json.data.status, 'invited');
   db.seed('adminInvites/newbie@example.com', { email: 'newbie@example.com', roles: ['catalogue'], invitedBy: 'super1' });
   // simulate first login of an invited account without admin claim
-  USERS['tok-newbie2'] = { uid: 'new2', email: 'invited@example.com' };
+  USERS['tok-newbie2'] = { uid: 'new2', email: 'invited@example.com', email_verified: true };
   db.seed('adminInvites/invited@example.com', { email: 'invited@example.com', roles: ['disputes'], invitedBy: 'super1' });
   r = await call('POST', '/api/auth/login', 'tok-newbie2', {});
   assert.equal(r.json.user.role, 'admin');
@@ -183,7 +183,7 @@ test('stale claim-less token resolves admin from adminUsers doc (superadmin 403 
 
 test('invite acceptance syncs users profile role to admin', async () => {
   seed();
-  USERS['tok-invited2'] = { uid: 'inv2', email: 'invited2@example.com' };
+  USERS['tok-invited2'] = { uid: 'inv2', email: 'invited2@example.com', email_verified: true };
   db.seed('users/inv2', { uid: 'inv2', role: 'client', email: 'invited2@example.com' });
   db.seed('adminInvites/invited2@example.com', { email: 'invited2@example.com', roles: ['super_admin'], invitedBy: 'super1' });
   const r = await call('POST', '/api/auth/login', 'tok-invited2', {});

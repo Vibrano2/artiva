@@ -363,11 +363,12 @@ test('matching + select + initialize via match_id; no fabricated distance', asyn
   assert.equal(init.json.authorization_url, 'https://checkout.paystack.com/fake');
   assert.ok(init.json.reference.startsWith('artiva_') && init.json.reference.length > 30);
 
-  // Re-initialize supersedes the first pending reference.
+  // Re-initialize is idempotent: identical pending checkout is reused,
+  // never superseded (a paid superseded checkout stranded money).
   const firstRef = init.json.reference;
   const init2 = await call('POST', '/api/payments/initialize', { token: 'tok-client', body: { match_id: matchId } });
-  assert.equal(db.get(`payments/${firstRef}`).status, 'superseded');
-  assert.notEqual(init2.json.reference, firstRef);
+  assert.equal(init2.json.reference, firstRef);
+  assert.equal(db.get(`payments/${firstRef}`).status, 'pending');
 
   // Another client cannot pay this match.
   assert.equal((await call('POST', '/api/payments/initialize', { token: 'tok-client2', body: { match_id: matchId } })).status, 403);

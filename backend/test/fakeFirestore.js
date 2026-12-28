@@ -141,20 +141,23 @@ class FakeCollection extends FakeQuery {
 
 function makeFakeAuth(users) {
   return {
-    async verifyIdToken(token) {
+    async verifyIdToken(token, checkRevoked = false) {
       const user = users[token];
       if (!user) throw new Error('invalid token');
+      if (checkRevoked && user.revoked) {
+        const e = new Error('token revoked'); e.code = 'auth/id-token-revoked'; throw e;
+      }
       return { ...user };
     },
     async getUser(uid) {
       const user = Object.values(users).find((u) => u.uid === uid);
       if (!user && !this._claims?.[uid]) { const e = new Error('user not found'); e.code = 'auth/user-not-found'; throw e; }
-      return { uid, email: user?.email || null, customClaims: this._claims?.[uid] || user?.customClaims || {} };
+      return { uid, email: user?.email || null, emailVerified: user?.email_verified ?? user?.emailVerified ?? false, customClaims: this._claims?.[uid] || user?.customClaims || {} };
     },
     async getUserByEmail(email) {
       const user = Object.values(users).find((u) => u.email === email);
       if (!user) { const e = new Error('user not found'); e.code = 'auth/user-not-found'; throw e; }
-      return { uid: user.uid, email, customClaims: this._claims?.[user.uid] || user.customClaims || {} };
+      return { uid: user.uid, email, emailVerified: user.email_verified ?? user.emailVerified ?? false, customClaims: this._claims?.[user.uid] || user.customClaims || {} };
     },
     _claims: {}, _revoked: [],
     async setCustomUserClaims(uid, claims) { this._claims[uid] = claims; },

@@ -65,7 +65,17 @@ async function assignRoles(actor, { uid, email, roles: input } = {}) {
   if (!targetUid && targetEmail) {
     const found = fb.auth.getUserByEmail
       ? await fb.auth.getUserByEmail(targetEmail).catch(() => null) : null;
-    if (found) targetUid = found.uid;
+    if (found) {
+      // An unverified account squatting the invited email must never
+      // receive admin roles: the real invitee proves mailbox control
+      // by verifying, then the invite applies on login.
+      if (found.emailVerified !== true) {
+        throw new ApiError(409,
+          'That email has an account but the email is not verified yet. Ask them to verify their email first, or invite them and it applies after verification.',
+          'EMAIL_NOT_VERIFIED');
+      }
+      targetUid = found.uid;
+    }
   }
   if (!targetUid && !targetEmail) throw new ApiError(400, 'uid or email is required', 'TARGET_REQUIRED');
   if (targetUid && targetUid === actor.uid) {
@@ -125,6 +135,18 @@ async function applyInviteOnLogin(decoded) {
   const ref = fb.db.collection('adminInvites').doc(email);
   const snap = await ref.get().catch(() => null);
   if (!snap?.exists) return null;
+  // Critical guard: mailbox control must be proven. An attacker who
+  // registers the invited email unverified gets nothing; the invite
+  // stays pending for the real invitee. Google sign-in carries
+  // email_verified true from Firebase.
+  const emailVerified = decoded.email_verified === true
+    || decoded.firebase?.sign_in_provider === 'google.com';
+  if (!emailVerified) {
+    await auditAdmin({ uid: decoded.uid, email }, 'admin_invite_denied_unverified', {
+      targetEmail: email, roles: normalizeRoles(snap.data().roles),
+    });
+    return null;
+  }
   const roles = parseRoles(snap.data().roles);
   await applyClaims(decoded.uid, roles);
   await fb.db.collection('adminUsers').doc(decoded.uid).set({

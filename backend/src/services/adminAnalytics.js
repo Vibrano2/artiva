@@ -243,7 +243,7 @@ function prepare(data) {
       refundDate,
       heldGrossKobo: !n.incomplete && HELD_STATES.includes(n.escrowStatus)
         ? Math.max(n.totalPaidKobo - n.proformaDisbursedKobo, 0) : 0,
-      inFlightGrossKobo: !n.incomplete && ['RELEASING', 'REFUNDING'].includes(n.escrowStatus)
+      inFlightGrossKobo: !n.incomplete && ['RELEASING', 'RELEASE_PENDING', 'REFUNDING'].includes(n.escrowStatus)
         ? Math.max(n.totalPaidKobo - n.proformaDisbursedKobo, 0) : 0,
       releaseError: p.releaseError || null,
       refundError: p.refundError || null,
@@ -685,7 +685,7 @@ function currentSnapshot(prep) {
     if (p.heldGrossKobo > 0 || (!p.incomplete && HELD_STATES.includes(p.escrowStatus))) {
       heldKobo += p.heldGrossKobo; heldCount += 1;
     }
-    if (!p.incomplete && ['RELEASING', 'REFUNDING'].includes(p.escrowStatus)) {
+    if (!p.incomplete && ['RELEASING', 'RELEASE_PENDING', 'REFUNDING'].includes(p.escrowStatus)) {
       inFlightKobo += p.inFlightGrossKobo; inFlightCount += 1;
     }
   }
@@ -999,11 +999,11 @@ async function getOps(query = {}, now = new Date()) {
         if (!retry && p.proformaDisbursedKobo === 0) retry = { type: 'refund', job_id: p.jobId };
       }
     }
-    if (['RELEASING', 'REFUNDING'].includes(p.escrowStatus)
+    if (['RELEASING', 'RELEASE_PENDING', 'REFUNDING'].includes(p.escrowStatus)
       && p.updatedAt && now - p.updatedAt > STALE_EXECUTION_MS) {
       // No safe automatic retry: the provider step may have succeeded.
       // Deterministic release reference / manual Paystack check required.
-      reasons.push(p.escrowStatus === 'RELEASING' ? 'releasing_stale' : 'refunding_stale');
+      reasons.push(p.escrowStatus === 'REFUNDING' ? 'refunding_stale' : 'releasing_stale');
       retry = null;
     }
     if (!reasons.length) continue;

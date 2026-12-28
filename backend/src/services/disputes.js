@@ -482,6 +482,9 @@ const DisputeService = {
         throw new ApiError(409, `Dispute is ${d.status}; it cannot be decided.`, 'DISPUTE_NOT_OPEN');
       }
       if (job.openDisputeId !== id) throw new ApiError(409, 'This dispute no longer freezes the job.', 'DISPUTE_NOT_OPEN');
+      if (payment.disbursementInFlight) {
+        throw new ApiError(409, 'A supplier disbursement is in flight for this job; decision execution is blocked until it settles.', 'DISBURSEMENT_IN_FLIGHT');
+      }
       if (payment.status !== 'paid' || !EscrowService.HELD_STATES.includes(payment.escrowStatus)) {
         throw new ApiError(409, `Escrow is ${payment.escrowStatus}; decision cannot execute.`, 'ESCROW_NOT_HELD');
       }
@@ -535,17 +538,41 @@ const DisputeService = {
 
     try {
       if (!execution.artisanTransferDone) {
-        const recipientCode = await EscrowService.artisanRecipientCode(d.artisanId);
-        const transfer = await PaystackService.initiateTransfer({
-          amountInKobo: decision.artisanAmountKobo,
-          recipientCode,
-          reason: `Artiva dispute ${outcome} payout for job ${d.jobId}`,
-          reference: execution.transferReference,
-        });
+        let transfer = null;
+        if (execution.artisanTransferPending) {
+          // Reconcile the pending transfer; never initiate a second one.
+          try {
+            transfer = await PaystackService.verifyTransfer(execution.transferReference);
+          } catch { transfer = null; }
+          const status = String(transfer?.status || '').toLowerCase();
+          if (['failed', 'reversed'].includes(status)) {
+            await recordStep({
+              artisanTransferPending: false,
+              transfer: { status: transfer.status, transfer_code: transfer.transfer_code || null },
+            });
+            throw new ApiError(502, 'The dispute payout transfer failed at the bank; retry the decision to pay again.', 'TRANSFER_FAILED');
+          }
+          if (status !== 'success') {
+            throw new ApiError(409, 'The dispute payout transfer is still processing at the bank; retry after it confirms.', 'TRANSFER_PENDING');
+          }
+        } else {
+          const recipientCode = await EscrowService.artisanRecipientCode(d.artisanId);
+          transfer = await PaystackService.initiateTransfer({
+            amountInKobo: decision.artisanAmountKobo,
+            recipientCode,
+            reason: `Artiva dispute ${outcome} payout for job ${d.jobId}`,
+            reference: execution.transferReference,
+          });
+        }
+        const settled = String(transfer.status || '').toLowerCase() === 'success';
         await recordStep({
-          artisanTransferDone: true,
+          artisanTransferDone: settled,
+          artisanTransferPending: !settled,
           transfer: { status: transfer.status, transfer_code: transfer.transfer_code || null },
         });
+        if (!settled) {
+          throw new ApiError(409, 'The dispute payout transfer is processing at the bank; the decision stays pending until it confirms.', 'TRANSFER_PENDING');
+        }
       }
       if (!execution.clientRefundDone) {
         // Split the client amount across funding sources. Legacy executions
@@ -588,7 +615,8 @@ const DisputeService = {
           const mixedFunding = Number(decision.promoDiscountKobo || 0) > 0
             || Number(decision.walletAppliedKobo || 0) > 0
             || Number(execution.guaranteeLevyRetainedKobo || 0) > 0;
-          await PaystackService.refundTransaction({
+          await PaystackService.refundOnce({
+            claimKey: `dispute_${id}_refund`,
             reference: d.paymentReference,
             // Legacy all-cash full refund omits amount (whole transaction);
             // partial/split/mixed refunds send the exact cash kobo.
@@ -685,6 +713,20 @@ const DisputeService = {
     await require('./trust').recomputeQuietly(d.artisanId, 'dispute_resolved');
     Logger.info(`Dispute ${id} ${finalStatus}: artisan ₦${decision.artisanAmount}, client ₦${decision.clientAmount}`);
     return disputeView(id, finalDispute, await contextFor(finalDispute));
+  },
+
+  /** Transfer webhook outcome: record step; admin retries decide to finalize. */
+  async applyTransferOutcome(id, success, transfer = {}) {
+    const { ref, dispute } = await loadDispute(id).catch(() => ({ ref: null, dispute: null }));
+    if (!ref) return { dispute_status: 'not_found' };
+    const execution = {
+      ...(dispute.execution || {}),
+      artisanTransferDone: success,
+      artisanTransferPending: false,
+      transfer: { status: transfer.status || (success ? 'success' : 'failed'), transfer_code: transfer.transfer_code || null },
+    };
+    await ref.update({ execution, updatedAt: now() });
+    return { dispute_status: dispute.status, artisan_transfer_done: success };
   },
 
   /** Evidence file path for an index, after participant/admin check (or signed link). */
