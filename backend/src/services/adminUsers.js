@@ -131,9 +131,23 @@ async function applyInviteOnLogin(decoded) {
     uid: decoded.uid, email, roles, status: 'active',
     invitedBy: snap.data().invitedBy || null, updatedAt: now(),
   }, { merge: true });
+  // Keep the profile role in sync like assignRoles does; without this a
+  // stale token (minted before the claim) resolves as client and the
+  // admin hosts 403 even though claims + adminUsers are correct.
+  await fb.db.collection('users').doc(decoded.uid).set(
+    { uid: decoded.uid, email, role: 'admin', isAdmin: true, adminRoles: roles, updatedAt: now() },
+    { merge: true });
   await ref.delete().catch(() => {});
   await auditAdmin({ uid: snap.data().invitedBy || 'system', email: null }, 'admin_invite_accepted', { targetUid: decoded.uid, roles });
   return roles; // claims take effect on next token refresh; role reported now
 }
 
-module.exports = { listAdmins, assignRoles, revokeAdmin, applyInviteOnLogin, parseRoles };
+/** Active stored roles for a uid (adminUsers doc), [] when none/revoked. */
+async function storedRoles(uid) {
+  if (!uid) return [];
+  const snap = await fb.db.collection('adminUsers').doc(uid).get().catch(() => null);
+  if (!snap?.exists || snap.data().status === 'revoked') return [];
+  return normalizeRoles(snap.data().roles);
+}
+
+module.exports = { listAdmins, assignRoles, revokeAdmin, applyInviteOnLogin, parseRoles, storedRoles };

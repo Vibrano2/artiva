@@ -19,9 +19,19 @@ const referralCodeFrom = (req) => req.body?.referral_code || req.body?.referralC
 const now = () => fb.FieldValue.serverTimestamp();
 const VALID_ROLES = ['client', 'artisan', 'admin'];
 
-/** Role is derived server-side only — never from the request body. */
+/** Role is derived server-side only — never from the request body.
+ * Claims are primary; the adminUsers doc is the fallback for a token
+ * minted before the claim was granted (invite acceptance revokes
+ * refresh tokens, so a restored session can carry a claim-less token
+ * while adminUsers already says super_admin). */
+async function resolveAdminRoles(decoded) {
+  const fromClaims = adminRoles(decoded);
+  if (fromClaims.length) return fromClaims;
+  return AdminUsers.storedRoles(decoded.uid).catch(() => []);
+}
+
 async function deriveRole(decoded) {
-  if (isAnyAdmin(decoded)) return 'admin';
+  if ((await resolveAdminRoles(decoded)).length) return 'admin';
   if (['client', 'artisan'].includes(decoded.role)) return decoded.role; // 'admin' claim alone never suffices
   const [userSnap, profileSnap] = await Promise.all([
     fb.db.collection('users').doc(decoded.uid).get(),
@@ -44,7 +54,7 @@ async function userView(decoded, role) {
     email: u.email || decoded.email || '',
     phone, phone_number: phone,
     role,
-    admin_roles: adminRoles(decoded),
+    admin_roles: role === 'admin' ? await resolveAdminRoles(decoded) : [],
     referral_code: u.referralCode || null,
     language: LanguageService.normalizeLanguage(u.language) || 'en',
   };
@@ -226,6 +236,8 @@ router.patch('/me/language', requireAuth, asyncHandler(async (req, res) => {
 }));
 
 router.get('/me', requireAuth, asyncHandler(async (req, res) => {
+  const invitedRoles = await AdminUsers.applyInviteOnLogin(req.user).catch(() => null);
+  if (invitedRoles) { req.user.admin = true; req.user.adminRoles = invitedRoles; }
   const role = await deriveRole(req.user);
   if (!role) throw new ApiError(403, 'Account setup is incomplete.', 'ACCOUNT_SETUP_INCOMPLETE');
   const user = await userView(req.user, role);

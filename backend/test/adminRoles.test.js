@@ -164,3 +164,30 @@ test('me exposes admin_roles; scoped admin role is admin', async () => {
   assert.equal(r.json.user.role, 'admin');
   assert.deepEqual(r.json.user.admin_roles, ['support']);
 });
+
+test('stale claim-less token resolves admin from adminUsers doc (superadmin 403 regression)', async () => {
+  seed();
+  // Account granted super_admin via invite; profile still says client and
+  // the restored session token was minted before the claim existed.
+  db.seed('adminUsers/client1', { uid: 'client1', email: 'client@example.com', roles: ['super_admin'], status: 'active' });
+  const r = await call('GET', '/api/auth/me', 'tok-client');
+  assert.equal(r.status, 200);
+  assert.equal(r.json.user.role, 'admin');
+  assert.deepEqual(r.json.user.admin_roles, ['super_admin']);
+  // Revoked stored admin does not resolve.
+  db.seed('adminUsers/client1', { uid: 'client1', roles: [], status: 'revoked' });
+  const r2 = await call('GET', '/api/auth/me', 'tok-client');
+  assert.equal(r2.json.user.role, 'client');
+  assert.deepEqual(r2.json.user.admin_roles, []);
+});
+
+test('invite acceptance syncs users profile role to admin', async () => {
+  seed();
+  USERS['tok-invited2'] = { uid: 'inv2', email: 'invited2@example.com' };
+  db.seed('users/inv2', { uid: 'inv2', role: 'client', email: 'invited2@example.com' });
+  db.seed('adminInvites/invited2@example.com', { email: 'invited2@example.com', roles: ['super_admin'], invitedBy: 'super1' });
+  const r = await call('POST', '/api/auth/login', 'tok-invited2', {});
+  assert.equal(r.json.user.role, 'admin');
+  assert.equal(db.store.get('users/inv2').role, 'admin');
+  assert.deepEqual(db.store.get('users/inv2').adminRoles, ['super_admin']);
+});
