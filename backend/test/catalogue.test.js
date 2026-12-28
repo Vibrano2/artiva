@@ -23,7 +23,7 @@ const ARTISAN_IDS = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7'];
 const USERS = {
   'tok-client': { uid: 'client1', email: 'client@example.com' },
   'tok-client2': { uid: 'client2', email: 'other@example.com' },
-  'tok-admin': { uid: 'admin1', email: 'admin@example.com', admin: true },
+  'tok-admin': { uid: 'admin1', email: 'admin@example.com', admin: true, adminRoles: ['super_admin'] },
   ...Object.fromEntries(ARTISAN_IDS.map((id) => [`tok-${id}`, { uid: id }])),
 };
 

@@ -22,7 +22,7 @@ const USERS = {
   'tok-client': { uid: 'client1', email: 'client@example.com' },
   'tok-client2': { uid: 'client2', email: 'other@example.com' },
   'tok-artisan': { uid: 'a1' },
-  'tok-admin': { uid: 'admin1', email: 'admin@example.com', admin: true },
+  'tok-admin': { uid: 'admin1', email: 'admin@example.com', admin: true, adminRoles: ['super_admin'] },
 };
 
 let db; let server; let base;
@@ -391,7 +391,7 @@ test('evidence upload is private and participant-only', async () => {
   removeUpload(data.path);
 
   const form2 = new FormData();
-  form2.append('file', new Blob([Buffer.from([0xff, 0xd8])], { type: 'image/jpeg' }), 'x.jpg');
+  form2.append('file', new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xe0])], { type: 'image/jpeg' }), 'x.jpg');
   const denied = await fetch(`${base}/api/guarantee/evidence/job1`, {
     method: 'POST', headers: { Authorization: 'Bearer tok-client2' }, body: form2,
   });

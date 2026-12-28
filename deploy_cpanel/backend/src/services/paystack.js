@@ -8,6 +8,9 @@ const PAYSTACK_BASE_URL = 'https://api.paystack.co';
 
 function getSecretKey() { return process.env.PAYSTACK_SECRET_KEY || ''; }
 function hasKey() { return Boolean(getSecretKey()); }
+/** True only with live keys (sk_live_/rk_live_). Demo checkout is blocked
+ * in live mode so demo data can never take real money. */
+function isLiveMode() { return /^(sk|rk)_live_/.test(getSecretKey()); }
 
 function requireKey() {
   const key = getSecretKey();
@@ -47,7 +50,7 @@ async function call(fn, label) {
 }
 
 const PaystackService = {
-  hasKey,
+  hasKey, isLiveMode,
 
   async initializePayment({ email, amountInKobo, reference, metadata, callbackUrl, plan }) {
     const data = await call((c) => c.post('/transaction/initialize', {

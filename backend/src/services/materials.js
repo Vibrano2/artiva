@@ -1105,6 +1105,9 @@ async function approveAndPay(orderId, clientUid, body = {}) {
   if (!['pending_approval', 'awaiting_payment'].includes(loaded.status)) {
     throw new ApiError(409, `Materials order is ${loaded.status}; it cannot be approved or paid.`, 'ORDER_NOT_PAYABLE');
   }
+  if (PaystackService.isLiveMode() && (loaded.demoSimulation === true || loaded.demo_simulation === true || (loaded.lines || []).some((l) => l.supplierIsDemo === true || l.supplier_is_demo === true))) {
+    throw new ApiError(409, 'Demo materials orders cannot take real payments. Demo checkout is available in test mode only.', 'DEMO_PAYMENT_BLOCKED_LIVE');
+  }
   const { job } = await loadJob(loaded.jobId);
   assertNotDisputeFrozen(job, 'paying for materials');
   if (!ACTIVE_JOB_STATUSES.includes(job.status)) {
@@ -1261,6 +1264,9 @@ async function markPaymentPaid(reference, paystackTx) {
   }
   if (paystackTx.currency !== 'NGN') {
     throw new ApiError(400, `Unexpected currency ${paystackTx.currency}`, 'CURRENCY_MISMATCH');
+  }
+  if (paystackTx.reference && paystackTx.reference !== reference) {
+    throw new ApiError(400, 'Paystack reference does not match this checkout.', 'REFERENCE_MISMATCH');
   }
   const paySnap = await fb.db.collection('materialsPayments').doc(reference).get();
   if (!paySnap.exists) throw new ApiError(404, 'Materials payment reference not found', 'PAYMENT_NOT_FOUND');

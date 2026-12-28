@@ -86,6 +86,10 @@ router.post('/', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
   if (isPilot && !req.user.email) {
     throw new ApiError(403, 'Sign in with email or Google before pilot artisan registration.', 'PILOT_EMAIL_REQUIRED');
   }
+  if (isPilot && req.user.email_verified !== true
+    && req.user.firebase?.sign_in_provider !== 'google.com') {
+    throw new ApiError(403, 'Verify your email before pilot artisan registration. Check your inbox for the verification link, then sign in again.', 'PILOT_EMAIL_NOT_VERIFIED');
+  }
   if (isPilot && pilotPhone.replace(/\D/g, '').length < 10) {
     throw new ApiError(400, 'A contact phone number is required for manual pilot verification.', 'PILOT_PHONE_REQUIRED');
   }
@@ -234,8 +238,18 @@ router.get('/me/trust', requireAuth, asyncHandler(async (req, res) => {
   });
 }));
 
+async function assertPublicArtisan(req, uid) {
+  const doc = await fb.db.collection('artisanProfiles').doc(uid).get();
+  if (!doc.exists) throw new ApiError(404, 'Artisan profile not found');
+  const data = doc.data();
+  const ownOrAdmin = req.user && (req.user.uid === uid || hasAdminRole(req.user, 'support'));
+  if (!ownOrAdmin && !isListableArtisan(data)) throw new ApiError(404, 'Artisan profile not found');
+  return doc;
+}
+
 router.get('/:uid/reviews', optionalAuth, asyncHandler(async (req, res) => {
   const { uid } = req.params;
+  await assertPublicArtisan(req, uid);
   const snap = await fb.db.collection('ratings').where('artisanId', '==', uid).get();
   const reviews = snap.docs.map((d) => {
     const r = d.data();
@@ -286,8 +300,7 @@ router.get('/:uid/dashboard', requireAuth, asyncHandler(async (req, res) => {
 
 router.get('/:uid', optionalAuth, asyncHandler(async (req, res) => {
   const { uid } = req.params;
-  const doc = await fb.db.collection('artisanProfiles').doc(uid).get();
-  if (!doc.exists) throw new ApiError(404, 'Artisan profile not found');
+  const doc = await assertPublicArtisan(req, uid);
   const view = publicArtisan(uid, doc.data());
   view.is_favorite = req.user
     ? (await FavoritesService.favoriteIds(req.user.uid).catch(() => [])).includes(uid)
@@ -316,6 +329,7 @@ router.patch('/me', requireAuth, asyncHandler(async (req, res) => {
   const update = { updatedAt: now() };
   if (body.is_available !== undefined || body.available !== undefined) {
     const v = Boolean(body.is_available ?? body.available);
+    if (v && snap.data().suspended === true) throw new ApiError(409, 'Suspended artisans cannot set themselves available.', 'ARTISAN_SUSPENDED');
     update.is_available = v; update.available = v;
   }
   if (body.tagline !== undefined) update.tagline = String(body.tagline).trim().slice(0, 300);
@@ -368,7 +382,11 @@ router.patch('/:uid/availability', requireAuth, asyncHandler(async (req, res) =>
   if (req.user.uid !== uid && !isAdminUser(req.user)) throw new ApiError(403, 'You can only update your own availability');
   const value = Boolean(req.body.is_available ?? req.body.available);
   const ref = fb.db.collection('artisanProfiles').doc(uid);
-  if (!(await ref.get()).exists) throw new ApiError(404, 'Artisan profile not found');
+  const snap = await ref.get();
+  if (!snap.exists) throw new ApiError(404, 'Artisan profile not found');
+  if (value && snap.data().suspended === true && !isAdminUser(req.user)) {
+    throw new ApiError(409, 'Suspended artisans cannot set themselves available.', 'ARTISAN_SUSPENDED');
+  }
   await ref.update({ is_available: value, available: value, updatedAt: now() });
   return res.json({ success: true, message: `Availability updated to ${value}`, data: { is_available: value, available: value } });
 }));
@@ -390,9 +408,8 @@ router.post('/bank-account', requireAuth, asyncHandler(async (req, res) => {
 }));
 
 /** Public work photo by index (marketing image; ID docs stay private). */
-router.get('/:uid/work-photos/:index', asyncHandler(async (req, res) => {
-  const snap = await fb.db.collection('artisanProfiles').doc(req.params.uid).get();
-  if (!snap.exists) throw new ApiError(404, 'Artisan not found', 'ARTISAN_NOT_FOUND');
+router.get('/:uid/work-photos/:index', optionalAuth, asyncHandler(async (req, res) => {
+  const snap = await assertPublicArtisan(req, req.params.uid).catch(() => { throw new ApiError(404, 'Artisan not found', 'ARTISAN_NOT_FOUND'); });
   const photos = snap.data().work_photos || snap.data().workPhotos || [];
   return serveUpload(res, photos[Number(req.params.index)], ['artisan-photos']);
 }));

@@ -13,7 +13,7 @@ const PublicProfiles = require('../src/services/publicProfiles');
 
 const USERS = {
   'tok-client': { uid: 'client1', email: 'client@example.com' },
-  'tok-admin': { uid: 'admin1', email: 'admin@example.com', admin: true },
+  'tok-admin': { uid: 'admin1', email: 'admin@example.com', admin: true, adminRoles: ['super_admin'] },
   'tok-a1': { uid: 'a1' },
   'tok-a2': { uid: 'a2' },
   'tok-a3': { uid: 'a3' },

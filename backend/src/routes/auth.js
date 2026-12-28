@@ -38,7 +38,7 @@ async function deriveRole(decoded) {
     fb.db.collection('artisanProfiles').doc(decoded.uid).get(),
   ]);
   const stored = userSnap.exists ? userSnap.data().role : null;
-  if (VALID_ROLES.includes(stored)) return stored;
+  if (['client', 'artisan'].includes(stored)) return stored; // stored 'admin' without roles grants nothing
   if (profileSnap.exists) return 'artisan';
   return null;
 }

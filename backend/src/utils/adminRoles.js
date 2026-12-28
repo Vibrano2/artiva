@@ -18,7 +18,7 @@ function adminRoles(user) {
   if (!user || !user.uid) return [];
   if (process.env.ADMIN_UID && user.uid === process.env.ADMIN_UID) return ['super_admin'];
   if (user.admin !== true) return [];
-  if (user.adminRoles === undefined || user.adminRoles === null) return ['super_admin']; // legacy claim
+  if (user.adminRoles === undefined || user.adminRoles === null) return []; // legacy admin:true alone grants nothing; roles must be explicit
   return normalizeRoles(user.adminRoles);
 }
 

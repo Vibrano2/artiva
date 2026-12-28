@@ -17,7 +17,7 @@ const Trust = require('../src/services/trust');
 const { AdminAnalyticsService } = require('../src/services/adminAnalytics');
 
 const USERS = {
-  'tok-admin': { uid: 'admin1', email: 'admin@example.com', admin: true },
+  'tok-admin': { uid: 'admin1', email: 'admin@example.com', admin: true, adminRoles: ['super_admin'] },
   'tok-artisan': { uid: 'artisan1' },
   'tok-artisan2': { uid: 'artisan2' },
   'tok-client': { uid: 'client1' },

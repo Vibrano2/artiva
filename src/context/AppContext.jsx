@@ -235,7 +235,7 @@ export function AppProvider({ children }) {
       // whenever their last visit was over 30 minutes ago. The timer
       // below still enforces 30 minutes of inactivity while signed in.
       resetTimer();
-      const events = ['mousedown', 'keydown', 'scroll', 'touchstart'];
+      const events = ['mousedown', 'keydown', 'touchstart']; // scroll alone is not activity (audit Medium)
       const handleActivity = () => resetTimer();
       events.forEach(event => document.addEventListener(event, handleActivity, { passive: true }));
       

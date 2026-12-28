@@ -305,7 +305,7 @@ test('admin cannot decide a dispute on their own job; queue oldest first', async
 
 test('evidence: participant upload, signed link, stranger blocked; respond flow', async () => {
   seedBase();
-  const png = new Blob([Buffer.from([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' });
+  const png = new Blob([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], { type: 'image/png' });
   const upload = async (token) => {
     const form = new FormData();
     form.append('file', png, 'evidence.png');

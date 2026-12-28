@@ -268,7 +268,7 @@ async function translateMessage(req, res, jobId, messageId) {
 
 /** Frontend contract: /api/chat/job/:jobId with { content }. */
 router.get('/job/:jobId', requireAuth, asyncHandler((req, res) => listMessages(req, res, req.params.jobId)));
-router.post('/job/:jobId', requireAuth, asyncHandler((req, res) => sendMessage(req, res, req.params.jobId)));
+router.post('/job/:jobId', requireAuth, require('../middleware/security').chatLimiter, asyncHandler((req, res) => sendMessage(req, res, req.params.jobId)));
 router.post('/job/:jobId/voice', requireAuth, uploadVoice(),
   asyncHandler((req, res) => sendVoiceMessage(req, res, req.params.jobId)));
 router.get('/job/:jobId/messages/:messageId/voice',
@@ -295,6 +295,6 @@ router.get('/translation/status', requireAuth, asyncHandler(async (req, res) => 
 
 /** Legacy paths kept, same participant checks. */
 router.get('/:jobId/messages', requireAuth, asyncHandler((req, res) => listMessages(req, res, req.params.jobId)));
-router.post('/:jobId/messages', requireAuth, asyncHandler((req, res) => sendMessage(req, res, req.params.jobId)));
+router.post('/:jobId/messages', requireAuth, require('../middleware/security').chatLimiter, asyncHandler((req, res) => sendMessage(req, res, req.params.jobId)));
 
 module.exports = router;

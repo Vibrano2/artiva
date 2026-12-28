@@ -55,7 +55,7 @@ async function storeMatches(jobId, job, matches) {
   return stored;
 }
 
-router.post('/', requireAuth, asyncHandler(async (req, res) => {
+router.post('/', requireAuth, require('../middleware/security').jobCreateLimiter, asyncHandler(async (req, res) => {
   await Safety.assertNotSuspended(req.user.uid);
   const body = req.body || {};
   const trade = String(body.trade_needed || body.trade || '').trim();

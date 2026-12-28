@@ -29,7 +29,23 @@ const limiter = (windowMs, max, code) => rateLimit({
   message: { success: false, status: 429, error: 'Too many requests, please try again later.', message: 'Too many requests, please try again later.', code },
 });
 
-const apiLimiter = limiter(15 * 60 * 1000, 300, 'RATE_LIMIT_EXCEEDED');
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false,
+  // Paystack webhooks are signature-verified and must never 429 on a burst
+  // or shared NAT; the HMAC check is the gate there.
+  skip: (req) => /\/webhook$/.test(req.path || ''),
+  message: { success: false, status: 429, error: 'Too many requests, please try again later.', message: 'Too many requests, please try again later.', code: 'RATE_LIMIT_EXCEEDED' },
+});
+const userLimiter = (max, code, label) => rateLimit({
+  windowMs: 60 * 60 * 1000, max, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: (req) => `${ipKeyGenerator(req.ip)}:${req.user?.uid || 'anon'}`,
+  message: { success: false, status: 429, error: `Too many ${label}, please try again later.`, message: `Too many ${label}, please try again later.`, code },
+});
+const paymentLimiter = userLimiter(30, 'PAYMENT_RATE_LIMIT_EXCEEDED', 'payment attempts');
+const uploadLimiter = userLimiter(30, 'UPLOAD_RATE_LIMIT_EXCEEDED', 'uploads');
+const chatLimiter = userLimiter(300, 'CHAT_RATE_LIMIT_EXCEEDED', 'messages');
+const jobCreateLimiter = userLimiter(30, 'JOB_RATE_LIMIT_EXCEEDED', 'job posts');
+const resolveLimiter = userLimiter(10, 'RESOLVE_RATE_LIMIT_EXCEEDED', 'bank account lookups');
 const otpLimiter = limiter(60 * 60 * 1000, 10, 'OTP_RATE_LIMIT_EXCEEDED');
 const authLimiter = limiter(15 * 60 * 1000, 30, 'AUTH_RATE_LIMIT_EXCEEDED');
 // Quote submit/edit: 30/hour per IP+uid (runs after requireAuth, so uid set).
@@ -161,6 +177,6 @@ module.exports = {
   helmetMiddleware,
   corsMiddleware, apiLimiter, otpLimiter, authLimiter, quoteLimiter,
   shareLinkLimiter, sosLimiter, supportGuestLimiter, profileLimiter,
-  unsubscribeLimiter, pushLimiter, requestId, requireCronOrAdmin, allowedOrigins,
+  unsubscribeLimiter, pushLimiter, paymentLimiter, uploadLimiter, chatLimiter, jobCreateLimiter, resolveLimiter, requestId, requireCronOrAdmin, allowedOrigins,
   httpsRedirect, trustProxySetting, limiter,
 };

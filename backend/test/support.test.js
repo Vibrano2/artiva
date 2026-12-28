@@ -15,7 +15,7 @@ const Notifications = require('../src/services/notifications');
 const Support = require('../src/services/support');
 
 const USERS = {
-  'tok-admin': { uid: 'admin1', email: 'admin@example.com', admin: true },
+  'tok-admin': { uid: 'admin1', email: 'admin@example.com', admin: true, adminRoles: ['super_admin'] },
   'tok-client': { uid: 'client1', email: 'client@example.com' },
   'tok-client2': { uid: 'client2', email: 'other@example.com' },
   'tok-artisan': { uid: 'artisan1' },

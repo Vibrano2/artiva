@@ -13,6 +13,7 @@ const { asyncHandler } = require('../utils/errors');
  * deliverability/legal consequences, not a read.
  */
 const campaignAdmin = requireRole('finance', 'support');
+const campaignSender = requireRole('finance'); // queue/process = actual send: finance/super only, support drafts only
 
 router.get('/', campaignAdmin, asyncHandler(async (req, res) => {
   const campaigns = await Campaigns.listCampaigns();
@@ -45,12 +46,12 @@ router.post('/:id/test-send', campaignAdmin, asyncHandler(async (req, res) => {
   return res.json({ success: true, data: await Campaigns.testSend(req.user, req.params.id) });
 }));
 
-router.post('/:id/queue', campaignAdmin, asyncHandler(async (req, res) => {
+router.post('/:id/queue', campaignSender, asyncHandler(async (req, res) => {
   return res.json({ success: true, data: await Campaigns.queueCampaign(req.user, req.params.id) });
 }));
 
 /** Process one rate-limited batch now (cron also processes every minute). */
-router.post('/:id/process', campaignAdmin, asyncHandler(async (req, res) => {
+router.post('/:id/process', campaignSender, asyncHandler(async (req, res) => {
   const result = await Campaigns.processQueue({ campaignId: req.params.id });
   await auditAdmin(req.user, 'email_campaign_process', { campaignId: req.params.id, ...result });
   return res.json({ success: true, data: result });

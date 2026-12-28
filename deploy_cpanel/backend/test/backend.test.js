@@ -455,14 +455,14 @@ test('job create validation + banks/resolve shapes', async () => {
   const banks = await call('GET', '/api/payments/banks', { token: 'tok-client' });
   assert.equal(banks.json.data.banks[0].code, '001');
   const resolved = await call('POST', '/api/payments/resolve-account', {
-    token: 'tok-client', body: { account_number: '0123456789', bank_code: '001' },
+    token: 'tok-artisan', body: { account_number: '0123456789', bank_code: '001' },
   });
   assert.equal(resolved.json.data.account_name, 'Resolved Name');
 });
 
 test('uploads: proforma invoice, work photo, ID document are owner-only private files', async () => {
   seedBase(); seedJob();
-  const png = new Blob([Buffer.from([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' });
+  const png = new Blob([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], { type: 'image/png' });
   const upload = async (path, token) => {
     const form = new FormData();
     form.append('file', png, 'x.png');

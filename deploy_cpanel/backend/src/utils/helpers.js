@@ -28,7 +28,13 @@ function workPhotoUrls(id, d = {}) {
 function publicArtisan(id, d = {}) {
   const first = d.first_name || d.firstName || (d.name ? String(d.name).split(' ')[0] : '');
   const last = d.last_name || d.lastName || (d.name ? String(d.name).split(' ').slice(1).join(' ') : '');
-  const location = d.location_details || d.location || null;
+  const rawLocation = d.location_details || d.location || null;
+  // Public location is area/city/state only: never street address, GPS or
+  // free-form contact details an artisan may have typed into the field.
+  const location = rawLocation && typeof rawLocation === 'object'
+    ? Object.fromEntries(['area', 'city', 'state', 'lga'].filter((k) => rawLocation[k]).map((k) => [k, String(rawLocation[k]).slice(0, 80)]))
+    : (typeof rawLocation === 'string' ? rawLocation.replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '').replace(/\+?\d[\d\s-]{7,}\d/g, '').trim().slice(0, 120) || null : null);
+  const tagline = String(d.tagline || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '').replace(/\+?\d[\d\s-]{7,}\d/g, '').trim().slice(0, 300);
   const available = d.is_available ?? d.available ?? false;
   // Demo artisans (owner testing only, docs/DEMO_DATA.md) are never shown
   // as verified and carry no ratings, completed jobs or trust badges,
@@ -42,7 +48,7 @@ function publicArtisan(id, d = {}) {
     trade: d.trade || '',
     services: Array.isArray(d.services) ? d.services : (Array.isArray(d.skills) ? d.skills : []),
     skills: Array.isArray(d.skills) ? d.skills : (Array.isArray(d.services) ? d.services : []),
-    tagline: d.tagline || '',
+    tagline,
     experience_years: isDemo ? 0 : Number(d.experience_years ?? d.experienceYears ?? 0),
     experienceYears: isDemo ? 0 : Number(d.experience_years ?? d.experienceYears ?? 0),
     is_demo: isDemo, isDemo,
@@ -75,8 +81,6 @@ function publicArtisan(id, d = {}) {
       const entitled = require('../services/artivaPro').profileProEntitled(d);
       return { is_pro: entitled, plan: entitled ? 'pro' : 'free' };
     })(),
-    priority_score: Number(d.priority_score ?? d.priorityScore ?? 0),
-    no_response_flags: Number(d.no_response_flags ?? 0),
     created_at: toIso(d.createdAt || d.created_at),
   };
 }
@@ -89,6 +93,7 @@ function isDemoArtisan(d = {}) {
 }
 
 function isListableArtisan(d = {}) {
+  if (d.suspended === true) return false;
   return Boolean(d.isVerified || d.verified || isDemoArtisan(d));
 }
 

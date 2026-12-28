@@ -1,6 +1,6 @@
 const fb = require('../config/firebase');
 const { ApiError } = require('../utils/errors');
-const { publicArtisan, toIso } = require('../utils/helpers');
+const { publicArtisan, toIso, isListableArtisan } = require('../utils/helpers');
 
 /**
  * Client favorites: one doc per (client, artisan) at
@@ -30,7 +30,9 @@ async function addFavorite(clientUid, artisanId) {
   }
   await assertClient(clientUid);
   const profileSnap = await fb.db.collection('artisanProfiles').doc(artisanId).get();
-  if (!profileSnap.exists) throw new ApiError(404, 'Artisan not found', 'ARTISAN_NOT_FOUND');
+  if (!profileSnap.exists || !isListableArtisan(profileSnap.data())) {
+    throw new ApiError(404, 'Artisan not found', 'ARTISAN_NOT_FOUND');
+  }
   const ref = fb.db.collection('favorites').doc(favoriteId(clientUid, artisanId));
   const existing = await ref.get();
   if (!existing.exists) {
@@ -64,7 +66,7 @@ async function listFavorites(clientUid) {
   const favorites = snap.docs.map((d) => d.data());
   const rows = await Promise.all(favorites.map(async (fav) => {
     const profileSnap = await fb.db.collection('artisanProfiles').doc(fav.artisanId).get();
-    if (!profileSnap.exists) return null; // artisan profile deleted; skip honestly
+    if (!profileSnap.exists || !isListableArtisan(profileSnap.data())) return null; // deleted/unverified/suspended: skip
     return {
       ...publicArtisan(fav.artisanId, profileSnap.data()),
       is_favorite: true,

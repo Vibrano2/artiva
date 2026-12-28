@@ -13,7 +13,7 @@ const Trust = require('../src/services/trust');
 const { MatchingService } = require('../src/services/matching');
 
 const USERS = {
-  'tok-admin': { uid: 'admin1', email: 'admin@example.com', admin: true },
+  'tok-admin': { uid: 'admin1', email: 'admin@example.com', admin: true, adminRoles: ['super_admin'] },
   'tok-client': { uid: 'client1', email: 'client@example.com' },
   'tok-trusted1': { uid: 'trusted1' },
   'tok-plain1': { uid: 'plain1' },

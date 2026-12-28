@@ -8,7 +8,7 @@ const fb = require('../src/config/firebase');
 const { FakeDb, FakeFieldValue, makeFakeAuth } = require('./fakeFirestore');
 
 const USERS = {
-  'tok-pilot': { uid: 'pilot1', email: 'pilot@example.com' },
+  'tok-pilot': { uid: 'pilot1', email: 'pilot@example.com', email_verified: true },
   'tok-admin': { uid: 'admin1', email: 'admin@example.com' },
   'tok-client': { uid: 'client1', email: 'client@example.com' },
 };

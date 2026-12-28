@@ -23,7 +23,7 @@ const Notifications = require('../src/services/notifications');
 const { UPLOAD_ROOT } = require('../src/middleware/upload');
 
 const USERS = {
-  'tok-admin': { uid: 'admin1', email: 'admin@example.com', admin: true },
+  'tok-admin': { uid: 'admin1', email: 'admin@example.com', admin: true, adminRoles: ['super_admin'] },
   'tok-client': { uid: 'client1', email: 'client@example.com' },
   'tok-artisan': { uid: 'artisan1' },
   'tok-stranger': { uid: 'stranger1' },
@@ -146,7 +146,7 @@ test('voice note: webm/ogg/m4a upload, message type + duration, signed URL, list
   assert.equal(msg.voice.duration_seconds, 12.3);
   assert.equal(msg.voice.mime_type, 'audio/webm');
   assert.equal(msg.voice.size_bytes, WEBM.length);
-  assert.match(msg.voice.url, /^\/api\/chat\/job\/job1\/messages\/.+\/voice\?exp=\d+&sig=[a-f0-9]+$/);
+  assert.match(msg.voice.url, /^\/api\/chat\/job\/job1\/messages\/.+\/voice\?exp=\d+&iat=\d+&sig=[a-f0-9]+$/);
   assert.equal(voiceFiles().length, beforeFiles.length + 1);
   // Artisan first contact clears the no-response deadline, like text.
   assert.equal(db.get('jobs/job1').noResponseDeadline, undefined);
@@ -185,7 +185,7 @@ test('voice validation: mime allowlist, container sniff, duration cap, 5MB cap, 
   // Declared webm but the bytes are not a webm container.
   res = await uploadVoice('tok-client', { bytes: Buffer.from('not audio at all........') });
   assert.equal(res.status, 400);
-  assert.equal(res.json.code, 'INVALID_AUDIO');
+  assert.equal(res.json.code, 'INVALID_FILE_CONTENT');
 
   res = await uploadVoice('tok-client', { duration: 121 });
   assert.equal(res.status, 400);

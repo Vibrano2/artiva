@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const fb = require('../config/firebase');
 const { requireAdmin, requireRole } = require('../middleware/auth');
-const { hasAdminRole } = require('../utils/adminRoles');
+const { hasAdminRole, isSuperAdmin } = require('../utils/adminRoles');
 const AdminUsers = require('../services/adminUsers');
 const { MatchingService } = require('../services/matching');
 const { ProformaService } = require('../services/proforma');
@@ -113,7 +113,8 @@ router.get('/verification-queue', asyncHandler(async (req, res) => {
       ...publicArtisan(doc.id, doc.data()),
       phone: priv.phone || null,
       verification: {
-        nin: priv.nin || '',
+        nin: isSuperAdmin(req.user) ? (priv.nin || '') : (priv.nin ? `*******${String(priv.nin).slice(-4)}` : ''),
+        nin_masked: !isSuperAdmin(req.user),
         // ID documents are private; admins get a short-lived signed link.
         id_document_url: (priv.idDocumentPath || priv.id_document_path)
           ? signFilePath(`/api/admin/artisans/${doc.id}/id-document`)

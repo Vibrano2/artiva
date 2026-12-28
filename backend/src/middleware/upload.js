@@ -35,15 +35,32 @@ function makeUploader(kind, allowedTypes, maxBytes = 5 * 1024 * 1024) {
       cb(null, true);
     },
   });
-  return (req, res, next) => upload.single('file')(req, res, (err) => {
+  const sniff = (absPath, mimetype) => {
+    let head; try { const fd = fs.openSync(absPath, 'r'); head = Buffer.alloc(16); const n = fs.readSync(fd, head, 0, 16, 0); fs.closeSync(fd); head = head.subarray(0, n); } catch { return false; }
+    const mime = baseMime(mimetype);
+    if (mime === 'image/jpeg') return head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+    if (mime === 'image/png') return head.subarray(0, 8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]));
+    if (mime === 'image/webp') return head.subarray(0,4).toString('latin1') === 'RIFF' && head.subarray(8,12).toString('latin1') === 'WEBP';
+    if (mime === 'application/pdf') return head.subarray(0,5).toString('latin1') === '%PDF-';
+    return audioContainerMatches(absPath, mimetype);
+  };
+  const { uploadLimiter } = require('./security');
+  return (req, res, next) => uploadLimiter(req, res, (limitErr) => {
+    if (limitErr) return next(limitErr);
+    upload.single('file')(req, res, (err) => {
     if (err) {
       if (err instanceof ApiError) return next(err);
       if (err.code === 'LIMIT_FILE_SIZE') return next(new ApiError(413, `File exceeds ${Math.round(maxBytes / 1024 / 1024)}MB limit`, 'FILE_TOO_LARGE'));
       return next(new ApiError(400, err.message || 'Upload failed', 'UPLOAD_FAILED'));
     }
     if (!req.file) return next(new ApiError(400, 'A file is required (form field "file")', 'FILE_REQUIRED'));
+    if (!sniff(req.file.path, req.file.mimetype)) {
+      try { fs.unlinkSync(req.file.path); } catch { /* gone */ }
+      return next(new ApiError(400, 'File content does not match its declared type.', 'INVALID_FILE_CONTENT'));
+    }
     req.uploadPath = `uploads/${kind}/${req.file.filename}`;
     next();
+    });
   });
 }
 

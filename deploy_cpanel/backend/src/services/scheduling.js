@@ -395,6 +395,7 @@ async function createPlan(clientUid, body = {}) {
   if (!(profile.isVerified || profile.verified)) {
     throw new ApiError(409, 'This artisan is not verified yet.', 'ARTISAN_NOT_VERIFIED');
   }
+  if (profile.suspended === true) throw new ApiError(409, 'This artisan is currently suspended.', 'ARTISAN_SUSPENDED');
   let sourceJob = null;
   const sourceJobId = body.source_job_id || body.sourceJobId || null;
   if (sourceJobId) {
@@ -467,6 +468,7 @@ async function respondToPlan(planId, artisanUid, accept) {
   if (!(profile.isVerified || profile.verified)) {
     throw new ApiError(409, 'You must be verified to accept a recurring plan.', 'ARTISAN_NOT_VERIFIED');
   }
+  if (profile.suspended === true) throw new ApiError(409, 'Suspended artisans cannot accept recurring plans.', 'ARTISAN_SUSPENDED');
   const next = nextOccurrence(plan, { todayStr: lagosDateStr(new Date()) });
   if (!next) throw new ApiError(409, 'This plan has no future occurrences left.', 'PLAN_EXHAUSTED');
   await assertArtisanSlot(artisanUid, localToUtc(next.dateStr, plan.timeLocal), plan.durationMinutes || 120);

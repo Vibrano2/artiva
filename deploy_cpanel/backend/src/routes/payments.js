@@ -7,10 +7,11 @@ const { PaystackService } = require('../services/paystack');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 const { hasAdminRole } = require('../utils/helpers');
+const { paymentLimiter, resolveLimiter } = require('../middleware/security');
 const isAdminUser = (u) => hasAdminRole(u, 'finance', 'disputes');
 
 /** Frontend sends { match_id }; response fields are top-level per paymentService. */
-router.post('/initialize', requireAuth, asyncHandler(async (req, res) => {
+router.post('/initialize', requireAuth, paymentLimiter, asyncHandler(async (req, res) => {
   const matchId = req.body.match_id || req.body.matchId;
   const jobId = req.body.job_id || req.body.jobId;
   if (!matchId && !jobId) throw new ApiError(400, 'match_id is required');
@@ -46,11 +47,17 @@ router.get('/banks', requireAuth, asyncHandler(async (req, res) => {
   return res.json({ success: true, data: { banks } });
 }));
 
-router.post('/resolve-account', requireAuth, asyncHandler(async (req, res) => {
+router.post('/resolve-account', requireAuth, resolveLimiter, asyncHandler(async (req, res) => {
   const accountNumber = String(req.body.account_number || req.body.accountNumber || '').trim();
   const bankCode = String(req.body.bank_code || req.body.bankCode || '').trim();
   if (!/^\d{10}$/.test(accountNumber)) throw new ApiError(400, 'account_number must be 10 digits');
   if (!bankCode) throw new ApiError(400, 'bank_code is required');
+  // Bank-name resolve is an oracle for arbitrary accounts: only artisans
+  // registering payout details (or admins) may use it, rate-limited above.
+  const profileSnap = await fb.db.collection('artisanProfiles').doc(req.user.uid).get();
+  if (!profileSnap.exists && !hasAdminRole(req.user, 'finance', 'support')) {
+    throw new ApiError(403, 'Bank account lookup is only available to registered artisans.', 'ARTISAN_ONLY');
+  }
   const resolved = await PaystackService.resolveAccount({ accountNumber, bankCode });
   return res.json({
     success: true,

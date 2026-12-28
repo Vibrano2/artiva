@@ -12,7 +12,7 @@ const { FakeDb, FakeFieldValue, makeFakeAuth } = require('./fakeFirestore');
 const roleUser = (uid, roles) => ({ uid, email: `${uid}@example.com`, admin: true, adminRoles: roles });
 const USERS = {
   'tok-super': roleUser('super1', ['super_admin']),
-  'tok-legacy': { uid: 'legacy1', email: 'legacy@example.com', admin: true }, // no adminRoles = super
+  'tok-legacy': { uid: 'legacy1', email: 'legacy@example.com', admin: true }, // no adminRoles = no admin access (audit Medium fix)
   'tok-support': roleUser('sup1', ['support']),
   'tok-disputes': roleUser('dis1', ['disputes']),
   'tok-finance': roleUser('fin1', ['finance']),
@@ -85,9 +85,10 @@ test('role matrix: each scope reaches only its sections', async () => {
   assert.equal((await call('GET', '/api/admin/support', null)).status, 401);
 });
 
-test('super + legacy claim pass all; analytics is read-only', async () => {
+test('super passes all; legacy admin:true alone grants nothing; analytics is read-only', async () => {
   seed();
-  for (const tok of ['tok-super', 'tok-legacy']) {
+  assert.equal((await call('GET', '/api/admin/admins', 'tok-legacy')).status, 403);
+  for (const tok of ['tok-super']) {
     assert.equal((await call('GET', '/api/admin/support', tok)).status, 200);
     assert.equal((await call('GET', '/api/admin/promos', tok)).status, 200);
     assert.equal((await call('GET', '/api/admin/admins', tok)).status, 200);

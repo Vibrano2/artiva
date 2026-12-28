@@ -265,6 +265,9 @@ const EscrowService = {
       const loaded = await this._loadPayableJob({ matchId, jobId, clientUid });
       jobId = loaded.jobId;
       const { jobRef, job, jobValue } = loaded;
+      if (PaystackService.isLiveMode() && (job.demoArtisan === true || job.demo_artisan === true)) {
+        throw new ApiError(409, 'Demo artisans cannot take real payments. Demo checkout is available in test mode only.', 'DEMO_PAYMENT_BLOCKED_LIVE');
+      }
       const terms = await ArtivaPro.commissionForArtisan(job.artisanId);
       // Levy snapshot is frozen here: it is part of the amount charged, so
       // confirmation must settle on exactly these terms even if env changes.
@@ -610,6 +613,9 @@ const EscrowService = {
       throw new ApiError(400, 'Paystack transaction is not successful.', 'PAYMENT_NOT_SUCCESSFUL');
     }
     if (paystackTx.currency !== 'NGN') throw new ApiError(400, `Unexpected currency ${paystackTx.currency}`, 'CURRENCY_MISMATCH');
+    if (paystackTx.reference && paystackTx.reference !== reference) {
+      throw new ApiError(400, 'Paystack reference does not match this checkout.', 'REFERENCE_MISMATCH');
+    }
     const paySnap = await fb.db.collection('payments').doc(reference).get();
     if (!paySnap.exists) throw new ApiError(404, 'Payment reference not found', 'PAYMENT_NOT_FOUND');
     const payment = paySnap.data();

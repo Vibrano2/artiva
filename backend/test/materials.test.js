@@ -23,7 +23,7 @@ const USERS = {
   'tok-client2': { uid: 'client2', email: 'other@example.com' },
   'tok-artisan': { uid: 'a1' },
   'tok-artisan2': { uid: 'a2' },
-  'tok-admin': { uid: 'admin1', email: 'admin@example.com', admin: true },
+  'tok-admin': { uid: 'admin1', email: 'admin@example.com', admin: true, adminRoles: ['super_admin'] },
 };
 
 let db; let server; let base;
