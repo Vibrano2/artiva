@@ -1,14 +1,15 @@
 process.env.NODE_ENV = 'test';
 process.env.FRONTEND_URL = 'https://artiva.example';
 
-const { test, beforeEach } = require('node:test');
+const { test, beforeEach, before, after } = require('node:test');
+const express = require('express');
 const assert = require('node:assert/strict');
 
 const fb = require('../src/config/firebase');
 const { FakeDb, FakeFieldValue, makeFakeAuth } = require('./fakeFirestore');
 const Catalogue = require('../src/services/catalogue');
 const Materials = require('../src/services/materials');
-const { publicArtisan, isListableArtisan } = require('../src/utils/helpers');
+const { publicArtisan, isListableArtisan, isSelectableArtisan } = require('../src/utils/helpers');
 
 let db;
 
@@ -125,4 +126,72 @@ test('public artisan list includes demo, excludes unverified real artisans', () 
   assert.equal(isListableArtisan({ verified: true }), true);
   assert.equal(isListableArtisan({ isVerified: false, verified: false }), false);
   assert.equal(isListableArtisan({}), false);
+});
+
+
+// Select-artisan route: demo allowed for payment testing, unverified real blocked.
+let server; let base;
+before(async () => {
+  const app = express();
+  app.use(express.json());
+  app.use('/api/jobs', require('../src/routes/jobs'));
+  app.use((err, req, res, _next) => res.status(err.status || 500).json({
+    success: false, error: err.message, code: err.code,
+  }));
+  server = app.listen(0);
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+after(() => server.close());
+
+async function selectArtisan(jobId, artisanId) {
+  const res = await fetch(`${base}/api/jobs/${jobId}/select-artisan`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok-client' },
+    body: JSON.stringify({ artisan_id: artisanId }),
+  });
+  return { status: res.status, json: await res.json() };
+}
+
+test('client can select demo artisan for payment testing, job stamped demo', async () => {
+  fb._setForTests({
+    db, FieldValue: FakeFieldValue,
+    auth: makeFakeAuth({ 'tok-client': { uid: 'client1', email: 'client@example.com' } }),
+  });
+  // Live demo shape: verified false.
+  db.seed('artisanProfiles/demo-artisan-electrician', {
+    name: 'Demo Artisan: Electrician', trade: 'Electricians',
+    isDemo: true, isVerified: false, verified: false,
+    is_available: true, available: true,
+    location: { area: 'Life Camp', city: 'Abuja' },
+  });
+  db.seed('jobs/job-demo', {
+    clientId: 'client1', trade: 'Electricians', status: 'open',
+    escrowStatus: 'unfunded', budget: 25000, job_value: 25000,
+  });
+  const res = await selectArtisan('job-demo', 'demo-artisan-electrician');
+  assert.equal(res.status, 200);
+  assert.equal(res.json.data.is_demo, true);
+  assert.equal(db.get('jobs/job-demo').artisanId, 'demo-artisan-electrician');
+  assert.equal(db.get('jobs/job-demo').demoArtisan, true);
+  assert.equal(db.get('jobs/job-demo').status, 'matched');
+});
+
+test('unverified real artisan select still blocked 409', async () => {
+  fb._setForTests({
+    db, FieldValue: FakeFieldValue,
+    auth: makeFakeAuth({ 'tok-client': { uid: 'client1', email: 'client@example.com' } }),
+  });
+  db.seed('artisanProfiles/real-unverified', {
+    name: 'Real Unverified', trade: 'Electricians',
+    isVerified: false, verified: false, is_available: true, available: true,
+  });
+  db.seed('jobs/job-real', {
+    clientId: 'client1', trade: 'Electricians', status: 'open',
+    escrowStatus: 'unfunded', budget: 25000, job_value: 25000,
+  });
+  const res = await selectArtisan('job-real', 'real-unverified');
+  assert.equal(res.status, 409);
+  assert.equal(res.json.code, 'ARTISAN_NOT_VERIFIED');
+  assert.equal(isSelectableArtisan({ isDemo: true, verified: false }), true);
+  assert.equal(isSelectableArtisan({ verified: false }), false);
 });

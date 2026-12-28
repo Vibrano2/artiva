@@ -6,7 +6,7 @@ const { MatchingService, normalizeTrade } = require('../services/matching');
 const { EscrowService } = require('../services/escrow');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
-const { jobView, publicArtisan, hasAdminRole, notify, analytics, requirePositiveAmount } = require('../utils/helpers');
+const { jobView, publicArtisan, hasAdminRole, notify, analytics, requirePositiveAmount, isDemoArtisan, isSelectableArtisan } = require('../utils/helpers');
 const isAdminUser = (u) => hasAdminRole(u, 'support', 'disputes', 'finance');
 const Scheduling = require('../services/scheduling');
 const Quotes = require('../services/quotes');
@@ -247,7 +247,8 @@ router.post('/:id/select-artisan', requireAuth, asyncHandler(async (req, res) =>
     throw new ApiError(403, 'You cannot select this artisan because one of you has blocked the other. Unblock them in the Safety Centre first.', 'BLOCKED');
   }
   if (profile.suspended === true) throw new ApiError(409, 'This artisan is currently unavailable.', 'ARTISAN_UNAVAILABLE');
-  if (!(profile.isVerified || profile.verified)) throw new ApiError(409, 'This artisan is not verified yet.', 'ARTISAN_NOT_VERIFIED');
+  if (!isSelectableArtisan(profile)) throw new ApiError(409, 'This artisan is not verified yet.', 'ARTISAN_NOT_VERIFIED');
+  const demoArtisan = isDemoArtisan(profile);
   const scheduledFor = Scheduling.toDate(job.scheduledFor || job.scheduled_for);
   if (scheduledFor) {
     await Scheduling.assertArtisanSlot(artisanId, scheduledFor, Number(job.durationMinutes) || 120, { excludeJobId: id });
@@ -281,12 +282,13 @@ router.post('/:id/select-artisan', requireAuth, asyncHandler(async (req, res) =>
   await Promise.all([
     ref.update({
       artisanId, artisan_id: artisanId, status: 'matched',
+      demoArtisan, demo_artisan: demoArtisan,
       budget: price, job_value: price, locked_job_value: price,
       ...(job.orgId ? { budgetKobo: Math.round(price * 100) } : {}),
       updatedAt: now(),
     }),
     fb.db.collection('matches').doc(matchId).set({
-      matchId, jobId: id, clientId: req.user.uid, artisanId, status: 'accepted',
+      matchId, jobId: id, clientId: req.user.uid, artisanId, status: 'accepted', demoArtisan, is_demo: demoArtisan,
       score: null, createdAt: now(), updatedAt: now(),
     }, { merge: true }),
   ]);
@@ -296,7 +298,7 @@ router.post('/:id/select-artisan', requireAuth, asyncHandler(async (req, res) =>
     message: `You have been selected for a ${job.trade} job.`,
     jobId: id, amount: price, trade: job.trade,
   }).catch(() => {});
-  const data = { match_id: matchId, status: 'accepted', job_id: id, artisan_id: artisanId, agreed_price: price };
+  const data = { match_id: matchId, status: 'accepted', job_id: id, artisan_id: artisanId, agreed_price: price, is_demo: demoArtisan, demo_artisan: demoArtisan };
   return res.json({ success: true, message: 'Artisan selected for job', match_id: matchId, data });
 }));
 

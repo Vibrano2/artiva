@@ -84,8 +84,19 @@ function publicArtisan(id, d = {}) {
 /** Public list visibility: verified real artisans, plus DEMO artisans
  * (owner testing only, always labelled demo and never verified in the
  * payload). Unverified real artisans stay hidden. */
+function isDemoArtisan(d = {}) {
+  return d.isDemo === true || d.is_demo === true;
+}
+
 function isListableArtisan(d = {}) {
-  return Boolean(d.isVerified || d.verified || d.isDemo === true || d.is_demo === true);
+  return Boolean(d.isVerified || d.verified || isDemoArtisan(d));
+}
+
+/** Client selection/payment eligibility: verified real artisans, plus
+ * DEMO artisans for owner testing only (labelled demo, never verified).
+ * Unverified real artisans stay blocked. */
+function isSelectableArtisan(d = {}) {
+  return isListableArtisan(d);
 }
 
 function jobView(id, j = {}) {
@@ -207,4 +218,4 @@ function requirePositiveAmount(value, label) {
   return round2(n);
 }
 
-module.exports = { isListableArtisan, isAdminUser, isSuperAdmin, isAnyAdmin, hasAdminRole, adminRoles, round2, toIso, publicArtisan, jobView, proformaView, notify, analytics, requirePositiveAmount };
+module.exports = { isDemoArtisan, isListableArtisan, isSelectableArtisan, isAdminUser, isSuperAdmin, isAnyAdmin, hasAdminRole, adminRoles, round2, toIso, publicArtisan, jobView, proformaView, notify, analytics, requirePositiveAmount };
