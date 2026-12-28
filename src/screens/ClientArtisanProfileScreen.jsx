@@ -1,4 +1,5 @@
 import React from 'react';
+import { artisanLocationText } from '../utils/artisanLocation';
 import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
 import { ShieldCheck, Star, MapPin, CheckCircle, Award, ArrowRight } from 'lucide-react';
@@ -68,7 +69,7 @@ export function ClientArtisanProfileScreen({ artisan, job }) {
               
               <div className="flex items-center gap-1 mt-2 text-xs font-semibold text-slate-500">
                 <MapPin className="w-3.5 h-3.5" />
-                <span>{artisan.location}</span>
+                <span>{artisanLocationText(artisan)}</span>
               </div>
               <TrustChips artisan={artisan} maxBadges={6} className="mt-2.5" />
             </div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { artisanLocationText } from '../utils/artisanLocation';
 import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
@@ -161,7 +162,7 @@ export function AdminQueueScreen() {
                     <h3 className="font-bold text-[#0E3B40] text-sm">
                       {artisan.first_name} {artisan.last_name}
                     </h3>
-                    <p className="text-xs text-[#147A84] font-semibold">{artisan.trade} • {artisan.location}</p>
+                    <p className="text-xs text-[#147A84] font-semibold">{artisan.trade} • {artisanLocationText(artisan)}</p>
                   </div>
                   <span className="px-2 py-1 bg-amber-100 text-amber-900 text-xs font-bold rounded-lg uppercase">
                     Pending

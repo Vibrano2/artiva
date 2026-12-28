@@ -8,6 +8,7 @@ import { useFavoriteIds } from '../components/FavoriteButton';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { Search, MapPin, Wrench, Trophy } from 'lucide-react';
 import { TIER_OPTIONS } from '../components/TrustBadges';
+import { artisanMatchesLocation } from '../utils/artisanLocation';
 
 export function FindArtisansPage() {
   const { navigateTo, t } = useApp();
@@ -42,7 +43,7 @@ export function FindArtisansPage() {
       if (!Array.isArray(list)) list = [];
       
       if (selectedLocation !== 'All') {
-        list = list.filter(a => a.location && a.location.toLowerCase().includes(selectedLocation.toLowerCase()));
+        list = list.filter(a => artisanMatchesLocation(a, selectedLocation));
       }
 
       setArtisans(list);

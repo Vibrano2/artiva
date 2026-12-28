@@ -11,7 +11,7 @@ const ReferralsService = require('../services/referrals');
 const Scheduling = require('../services/scheduling');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
-const { publicArtisan, isAdminUser, isAnyAdmin, hasAdminRole, toIso } = require('../utils/helpers');
+const { publicArtisan, isListableArtisan, isAdminUser, isAnyAdmin, hasAdminRole, toIso } = require('../utils/helpers');
 const { profileLimiter } = require('../middleware/security');
 const { firstTouchAttribution } = require('../utils/attribution');
 
@@ -137,7 +137,8 @@ router.post('/', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
 }));
 
 /**
- * Public list: verified artisans only (admin sees all), sensitive fields
+ * Public list: verified artisans plus labelled DEMO artisans (admin sees
+ * all), sensitive fields
  * stripped. ?tier=trusted|top_pro|elite|verified filters by trust tier;
  * ?sort=recommended|tier|rating|completed (default recommended: tier,
  * then priority score, rating, completed jobs).
@@ -149,7 +150,7 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
   const snap = await fb.db.collection('artisanProfiles').get();
   const admin = hasAdminRole(req.user, 'support');
   let list = snap.docs.map((d) => ({ id: d.id, data: d.data() }));
-  if (!admin) list = list.filter(({ data }) => data.isVerified || data.verified);
+  if (!admin) list = list.filter(({ data }) => isListableArtisan(data));
   if (trade && trade !== 'All') list = list.filter(({ data }) => normalizeTrade(data.trade) === normalizeTrade(trade));
   if (available !== undefined) {
     const want = available === 'true';

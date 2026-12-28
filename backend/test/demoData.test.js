@@ -8,7 +8,7 @@ const fb = require('../src/config/firebase');
 const { FakeDb, FakeFieldValue, makeFakeAuth } = require('./fakeFirestore');
 const Catalogue = require('../src/services/catalogue');
 const Materials = require('../src/services/materials');
-const { publicArtisan } = require('../src/utils/helpers');
+const { publicArtisan, isListableArtisan } = require('../src/utils/helpers');
 
 let db;
 
@@ -116,4 +116,13 @@ test('client can build materials order only on a demo-artisan funded job', async
     Materials.createOrder('client1', { job_id: 'job2', items: [{ item_id: 'cement-demo', quantity: 1 }] }),
     /Only the assigned artisan/,
   );
+});
+
+test('public artisan list includes demo, excludes unverified real artisans', () => {
+  assert.equal(isListableArtisan({ isDemo: true, verified: false }), true);
+  assert.equal(isListableArtisan({ is_demo: true, isVerified: false }), true);
+  assert.equal(isListableArtisan({ isVerified: true }), true);
+  assert.equal(isListableArtisan({ verified: true }), true);
+  assert.equal(isListableArtisan({ isVerified: false, verified: false }), false);
+  assert.equal(isListableArtisan({}), false);
 });

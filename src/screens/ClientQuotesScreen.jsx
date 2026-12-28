@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { artisanLocationText } from '../utils/artisanLocation';
 import { Header } from '../components/Header';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { SkeletonLoader } from '../components/SkeletonLoader';
@@ -453,7 +454,7 @@ export function ClientQuotesScreen() {
                       </div>
                       <p className="text-xs font-semibold text-[#147A84]">
                         {artisan.trade || job?.trade}
-                        {artisan.location ? ` • ${artisan.location}` : ''}
+                        {artisanLocationText(artisan) ? ` • ${artisanLocationText(artisan)}` : ''}
                       </p>
                       <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-[11px] font-semibold text-slate-600">
                         <span className="flex items-center gap-1">

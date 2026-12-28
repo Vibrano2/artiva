@@ -4,6 +4,7 @@ import { FavoriteButton } from './FavoriteButton';
 import { TrustChips } from './TrustBadges';
 import { ProChip } from './ProChip';
 import { DemoBadge, isDemoArtisan } from './DemoBadge';
+import { artisanLocationText } from '../utils/artisanLocation';
 
 export function ArtisanCard({ artisan, onSelect, selected = false, showSelectButton = true, isFavorite, onToggleFavorite }) {
   return (
@@ -62,7 +63,7 @@ export function ArtisanCard({ artisan, onSelect, selected = false, showSelectBut
               {Number.isFinite(artisan.distance_km) ? `${artisan.distance_km} km away` : 'Service area'}
             </span>
             <span>•</span>
-            <span className="truncate">{artisan.location}</span>
+            <span className="truncate">{artisanLocationText(artisan)}</span>
           </div>
         </div>
       </div>

@@ -81,6 +81,13 @@ function publicArtisan(id, d = {}) {
   };
 }
 
+/** Public list visibility: verified real artisans, plus DEMO artisans
+ * (owner testing only, always labelled demo and never verified in the
+ * payload). Unverified real artisans stay hidden. */
+function isListableArtisan(d = {}) {
+  return Boolean(d.isVerified || d.verified || d.isDemo === true || d.is_demo === true);
+}
+
 function jobView(id, j = {}) {
   const budget = Number(j.budget ?? j.job_value ?? j.locked_job_value ?? 0);
   const location = j.location_details || j.location || null;
@@ -200,4 +207,4 @@ function requirePositiveAmount(value, label) {
   return round2(n);
 }
 
-module.exports = { isAdminUser, isSuperAdmin, isAnyAdmin, hasAdminRole, adminRoles, round2, toIso, publicArtisan, jobView, proformaView, notify, analytics, requirePositiveAmount };
+module.exports = { isListableArtisan, isAdminUser, isSuperAdmin, isAnyAdmin, hasAdminRole, adminRoles, round2, toIso, publicArtisan, jobView, proformaView, notify, analytics, requirePositiveAmount };
