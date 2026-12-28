@@ -5,6 +5,7 @@ import {
 import { Header } from '../components/Header';
 import { ScheduleFields, schedulePayload } from '../components/ScheduleFields';
 import { OrgBookingPicker, orgPickerInitial } from '../components/OrgBookingPicker';
+import { DemoBadge } from '../components/DemoBadge';
 import { useApp } from '../context/AppContext';
 import { ApiService, formatKobo } from '../services';
 
@@ -187,7 +188,9 @@ export function CatalogueScreen({ initialSlug } = {}) {
         navigateTo('organizations');
         return;
       }
-      showToast(result.message || 'Booked at the fixed price.', 'success');
+      showToast(result.demo_auto_accepted
+        ? t('demo.autoAccepted')
+        : (result.message || 'Booked at the fixed price.'), 'success');
       setSelected(null);
       setAddress('');
       setNotes('');
@@ -501,7 +504,10 @@ export function CatalogueScreen({ initialSlug } = {}) {
               <div key={job.job_id} className="bg-white p-4 rounded-3xl border border-slate-200 space-y-2">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-bold text-sm text-[#0E3B40]">{job.title}</p>
+                    <p className="font-bold text-sm text-[#0E3B40] flex items-center gap-1.5">
+                      {job.title}
+                      <DemoBadge show={job.demo_artisan === true} />
+                    </p>
                     <p className="text-xs text-slate-600">{statusLabel(job)}</p>
                     {job.scheduled_for && (
                       <p className="text-xs text-slate-600">

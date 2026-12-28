@@ -56,7 +56,10 @@ const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frid
 
 const slugify = Catalogue.slugify;
 const isVerified = (p) => Boolean(p && (p.isVerified || p.verified || p.is_verified));
-const isPublicProfile = (p) => isVerified(p) && p.publicProfileOptOut !== true;
+// Demo artisans (owner testing only) are public so the owner can test
+// booking end to end, but are labelled DEMO and never verified.
+const isDemo = (p) => Boolean(p && (p.isDemo === true || p.is_demo === true));
+const isPublicProfile = (p) => (isVerified(p) || isDemo(p)) && p.publicProfileOptOut !== true;
 const notFound = () => new ApiError(404, 'Artisan profile not found', 'PROFILE_NOT_FOUND');
 
 function frontendBase() {
@@ -393,9 +396,11 @@ async function reviewViews(ratings, profile) {
 
 function cardView(uid, p, slug, ratings) {
   const { city, areas } = publicLocation(p);
-  const summary = ratingSummary(ratings || []);
-  const trust = require('./trust').storedTrust(p);
+  const demo = isDemo(p);
+  const summary = demo ? { rating: null, review_count: 0 } : ratingSummary(ratings || []);
+  const trust = demo ? { tier: null, tier_label: null, badges: [] } : require('./trust').storedTrust(p);
   return {
+    is_demo: demo,
     trust_tier: trust.tier,
     trust_tier_label: trust.tier_label,
     trust_badges: trust.badges,
@@ -413,13 +418,13 @@ function cardView(uid, p, slug, ratings) {
     tagline: scrubContact(p.tagline || '').slice(0, 300),
     city,
     service_areas: areas,
-    verified: true,
+    verified: !demo && isVerified(p),
     is_available: Boolean(p.is_available ?? p.available),
-    experience_years: Number(p.experience_years ?? p.experienceYears ?? 0),
+    experience_years: demo ? 0 : Number(p.experience_years ?? p.experienceYears ?? 0),
     hourly_rate: Number(p.hourly_rate ?? p.hourlyRate ?? 0),
     rating: summary.rating,
     review_count: summary.review_count,
-    completed_jobs: Number(p.completed_jobs ?? p.completedJobs ?? 0),
+    completed_jobs: demo ? 0 : Number(p.completed_jobs ?? p.completedJobs ?? 0),
   };
 }
 
@@ -450,10 +455,10 @@ async function getPublicProfile(rawSlug) {
   const profile = {
     ...cardView(resolved.artisanId, p, slug, ratings),
     bio: scrubContact(p.bio || p.tagline || '').slice(0, 2000),
-    completed_jobs: completedCount(p, jobs),
-    rating: summary.rating,
-    review_count: summary.review_count,
-    reviews: await reviewViews(ratings, p),
+    completed_jobs: isDemo(p) ? 0 : completedCount(p, jobs),
+    rating: isDemo(p) ? null : summary.rating,
+    review_count: isDemo(p) ? 0 : summary.review_count,
+    reviews: isDemo(p) ? [] : await reviewViews(ratings, p),
     portfolio,
     catalogue_services: catalogueServices,
     availability,
@@ -727,6 +732,7 @@ async function bookFromProfile(rawSlug, uid, body = {}) {
     escrowStatus: 'unfunded', escrow_status: 'unfunded',
     tracking_state: 'awaiting_departure',
     source: 'public_profile', sourceArtisanId: artisanId, sourceArtisanSlug: slug,
+    demoArtisan: isDemo(profile),
     attribution: sanitizeAttribution(body),
     createdAt: now(), updatedAt: now(),
   };

@@ -572,6 +572,11 @@ export default {
     "or": "ma ọ bụ",
     "continuePhone": "Gaa n'ihu na ekwentị"
   },
+  "demo": {
+    "badge": "DEMO",
+    "note": "Profaịlụ nnwale naanị. Ọ bụghị onye ọrụ ma ọ bụ onye na-ere ahịa n'ezie.",
+    "autoAccepted": "Onye ọrụ nnwale anakwere maka nnwale. Kwụọ ụgwọ site na escrow iji nwalee ịkwụ ụgwọ."
+  },
   "errors": {
     "network": "Njehie ịntanetị. Lelee njikọ gị ma nwaa ọzọ.",
     "timeout": "Oge arịrịọ agwụla. Biko nwaa ọzọ.",

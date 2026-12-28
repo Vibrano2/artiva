@@ -30,7 +30,11 @@ function publicArtisan(id, d = {}) {
   const last = d.last_name || d.lastName || (d.name ? String(d.name).split(' ').slice(1).join(' ') : '');
   const location = d.location_details || d.location || null;
   const available = d.is_available ?? d.available ?? false;
-  const verified = Boolean(d.is_verified ?? d.isVerified ?? d.verified);
+  // Demo artisans (owner testing only, docs/DEMO_DATA.md) are never shown
+  // as verified and carry no ratings, completed jobs or trust badges,
+  // whatever internal flags matching needs.
+  const isDemo = d.isDemo === true || d.is_demo === true;
+  const verified = !isDemo && Boolean(d.is_verified ?? d.isVerified ?? d.verified);
   return {
     id, uid: id,
     first_name: first, last_name: last,
@@ -39,8 +43,9 @@ function publicArtisan(id, d = {}) {
     services: Array.isArray(d.services) ? d.services : (Array.isArray(d.skills) ? d.skills : []),
     skills: Array.isArray(d.skills) ? d.skills : (Array.isArray(d.services) ? d.services : []),
     tagline: d.tagline || '',
-    experience_years: Number(d.experience_years ?? d.experienceYears ?? 0),
-    experienceYears: Number(d.experience_years ?? d.experienceYears ?? 0),
+    experience_years: isDemo ? 0 : Number(d.experience_years ?? d.experienceYears ?? 0),
+    experienceYears: isDemo ? 0 : Number(d.experience_years ?? d.experienceYears ?? 0),
+    is_demo: isDemo, isDemo,
     hourly_rate: Number(d.hourly_rate ?? d.hourlyRate ?? 0),
     location, location_details: location,
     // Stored private paths become public work-photo API URLs (marketing
@@ -50,12 +55,13 @@ function publicArtisan(id, d = {}) {
     avatar_url: d.avatar_url || d.avatarUrl || null,
     is_available: Boolean(available), available: Boolean(available),
     is_verified: verified, isVerified: verified, verified,
-    verification_status: d.verificationStatus || d.verification_status || (verified ? 'approved' : 'pending'),
-    reputation_score: Number(d.reputation_score ?? d.reputationScore ?? 0),
-    completed_jobs: Number(d.completed_jobs ?? d.completedJobs ?? 0),
+    verification_status: isDemo ? 'demo' : (d.verificationStatus || d.verification_status || (verified ? 'approved' : 'pending')),
+    reputation_score: isDemo ? 0 : Number(d.reputation_score ?? d.reputationScore ?? 0),
+    completed_jobs: isDemo ? 0 : Number(d.completed_jobs ?? d.completedJobs ?? 0),
     // Trust tier + earned badges (computed from real records / admin
     // attestation; see services/trust). Lazy require avoids a load cycle.
     ...(() => {
+      if (isDemo) return { trust_tier: null, trust_tier_label: null, trust_badges: [] };
       const trust = require('../services/trust').storedTrust(d);
       return {
         trust_tier: trust.tier,
@@ -94,6 +100,8 @@ function jobView(id, j = {}) {
     escrow_status: j.escrowStatus || j.escrow_status || 'unfunded',
     escrowStatus: j.escrowStatus || j.escrow_status || 'unfunded',
     tracking_state: j.tracking_state || 'awaiting_departure',
+    demo_artisan: j.demoArtisan === true,
+    demo_auto_accepted: j.catalogueDemoAutoAccept === true,
     progress_status: j.progressStatus || j.progress_status || null,
     payment_reference: j.paymentReference || null,
     open_dispute_id: j.openDisputeId || null,

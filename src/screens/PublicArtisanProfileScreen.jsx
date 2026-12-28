@@ -4,6 +4,7 @@ import {
   Share2, ShieldCheck, Star, Tag, X,
 } from 'lucide-react';
 import { Header } from '../components/Header';
+import { DemoBadge } from '../components/DemoBadge';
 import { FavoriteButton, useFavoriteIds } from '../components/FavoriteButton';
 import { ScheduleFields, schedulePayload } from '../components/ScheduleFields';
 import { OrgBookingPicker } from '../components/OrgBookingPicker';
@@ -191,9 +192,16 @@ export function PublicArtisanProfileScreen({ slug }) {
             <div className="min-w-0 flex-1">
               <h1 className="text-xl font-bold text-[#0E3B40] flex items-center gap-1.5">
                 <span className="truncate">{profile.name}</span>
-                <BadgeCheck className="w-5 h-5 text-[#147A84] flex-shrink-0" aria-label="Verified" />
+                {profile.is_demo
+                  ? <DemoBadge show />
+                  : <BadgeCheck className="w-5 h-5 text-[#147A84] flex-shrink-0" aria-label="Verified" />}
               </h1>
               <p className="text-sm font-semibold text-slate-600">{profile.trade}</p>
+              {profile.is_demo && (
+                <p className="text-xs font-semibold text-purple-800 mt-1">
+                  Demo profile for testing only. Not a real artisan.
+                </p>
+              )}
               {place && (
                 <p className="text-xs text-slate-500 flex items-center gap-1 mt-1">
                   <MapPin className="w-3.5 h-3.5" /> {place}

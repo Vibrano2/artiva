@@ -6,6 +6,7 @@ import { ApiService } from '../services';
 import { setPageMeta } from '../utils/seo';
 import { TrustChips, TIER_OPTIONS } from '../components/TrustBadges';
 import { ProChip } from '../components/ProChip';
+import { DemoBadge, isDemoArtisan } from '../components/DemoBadge';
 
 export function PublicArtisanCard({ artisan }) {
   const { navigateTo } = useApp();
@@ -29,7 +30,9 @@ export function PublicArtisanCard({ artisan }) {
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1.5">
           <span className="text-sm font-bold text-[#0E3B40] truncate">{artisan.name}</span>
-          <BadgeCheck className="w-4 h-4 text-[#147A84] flex-shrink-0" aria-label="Verified" />
+          {isDemoArtisan(artisan)
+            ? <DemoBadge show />
+            : <BadgeCheck className="w-4 h-4 text-[#147A84] flex-shrink-0" aria-label="Verified" />}
         </span>
         <span className="block text-xs font-semibold text-slate-600">{artisan.trade}</span>
         {place && (

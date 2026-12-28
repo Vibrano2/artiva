@@ -3,6 +3,7 @@ import { ShieldCheck, Star, MapPin, CheckCircle, Award, ChevronRight } from 'luc
 import { FavoriteButton } from './FavoriteButton';
 import { TrustChips } from './TrustBadges';
 import { ProChip } from './ProChip';
+import { DemoBadge, isDemoArtisan } from './DemoBadge';
 
 export function ArtisanCard({ artisan, onSelect, selected = false, showSelectButton = true, isFavorite, onToggleFavorite }) {
   return (
@@ -81,6 +82,7 @@ export function ArtisanCard({ artisan, onSelect, selected = false, showSelectBut
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
+        <DemoBadge show={isDemoArtisan(artisan)} />
         <ProChip artisan={artisan} />
         <TrustChips artisan={artisan} />
       </div>

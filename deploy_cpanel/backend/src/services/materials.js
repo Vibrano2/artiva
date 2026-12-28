@@ -208,7 +208,9 @@ function parseSupplierFields(body = {}, existing = null) {
   active = active === undefined ? Boolean(existing?.active) : active === true;
   const isExample = pick('isExample', 'is_example') !== undefined
     ? pick('isExample', 'is_example') === true : Boolean(existing?.isExample);
-  return { name, city, areas, contact, notes, active, isExample };
+  const isDemo = pick('isDemo', 'is_demo') !== undefined
+    ? pick('isDemo', 'is_demo') === true : Boolean(existing?.isDemo);
+  return { name, city, areas, contact, notes, active, isExample, isDemo };
 }
 
 function supplierView(id, s = {}, { admin = false } = {}) {
@@ -219,7 +221,10 @@ function supplierView(id, s = {}, { admin = false } = {}) {
     areas: Array.isArray(s.areas) ? s.areas : [],
     active: s.active === true,
     is_example: s.isExample === true,
-    ...(s.isExample ? {
+    is_demo: s.isDemo === true,
+    ...(s.isDemo ? {
+      demo_note: 'DEMO supplier for owner testing only. Not a real supplier, no delivery will happen.',
+    } : s.isExample ? {
       example_note: 'Example draft supplier, the owner must add real contact details and activate it before use.',
     } : {}),
     ...(admin ? {
@@ -351,9 +356,11 @@ function parseItemFields(body = {}, existing = null) {
   }
   const isExample = pick('isExample', 'is_example') !== undefined
     ? pick('isExample', 'is_example') === true : Boolean(existing?.isExample);
+  const isDemo = pick('isDemo', 'is_demo') !== undefined
+    ? pick('isDemo', 'is_demo') === true : Boolean(existing?.isDemo);
   return {
     name, category, trade, unit, description, priceKobo, supplierId,
-    stockStatus, active, sortOrder, isExample,
+    stockStatus, active, sortOrder, isExample, isDemo,
   };
 }
 
@@ -375,7 +382,11 @@ function itemView(id, item = {}, supplier = null, { admin = false } = {}) {
     active: item.active === true,
     sort_order: Number(item.sortOrder || 0),
     is_example: item.isExample === true,
-    ...(item.isExample ? {
+    is_demo: item.isDemo === true || supplier?.isDemo === true,
+    supplier_is_demo: supplier?.isDemo === true,
+    ...(item.isDemo || supplier?.isDemo ? {
+      demo_note: 'DEMO item from a demo supplier, for owner testing only.',
+    } : item.isExample ? {
       example_note: 'Example draft with placeholder pricing, the owner must review the price before activating.',
     } : {}),
     ...(admin ? {
@@ -592,6 +603,7 @@ function lineView(line = {}) {
     line_total: nairaOf(line.lineTotalKobo),
     supplier_id: line.supplierId || null,
     supplier_name: line.supplierName || '',
+    supplier_is_demo: line.supplierIsDemo === true,
     stock_status: line.stockStatus || null,
   };
 }
@@ -627,6 +639,7 @@ function orderView(id, o = {}, { viewerRole = null, admin = false } = {}) {
     client_id: o.clientId || null,
     artisan_id: o.artisanId || null,
     status: o.status || 'pending_approval',
+    demo_simulation: o.demoSimulation === true,
     lines: (Array.isArray(o.lines) ? o.lines : []).map(lineView),
     subtotal_kobo: Number(o.subtotalKobo || 0),
     subtotal: nairaOf(o.subtotalKobo),
@@ -815,7 +828,7 @@ function parseQuantity(raw, index) {
   return qty;
 }
 
-async function createOrder(artisanUid, body = {}) {
+async function createOrder(requesterUid, body = {}) {
   const jobId = cleanText(body.job_id || body.jobId, 200);
   if (!jobId) throw new ApiError(400, 'job_id is required');
   const rawItems = body.items || body.lines;
@@ -823,8 +836,18 @@ async function createOrder(artisanUid, body = {}) {
     throw new ApiError(400, 'items must be an array of 1 to 50 lines');
   }
   const { job } = await loadJob(jobId);
-  if (job.artisanId !== artisanUid) {
-    throw new ApiError(403, 'Only the assigned artisan can build a materials order for this job.', 'PERMISSION_DENIED');
+  // Demo simulation (owner testing only): a demo artisan cannot log in to
+  // build the order, so on a demo-artisan job the client may build it.
+  // Every other rule (funded active job, escrow, approval) is unchanged.
+  let artisanUid = requesterUid;
+  let demoSimulation = false;
+  if (job.artisanId !== requesterUid) {
+    if (job.clientId === requesterUid && job.demoArtisan === true && job.artisanId) {
+      artisanUid = job.artisanId;
+      demoSimulation = true;
+    } else {
+      throw new ApiError(403, 'Only the assigned artisan can build a materials order for this job.', 'PERMISSION_DENIED');
+    }
   }
   if (!ACTIVE_JOB_STATUSES.includes(job.status)
     || !FUNDED_ESCROW_STATES.includes(job.escrowStatus || job.escrow_status)) {
@@ -872,6 +895,7 @@ async function createOrder(artisanUid, body = {}) {
           quantity, unitPriceKobo: Number(item.priceKobo),
           lineTotalKobo: Math.round(Number(item.priceKobo) * quantity),
           supplierId: item.supplierId, supplierName: supplier.name,
+          supplierIsDemo: supplier.isDemo === true,
           stockStatus: item.stockStatus || 'unknown',
         };
         catalogueByItem.set(itemId, line);
@@ -937,8 +961,11 @@ async function createOrder(artisanUid, body = {}) {
     paymentReference: null, walletAppliedKobo: 0, cashDueKobo: null, cashPaidKobo: 0,
     fundingSource: null, payouts: [],
     refundKobo: 0, refundCashKobo: 0, refundWalletKobo: 0, retainedKobo: 0,
-    timeline: [timelineEntry('pending_approval', artisanUid, 'Materials order created by the artisan; awaiting client approval and payment.')],
-    createdBy: artisanUid,
+    demoSimulation,
+    timeline: [timelineEntry('pending_approval', requesterUid, demoSimulation
+      ? 'DEMO simulation: materials order built by the client on a demo-artisan job for testing; awaiting client approval and payment.'
+      : 'Materials order created by the artisan; awaiting client approval and payment.')],
+    createdBy: requesterUid,
     createdAt: now(), updatedAt: now(),
   };
   await orderRef.set(data);

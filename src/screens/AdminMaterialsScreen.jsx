@@ -331,7 +331,7 @@ export function AdminMaterialsScreen() {
                 </div>
                 <p className="text-xs text-slate-600">
                   {supplier.city}{(supplier.areas || []).length > 0 && ` · ${supplier.areas.join(', ')}`}
-                  {supplier.is_example && ' · example draft'}
+                  {supplier.is_demo ? ' · DEMO supplier' : supplier.is_example && ' · example draft'}
                 </p>
                 <p className="text-xs text-slate-600">
                   Private contact: {supplier.contact?.contact_name || '-'} · {supplier.contact?.phone || '-'} · {supplier.contact?.email || '-'}
@@ -426,7 +426,7 @@ export function AdminMaterialsScreen() {
                 <p className="text-xs text-slate-600">
                   {formatKobo(item.price_kobo)} / {item.unit} · {item.category} · {item.supplier_name}
                   {' '}· stock: {item.stock_status.replaceAll('_', ' ')}
-                  {item.is_example && ' · example price, review before activating'}
+                  {item.is_demo ? ' · DEMO item' : item.is_example && ' · example price, review before activating'}
                 </p>
                 <div className="flex gap-2 pt-1">
                   <button type="button" className="min-h-[44px] text-xs font-bold text-[#147A84] flex items-center gap-1"

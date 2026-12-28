@@ -572,6 +572,11 @@ export default {
     "or": "or",
     "continuePhone": "Continue with phone"
   },
+  "demo": {
+    "badge": "DEMO",
+    "note": "Demo profile for testing only. Not a real artisan or supplier.",
+    "autoAccepted": "Demo artisan auto-accepted for testing. Pay through escrow to test checkout."
+  },
   "errors": {
     "network": "Network error. Check your connection and try again.",
     "timeout": "The request timed out. Please try again.",

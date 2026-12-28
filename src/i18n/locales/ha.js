@@ -572,6 +572,11 @@ export default {
     "or": "ko",
     "continuePhone": "Ci gaba da waya"
   },
+  "demo": {
+    "badge": "DEMO",
+    "note": "Bayanan gwaji ne kawai. Ba mai sana'a ko mai sayarwa na gaske ba ne.",
+    "autoAccepted": "Mai sana'ar gwaji ya karba don gwaji. Biya ta escrow don gwada biyan kudi."
+  },
   "errors": {
     "network": "Kuskuren intanet. Duba haɗinka ka sake gwadawa.",
     "timeout": "Lokacin buƙata ya ƙare. Da fatan za a sake gwadawa.",

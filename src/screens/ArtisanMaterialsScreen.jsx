@@ -198,6 +198,7 @@ export function ArtisanMaterialsScreen({ job }) {
                   <p className="text-xs font-bold text-[#0E3B40]">{item.name}</p>
                   <p className="text-xs text-slate-600">
                     {formatKobo(item.price_kobo)} / {item.unit} · {item.supplier_name}
+                    {item.is_demo && ' · DEMO'}
                     {item.stock_status === 'low_stock' && ' · low stock'}
                     {item.stock_status === 'out_of_stock' && ' · out of stock'}
                   </p>

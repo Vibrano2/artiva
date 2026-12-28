@@ -572,6 +572,11 @@ export default {
     "or": "or",
     "continuePhone": "Continue with phone"
   },
+  "demo": {
+    "badge": "DEMO",
+    "note": "Na testing profile only. No be real artisan or supplier.",
+    "autoAccepted": "Demo artisan don accept for testing. Pay through escrow to test checkout."
+  },
   "errors": {
     "network": "Network wahala. Check your connection, try again.",
     "timeout": "Request don timeout. Abeg try again.",

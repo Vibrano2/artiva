@@ -80,6 +80,11 @@ function acceptWindowHours(body = {}) {
 }
 
 const isVerified = (p) => Boolean(p && (p.isVerified || p.verified || p.is_verified));
+// Demo artisans (owner testing only, docs/DEMO_DATA.md): eligible for
+// catalogue invites so booking can be tested end to end, always labelled
+// DEMO, never verified in any payload.
+const isDemo = (p) => Boolean(p && (p.isDemo === true || p.is_demo === true));
+const isEligibleProfile = (p) => isVerified(p) || isDemo(p);
 const isAvailable = (p) => Boolean(p && (p.is_available ?? p.available) === true);
 const deadlineOf = (job) => Scheduling.toDate(job.catalogueDeadline);
 const scheduledOf = (job) => Scheduling.toDate(job.scheduledFor || job.scheduled_for);
@@ -659,7 +664,7 @@ async function ineligibility(jobId, job, service, artisanId, profile = undefined
     data = snap.data();
   }
   if (data.suspended === true) return 'suspended';
-  if (!isVerified(data)) return 'not_verified';
+  if (!isEligibleProfile(data)) return 'not_verified';
   if (!isAvailable(data)) return 'unavailable';
   if (normalizeTrade(data.trade) !== normalizeTrade(service.trade)) return 'wrong_trade';
   if (data.catalogueOptIn !== true) return 'not_opted_in';
@@ -709,7 +714,7 @@ async function inviteForJob(jobId, job, service) {
     const profile = doc.data();
     // Cheap filters first; slot check only for survivors.
     if (doc.id === job.clientId) continue;
-    if (!isVerified(profile) || !isAvailable(profile)) continue;
+    if (!isEligibleProfile(profile) || !isAvailable(profile)) continue;
     if (normalizeTrade(profile.trade) !== normalizeTrade(service.trade)) continue;
     if (profile.catalogueOptIn !== true) continue;
     const optOuts = Array.isArray(profile.catalogueOptOutServiceIds)
@@ -720,13 +725,14 @@ async function inviteForJob(jobId, job, service) {
     candidates.push({
       artisanId: doc.id,
       profile,
+      isDemo: isDemo(profile),
       isPro,
       score: MatchingService.calculatePriorityScore({
         avgRating: profile.reputation_score || 0,
         completedJobs: profile.completed_jobs || 0,
         responseSpeedMinutes: profile.avgResponseMinutes,
-        isVerified: true,
-        trustTier: profile.trustTier || null,
+        isVerified: !isDemo(profile),
+        trustTier: isDemo(profile) ? null : (profile.trustTier || null),
         isPro,
       }),
     });
@@ -736,14 +742,19 @@ async function inviteForJob(jobId, job, service) {
     : new Set();
   candidates.sort((a, b) => (pool.has(b.artisanId) - pool.has(a.artisanId)) || (b.score - a.score));
   const invited = [];
+  const invitedDemo = [];
   for (const candidate of candidates) {
     if (invited.length >= hardCap) break;
     if (invited.length >= cap && !candidate.isPro) continue;
     const reason = await ineligibility(jobId, job, service, candidate.artisanId, candidate.profile);
     if (reason) continue;
-    if (await writeInvite(jobId, job, service, candidate.artisanId)) invited.push(candidate.artisanId);
+    if (await writeInvite(jobId, job, service, candidate.artisanId)) {
+      invited.push(candidate.artisanId);
+      if (candidate.isDemo) invitedDemo.push(candidate.artisanId);
+    }
   }
   Logger.info(`Catalogue invites for job ${jobId} (${job.catalogueServiceId}): ${invited.length} invited`);
+  invited.demoIds = invitedDemo;
   return invited;
 }
 
@@ -948,9 +959,29 @@ async function bookService(idOrSlug, uid, body = {}, nowDate = new Date()) {
     inviteError = 'Artisans could not be invited automatically. If nobody accepts, you can convert this to an open job.';
   }
   Logger.info(`Catalogue booking ${docRef.id}: ${id} ₦${price} (${invited.length} invited)`);
+  // Demo simulation (owner testing only): when NO real artisan was
+  // invited and a demo artisan was, the demo artisan auto-accepts so the
+  // owner can test checkout/escrow end to end. A real invite always wins:
+  // demo auto-accept never steals a booking a real artisan could take.
+  let demoAutoAccepted = null;
+  const demoIds = invited.demoIds || [];
+  if (invited.length > 0 && demoIds.length === invited.length) {
+    try {
+      const accepted = await acceptBooking(docRef.id, demoIds[0], nowDate, { demoAutoAccept: true });
+      demoAutoAccepted = {
+        artisan_id: demoIds[0],
+        artisan: accepted.artisan,
+        job: accepted.job,
+      };
+    } catch (err) {
+      Logger.error(`Demo auto-accept failed for job ${docRef.id}: ${err.message}`);
+    }
+  }
   return {
-    job: jobView(docRef.id, newJob),
+    job: demoAutoAccepted ? demoAutoAccepted.job : jobView(docRef.id, newJob),
     invited_count: invited.length,
+    demo_auto_accepted: Boolean(demoAutoAccepted),
+    ...(demoAutoAccepted ? { demo_artisan: demoAutoAccepted.artisan } : {}),
     accept_deadline: deadline.toISOString(),
     price_breakdown: {
       base_price_kobo: snapshot.basePriceKobo,
@@ -995,7 +1026,7 @@ function assertCatalogueOpen(job, nowDate = new Date()) {
 }
 
 /** First accept wins, transactionally, at the frozen catalogue price. */
-async function acceptBooking(jobId, uid, nowDate = new Date()) {
+async function acceptBooking(jobId, uid, nowDate = new Date(), { demoAutoAccept = false } = {}) {
   const { ref: jobRef, job } = await loadJob(jobId);
   if (job.clientId === uid) {
     throw new ApiError(403, 'You cannot accept your own booking.', 'OWN_JOB');
@@ -1045,6 +1076,8 @@ async function acceptBooking(jobId, uid, nowDate = new Date()) {
     }
     tx.update(jobRef, {
       artisanId: uid, artisan_id: uid,
+      demoArtisan: demoAutoAccept === true || job.demoArtisan === true,
+      catalogueDemoAutoAccept: demoAutoAccept === true,
       status: 'matched',
       budget: price, job_value: price, locked_job_value: price,
       catalogueStatus: 'accepted',
@@ -1065,7 +1098,9 @@ async function acceptBooking(jobId, uid, nowDate = new Date()) {
   const artisan = profileSnap.exists ? publicArtisan(uid, profileSnap.data()) : null;
   await notify(job.clientId, {
     type: 'catalogue_accepted',
-    message: `${artisan?.first_name || 'An artisan'} accepted your ${snapshot.title || job.title} booking at the fixed price of ₦${price.toLocaleString('en-NG')}. Pay through escrow in the app to confirm.`,
+    message: demoAutoAccept
+      ? `DEMO artisan auto-accepted your ${snapshot.title || job.title} booking for testing at the fixed price of ₦${price.toLocaleString('en-NG')}. This is a demo profile, not a real artisan. Pay through escrow in the app to test checkout.`
+      : `${artisan?.first_name || 'An artisan'} accepted your ${snapshot.title || job.title} booking at the fixed price of ₦${price.toLocaleString('en-NG')}. Pay through escrow in the app to confirm.`,
     jobId, amount: price, trade: job.trade,
   }).catch(() => {});
   await Promise.all(others.map((d) => notify(d.data().artisanId, {
@@ -1078,6 +1113,8 @@ async function acceptBooking(jobId, uid, nowDate = new Date()) {
 
   const updatedJob = {
     ...job, artisanId: uid, artisan_id: uid, status: 'matched',
+    demoArtisan: demoAutoAccept === true || job.demoArtisan === true,
+    catalogueDemoAutoAccept: demoAutoAccept === true,
     budget: price, job_value: price, locked_job_value: price, catalogueStatus: 'accepted',
   };
   return {

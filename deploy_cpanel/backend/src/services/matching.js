@@ -88,7 +88,8 @@ const MatchingService = {
       const d = doc.data();
       if (blockedIds.has(doc.id)) return;
       if (d.suspended === true) return;
-      if (!(d.isVerified || d.verified)) return;
+      const demo = d.isDemo === true || d.is_demo === true;
+      if (!demo && !(d.isVerified || d.verified)) return;
       const available = d.is_available ?? d.available;
       if (available !== true) return;
       if (normalizeTrade(d.trade) !== wanted) return;
@@ -96,8 +97,8 @@ const MatchingService = {
         avgRating: d.reputation_score || 0,
         completedJobs: d.completed_jobs || 0,
         responseSpeedMinutes: d.avgResponseMinutes,
-        isVerified: true,
-        trustTier: d.trustTier || null,
+        isVerified: !demo,
+        trustTier: demo ? null : (d.trustTier || null),
         isPro: require('./artivaPro').profileProEntitled(d),
       });
       const sameArea = jobLocation && locationText(d.location_details || d.location).toLowerCase().includes('life camp') && jobLocation.includes('life camp');
@@ -107,7 +108,8 @@ const MatchingService = {
         score,
         preferred,
         distanceKm: null, // not measured; never fabricated
-        _rank: score + (sameArea ? 0.02 : 0) + Math.random() * 0.01,
+        // Demo artisans always rank below real artisans.
+        _rank: score + (sameArea ? 0.02 : 0) + Math.random() * 0.01 - (demo ? 10 : 0),
       });
     });
 

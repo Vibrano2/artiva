@@ -572,6 +572,11 @@ export default {
     "or": "tàbí",
     "continuePhone": "Tẹ̀síwájú pẹ̀lú fóònù"
   },
+  "demo": {
+    "badge": "DEMO",
+    "note": "Profaili idanwo nikan. Kii se onise tabi olutaja gidi.",
+    "autoAccepted": "Onise idanwo ti gba fun idanwo. Sanwo nipasẹ escrow lati danwo isanwo."
+  },
   "errors": {
     "network": "Àṣìṣe ayélujára. Ṣàyẹ̀wò ìsopọ̀ rẹ kí o gbìyànjú lẹ́ẹ̀kan sí i.",
     "timeout": "Àkókò ìbéèrè ti parí. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kan sí i.",

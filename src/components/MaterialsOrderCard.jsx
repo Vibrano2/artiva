@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2, Clock, MapPin, Package, Truck } from 'lucide-react';
 import { formatKobo } from '../services/walletService';
+import { DemoBadge } from './DemoBadge';
 
 export const MATERIALS_STATUS_LABELS = {
   pending_approval: 'Awaiting client approval',
@@ -43,6 +44,7 @@ export function MaterialsOrderCard({ order, children }) {
         <div>
           <h3 className="font-extrabold text-sm text-[#0E3B40] flex items-center gap-1.5">
             <Package className="w-4 h-4 text-[#147A84]" /> Materials order
+            <DemoBadge show={order.demo_simulation === true} />
           </h3>
           <p className="text-[11px] text-slate-500">Job {order.job_id}</p>
         </div>
@@ -59,6 +61,7 @@ export function MaterialsOrderCard({ order, children }) {
               {line.custom && <span className="ml-1 px-1.5 py-0.5 bg-amber-50 text-amber-800 rounded text-[11px] font-bold">custom quote</span>}
               <span className="block text-[11px] text-slate-500">
                 {line.quantity} {line.unit} × {formatKobo(line.unit_price_kobo)} · {line.supplier_name}
+                {line.supplier_is_demo && ' (DEMO supplier)'}
               </span>
             </span>
             <strong className="text-[#0E3B40]">{formatKobo(line.line_total_kobo)}</strong>
