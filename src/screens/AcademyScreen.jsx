@@ -6,7 +6,7 @@ import {
 import { Header } from '../components/Header';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { OnboardingChecklistCard } from '../components/OnboardingChecklistCard';
-import { BankSelect } from '../components/BankSelect';
+import { BankAccountFields, bankFieldsReady } from '../components/BankAccountFields';
 import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 
@@ -29,7 +29,7 @@ export function AcademyScreen() {
   const [answers, setAnswers] = useState({});
   const [busy, setBusy] = useState('');
   const [banks, setBanks] = useState([]);
-  const [bankForm, setBankForm] = useState({ account_number: '', bank_code: '' });
+  const [bankForm, setBankForm] = useState({ accountNumber: '', bankCode: '', accountName: '', confirmed: false });
 
   const load = useCallback(async () => {
     try {
@@ -93,16 +93,16 @@ export function AcademyScreen() {
   };
 
   const registerBank = async () => {
-    if (!/^\d{10}$/.test(bankForm.account_number.trim()) || !bankForm.bank_code) {
-      showToast('Enter your 10-digit account number and choose your bank.', 'error');
+    if (!bankFieldsReady(bankForm)) {
+      showToast(t('dashboard.withdrawNameHint'), 'error');
       return;
     }
     const result = await run('bank', () => ApiService.registerBankAccount(
-      bankForm.account_number.trim(), bankForm.bank_code,
+      bankForm.accountNumber, bankForm.bankCode,
     ));
     if (result) {
       showToast(result.message || 'Bank account registered.', 'success');
-      setBankForm({ account_number: '', bank_code: '' });
+      setBankForm({ accountNumber: '', bankCode: '', accountName: '', confirmed: false });
       await load();
     }
   };
@@ -156,40 +156,35 @@ export function AcademyScreen() {
               <Landmark className="w-4 h-4 text-[#147A84]" /> {t('academy.bankTitle')}
             </h2>
             <p className="text-[11px] text-slate-500">{t('academy.bankNote')}</p>
-            <div>
-              <BankSelect
-                id="academy-bank"
-                banks={banks}
-                value={bankForm.bank_code}
-                onChange={(code) => setBankForm({ ...bankForm, bank_code: code })}
-                label={t('academy.bankName')}
-                searchPlaceholder={t('dashboard.withdrawSearchBank')}
-                chooseLabel={t('dashboard.withdrawSelectBank')}
-                inputClassName={inputClass}
-              />
-              {banks.length === 0 && (
-                <p className="text-[11px] text-amber-700 mt-1">
-                  Bank list could not be loaded right now, try again shortly.
-                </p>
-              )}
-            </div>
-            <div>
-              <label className={labelClass} htmlFor="academy-account">{t('academy.accountNumber')}</label>
-              <input
-                id="academy-account"
-                className={inputClass}
-                inputMode="numeric"
-                maxLength={10}
-                value={bankForm.account_number}
-                onChange={(e) => setBankForm({
-                  ...bankForm, account_number: e.target.value.replace(/\D/g, ''),
-                })}
-                placeholder="0123456789"
-              />
-            </div>
+            <BankAccountFields
+              idPrefix="academy-bank"
+              banks={banks}
+              value={bankForm}
+              onChange={setBankForm}
+              inputClassName={inputClass}
+              labelClassName={labelClass}
+              labels={{
+                accountNumber: t('academy.accountNumber'),
+                accountName: t('dashboard.withdrawAccountName'),
+                bank: t('dashboard.withdrawBankLabel'),
+                searchBank: t('dashboard.withdrawSearchBank'),
+                chooseBank: t('dashboard.withdrawSelectBank'),
+                namePlaceholder: t('dashboard.withdrawNamePlaceholder'),
+                nameHint: t('dashboard.withdrawNameHint'),
+                checkingName: t('dashboard.withdrawCheckingName'),
+                confirmName: t('dashboard.withdrawConfirmName'),
+                nameError: t('dashboard.withdrawNameError'),
+                retry: t('dashboard.withdrawRetry'),
+              }}
+            />
+            {banks.length === 0 && (
+              <p className="text-[11px] text-amber-700">
+                Bank list could not be loaded right now, try again shortly.
+              </p>
+            )}
             <button
               type="button"
-              disabled={busy === 'bank'}
+              disabled={busy === 'bank' || !bankFieldsReady(bankForm)}
               onClick={registerBank}
               className="w-full py-3 bg-[#147A84] hover:bg-[#0E5C63] disabled:opacity-60 text-white text-sm font-bold rounded-xl"
             >

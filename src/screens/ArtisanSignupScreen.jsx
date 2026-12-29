@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, FileText, KeyRound, RefreshCw, ShieldCheck, Upload } from 'lucide-react';
+import { ArrowRight, FileText, KeyRound, RefreshCw, Upload } from 'lucide-react';
 import { signInWithCustomToken } from 'firebase/auth';
 import { Header } from '../components/Header';
 import { OfflineBanner } from '../components/OfflineBanner';
@@ -9,7 +9,7 @@ import { auth } from '../config/firebase';
 import { usePhoneAuthStatus } from '../hooks/usePhoneAuthStatus';
 import { ApiService, ALL_TRADES, TradeServicesMap } from '../services';
 import { LocationFields } from '../components/LocationFields';
-import { BankSelect } from '../components/BankSelect';
+import { BankAccountFields, bankFieldsReady } from '../components/BankAccountFields';
 import { formatAuthError, formatNigerianPhoneNumber, phoneOtpErrorMessage } from '../utils/authUtils';
 
 const WORK_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -39,6 +39,7 @@ export function ArtisanSignupScreen() {
   const [bankCode, setBankCode] = useState('');
   const [accountNumber, setAccountNumber] = useState('');
   const [accountName, setAccountName] = useState('');
+  const [bankConfirmed, setBankConfirmed] = useState(false);
   // E.164 number the current code was sent to / already verified, so
   // resend and re-entry after going back target the right number.
   const [sentPhone, setSentPhone] = useState('');
@@ -229,33 +230,13 @@ export function ArtisanSignupScreen() {
     setWorkPhotos(files);
   };
 
-  const resolveAccount = async () => {
-    setError('');
-    setAccountName('');
-    if (!/^\d{10}$/.test(accountNumber) || !/^\d{3,6}$/.test(bankCode)) {
-      setError('Choose a bank and enter a 10-digit account number.');
-      return;
-    }
-    setLoading(true);
-    try {
-      const account = await ApiService.resolveBankAccount(accountNumber, bankCode);
-      if (!account.account_name) throw new Error('The provider did not return an account name.');
-      setAccountName(account.account_name);
-      showToast('Bank account verified.', 'success');
-    } catch (resolveError) {
-      setError(resolveError.message || 'Bank account could not be verified.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const submit = async (event) => {
     event.preventDefault();
     setError('');
     if (!/^\d{11}$/.test(nin)) return setError('Enter a valid 11-digit NIN.');
     if (!(idDocument instanceof File)) return setError('Upload a valid identity document.');
     if (workPhotos.length < 3 || workPhotos.length > 5) return setError('Upload 3 to 5 work photos.');
-    if (!accountName) return setError('Verify the payout account before submitting.');
+    if (!bankFieldsReady({ accountNumber, bankCode, accountName, confirmed: bankConfirmed })) return setError(t('dashboard.withdrawNameHint'));
     if (!consent) return setError('Accept the Terms and Privacy Policy before submitting.');
 
     setLoading(true);
@@ -357,10 +338,31 @@ export function ArtisanSignupScreen() {
             <Field label="11-digit NIN"><input value={nin} onChange={(event) => setNin(event.target.value.replace(/\D/g, '').slice(0, 11))} inputMode="numeric" className={inputClass} /></Field>
             <label className="block p-4 border-2 border-dashed border-[#147A84] rounded-2xl text-center text-[#147A84] cursor-pointer"><input type="file" accept="image/jpeg,image/png,application/pdf" onChange={selectId} className="hidden" />{idDocument ? <FileText className="w-5 h-5 mx-auto" /> : <Upload className="w-5 h-5 mx-auto" />}<span className="block text-xs font-bold mt-1">{idDocument?.name || 'Choose ID document'}</span></label>
             <label className="block p-4 border-2 border-dashed border-[#147A84] rounded-2xl text-center text-[#147A84] cursor-pointer"><input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={selectWorkPhotos} className="hidden" /><Upload className="w-5 h-5 mx-auto" /><span className="block text-xs font-bold mt-1">{workPhotos.length ? `${workPhotos.length} work photos selected` : 'Choose 3 to 5 work photos'}</span></label>
-            <BankSelect id="artisan-bank" banks={banks} value={bankCode} onChange={(code) => { setBankCode(code); setAccountName(''); }} label="Bank" searchPlaceholder="Search bank name" chooseLabel="Choose a bank" inputClassName={inputClass} />
-            <Field label="10-digit account number"><input value={accountNumber} onChange={(event) => { setAccountNumber(event.target.value.replace(/\D/g, '').slice(0, 10)); setAccountName(''); }} inputMode="numeric" className={inputClass} /></Field>
-            <button type="button" onClick={resolveAccount} disabled={loading || !bankCode || accountNumber.length !== 10} className="w-full py-3 bg-slate-100 text-[#0E3B40] rounded-xl font-bold disabled:opacity-50">Verify payout account</button>
-            {accountName && <p className="p-3 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold"><ShieldCheck className="inline w-4 h-4 mr-1" /> {accountName}</p>}
+            <BankAccountFields
+              idPrefix="artisan-bank"
+              banks={banks}
+              value={{ accountNumber, bankCode, accountName, confirmed: bankConfirmed }}
+              onChange={(next) => {
+                setAccountNumber(next.accountNumber);
+                setBankCode(next.bankCode);
+                setAccountName(next.accountName);
+                setBankConfirmed(next.confirmed);
+              }}
+              inputClassName={inputClass}
+              labels={{
+                accountNumber: t('dashboard.withdrawBankAccountNumber'),
+                accountName: t('dashboard.withdrawAccountName'),
+                bank: t('dashboard.withdrawBankLabel'),
+                searchBank: t('dashboard.withdrawSearchBank'),
+                chooseBank: t('dashboard.withdrawSelectBank'),
+                namePlaceholder: t('dashboard.withdrawNamePlaceholder'),
+                nameHint: t('dashboard.withdrawNameHint'),
+                checkingName: t('dashboard.withdrawCheckingName'),
+                confirmName: t('dashboard.withdrawConfirmName'),
+                nameError: t('dashboard.withdrawNameError'),
+                retry: t('dashboard.withdrawRetry'),
+              }}
+            />
             <label className="flex gap-3 text-xs text-slate-600"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} className="mt-0.5" /><span>I accept the Terms and Privacy Policy and consent to identity and payout-account verification.</span></label>
             <Turnstile action="artisan_signup" />
             <div className="flex gap-2"><button type="button" onClick={() => setStep(3)} className="w-1/3 py-3.5 bg-slate-100 rounded-2xl font-bold">Back</button><button type="submit" disabled={loading} className="w-2/3 py-3.5 bg-[#147A84] text-white rounded-2xl font-bold disabled:opacity-50">{loading ? 'Submitting…' : 'Submit for review'}</button></div>

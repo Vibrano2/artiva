@@ -36,7 +36,12 @@ async function prepareBank(bank) {
   const recipient = await PaystackService.createTransferRecipient({
     name: resolved.account_name, accountNumber: bank.accountNumber, bankCode: bank.bankCode,
   });
-  return { ...bank, accountName: resolved.account_name, bankVerified: true, recipientCode: recipient.recipient_code };
+  let bankName = null;
+  try {
+    const banks = await PaystackService.listBanks();
+    bankName = banks.find((b) => String(b.code) === String(bank.bankCode))?.name || null;
+  } catch { bankName = null; }
+  return { ...bank, bankName, accountName: resolved.account_name, bankVerified: true, recipientCode: recipient.recipient_code };
 }
 
 /**
@@ -412,7 +417,7 @@ router.post('/bank-account', requireAuth, asyncHandler(async (req, res) => {
   await fb.db.collection('privateArtisans').doc(uid).set({ uid, bankDetails: prepared, updatedAt: now() }, { merge: true });
   return res.json({
     success: true, message: 'Bank account registered successfully',
-    data: { account_name: prepared.accountName, account_number_last4: prepared.accountNumber.slice(-4), bank_verified: true },
+    data: { account_name: prepared.accountName, bank_name: prepared.bankName || null, account_number_last4: prepared.accountNumber.slice(-4), bank_verified: true },
   });
 }));
 

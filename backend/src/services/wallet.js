@@ -530,7 +530,7 @@ function bankView(bank) {
   return {
     account_name: bank.accountName || null,
     account_number_last4: String(bank.accountNumber).slice(-4),
-    bank_code: bank.bankCode || null,
+    bank_name: bank.bankName || null,
     bank_verified: bank.bankVerified === true,
     has_recipient: Boolean(bank.recipientCode),
   };
@@ -558,8 +558,13 @@ async function registerBank(uid, raw) {
   const recipient = await PaystackService.createTransferRecipient({
     name: resolved.account_name, accountNumber, bankCode,
   });
+  let bankName = null;
+  try {
+    const banks = await PaystackService.listBanks();
+    bankName = banks.find((b) => String(b.code) === String(bankCode))?.name || null;
+  } catch { bankName = null; }
   const bank = {
-    accountNumber, bankCode, accountName: resolved.account_name,
+    accountNumber, bankCode, bankName, accountName: resolved.account_name,
     bankVerified: true, recipientCode: recipient.recipient_code,
   };
   await fb.db.collection('privateWalletBank').doc(uid).set(

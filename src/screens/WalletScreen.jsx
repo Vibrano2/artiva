@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ArrowDownLeft, ArrowDownToLine, ArrowUpRight, Building2, Clock, Gift, History, Landmark, Lock, Plus, RotateCcw, ShieldCheck, Sparkles, Wallet, Wrench, Zap } from 'lucide-react';
 import { Header } from '../components/Header';
-import { BankSelect } from '../components/BankSelect';
+import { BankAccountFields, bankFieldsReady } from '../components/BankAccountFields';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { useApp } from '../context/AppContext';
 import { ApiService, formatKobo, formatNaira } from '../services';
@@ -49,7 +49,7 @@ export function WalletScreen() {
   const [amount, setAmount] = useState('');
   const [fundAmount, setFundAmount] = useState('');
   const [fundBusy, setFundBusy] = useState(false);
-  const [bankForm, setBankForm] = useState({ accountNumber: '', bankCode: '' });
+  const [bankForm, setBankForm] = useState({ accountNumber: '', bankCode: '', accountName: '', confirmed: false });
   const [banks, setBanks] = useState([]);
   const [busy, setBusy] = useState(false);
   const isArtisan = currentUser?.role === 'artisan';
@@ -274,7 +274,7 @@ export function WalletScreen() {
                 <p className="text-xs text-slate-600">{t('dashboard.earningsAutoPayout')}</p>
                 {bank && (
                   <p className="text-xs font-semibold text-[#0E3B40]">
-                    {t('dashboard.withdrawBank')}: {bank.account_name || ''} ••••{bank.account_number_last4}
+                    {bank.account_name || t('dashboard.withdrawBank')}{bank.bank_name ? ` · ${bank.bank_name}` : ''} ••••{bank.account_number_last4}
                   </p>
                 )}
               </section>
@@ -335,7 +335,7 @@ export function WalletScreen() {
                 <>
                   <p className="flex items-center gap-2 text-sm font-semibold text-[#0E3B40]">
                     <Building2 className="w-4 h-4 text-[#147A84]" />
-                    {bank.account_name || t('dashboard.withdrawBank')} ••••{bank.account_number_last4}
+                    {bank.account_name || t('dashboard.withdrawBank')}{bank.bank_name ? ` · ${bank.bank_name}` : ''} ••••{bank.account_number_last4}
                   </p>
                   <label className="field-label" htmlFor="withdraw-amount">{t('dashboard.withdrawAmount')}</label>
                   <input
@@ -358,25 +358,26 @@ export function WalletScreen() {
               ) : (
                 <>
                   <p className="text-xs text-slate-600">{t('dashboard.withdrawNoBank')}</p>
-                  <label className="field-label" htmlFor="bank-account">{t('dashboard.withdrawBankAccountNumber')}</label>
-                  <input
-                    id="bank-account"
-                    inputMode="numeric"
-                    maxLength={10}
-                    value={bankForm.accountNumber}
-                    onChange={(e) => setBankForm((p) => ({ ...p, accountNumber: e.target.value.replace(/\D/g, '') }))}
-                    className="input-field"
-                  />
-                  <BankSelect
-                    id="bank-select"
+                  <BankAccountFields
+                    idPrefix="wallet-bank"
                     banks={banks}
-                    value={bankForm.bankCode}
-                    onChange={(code) => setBankForm((p) => ({ ...p, bankCode: code }))}
-                    label={t('dashboard.withdrawSelectBank')}
-                    searchPlaceholder={t('dashboard.withdrawSearchBank')}
-                    chooseLabel={t('dashboard.withdrawSelectBank')}
+                    value={bankForm}
+                    onChange={setBankForm}
+                    labels={{
+                      accountNumber: t('dashboard.withdrawBankAccountNumber'),
+                      accountName: t('dashboard.withdrawAccountName'),
+                      bank: t('dashboard.withdrawBankLabel'),
+                      searchBank: t('dashboard.withdrawSearchBank'),
+                      chooseBank: t('dashboard.withdrawSelectBank'),
+                      namePlaceholder: t('dashboard.withdrawNamePlaceholder'),
+                      nameHint: t('dashboard.withdrawNameHint'),
+                      checkingName: t('dashboard.withdrawCheckingName'),
+                      confirmName: t('dashboard.withdrawConfirmName'),
+                      nameError: t('dashboard.withdrawNameError'),
+                      retry: t('dashboard.withdrawRetry'),
+                    }}
                   />
-                  <button type="button" disabled={busy} onClick={saveBank} className="btn-primary w-full disabled:opacity-50">
+                  <button type="button" disabled={busy || !bankFieldsReady(bankForm)} onClick={saveBank} className="btn-primary w-full disabled:opacity-50">
                     {t('dashboard.withdrawSaveBank')}
                   </button>
                 </>

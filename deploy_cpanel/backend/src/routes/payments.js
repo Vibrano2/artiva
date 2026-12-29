@@ -52,12 +52,10 @@ router.post('/resolve-account', requireAuth, resolveLimiter, asyncHandler(async 
   const bankCode = String(req.body.bank_code || req.body.bankCode || '').trim();
   if (!/^\d{10}$/.test(accountNumber)) throw new ApiError(400, 'account_number must be 10 digits');
   if (!bankCode) throw new ApiError(400, 'bank_code is required');
-  // Bank-name resolve is an oracle for arbitrary accounts: only artisans
-  // registering payout details (or admins) may use it, rate-limited above.
-  const profileSnap = await fb.db.collection('artisanProfiles').doc(req.user.uid).get();
-  if (!profileSnap.exists && !hasAdminRole(req.user, 'finance', 'support')) {
-    throw new ApiError(403, 'Bank account lookup is only available to registered artisans.', 'ARTISAN_ONLY');
-  }
+  // Account-name resolve for the Nigeria bank form (account number,
+  // account name, bank): any signed-in user adding a withdrawal or
+  // payout bank may resolve, rate-limited above (10/hr). Saving a bank
+  // re-resolves server-side, so a typed name is never trusted.
   const resolved = await PaystackService.resolveAccount({ accountNumber, bankCode });
   return res.json({
     success: true,

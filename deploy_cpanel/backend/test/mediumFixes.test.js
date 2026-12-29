@@ -83,7 +83,7 @@ test('pilot registration requires verified email', async () => {
   assert.equal(r.json.code, 'PILOT_EMAIL_NOT_VERIFIED');
 });
 
-test('NIN masked for support, full for superadmin; bank resolve artisan-only; campaign send finance/super only', async () => {
+test('NIN masked for support, full for superadmin; bank resolve signed-in wallet users; campaign send finance/super only', async () => {
   seed();
   const sup = await call('GET', '/api/admin/verification-queue', 'tok-support');
   const row = sup.json.data.artisans.find((a) => a.id === 'unverified1');
@@ -91,7 +91,7 @@ test('NIN masked for support, full for superadmin; bank resolve artisan-only; ca
   const sup2 = await call('GET', '/api/admin/verification-queue', 'tok-super');
   assert.equal(sup2.json.data.artisans.find((a) => a.id === 'unverified1').verification.nin, '12345678901');
   const resolve = await call('POST', '/api/payments/resolve-account', 'tok-client', { account_number: '0123456789', bank_code: '001' });
-  assert.equal(resolve.status, 403);
+  assert.equal(resolve.status, 200); // clients resolve withdrawal account name, rate-limited
   assert.equal((await call('POST', '/api/admin/email-campaigns/x/queue', 'tok-support', {})).status, 403);
 });
 

@@ -32,9 +32,44 @@ test('bank picker selects by name and keeps code as internal value', () => {
   const picker = read('src/components/BankSelect.jsx');
   assert.match(picker, /option key=\{bank\.code[^}]*\} value=\{bank\.code\}>\{bank\.name\}/);
   for (const screen of ['src/screens/WalletScreen.jsx', 'src/screens/ArtisanSignupScreen.jsx', 'src/screens/AcademyScreen.jsx']) {
-    assert.match(read(screen), /BankSelect/, `${screen} must use the bank-by-name picker`);
+    assert.match(read(screen), /BankAccountFields/, `${screen} must use the bank-by-name fields`);
   }
   const mobileWallet = read('mobile/app/wallet.tsx');
-  assert.match(mobileWallet, /Select your bank/);
+  assert.match(mobileWallet, /Search bank name/);
   assert.match(mobileWallet, /\{b\.name\}/);
+});
+
+// Owner rule 2026-12-29: Nigeria withdrawal fields are account number,
+// account name, bank. Account name auto-fills from resolve and must be
+// confirmed; a failed resolve never saves an unverified name.
+test('bank form order is account number, account name, bank', () => {
+  const fields = read('src/components/BankAccountFields.jsx');
+  const numberAt = fields.indexOf('labels.accountNumber');
+  const nameAt = fields.indexOf('labels.accountName');
+  const bankAt = fields.indexOf('<BankSelect');
+  assert.ok(numberAt > -1 && nameAt > numberAt && bankAt > nameAt, 'web field order');
+  assert.match(fields, /resolveBankAccount\(accountNumber, bankCode\)/);
+  assert.match(fields, /readOnly/);
+  assert.match(fields, /confirmed === true/);
+  for (const screen of ['src/screens/WalletScreen.jsx', 'src/screens/ArtisanSignupScreen.jsx', 'src/screens/AcademyScreen.jsx']) {
+    assert.match(read(screen), /BankAccountFields/, `${screen} must use Nigeria bank fields`);
+    assert.match(read(screen), /bankFieldsReady/, `${screen} must gate save on confirmed name`);
+  }
+  const mobileWallet = read('mobile/app/wallet.tsx');
+  const mNumber = mobileWallet.indexOf('Account number (10 digits)');
+  const mName = mobileWallet.indexOf('label="Account name"');
+  const mBank = mobileWallet.indexOf('label="Bank"');
+  assert.ok(mNumber > -1 && mName > mNumber && mBank > mName, 'mobile field order');
+  assert.match(mobileWallet, /resolve-account/);
+  assert.match(mobileWallet, /bankConfirmed/);
+});
+
+test('resolve-account is open to signed-in wallet users, save re-resolves', () => {
+  const payments = read('backend/src/routes/payments.js');
+  assert.ok(!payments.includes('ARTISAN_ONLY'), 'clients must resolve withdrawal account name');
+  assert.match(payments, /resolveLimiter/);
+  const wallet = read('backend/src/services/wallet.js');
+  assert.match(wallet, /resolveAccount\(\{ accountNumber, bankCode \}\)/);
+  assert.match(wallet, /bank_name: bank\.bankName/);
+  assert.ok(!wallet.includes('bank_code: bank.bankCode'), 'bank code not exposed in bank view');
 });
