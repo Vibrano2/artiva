@@ -70,7 +70,7 @@ const PaystackService = {
   },
 
   async listBanks() {
-    const data = await call((c) => c.get('/bank', { params: { country: 'nigeria', currency: 'NGN', perPage: 100 } }), 'listBanks');
+    const data = await call((c) => c.get('/bank', { params: { country: 'nigeria', currency: 'NGN', perPage: 1000 } }), 'listBanks');
     return (data.data || []).map((b) => ({ name: b.name, code: b.code, slug: b.slug || null }));
   },
 

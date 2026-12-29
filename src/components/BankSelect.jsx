@@ -14,16 +14,21 @@ export function BankSelect({ banks = [], value, onChange, id = 'bank-select', la
   const containerRef = useRef(null);
   const selected = banks.find((b) => String(b.code) === String(value));
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const normalize = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const q = normalize(query);
     const list = [...banks].sort((a, b) => String(a.name).localeCompare(String(b.name)));
-    if (!q) return list;
+    if (!q) return list.slice(0, 50);
+    const rank = (bank) => {
+      const name = normalize(bank.name);
+      if (name === q) return 0;
+      if (name.startsWith(q)) return 1;
+      if (name.includes(q)) return 2;
+      return 3;
+    };
     return list
-      .filter((b) => String(b.name).toLowerCase().includes(q))
-      .sort((a, b) => {
-        const aStarts = String(a.name).toLowerCase().startsWith(q) ? 0 : 1;
-        const bStarts = String(b.name).toLowerCase().startsWith(q) ? 0 : 1;
-        return aStarts - bStarts || String(a.name).localeCompare(String(b.name));
-      });
+      .filter((bank) => rank(bank) < 3)
+      .sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)))
+      .slice(0, 50);
   }, [banks, query]);
 
   const choose = (bank) => {
@@ -73,6 +78,7 @@ export function BankSelect({ banks = [], value, onChange, id = 'bank-select', la
                 type="button"
                 role="option"
                 aria-selected={isSelected}
+                onMouseDown={(event) => { event.preventDefault(); choose(bank); }}
                 onClick={() => choose(bank)}
                 className={`w-full flex items-center justify-between gap-3 px-4 py-3 text-left text-sm font-semibold ${isSelected ? 'bg-[#FFF3C4] text-[#0E3B40]' : 'text-slate-700 hover:bg-slate-50'}`}
               >
