@@ -102,11 +102,40 @@ because the user is waiting):
   answer generic `503 SMS_NOT_CONFIGURED`; `rate_limited` answers
   `429 OTP_RATE_LIMITED` with the Retry-After seconds in details.
 
-Webhooks are not wired up: delivery status is not needed for sign-in.
-If that changes, set the endpoint in the Robase dashboard, put the
-signing secret in `ROBASE_WEBHOOK_SECRET`, verify
-`X-Robase-Signature` (hex HMAC-SHA256 of the raw body) before parsing,
-and dedupe on `event` + `data.id`.
+## Webhooks
+
+`POST https://api.myartiva.app/api/webhooks/robase` receives Robase
+delivery-status events. Owner setup: in the Robase dashboard under
+Webhooks, set that endpoint URL and copy the signing secret into
+`ROBASE_WEBHOOK_SECRET` in the backend `.env` on cPanel, then restart
+the Node app. The secret is server-only, never commit it or paste it
+in chat. Until it is set the endpoint answers `503` and processes
+nothing; a bad signature answers `401`.
+
+Handled events: `otp.sent`, `otp.delivered`, `otp.verified`,
+`otp.expired`, `otp.failed`, `sms.sent`, `sms.delivered`,
+`sms.failed`, `sms.blocked`, `sms.batch.completed`, `sms.batch.held`,
+`credit_balance.low`, `credit_balance.exhausted`,
+`credit_balance.topped_up`. Unknown future events are acked and
+recorded, never acted on.
+
+How it works (agents.md section 8): the route is mounted before the
+JSON parser with a raw body, the hex HMAC-SHA256 of those exact bytes
+is compared to `X-Robase-Signature` in constant time, and only then
+is the JSON parsed. There is no event id, so deliveries dedupe on
+`event` + `data.id` (credit events: `event` + `workspace_id` +
+timestamp); a replay acks `200 {received:true, duplicate:true}` and
+processes nothing twice. Storage failures answer `500` so Robase
+retries, with the dedupe claim rolled back first.
+
+Records land in Firestore `robaseWebhookEvents/{dedupeHash}` plus an
+`adminAuditLog` entry, hashes only: `data.id` and the phone number
+are sha256-hashed, phone last-4 kept for support, no code exists in
+the payload and none is stored. OTP events update `deliveryStatus`
+on the matching `phoneOtps` send record (matched by `otpIdHash`);
+they never delete the OTP or mark a phone verified, sign-in still
+requires entering the code. Credit-balance events are audit-logged
+so a low or exhausted balance is visible server-side.
 
 ## Security properties
 
@@ -142,6 +171,8 @@ and dedupe on `event` + `data.id`.
 - `backend/src/services/phoneOtp.js`: normalization, send-slot and
   attempt claims, encrypted otp_id storage, limits.
 - `backend/src/routes/auth.js`: the three endpoints above.
-- `backend/test/phoneOtp.test.js`: mocked Robase + Firebase Admin +
-  in-memory Firestore, no network and no key; run `npm test` in
-  `backend/`.
+- `backend/src/services/robaseWebhook.js` + `backend/src/routes/webhooks.js`:
+  signature verification, dedupe, delivery-status linking, audit log.
+- `backend/test/phoneOtp.test.js` + `backend/test/robaseWebhook.test.js`:
+  mocked Robase + Firebase Admin + in-memory Firestore, no network and
+  no key; run `npm test` in `backend/`.

@@ -20,6 +20,12 @@ app.use(corsMiddleware);
 app.use(requestId);
 app.use(apiLimiter);
 
+// Robase webhook BEFORE the JSON parser: signature is HMAC over the raw
+// bytes (docs/OTP_SMS.md). 256kb is generous for a status event.
+app.post('/api/webhooks/robase',
+  express.raw({ type: '*/*', limit: '256kb' }),
+  require('./src/routes/webhooks').robaseWebhookHandler);
+
 // 1mb JSON; file uploads go through multer with their own limits.
 // rawBody captured for Paystack webhook HMAC verification.
 app.use(express.json({
