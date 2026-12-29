@@ -17,7 +17,7 @@ export default function Profile(){
       <Text style={s.sub}>{A.user.email||A.user.phoneNumber||''}</Text>
       {A.user.email&&!A.user.emailVerified?<><Text style={{color:C.amber}}>{t('Email not verified')}</Text><Btn ghost title="Resend verification email" onPress={()=>A.resendVerify()}/></>:null}
     </View>
-    <MenuRow icon="wallet-outline" title="Wallet & Earnings" onPress={()=>router.push('/wallet')}/>
+    <MenuRow icon="wallet-outline" title="Wallet credit" sub="Credits from referrals, refunds and promotions. Tap to view." onPress={()=>router.push('/wallet')}/>
     <MenuRow icon="heart-outline" title="Favorites" onPress={()=>router.push('/favorites')}/>
     <MenuRow icon="notifications-outline" title="Notifications" onPress={()=>router.push('/notifications')}/>
     <MenuRow icon="chatbubbles-outline" title="Messages" sub="Open a booking to chat" onPress={()=>router.push('/(tabs)/bookings')}/>

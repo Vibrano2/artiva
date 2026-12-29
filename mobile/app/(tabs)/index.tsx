@@ -2,7 +2,7 @@ import React from 'react';
 import {View,Text,Pressable,Image} from 'react-native';
 import {useRouter} from 'expo-router';
 import {Ionicons} from '@expo/vector-icons';
-import {C,TRADES,asList,pick} from '../../src/lib/theme';
+import {C,TRADES,asList,pick,naira} from '../../src/lib/theme';
 import {s,Page,Async,Empty,ItemCard,useApi,MenuRow} from '../../src/components/ui';
 import {useAuth} from '../../src/lib/auth';
 import {t} from '../../src/lib/i18n';
@@ -10,6 +10,7 @@ const ICONS:any={Electricians:'flash-outline',Plumbers:'water-outline',Carpenter
 export default function Home(){
   const router=useRouter(); const {user,profile}=useAuth();
   const st=useApi('/api/artisans?limit=10');
+  const wallet=useApi(user?'/api/wallet/me':null);
   const list=asList(st.data);
   const name=pick(profile||{},['first_name','firstName','name'],user?.displayName||'there');
   return <Page state={st}>
@@ -23,6 +24,11 @@ export default function Home(){
       <Text style={{color:'#CBD5E1'}}>{t('Post a job, get sealed quotes from verified artisans, pay into escrow.')}</Text>
       <Pressable onPress={()=>router.push('/(tabs)/post')} style={{backgroundColor:C.gold,borderRadius:10,paddingVertical:10,alignItems:'center'}}><Text style={{fontWeight:'800',color:C.ink}}>{t('Post a job')}</Text></Pressable>
     </View>
+    {user?<Pressable onPress={()=>router.push('/wallet')} style={{backgroundColor:C.dark,borderRadius:20,padding:18,gap:4}}>
+      <Text style={{color:'#99F6E4',fontWeight:'700'}}>{t('Wallet credit')}</Text>
+      <Text style={{color:'#fff',fontSize:28,fontWeight:'800'}}>{wallet.loading?'…':wallet.err?'—':naira((wallet.data?.data||wallet.data||{}).available_kobo??0)}</Text>
+      <Text style={{color:'#CCFBF1'}}>{t('Credits from referrals, refunds and promotions. Tap to view.')}</Text>
+    </Pressable>:null}
     <Text style={s.h2}>{t('Categories')}</Text>
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>{TRADES.slice(0,12).map(trade=>
       <Pressable key={trade} onPress={()=>router.push({pathname:'/(tabs)/search',params:{trade}})} style={[s.card,{width:'31%',alignItems:'center',paddingVertical:14}]}>

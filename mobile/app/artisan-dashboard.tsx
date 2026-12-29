@@ -17,7 +17,7 @@ export default function Dash(){
     <FeeNote/>
     <MenuRow icon="document-text-outline" title="Quote inbox" onPress={()=>router.push('/quote-inbox')}/>
     <MenuRow icon="construct-outline" title="My services" onPress={()=>router.push('/my-services')}/>
-    <MenuRow icon="wallet-outline" title="Payouts & receipts" onPress={()=>router.push('/wallet')}/>
+    <MenuRow icon="wallet-outline" title="Wallet credit" sub="Withdrawable credit, bank account and payouts" onPress={()=>router.push('/wallet')}/>
     <MenuRow icon="school-outline" title="Academy" onPress={()=>router.push('/academy')}/>
     <MenuRow icon="star-outline" title="Artiva Pro" onPress={()=>router.push('/pro')}/>
   </Page>;

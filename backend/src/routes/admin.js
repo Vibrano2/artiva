@@ -300,6 +300,36 @@ router.post('/wallet/grant', asyncHandler(async (req, res) => {
   });
 }));
 
+
+/** Wallet withdrawal queue (finance): approve or reject, audit-logged. */
+router.get('/wallet/withdrawals', asyncHandler(async (req, res) => {
+  const withdrawals = await WalletService.listAdminWithdrawals(req.query.status || null);
+  return res.json({ success: true, count: withdrawals.length, data: { withdrawals } });
+}));
+
+router.post('/wallet/withdrawals/:id/approve', asyncHandler(async (req, res) => {
+  const withdrawal = await WalletService.decideWithdrawal(req.params.id, {
+    approve: true, actorUid: req.user.uid, reason: req.body.reason || null,
+  });
+  await auditAdmin(req.user, 'wallet_withdrawal_approved', {
+    withdrawal_id: withdrawal.id, uid: withdrawal.uid,
+    amount_kobo: withdrawal.amount_kobo, status: withdrawal.status,
+    test_mode: withdrawal.test_mode,
+  });
+  return res.json({ success: true, message: 'Withdrawal approved', data: { withdrawal } });
+}));
+
+router.post('/wallet/withdrawals/:id/reject', asyncHandler(async (req, res) => {
+  const withdrawal = await WalletService.decideWithdrawal(req.params.id, {
+    approve: false, actorUid: req.user.uid, reason: req.body.reason || null,
+  });
+  await auditAdmin(req.user, 'wallet_withdrawal_rejected', {
+    withdrawal_id: withdrawal.id, uid: withdrawal.uid,
+    amount_kobo: withdrawal.amount_kobo, status: withdrawal.status,
+  });
+  return res.json({ success: true, message: 'Withdrawal rejected', data: { withdrawal } });
+}));
+
 /**
  * Fixed-price catalogue: admin CRUD (slug immutable), reorder, and seeding
  * example drafts (always inactive, owner reviews price/scope, then activates).

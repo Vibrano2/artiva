@@ -31,6 +31,11 @@ const { toIso } = require('../utils/helpers');
 const DAY_MS = 24 * 60 * 60 * 1000;
 const QUERY_LIMIT = 1000;
 const MAX_GRANT_KOBO = 100 * 1000 * 1000; // ₦1,000,000 sanity cap per grant
+// Withdrawable credit: money that was the user's (refund of a paid job,
+// guarantee claim payout) or earned (referral reward). Promo/admin grant
+// credit is spend-only and can never be withdrawn.
+const WITHDRAWABLE_SOURCES = new Set(['refund', 'referral_reward', 'guarantee_claim']);
+const isWithdrawableSource = (source) => WITHDRAWABLE_SOURCES.has(source);
 const now = () => fb.FieldValue.serverTimestamp();
 const nairaOf = (kobo) => Math.round(kobo) / 100;
 
@@ -108,6 +113,8 @@ function summarizeLots(lots, at = new Date()) {
   let availableKobo = 0;
   let reservedKobo = 0;
   let expiringSoonKobo = 0;
+  let withdrawableKobo = 0;
+  let spendOnlyKobo = 0;
   let nextExpiry = null;
   for (const lot of lots) {
     const remaining = Math.max(Number(lot.remainingKobo || 0), 0);
@@ -117,6 +124,8 @@ function summarizeLots(lots, at = new Date()) {
     const expired = expiresAt && expiresAt <= at;
     if (!expired) {
       availableKobo += remaining - reserved;
+      if (isWithdrawableSource(lot.source)) withdrawableKobo += remaining - reserved;
+      else spendOnlyKobo += remaining - reserved;
       if (remaining - reserved > 0 && expiresAt) {
         if (expiresAt.getTime() - at.getTime() <= 14 * DAY_MS) expiringSoonKobo += remaining - reserved;
         if (!nextExpiry || expiresAt < nextExpiry) nextExpiry = expiresAt;
@@ -125,6 +134,8 @@ function summarizeLots(lots, at = new Date()) {
   }
   return {
     availableKobo,
+    withdrawableKobo,
+    spendOnlyKobo,
     reservedKobo,
     liabilityKobo: availableKobo + reservedKobo,
     expiringSoonKobo,
@@ -145,6 +156,7 @@ function lotView(lot, at = new Date()) {
     remaining_kobo: remaining,
     reserved_kobo: reserved,
     available_kobo: expired ? 0 : remaining - reserved,
+    withdrawable: isWithdrawableSource(lot.source),
     expires_at: toIso(lot.expiresAt),
     expired,
     status: lot.status || 'active',
@@ -495,6 +507,320 @@ async function releaseReservation(paymentReference, reason = 'released') {
   });
 }
 
+/* ---------------- withdrawals ----------------
+ * Withdrawable credit (refund / referral_reward / guarantee_claim lots)
+ * can be requested out to a verified bank account. Promo and admin grant
+ * credit is spend-only. A request reserves specific lots so the same
+ * credit cannot be spent or withdrawn twice; an admin (finance) approves
+ * or rejects. Approval in Paystack TEST mode debits the lots and records
+ * approved_test_no_transfer: no real transfer is sent. In live mode a
+ * Paystack transfer is initiated and lots debit only on transfer.success;
+ * failure or rejection releases the reservation. No minimum or fee is
+ * charged beyond what already exists in code (none).
+ */
+
+function bankView(bank) {
+  if (!bank || !bank.accountNumber) return null;
+  return {
+    account_name: bank.accountName || null,
+    account_number_last4: String(bank.accountNumber).slice(-4),
+    bank_code: bank.bankCode || null,
+    bank_verified: bank.bankVerified === true,
+    has_recipient: Boolean(bank.recipientCode),
+  };
+}
+
+async function loadBank(uid) {
+  const own = await fb.db.collection('privateWalletBank').doc(uid).get();
+  if (own.exists && own.data().bankDetails) return own.data().bankDetails;
+  const artisan = await fb.db.collection('privateArtisans').doc(uid).get();
+  if (artisan.exists && artisan.data().bankDetails) return artisan.data().bankDetails;
+  return null;
+}
+
+/** Register withdrawal bank: name resolved via Paystack, never faked. */
+async function registerBank(uid, raw) {
+  const accountNumber = String(raw?.account_number || raw?.accountNumber || '').trim();
+  const bankCode = String(raw?.bank_code || raw?.bankCode || '').trim();
+  if (!/^\d{10}$/.test(accountNumber)) throw new ApiError(400, 'account_number must be 10 digits', 'INVALID_BANK');
+  if (!bankCode) throw new ApiError(400, 'bank_code is required', 'INVALID_BANK');
+  const { PaystackService } = require('./paystack');
+  if (!PaystackService.hasKey()) {
+    throw new ApiError(503, 'Bank verification is not configured on this server.', 'PAYSTACK_NOT_CONFIGURED');
+  }
+  const resolved = await PaystackService.resolveAccount({ accountNumber, bankCode });
+  const recipient = await PaystackService.createTransferRecipient({
+    name: resolved.account_name, accountNumber, bankCode,
+  });
+  const bank = {
+    accountNumber, bankCode, accountName: resolved.account_name,
+    bankVerified: true, recipientCode: recipient.recipient_code,
+  };
+  await fb.db.collection('privateWalletBank').doc(uid).set(
+    { uid, bankDetails: bank, updatedAt: now() }, { merge: true },
+  );
+  return bankView(bank);
+}
+
+function withdrawalView(id, w) {
+  return {
+    id,
+    uid: w.uid,
+    amount_kobo: Number(w.amountKobo || 0),
+    amount_naira: nairaOf(Number(w.amountKobo || 0)),
+    status: w.status,
+    test_mode: w.testMode === true,
+    bank: bankView(w.bank),
+    transfer_reference: w.transferReference || null,
+    decision_reason: w.decisionReason || null,
+    created_at: toIso(w.createdAt),
+    decided_at: toIso(w.decidedAt),
+  };
+}
+
+async function requestWithdrawal(uid, { amountKobo, idempotencyKey = null } = {}) {
+  const amount = assertKobo(amountKobo, 'amount_kobo', { min: 1 });
+  const bank = await loadBank(uid);
+  if (!bank || bank.bankVerified !== true || !bank.recipientCode) {
+    throw new ApiError(409, 'Add a verified bank account before requesting a withdrawal.', 'BANK_REQUIRED');
+  }
+  const withdrawalId = idempotencyKey
+    ? safeId(`wd_${uid}_${idempotencyKey}`)
+    : `wd_${crypto.randomBytes(12).toString('hex')}`;
+  return withLock(walletLockKey(uid), async () => {
+    await expireDueLotsLocked(uid);
+    const ref = fb.db.collection('walletWithdrawals').doc(withdrawalId);
+    const existing = await ref.get();
+    if (existing.exists) {
+      const w = existing.data();
+      if (w.uid !== uid || Number(w.amountKobo) !== amount) {
+        throw new ApiError(409, 'This idempotency key was used for a different withdrawal.', 'WITHDRAWAL_CONFLICT');
+      }
+      return { ...withdrawalView(withdrawalId, w), already_requested: true };
+    }
+    const lots = await loadLots(uid);
+    const at = new Date();
+    const spendable = lots
+      .filter((lot) => isWithdrawableSource(lot.source))
+      .map((lot) => ({
+        ...lot,
+        available: Math.max(Number(lot.remainingKobo || 0) - Number(lot.reservedKobo || 0), 0),
+        expiresAtDate: dateOf(lot.expiresAt),
+      }))
+      .filter((lot) => lot.available > 0 && !(lot.expiresAtDate && lot.expiresAtDate <= at))
+      .sort((a, b) => {
+        const ea = a.expiresAtDate ? a.expiresAtDate.getTime() : Number.MAX_SAFE_INTEGER;
+        const eb = b.expiresAtDate ? b.expiresAtDate.getTime() : Number.MAX_SAFE_INTEGER;
+        return ea - eb;
+      });
+    const total = spendable.reduce((sum, lot) => sum + lot.available, 0);
+    if (total < amount) {
+      throw new ApiError(409, 'Amount is more than your withdrawable credit. Promo credit cannot be withdrawn.', 'WITHDRAWAL_INSUFFICIENT', {
+        withdrawable_kobo: total, requested_kobo: amount,
+      });
+    }
+    const accountRef = fb.db.collection('wallets').doc(uid);
+    let view = null;
+    await fb.db.runTransaction(async (tx) => {
+      const [existingSnap, accountSnap] = await Promise.all([tx.get(ref), tx.get(accountRef)]);
+      if (existingSnap.exists) { view = withdrawalView(withdrawalId, existingSnap.data()); return; }
+      const allocations = [];
+      let left = amount;
+      for (const candidate of spendable) {
+        if (left <= 0) break;
+        const snap = await tx.get(candidate.ref);
+        if (!snap.exists) continue;
+        const current = snap.data();
+        if (!isWithdrawableSource(current.source)) continue;
+        const available = Math.max(Number(current.remainingKobo || 0) - Number(current.reservedKobo || 0), 0);
+        const expiresAt = dateOf(current.expiresAt);
+        if (available <= 0 || (expiresAt && expiresAt <= at)) continue;
+        const take = Math.min(available, left);
+        allocations.push({ lotId: candidate.id, amountKobo: take, source: current.source });
+        left -= take;
+        tx.update(candidate.ref, { reservedKobo: Number(current.reservedKobo || 0) + take, updatedAt: now() });
+      }
+      if (left > 0) throw new ApiError(409, 'Withdrawable credit changed, please retry.', 'WITHDRAWAL_INSUFFICIENT');
+      const account = accountSnap.exists ? accountSnap.data() : {};
+      const record = {
+        uid, amountKobo: amount, allocations, status: 'pending_approval',
+        bank, testMode: null, transferReference: null,
+        createdAt: now(), updatedAt: now(),
+      };
+      tx.set(ref, record);
+      tx.set(fb.db.collection('walletLedger').doc(safeId(`withdrawal_reserve_${withdrawalId}`)), {
+        uid, type: 'withdrawal_reservation', amountKobo: amount, signedKobo: 0,
+        source: 'withdrawal', reason: 'Withdrawal requested, awaiting approval',
+        refType: 'wallet_withdrawal', refId: withdrawalId, allocations, createdAt: now(),
+      });
+      tx.set(accountRef, {
+        uid,
+        availableKobo: Math.max(Number(account.availableKobo || 0) - amount, 0),
+        reservedKobo: Number(account.reservedKobo || 0) + amount,
+        version: Number(account.version || 0) + 1, updatedAt: now(),
+      }, { merge: true });
+      view = withdrawalView(withdrawalId, record);
+    });
+    return view;
+  });
+}
+
+async function listWithdrawals(uid) {
+  const snap = await fb.db.collection('walletWithdrawals').where('uid', '==', uid).limit(100).get();
+  return snap.docs.map((d) => withdrawalView(d.id, d.data()))
+    .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+}
+
+async function listAdminWithdrawals(status = null) {
+  const snap = await fb.db.collection('walletWithdrawals').limit(QUERY_LIMIT).get();
+  return snap.docs.map((d) => withdrawalView(d.id, d.data()))
+    .filter((w) => !status || w.status === status)
+    .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+}
+
+/** Debit or release a withdrawal reservation inside one transaction. */
+async function settleWithdrawalLocked(withdrawalId, { debit, status, actorUid, reason, testMode, transferReference }) {
+  const ref = fb.db.collection('walletWithdrawals').doc(withdrawalId);
+  const snap = await ref.get();
+  if (!snap.exists) throw new ApiError(404, 'Withdrawal not found', 'WITHDRAWAL_NOT_FOUND');
+  const w = snap.data();
+  const accountRef = fb.db.collection('wallets').doc(w.uid);
+  let view = null;
+  await fb.db.runTransaction(async (tx) => {
+    const [freshSnap, accountSnap] = await Promise.all([tx.get(ref), tx.get(accountRef)]);
+    const fresh = freshSnap.data();
+    if (!['pending_approval', 'transfer_pending'].includes(fresh.status)) {
+      view = withdrawalView(withdrawalId, fresh);
+      return;
+    }
+    for (const allocation of fresh.allocations || []) {
+      const lotRef = fb.db.collection('walletLots').doc(allocation.lotId);
+      const lotSnap = await tx.get(lotRef);
+      if (!lotSnap.exists) continue;
+      const lot = lotSnap.data();
+      tx.update(lotRef, {
+        remainingKobo: debit
+          ? Math.max(Number(lot.remainingKobo || 0) - allocation.amountKobo, 0)
+          : Number(lot.remainingKobo || 0),
+        reservedKobo: Math.max(Number(lot.reservedKobo || 0) - allocation.amountKobo, 0),
+        updatedAt: now(),
+      });
+    }
+    const amount = Number(fresh.amountKobo || 0);
+    const account = accountSnap.exists ? accountSnap.data() : {};
+    tx.set(accountRef, {
+      uid: w.uid,
+      availableKobo: debit
+        ? Number(account.availableKobo || 0)
+        : Number(account.availableKobo || 0) + amount,
+      reservedKobo: Math.max(Number(account.reservedKobo || 0) - amount, 0),
+      totalDebitedKobo: Number(account.totalDebitedKobo || 0) + (debit ? amount : 0),
+      version: Number(account.version || 0) + 1, updatedAt: now(),
+    }, { merge: true });
+    tx.set(fb.db.collection('walletLedger').doc(safeId(`withdrawal_settle_${withdrawalId}_${status}`)), {
+      uid: w.uid, type: debit ? 'withdrawal' : 'withdrawal_release',
+      amountKobo: amount, signedKobo: debit ? -amount : 0,
+      source: 'withdrawal', reason: reason || status,
+      refType: 'wallet_withdrawal', refId: withdrawalId,
+      allocations: fresh.allocations || [], actorUid: actorUid || null, createdAt: now(),
+    });
+    const update = {
+      status, decisionReason: reason || null, decidedBy: actorUid || null,
+      decidedAt: now(), updatedAt: now(),
+      ...(testMode !== undefined ? { testMode } : {}),
+      ...(transferReference ? { transferReference } : {}),
+    };
+    tx.update(ref, update);
+    view = withdrawalView(withdrawalId, { ...fresh, ...update, decidedAt: new Date().toISOString() });
+  });
+  return view;
+}
+
+async function decideWithdrawal(withdrawalId, { approve, actorUid, reason = null } = {}) {
+  const ref = fb.db.collection('walletWithdrawals').doc(withdrawalId);
+  const snap = await ref.get();
+  if (!snap.exists) throw new ApiError(404, 'Withdrawal not found', 'WITHDRAWAL_NOT_FOUND');
+  const w = snap.data();
+  if (actorUid && actorUid === w.uid) {
+    throw new ApiError(403, 'You cannot approve your own withdrawal.', 'SELF_APPROVAL_BLOCKED');
+  }
+  if (w.status !== 'pending_approval') return withdrawalView(withdrawalId, w);
+  return withLock(walletLockKey(w.uid), async () => {
+    if (!approve) {
+      return settleWithdrawalLocked(withdrawalId, {
+        debit: false, status: 'rejected', actorUid,
+        reason: reason || 'Withdrawal rejected, credit returned to wallet',
+      });
+    }
+    const { PaystackService } = require('./paystack');
+    if (!PaystackService.isLiveMode()) {
+      // Test mode: debit and record, never send a real transfer.
+      return settleWithdrawalLocked(withdrawalId, {
+        debit: true, status: 'approved_test_no_transfer', actorUid, testMode: true,
+        reason: reason || 'Approved in test mode, no real transfer sent',
+      });
+    }
+    const reference = `wallet_wd_${withdrawalId}`;
+    try {
+      const transfer = await PaystackService.initiateTransfer({
+        amountInKobo: Number(w.amountKobo),
+        recipientCode: w.bank?.recipientCode,
+        reason: 'Artiva wallet withdrawal',
+        reference,
+      });
+      const status = String(transfer?.status || '').toLowerCase();
+      if (status === 'success') {
+        return settleWithdrawalLocked(withdrawalId, {
+          debit: true, status: 'paid', actorUid, testMode: false,
+          transferReference: reference, reason: reason || 'Withdrawal paid',
+        });
+      }
+      await ref.update({ status: 'transfer_pending', transferReference: reference, testMode: false, updatedAt: now() });
+      const fresh = await ref.get();
+      return withdrawalView(withdrawalId, fresh.data());
+    } catch (err) {
+      if (err.paystackDefinitive) {
+        return settleWithdrawalLocked(withdrawalId, {
+          debit: false, status: 'failed', actorUid, testMode: false,
+          transferReference: reference,
+          reason: `Transfer failed: ${err.message}. Credit returned to wallet.`,
+        });
+      }
+      await ref.update({ status: 'transfer_pending', transferReference: reference, testMode: false, updatedAt: now() });
+      const fresh = await ref.get();
+      return withdrawalView(withdrawalId, fresh.data());
+    }
+  });
+}
+
+/** Settle a wallet withdrawal from a Paystack transfer webhook. Idempotent. */
+async function handleWithdrawalTransferEvent(event) {
+  const reference = event?.data?.reference || '';
+  if (!String(reference).startsWith('wallet_wd_')) return { handled: false };
+  const withdrawalId = String(reference).slice('wallet_wd_'.length);
+  const snap = await fb.db.collection('walletWithdrawals').doc(withdrawalId).get();
+  if (!snap.exists) return { handled: true, processed: false };
+  const w = snap.data();
+  if (!['transfer_pending', 'pending_approval'].includes(w.status)) {
+    return { handled: true, processed: true, status: w.status };
+  }
+  return withLock(walletLockKey(w.uid), async () => {
+    if (event.event === 'transfer.success') {
+      const view = await settleWithdrawalLocked(withdrawalId, {
+        debit: true, status: 'paid', testMode: false,
+        transferReference: reference, reason: 'Withdrawal paid',
+      });
+      return { handled: true, processed: true, status: view.status };
+    }
+    const view = await settleWithdrawalLocked(withdrawalId, {
+      debit: false, status: 'failed', testMode: false,
+      transferReference: reference,
+      reason: 'Transfer failed or reversed. Credit returned to wallet.',
+    });
+    return { handled: true, processed: true, status: view.status };
+  });
+}
+
 /* ---------------- reads ---------------- */
 
 async function getWallet(uid) {
@@ -510,6 +836,10 @@ async function getWallet(uid) {
       currency: 'NGN',
       available_kobo: summary.availableKobo,
       available_naira: nairaOf(summary.availableKobo),
+      withdrawable_kobo: summary.withdrawableKobo,
+      withdrawable_naira: nairaOf(summary.withdrawableKobo),
+      spend_only_kobo: summary.spendOnlyKobo,
+      spend_only_naira: nairaOf(summary.spendOnlyKobo),
       reserved_kobo: summary.reservedKobo,
       reserved_naira: nairaOf(summary.reservedKobo),
       liability_kobo: summary.liabilityKobo,
@@ -517,6 +847,8 @@ async function getWallet(uid) {
       expiring_soon_naira: nairaOf(summary.expiringSoonKobo),
       next_expiry_at: summary.nextExpiryAt,
       lots: activeLots,
+      bank: bankView(await loadBank(uid)),
+      withdrawals: await listWithdrawals(uid),
       truncated: lots.length >= QUERY_LIMIT,
     };
   });
@@ -587,6 +919,16 @@ module.exports = {
     getWallet,
     getHistory,
     runWalletMaintenance,
+    registerBank,
+    loadBank,
+    bankView,
+    requestWithdrawal,
+    listWithdrawals,
+    listAdminWithdrawals,
+    decideWithdrawal,
+    handleWithdrawalTransferEvent,
+    isWithdrawableSource,
+    WITHDRAWABLE_SOURCES,
     summarizeLots,
     defaultExpiryDays,
     checkoutHoldMinutes,

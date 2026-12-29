@@ -47,7 +47,40 @@ export const WalletService = {
     return response.data || null;
   },
 
+  async registerWalletBank({ accountNumber, bankCode } = {}) {
+    const response = await fetchWithAuth('/api/wallet/me/bank-account', {
+      method: 'POST',
+      body: JSON.stringify({ account_number: accountNumber, bank_code: bankCode }),
+    });
+    return response.data?.bank || null;
+  },
+
+  async requestWithdrawal({ amountKobo, idempotencyKey } = {}) {
+    const response = await fetchWithAuth('/api/wallet/me/withdrawals', {
+      method: 'POST',
+      body: JSON.stringify({
+        amount_kobo: amountKobo,
+        ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
+      }),
+    });
+    return response.data?.withdrawal || null;
+  },
+
   /* Admin */
+  async getAdminWithdrawals(status) {
+    const params = status ? `?status=${encodeURIComponent(status)}` : '';
+    const response = await fetchWithAuth(`/api/admin/wallet/withdrawals${params}`);
+    return response.data?.withdrawals || [];
+  },
+
+  async decideWithdrawal(id, approve, reason) {
+    const response = await fetchWithAuth(
+      `/api/admin/wallet/withdrawals/${encodePath(id)}/${approve ? 'approve' : 'reject'}`,
+      { method: 'POST', body: JSON.stringify({ reason: reason || undefined }) },
+    );
+    return response.data?.withdrawal || null;
+  },
+
   async getAdminPromos() {
     const response = await fetchWithAuth('/api/admin/promos');
     return response.data?.promos || [];

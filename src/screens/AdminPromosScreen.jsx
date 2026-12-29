@@ -35,13 +35,19 @@ export function AdminPromosScreen() {
     first_job_only: false, per_user_limit: '1', total_limit: '',
     starts_at: '', ends_at: '',
   });
+  const [withdrawals, setWithdrawals] = useState([]);
   const [grant, setGrant] = useState({ uid: '', amount_naira: '', reason: '', expiry_days: '' });
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      setPromos(await ApiService.getAdminPromos());
+      const [promoList, withdrawalList] = await Promise.all([
+        ApiService.getAdminPromos(),
+        ApiService.getAdminWithdrawals().catch(() => []),
+      ]);
+      setPromos(promoList);
+      setWithdrawals(withdrawalList);
     } catch (err) {
       setError(err?.message || 'Promos could not be loaded.');
     } finally {
@@ -119,11 +125,49 @@ export function AdminPromosScreen() {
     }
   };
 
+  const decide = async (withdrawal, approve) => {
+    setBusy(true);
+    try {
+      const result = await ApiService.decideWithdrawal(withdrawal.id, approve);
+      showToast(`Withdrawal ${result.status.replace(/_/g, ' ')}.`, 'success');
+      await load();
+    } catch (err) {
+      showToast(err?.message || 'Withdrawal could not be decided.', 'error');
+    } finally { setBusy(false); }
+  };
+
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title="Promos & wallet" backTo="admin_dash" />
       <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-6 space-y-4">
         <h1 className="text-xl font-bold text-[#0E3B40]">Promos and wallet</h1>
+        <section className="bg-[#0E3B40] text-white p-5 rounded-3xl shadow-card space-y-3 border border-white/10">
+          <h2 className="flex items-center gap-2 font-extrabold">
+            <Wallet className="w-5 h-5 text-[#16D4C6]" /> Wallet withdrawals
+          </h2>
+          <p className="text-xs text-teal-100">
+            Refund, referral and guarantee credit only. Promo credit is spend-only.
+            Approving in Paystack test mode sends no real transfer.
+          </p>
+          {withdrawals.length === 0 ? (
+            <p className="text-sm text-teal-100">No withdrawal requests yet.</p>
+          ) : withdrawals.map((w) => (
+            <div key={w.id} className="bg-white/10 rounded-2xl p-3 flex items-center justify-between gap-3">
+              <span className="min-w-0 text-sm">
+                <span className="block font-extrabold">{formatKobo(w.amount_kobo)} · {w.status.replace(/_/g, ' ')}</span>
+                <span className="block text-xs text-teal-100 truncate">
+                  {w.uid} · {w.bank?.account_name || ''} ••••{w.bank?.account_number_last4 || ''}
+                </span>
+              </span>
+              {w.status === 'pending_approval' && (
+                <span className="flex gap-2 shrink-0">
+                  <button type="button" disabled={busy} onClick={() => decide(w, true)} className="px-3 py-2 bg-white text-[#0E3B40] text-xs font-extrabold rounded-xl disabled:opacity-50">Approve</button>
+                  <button type="button" disabled={busy} onClick={() => decide(w, false)} className="px-3 py-2 bg-white/15 text-white text-xs font-extrabold rounded-xl disabled:opacity-50">Reject</button>
+                </span>
+              )}
+            </div>
+          ))}
+        </section>
         <section className="bg-white p-5 rounded-3xl border border-slate-200 shadow-card space-y-3">
           <h2 className="flex items-center gap-2 font-extrabold text-[#0E3B40]">
             <Plus className="w-5 h-5 text-[#147A84]" /> Create promo code

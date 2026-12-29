@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArtivaLogo } from './ArtivaLogo';
 import { useApp } from '../context/AppContext';
-import { ArrowLeft, LogOut } from 'lucide-react';
+import { ArrowLeft, LogOut, Wallet } from 'lucide-react';
 import { NotificationBell } from './NotificationBell';
 import { LanguagePicker } from './LanguagePicker';
 import { useScrolled } from './Reveal';
@@ -56,6 +56,16 @@ export function Header({ title, backTo, showLogo = true }) {
           <LanguagePicker compact />
           {currentUser && (
             <div className="flex items-center gap-1 flex-shrink-0">
+              {userRole !== 'admin' && (
+                <button
+                  onClick={() => navigateTo('wallet')}
+                  className="touch-target text-[#0E3B40] hover:text-[#147A84] rounded-full hover:bg-slate-100 transition-colors"
+                  title={t('dashboard.walletCredit')}
+                  aria-label={t('dashboard.walletCredit')}
+                >
+                  <Wallet className="w-4 h-4" />
+                </button>
+              )}
               <NotificationBell />
               <span className={`hidden min-[430px]:inline-flex text-[11px] font-extrabold uppercase tracking-wider px-2 py-1 rounded-full whitespace-nowrap flex-shrink-0 ${
                 userRole === 'admin' 

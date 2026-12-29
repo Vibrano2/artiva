@@ -38,4 +38,35 @@ router.post('/checkout-preview', requireAuth, asyncHandler(async (req, res) => {
   return res.json({ success: true, data: preview });
 }));
 
+
+/** Register verified withdrawal bank account (Paystack resolved). */
+router.post('/me/bank-account', requireAuth, asyncHandler(async (req, res) => {
+  const bank = await WalletService.registerBank(req.user.uid, req.body.bank_details || req.body);
+  return res.json({ success: true, message: 'Bank account verified', data: { bank } });
+}));
+
+/**
+ * Request withdrawal of withdrawable credit (refund/referral/guarantee).
+ * Promo/admin credit is spend-only. Admin finance approves; test mode
+ * approval sends no real transfer. Body: { amount_kobo, idempotency_key? }
+ */
+router.post('/me/withdrawals', requireAuth, asyncHandler(async (req, res) => {
+  let amountKobo = req.body.amount_kobo ?? req.body.amountKobo;
+  if (amountKobo === undefined || amountKobo === null) {
+    const naira = Number(req.body.amount_naira ?? req.body.amountNaira);
+    if (!Number.isFinite(naira) || naira <= 0) throw new ApiError(400, 'amount_kobo must be positive');
+    amountKobo = Math.round(naira * 100);
+  }
+  const withdrawal = await WalletService.requestWithdrawal(req.user.uid, {
+    amountKobo: Number(amountKobo),
+    idempotencyKey: req.body.idempotency_key || req.body.idempotencyKey || null,
+  });
+  return res.status(201).json({ success: true, message: 'Withdrawal requested', data: { withdrawal } });
+}));
+
+router.get('/me/withdrawals', requireAuth, asyncHandler(async (req, res) => {
+  const withdrawals = await WalletService.listWithdrawals(req.user.uid);
+  return res.json({ success: true, count: withdrawals.length, data: { withdrawals } });
+}));
+
 module.exports = router;

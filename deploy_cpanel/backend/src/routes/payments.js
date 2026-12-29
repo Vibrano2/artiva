@@ -139,6 +139,11 @@ router.post('/webhook', asyncHandler(async (req, res) => {
   // release, proforma disbursement, dispute payout. Idempotent.
   if (['transfer.success', 'transfer.failed', 'transfer.reversed'].includes(event?.event)) {
     try {
+      const { WalletService } = require('../services/wallet');
+      const walletResult = await WalletService.handleWithdrawalTransferEvent(event);
+      if (walletResult.handled) {
+        return res.status(200).json({ received: true, processed: walletResult.processed !== false, ...walletResult });
+      }
       const result = await EscrowService.handleTransferEvent(event);
       return res.status(200).json({
         received: true, processed: result.processed !== false, ...result,

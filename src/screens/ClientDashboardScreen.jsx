@@ -9,10 +9,11 @@ import { OfflineBanner } from '../components/OfflineBanner';
 import { NoResponseTimer } from '../components/NoResponseTimer';
 import { PushAlertsToggle } from '../components/PushAlertsToggle';
 import { ReferralCard } from '../components/ReferralCard';
+import { WalletCreditCard } from '../components/WalletCreditCard';
 import { RebookSheet } from '../components/RebookSheet';
 import { UpcomingJobs } from '../components/UpcomingJobs';
 import { useFavoriteIds } from '../components/FavoriteButton';
-import { Plus, MapPin, Wrench, ChevronRight, Clock, Scale, Receipt, Heart, Repeat, FileText, Wallet, Tag, Users, ShieldCheck, LifeBuoy, Building2, Package } from 'lucide-react';
+import { Plus, MapPin, Wrench, ChevronRight, Clock, Scale, Receipt, Heart, Repeat, FileText, Tag, Users, ShieldCheck, LifeBuoy, Building2, Package, Zap, Droplets, Snowflake, Hammer, PaintRoller, Lock, BadgeCheck, Search, CheckCircle2 } from 'lucide-react';
 
 export function ClientDashboardScreen() {
   const { navigateTo, currentUser, setCurrentUser, showToast, t } = useApp();
@@ -95,36 +96,82 @@ export function ClientDashboardScreen() {
       <OfflineBanner onRetry={loadDashboardData} />
 
       <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-5 motion-stagger">
-        <div className="bg-[#0E3B40] text-white p-5 rounded-3xl shadow-card relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-          
-          <button type="button" onClick={openLocationEditor} className="flex items-center gap-1 text-xs font-semibold text-[#16D4C6] uppercase tracking-wider mb-1 min-h-[44px] btn-press text-left">
-            <MapPin className="w-3.5 h-3.5" />
-            <span>{savedLocationText || t('location.setLocation')}</span>
-          </button>
-
-          <h2 className="text-2xl font-extrabold font-['Outfit',sans-serif] leading-tight">
-            {/* PRD v1.9 Section 4.2, Mrs. Amaka is the named client persona */}
-            Hi, {currentUser?.first_name || 'there'}! 👋
-          </h2>
-          <p className="text-[13px] text-white/85 mt-1 leading-relaxed">
-            Connect with identity-reviewed artisan profiles and protected job payments.
-          </p>
-
-          <button
-            onClick={() => handleStartPostJob('Plumbers')}
-            className="mt-4 px-4 py-3 bg-[#FAB804] hover:bg-[#FDC80B] text-[#0E3B40] font-extrabold text-xs rounded-xl flex items-center gap-2 shadow-gold-glow transition-all btn-press touch-target"
-          >
-            <Plus className="w-4 h-4 stroke-[3]" />
-            <span>Post a Job (Under 60 Secs)</span>
-          </button>
+        <div className="bg-[#0E3B40] text-white p-5 sm:p-6 rounded-[2rem] shadow-card relative overflow-hidden border border-white/10 space-y-4">
+          <div aria-hidden="true" className="absolute -top-10 -right-10 w-40 h-40 bg-[#147A84] rounded-full pointer-events-none" />
+          <div aria-hidden="true" className="absolute top-24 -right-4 w-16 h-16 bg-[#147A84] rounded-full pointer-events-none" />
+          <div aria-hidden="true" className="absolute -bottom-12 left-24 w-28 h-28 bg-white/10 rounded-full pointer-events-none" />
+          <div className="relative">
+            <button type="button" onClick={openLocationEditor} className="inline-flex items-center gap-1.5 text-xs font-extrabold text-white bg-white/15 border border-white/20 uppercase tracking-wider px-3 min-h-[44px] rounded-full btn-press text-left">
+              <MapPin className="w-3.5 h-3.5" />
+              <span>{savedLocationText || t('location.setLocation')}</span>
+            </button>
+            <h2 className="text-3xl sm:text-4xl font-extrabold font-['Outfit',sans-serif] leading-tight mt-2">
+              Hi, {currentUser?.first_name || 'there'}! 👋
+            </h2>
+            <p className="text-sm text-white/90 mt-1 leading-relaxed max-w-sm">
+              Identity-reviewed artisans, protected escrow payments, real work photos.
+            </p>
+            <div className="flex flex-wrap gap-2 mt-3">
+              <span className="inline-flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-full px-3 py-1.5 text-[11px] font-bold"><ShieldCheck className="w-3.5 h-3.5 text-[#16D4C6]" /> Identity reviewed</span>
+              <span className="inline-flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-full px-3 py-1.5 text-[11px] font-bold"><Lock className="w-3.5 h-3.5 text-[#16D4C6]" /> Escrow protected</span>
+              <span className="inline-flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-full px-3 py-1.5 text-[11px] font-bold"><BadgeCheck className="w-3.5 h-3.5 text-[#16D4C6]" /> Pay after confirmation</span>
+            </div>
+          </div>
+          <div className="relative grid grid-cols-6 gap-2">
+            {[
+              { trade: 'Electricians', label: 'Electric', Icon: Zap, cls: 'bg-teal-100 text-[#0E3B40]' },
+              { trade: 'Plumbers', label: 'Plumber', Icon: Droplets, cls: 'bg-sky-400 text-[#0E3B40]' },
+              { trade: 'AC technicians', label: 'AC tech', Icon: Snowflake, cls: 'bg-teal-300 text-[#0E3B40]' },
+              { trade: 'Carpenters', label: 'Carpenter', Icon: Hammer, cls: 'bg-orange-300 text-[#0E3B40]' },
+              { trade: 'Painters', label: 'Painter', Icon: PaintRoller, cls: 'bg-rose-300 text-[#0E3B40]' },
+              { trade: 'Welders', label: 'Welder', Icon: Wrench, cls: 'bg-emerald-300 text-[#0E3B40]' },
+            ].map(({ trade, label, Icon, cls }) => (
+              <button
+                key={trade}
+                type="button"
+                onClick={() => handleStartPostJob(trade)}
+                className="flex flex-col items-center gap-1.5 btn-press"
+                aria-label={`Post a job: ${trade}`}
+              >
+                <span className={`p-3 rounded-2xl ${cls}`}><Icon className="w-5 h-5" /></span>
+                <span className="text-[10px] font-bold text-white/90 leading-none">{label}</span>
+              </button>
+            ))}
+          </div>
+          <div className="relative">
+            <WalletCreditCard variant="hero" />
+          </div>
+          <div className="relative flex gap-2">
+            <button
+              onClick={() => handleStartPostJob('Plumbers')}
+              className="flex-1 min-h-[48px] px-4 py-3 bg-white hover:bg-teal-50 text-[#0E3B40] font-extrabold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-card transition-all btn-press"
+            >
+              <Plus className="w-4 h-4 stroke-[3]" />
+              <span>Post a Job (Under 60 Secs)</span>
+            </button>
+            <button
+              onClick={() => navigateTo('find_artisans')}
+              className="min-h-[48px] px-4 py-3 bg-white text-[#0E3B40] font-extrabold text-sm rounded-2xl flex items-center justify-center gap-2 btn-press"
+            >
+              <Search className="w-4 h-4" />
+              <span className="hidden sm:inline">Find artisans</span>
+            </button>
+          </div>
         </div>
 
         {(!savedLocationText || editingLocation) && (
-          <section className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
-            <div>
-              <h3 className="text-sm font-bold text-[#0E3B40]">{t('location.addLocation')}</h3>
-              <p className="text-xs text-slate-600 mt-0.5">{t('location.addLocationBody')}</p>
+          <section className="bg-white p-5 rounded-[2rem] border border-slate-200/80 shadow-card space-y-4 border-t-8 border-t-[#147A84]">
+            <div className="flex items-start gap-3">
+              <span className="p-3 bg-[#0E3B40] rounded-2xl shrink-0"><MapPin className="w-6 h-6 text-white" /></span>
+              <div className="min-w-0">
+                <h3 className="text-lg font-extrabold text-[#0E3B40] font-['Outfit',sans-serif]">{t('location.addLocation')}</h3>
+                <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{t('location.addLocationBody')}</p>
+                <p className="flex items-center gap-1.5 text-[11px] font-bold text-[#147A84] mt-2">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> 1. Pick your city
+                  <span className="text-slate-400">→</span> 2. Add your area
+                  <span className="text-slate-400">→</span> 3. Save
+                </p>
+              </div>
             </div>
             {editingLocation || !savedLocationText ? (<>
               <LocationFields
@@ -133,7 +180,7 @@ export function ClientDashboardScreen() {
                 onChange={(next) => { setLocationDraft(next); setEditingLocation(true); }}
               />
               <div className="flex gap-2">
-                <button type="button" onClick={saveLocation} disabled={savingLocation} className="btn-primary flex-1 disabled:opacity-50">
+                <button type="button" onClick={saveLocation} disabled={savingLocation} className="btn-primary flex-1 disabled:opacity-50 font-extrabold">
                   {savingLocation ? t('common.loading') : t('location.saveLocation')}
                 </button>
                 {savedLocationText && (
@@ -151,7 +198,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Tag className="w-4 h-4 text-[#147A84]" /></span>
+            <span className="p-3 bg-amber-100 rounded-xl"><Tag className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('nav.fixedPrice')}</span>
               <span className="block text-xs text-slate-600">Book AC servicing, cleaning and more at a known price</span>
@@ -165,7 +212,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Users className="w-4 h-4 text-[#147A84]" /></span>
+            <span className="p-3 bg-emerald-100 rounded-xl"><Users className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">Verified Artisans</span>
               <span className="block text-xs text-slate-600">Browse public profiles, ratings and work photos</span>
@@ -179,7 +226,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Receipt className="w-4 h-4 text-[#147A84]" /></span>
+            <span className="p-3 bg-sky-100 rounded-xl"><Receipt className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.payments')}</span>
               <span className="block text-xs text-slate-600">Escrow status, refunds and printable receipts</span>
@@ -193,7 +240,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-red-50 rounded-xl"><Heart className="w-4 h-4 text-red-500" /></span>
+            <span className="p-3 bg-red-50 rounded-xl"><Heart className="w-4 h-4 text-red-500" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.favorites')}</span>
               <span className="block text-xs text-slate-600">Saved artisans for quick rebooking</span>
@@ -207,7 +254,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Repeat className="w-4 h-4 text-[#147A84]" /></span>
+            <span className="p-3 bg-rose-100 rounded-xl"><Repeat className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.recurring')}</span>
               <span className="block text-xs text-slate-600">Weekly/monthly visits, pay per visit</span>
@@ -223,7 +270,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><FileText className="w-4 h-4 text-[#147A84]" /></span>
+            <span className="p-3 bg-violet-100 rounded-xl"><FileText className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">
                 Quote Requests
@@ -245,19 +292,6 @@ export function ClientDashboardScreen() {
 
         <UpcomingJobs jobs={activeJobs} onChanged={loadDashboardData} />
 
-        <button
-          onClick={() => navigateTo('wallet')}
-          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
-        >
-          <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-emerald-50 rounded-xl"><Wallet className="w-4 h-4 text-emerald-700" /></span>
-            <span>
-              <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.wallet')}</span>
-              <span className="block text-xs text-slate-600">Credit balance, expiry and history</span>
-            </span>
-          </span>
-          <ChevronRight className="w-4 h-4 text-slate-600" />
-        </button>
 
 
         <button
@@ -265,7 +299,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-red-50 rounded-xl"><ShieldCheck className="w-4 h-4 text-red-600" /></span>
+            <span className="p-3 bg-red-50 rounded-xl"><ShieldCheck className="w-4 h-4 text-red-600" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.safetyCentre')}</span>
               <span className="block text-xs text-slate-600">Emergency contacts, blocked users, reports & SOS</span>
@@ -280,7 +314,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Package className="w-4 h-4 text-[#147A84]" /></span>
+            <span className="p-3 bg-teal-100 rounded-xl"><Package className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('materials.title')}</span>
               <span className="block text-xs text-slate-600">{t('materials.dashboardNote')}</span>
@@ -294,7 +328,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Building2 className="w-4 h-4 text-[#147A84]" /></span>
+            <span className="p-3 bg-orange-100 rounded-xl"><Building2 className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('org.title')}</span>
               <span className="block text-xs text-slate-600">{t('org.dashboardNote')}</span>
@@ -308,7 +342,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><ShieldCheck className="w-4 h-4 text-[#147A84]" /></span>
+            <span className="p-3 bg-indigo-100 rounded-xl"><ShieldCheck className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('guarantee.myClaims')}</span>
               <span className="block text-xs text-slate-600">{t('guarantee.dashboardNote')}</span>
@@ -322,7 +356,7 @@ export function ClientDashboardScreen() {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><LifeBuoy className="w-4 h-4 text-[#147A84]" /></span>
+            <span className="p-3 bg-amber-100 rounded-xl"><LifeBuoy className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('support.contactSupport')}</span>
               <span className="block text-xs text-slate-600">{t('support.myTickets')}</span>
@@ -384,7 +418,7 @@ export function ClientDashboardScreen() {
                     } else {
                       navigateTo('match_list', { job });
                     }
-                  }} className="px-3 py-1.5 min-h-[44px] bg-[#E8F5F6] text-[#147A84] text-xs font-bold rounded-xl flex items-center gap-1">
+                  }} className="px-3 py-1.5 min-h-[44px] bg-emerald-100 text-[#147A84] text-xs font-bold rounded-xl flex items-center gap-1">
                       <span>View</span>
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>

@@ -74,6 +74,14 @@ export function Navbar({ activeTab = 'home' }) {
           <LanguagePicker variant="dark" />
           {currentUser ? (
             <div className="flex items-center gap-3">
+              {userRole !== 'admin' && (
+                <button
+                  onClick={() => navigateTo('wallet')}
+                  className="min-h-[44px] px-4 py-2 border border-white/30 text-white text-sm font-bold rounded-xl hover:bg-white/10 transition-all btn-press"
+                >
+                  {t('dashboard.walletCredit')}
+                </button>
+              )}
               <button
                 onClick={() => navigateTo(userRole === 'admin' ? 'admin_dash' : userRole === 'artisan' ? 'artisan_dash' : 'client_dash')}
                 className="min-h-[44px] px-4 py-2 bg-[#147A84] text-white text-sm font-bold rounded-xl hover:bg-[#0E5C63] transition-all btn-press"
@@ -153,6 +161,14 @@ export function Navbar({ activeTab = 'home' }) {
               </>
             ) : (
               <>
+                {userRole !== 'admin' && (
+                  <button
+                    onClick={() => { setMobileMenuOpen(false); navigateTo('wallet'); }}
+                    className="w-full min-h-[44px] py-3 border border-white/30 text-white font-bold text-sm rounded-xl text-center"
+                  >
+                    {t('dashboard.walletCredit')}
+                  </button>
+                )}
                 <button
                   onClick={() => { setMobileMenuOpen(false); navigateTo(userRole === 'admin' ? 'admin_dash' : userRole === 'artisan' ? 'artisan_dash' : 'client_dash'); }}
                   className="w-full min-h-[44px] py-3 bg-[#147A84] text-white font-extrabold text-sm rounded-xl text-center"

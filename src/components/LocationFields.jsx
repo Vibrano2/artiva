@@ -1,5 +1,5 @@
 import React, { useId } from 'react';
-import { MapPin } from 'lucide-react';
+import { Building2, Navigation } from 'lucide-react';
 import { NIGERIAN_CITIES } from '../services/constants';
 import { useApp } from '../context/AppContext';
 
@@ -12,11 +12,29 @@ export function LocationFields({ city, area, onChange, required = false, showNot
   const { t } = useApp();
   const listId = useId();
   const inputClass = 'input-field mt-1.5';
+  const quickCities = ['Abuja', 'Lagos', 'Port Harcourt', 'Ibadan', 'Kano', 'Benin City'];
   return (
     <div className="space-y-3 text-left">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t('location.city')}>
+        {quickCities.map((c) => (
+          <button
+            key={c}
+            type="button"
+            onClick={() => onChange({ city: c, area })}
+            aria-pressed={city === c}
+            className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-extrabold btn-press border ${
+              city === c
+                ? 'bg-[#0E3B40] text-white border-[#0E3B40]'
+                : 'bg-[#E8F5F6] text-[#0E5C63] border-teal-100 hover:bg-teal-100'
+            }`}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="text-[13px] font-semibold text-[#0E3B40]">
-          <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-[#147A84]" />{t('location.city')}{required ? ' *' : ''}</span>
+          <span className="flex items-center gap-1"><Building2 className="w-3.5 h-3.5 text-[#147A84]" />{t('location.city')}{required ? ' *' : ''}</span>
           <input
             type="text"
             value={city}
@@ -32,7 +50,7 @@ export function LocationFields({ city, area, onChange, required = false, showNot
           </datalist>
         </label>
         <label className="text-[13px] font-semibold text-[#0E3B40]">
-          {t('location.area')}
+          <span className="flex items-center gap-1"><Navigation className="w-3.5 h-3.5 text-[#147A84]" />{t('location.area')}</span>
           <input
             type="text"
             value={area}

@@ -7,6 +7,7 @@ import { OfflineBanner } from '../components/OfflineBanner';
 import { WhatsAppAlertsToggle } from '../components/WhatsAppAlertsToggle';
 import { PushAlertsToggle } from '../components/PushAlertsToggle';
 import { ReferralCard } from '../components/ReferralCard';
+import { WalletCreditCard } from '../components/WalletCreditCard';
 import { AvailabilityEditor } from '../components/AvailabilityEditor';
 import { UpcomingJobs } from '../components/UpcomingJobs';
 import { TrustProgress } from '../components/TrustProgress';
@@ -77,10 +78,10 @@ export function ArtisanDashboardScreen({ artisanId }) {
       <OfflineBanner onRetry={loadDashboard} />
 
       <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-4 space-y-5 motion-stagger">
-        <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-card flex items-center justify-between gap-3">
+        <div className="bg-[#0E3B40] text-white p-6 rounded-[2rem] shadow-card border border-white/10 flex items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-1.5">
-              <h2 className="font-bold text-[#0E3B40] text-base font-['Outfit',sans-serif]">
+              <h2 className="font-extrabold text-white text-xl font-['Outfit',sans-serif]">
                 {currentUser?.first_name} {currentUser?.last_name}
               </h2>
               <span className="p-0.5 bg-[#147A84] text-white rounded-full" title="Profile approved">
@@ -88,7 +89,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
               </span>
             </div>
 
-            <p className="text-xs text-[#147A84] font-semibold">{currentUser?.trade} • {currentUser?.location}</p>
+            <p className="text-xs text-teal-200 font-semibold">{currentUser?.trade} • {currentUser?.location}</p>
           </div>
 
           <button
@@ -104,6 +105,8 @@ export function ArtisanDashboardScreen({ artisanId }) {
           </button>
         </div>
 
+        <WalletCreditCard />
+
         <TrustProgress />
 
         <OnboardingChecklistCard />
@@ -116,7 +119,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Repeat className="w-4 h-4 text-[#147A84]" /></span>
+            <span className="p-3 bg-amber-100 rounded-xl"><Repeat className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.recurring')}</span>
               <span className="block text-xs text-slate-600">Accept and manage recurring clients</span>
@@ -130,7 +133,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Inbox className="w-4 h-4 text-[#147A84]" /></span>
+            <span className="p-3 bg-emerald-100 rounded-xl"><Inbox className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">
                 Quote Invitations
@@ -152,7 +155,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Tag className="w-4 h-4 text-[#147A84]" /></span>
+            <span className="p-3 bg-sky-100 rounded-xl"><Tag className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">
                 Fixed-Price Bookings
@@ -173,7 +176,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Globe className="w-4 h-4 text-[#147A84]" /></span>
+            <span className="p-3 bg-rose-100 rounded-xl"><Globe className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.publicProfile')}</span>
               <span className="block text-xs text-slate-600">Share your link, add work photos, get hired directly</span>
@@ -187,7 +190,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
           className="w-full bg-white p-4 rounded-2xl border border-amber-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-amber-50 rounded-xl"><Crown className="w-4 h-4 text-amber-700" /></span>
+            <span className="p-3 bg-amber-50 rounded-xl"><Crown className="w-4 h-4 text-amber-700" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">Artiva Pro</span>
               <span className="block text-xs text-slate-600">Lower commission, ranking boost, extra invites and profile analytics</span>
@@ -200,26 +203,13 @@ export function ArtisanDashboardScreen({ artisanId }) {
 
         <AvailabilityEditor />
 
-        <button
-          onClick={() => navigateTo('wallet')}
-          className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
-        >
-          <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-emerald-50 rounded-xl"><Wallet className="w-4 h-4 text-emerald-700" /></span>
-            <span>
-              <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.wallet')}</span>
-              <span className="block text-xs text-slate-600">Credit balance, expiry and history</span>
-            </span>
-          </span>
-          <ChevronRight className="w-4 h-4 text-slate-600" />
-        </button>
 
         <button
           onClick={() => navigateTo('safety_centre')}
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-red-50 rounded-xl"><ShieldCheck className="w-4 h-4 text-red-600" /></span>
+            <span className="p-3 bg-red-50 rounded-xl"><ShieldCheck className="w-4 h-4 text-red-600" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.safetyCentre')}</span>
               <span className="block text-xs text-slate-600">Emergency contacts, blocked users, reports & SOS</span>
@@ -234,7 +224,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><ShieldCheck className="w-4 h-4 text-[#147A84]" /></span>
+            <span className="p-3 bg-violet-100 rounded-xl"><ShieldCheck className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('guarantee.myClaims')}</span>
               <span className="block text-xs text-slate-600">{t('guarantee.dashboardNote')}</span>
@@ -248,7 +238,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><LifeBuoy className="w-4 h-4 text-[#147A84]" /></span>
+            <span className="p-3 bg-teal-100 rounded-xl"><LifeBuoy className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('support.contactSupport')}</span>
               <span className="block text-xs text-slate-600">{t('support.myTickets')}</span>
@@ -314,7 +304,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
           className="w-full bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between gap-3 text-left"
         >
           <span className="flex items-center gap-2.5">
-            <span className="p-2 bg-[#E8F5F6] rounded-xl"><Wallet className="w-4 h-4 text-[#147A84]" /></span>
+            <span className="p-3 bg-orange-100 rounded-xl"><Wallet className="w-4 h-4 text-[#147A84]" /></span>
             <span>
               <span className="block font-bold text-xs text-[#0E3B40]">{t('dashboard.earnings')}</span>
               <span className="block text-xs text-slate-600">Held, pending and paid amounts with history</span>
@@ -370,7 +360,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
                     <div className="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100">
                       <button
                         onClick={() => navigateTo('chat_screen', { job: j })}
-                        className="flex-1 py-2 bg-[#E8F5F6] text-[#147A84] text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-[#147A84] hover:text-white transition-colors"
+                        className="flex-1 py-2 bg-indigo-100 text-[#147A84] text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-[#147A84] hover:text-white transition-colors"
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
                         Chat
@@ -384,7 +374,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
                       </button>
                       <button
                         onClick={() => navigateTo('artisan_materials', { job: j })}
-                        className="flex-1 py-2 bg-[#E8F5F6] text-[#147A84] text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-[#147A84] hover:text-white transition-colors"
+                        className="flex-1 py-2 bg-amber-100 text-[#147A84] text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-[#147A84] hover:text-white transition-colors"
                       >
                         <Package className="w-3.5 h-3.5" />
                         Materials
