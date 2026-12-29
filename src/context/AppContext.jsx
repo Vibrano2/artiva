@@ -100,6 +100,7 @@ export function AppProvider({ children }) {
     ApiService.init();
     return onAuthStateChanged(auth, async (firebaseUser) => {
       if (!firebaseUser) {
+        try { window.localStorage.removeItem('artiva_cached_user'); } catch { /* ignore */ }
         setCurrentUser(null);
         setUserRole('client');
         setAuthReady(true);
@@ -109,6 +110,7 @@ export function AppProvider({ children }) {
       const isStale = () => auth.currentUser?.uid !== uid;
       const applyUser = (user) => {
         setCurrentUser(user);
+        try { window.localStorage.setItem('artiva_cached_user', JSON.stringify(user)); } catch { /* ignore */ }
         setUserRole(user.role);
         // Language: an explicit stored choice on this device wins and is
         // synced to the profile; otherwise adopt the profile language.
@@ -124,9 +126,19 @@ export function AppProvider({ children }) {
         }
       };
       try {
+        try {
+          const cached = JSON.parse(window.localStorage.getItem('artiva_cached_user') || 'null');
+          if (cached?.uid === uid) applyUser(cached);
+        } catch { /* ignore */ }
         let user;
         try {
-          user = await ApiService.getMe();
+          try {
+            user = await ApiService.getMe();
+          } catch (firstError) {
+            if (firstError?.status !== 401) throw firstError;
+            await firebaseUser.getIdToken(true);
+            user = await ApiService.getMe();
+          }
         } catch (error) {
           if (isStale()) return;
           // Fresh Firebase account whose backend profile has not been
@@ -143,17 +155,12 @@ export function AppProvider({ children }) {
         }
         if (isStale()) return;
         applyUser(user);
-      } catch (error) {
+      } catch {
         if (isStale()) return;
-        if (error?.status === 401) {
-          // Genuine stale/revoked session: clear once, friendly copy.
-          setCurrentUser(null);
-          setUserRole('client');
-          ApiService.logout().catch(() => { /* local state already cleared */ });
-          showToast(t('common.sessionExpired'), 'warning');
-        }
-        // 403/404 and transient errors never log the user out: keep the
-        // Firebase session so a later retry can recover the profile.
+        // Never sign out on a boot profile check. A slow network, token
+        // refresh race or transient API 401 must not destroy a valid
+        // persisted Firebase session on refresh. Cached profile above
+        // keeps the user in; next API call retries with a fresh token.
       } finally {
         if (!isStale()) setAuthReady(true);
       }
