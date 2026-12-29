@@ -647,7 +647,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
 
       <footer className="p-4 text-center text-xs text-white/80 flex items-center justify-center gap-1.5 relative z-20">
         <ShieldCheck className="w-4 h-4" />
-        <span>Protected job payments • Life Camp, Abuja</span>
+        <span>Protected job payments • Nigeria, starting in Life Camp, Abuja</span>
       </footer>
     </div>
   );

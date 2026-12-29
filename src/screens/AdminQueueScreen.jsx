@@ -96,7 +96,7 @@ export function AdminQueueScreen() {
           </div>
           <h1 className="text-xl font-bold font-['Outfit',sans-serif]">NIN & Credentials Review</h1>
           <p className="text-xs text-purple-200">
-            Review and approve pending artisan profiles before they go live in Life Camp Abuja.
+            Review and approve pending artisan profiles before they go live in Nigeria.
           </p>
           <div className="pt-2 flex justify-end">
             <button

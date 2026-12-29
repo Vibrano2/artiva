@@ -76,7 +76,7 @@ export function Footer() {
               </li>
               <li className="flex items-center gap-3 min-h-[44px]">
                 <MapPin className="w-4 h-4 text-[#16D4C6] flex-shrink-0" aria-hidden="true" />
-                <span>Life Camp, Abuja, Nigeria</span>
+                <span>Nigeria, starting in Life Camp, Abuja</span>
               </li>
             </ul>
           </div>

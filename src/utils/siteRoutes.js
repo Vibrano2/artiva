@@ -99,8 +99,8 @@ export const STATIC_PUBLIC_PATHS = [
 
 export const screenMetadata = {
   home: {
-    title: 'Artiva | Reviewed Local Artisan Profiles in Life Camp Abuja',
-    description: 'Connect with identity-reviewed local artisan profiles in Life Camp and coordinate protected job payments.',
+    title: 'Artiva | Reviewed Local Artisan Profiles in Nigeria',
+    description: 'Connect with identity-reviewed local artisan profiles across Nigeria, starting in Life Camp, Abuja, and coordinate protected job payments.',
   },
   find_artisans: {
     title: 'Find Approved Artisan Profiles in Abuja | Artiva',
