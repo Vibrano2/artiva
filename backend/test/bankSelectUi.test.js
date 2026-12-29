@@ -30,7 +30,9 @@ test('no user-facing bank code label or input in web or mobile', () => {
 
 test('bank picker selects by name and keeps code as internal value', () => {
   const picker = read('src/components/BankSelect.jsx');
-  assert.match(picker, /option key=\{bank\.code[^}]*\} value=\{bank\.code\}>\{bank\.name\}/);
+  assert.match(picker, /onClick=\{\(\) => choose\(bank\)\}/);
+  assert.match(picker, /<span>\{bank\.name\}<\/span>/);
+  assert.match(picker, /onChange\(bank\.code\)/);
   for (const screen of ['src/screens/WalletScreen.jsx', 'src/screens/ArtisanSignupScreen.jsx', 'src/screens/AcademyScreen.jsx']) {
     assert.match(read(screen), /BankAccountFields/, `${screen} must use the bank-by-name fields`);
   }

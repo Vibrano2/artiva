@@ -6,7 +6,8 @@ const fb = require('../config/firebase');
 
 const PAYSTACK_BASE_URL = 'https://api.paystack.co';
 
-function getSecretKey() { return process.env.PAYSTACK_SECRET_KEY || ''; }
+function getSecretKey() { return String(process.env.PAYSTACK_SECRET_KEY || '').trim(); }
+function getWebhookSecret() { return String(process.env.PAYSTACK_WEBHOOK_SECRET || '').trim() || getSecretKey(); }
 function hasKey() { return Boolean(getSecretKey()); }
 /** True only with live keys (sk_live_/rk_live_). Demo checkout is blocked
  * in live mode so demo data can never take real money. */
@@ -218,7 +219,7 @@ const PaystackService = {
 
   /** Always enforced; fail closed when the secret is missing. */
   verifyWebhookSignature(rawBody, signatureHeader) {
-    const secret = getSecretKey();
+    const secret = getWebhookSecret();
     if (!secret || !signatureHeader || !rawBody) return false;
     const hash = crypto.createHmac('sha512', secret).update(rawBody).digest('hex');
     const a = Buffer.from(hash);
