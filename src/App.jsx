@@ -312,7 +312,8 @@ export function AppContent() {
           message: `Payment verification failed${error?.message ? `: ${error.message}` : ''}. The payment has not been confirmed, do not pay again until you have checked your dashboard or contacted support.`,
         });
         showToast('Payment verification failed.', 'error');
-        navigateTo(dashboard);
+        // A wallet deposit return stays on the wallet, success or not.
+        navigateTo(String(pendingReference).startsWith('wallet_deposit_') ? 'wallet' : dashboard);
       }
     })();
   }, [authReady, currentUser, navigateTo, showToast]);

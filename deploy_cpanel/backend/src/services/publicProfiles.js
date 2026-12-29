@@ -892,6 +892,9 @@ Disallow: /org-invite/
 Disallow: /academy
 Disallow: /safety-centre
 Disallow: /my-public-profile
+Disallow: /wallet
+Disallow: /dashboard
+Disallow: /artisan-dashboard
 Disallow: /job-status/
 
 User-agent: OAI-SearchBot

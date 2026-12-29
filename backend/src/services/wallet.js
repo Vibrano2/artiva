@@ -955,7 +955,7 @@ async function initializeDeposit(uid, { amountKobo, email, idempotencyKey = null
     amountInKobo: amount,
     reference,
     metadata: { type: 'wallet_deposit', uid },
-    callbackUrl: `${frontend}/?wallet_deposit=${encodeURIComponent(reference)}`,
+    callbackUrl: `${frontend}/wallet?wallet_deposit=${encodeURIComponent(reference)}`,
   });
   const record = {
     uid, amountKobo: amount, status: 'pending',

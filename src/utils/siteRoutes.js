@@ -48,6 +48,13 @@ export const screenPaths = {
   admin_email_campaigns: '/admin/email-campaigns',
   unsubscribe: '/unsubscribe',
   privacy: '/privacy',
+  // Authenticated screens need real URLs too: without one, navigateTo
+  // leaves the previous pathname in the address bar (e.g. /catalogue
+  // while the wallet is on screen), so any reload or in-page anchor
+  // navigation re-boots the SPA on that stale route. Never indexable.
+  wallet: '/wallet',
+  client_dash: '/dashboard',
+  artisan_dash: '/artisan-dashboard',
 };
 
 export const pathScreens = Object.fromEntries(
@@ -150,6 +157,10 @@ export const screenMetadata = {
   privacy: {
     title: 'Privacy Policy | Artiva',
     description: 'Read how Artiva protects your personal information, NDPR compliance, and data privacy.',
+  },
+  wallet: {
+    title: 'Wallet | Artiva',
+    description: 'Fund your Artiva wallet, withdraw credit and view wallet history.',
   },
   client_dash: {
     title: 'Client Dashboard | Artiva',

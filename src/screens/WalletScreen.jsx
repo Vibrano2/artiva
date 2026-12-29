@@ -38,7 +38,7 @@ function formatDate(iso) {
 }
 
 export function WalletScreen() {
-  const { currentUser, showToast, t } = useApp();
+  const { currentUser, routeParams, showToast, t } = useApp();
   const [wallet, setWallet] = useState(null);
   const [earnings, setEarnings] = useState(null);
   const [rows, setRows] = useState([]);
@@ -145,6 +145,32 @@ export function WalletScreen() {
     } finally { setFundBusy(false); }
   };
 
+  // Fund/Withdraw scroll within this screen. They must not be hash
+  // anchors: a hash navigation can reload the SPA in some mobile
+  // browsers/WebViews, re-booting it on whatever pathname is in the
+  // address bar (owner bug 2026-12-29: Fund landed on the catalogue).
+  const scrollToSection = (id, focusId) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (focusId) {
+      window.setTimeout(() => document.getElementById(focusId)?.focus({ preventScroll: true }), 450);
+    }
+  };
+
+  // Arriving with a section target (dashboard Fund tap, or a legacy
+  // /wallet#fund-wallet link) opens that section directly once loaded.
+  useEffect(() => {
+    if (loading || error) return;
+    const hashSection = window.location.hash === '#fund-wallet'
+      ? 'fund'
+      : window.location.hash === '#withdraw-wallet' ? 'withdraw' : null;
+    const section = routeParams?.section || hashSection;
+    if (hashSection) {
+      window.history.replaceState({}, '', `${window.location.pathname}${window.location.search}`);
+    }
+    if (section === 'fund') scrollToSection('fund-wallet', 'fund-amount');
+    else if (section === 'withdraw') scrollToSection('withdraw-wallet');
+  }, [loading, error, routeParams?.section]);
+
   const depositStatusLabel = (status) => ({
     pending: t('dashboard.depositPending'),
     success: t('dashboard.depositSuccess'),
@@ -200,12 +226,12 @@ export function WalletScreen() {
                 </div>
               </div>
               <div className="relative flex gap-2">
-                <a href="#fund-wallet" className="flex-1 min-h-[48px] px-4 py-3 bg-[#F5B700] hover:bg-[#FFC61A] text-[#0E3B40] font-extrabold text-sm rounded-2xl flex items-center justify-center gap-2 btn-press">
+                <button type="button" onClick={() => scrollToSection('fund-wallet', 'fund-amount')} className="flex-1 min-h-[48px] px-4 py-3 bg-[#F5B700] hover:bg-[#FFC61A] text-[#0E3B40] font-extrabold text-sm rounded-2xl flex items-center justify-center gap-2 btn-press">
                   <Plus className="w-4 h-4 stroke-[3]" /> {t('dashboard.fundWallet')}
-                </a>
-                <a href="#withdraw-wallet" className="flex-1 min-h-[48px] px-4 py-3 bg-white hover:bg-teal-50 text-[#0E3B40] font-extrabold text-sm rounded-2xl flex items-center justify-center gap-2 btn-press">
+                </button>
+                <button type="button" onClick={() => scrollToSection('withdraw-wallet')} className="flex-1 min-h-[48px] px-4 py-3 bg-white hover:bg-teal-50 text-[#0E3B40] font-extrabold text-sm rounded-2xl flex items-center justify-center gap-2 btn-press">
                   <ArrowUpRight className="w-4 h-4" /> {t('dashboard.withdraw')}
-                </a>
+                </button>
               </div>
               {wallet?.reserved_kobo > 0 && (
                 <p className="text-xs text-amber-200 font-semibold">
@@ -410,7 +436,7 @@ export function WalletScreen() {
                 <div className="text-center py-6 space-y-2">
                   <span className="inline-flex p-4 bg-[#FFF3CC] rounded-full"><Sparkles className="w-7 h-7 text-[#8A6500]" /></span>
                   <p className="text-sm font-bold text-[#0E3B40]">{t('dashboard.walletEmpty')}</p>
-                  <a href="#fund-wallet" className="inline-flex btn-brand-yellow font-extrabold">{t('dashboard.fundWallet')}</a>
+                  <button type="button" onClick={() => scrollToSection('fund-wallet', 'fund-amount')} className="inline-flex btn-brand-yellow font-extrabold">{t('dashboard.fundWallet')}</button>
                 </div>
               ) : rows.map((row) => (
                 <div key={row.id} className="flex items-center justify-between gap-3 text-sm border-t border-slate-100 pt-2 first:border-0 first:pt-0">
