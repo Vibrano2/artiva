@@ -83,10 +83,14 @@ router.post('/me/deposits', requireAuth, paymentLimiter, asyncHandler(async (req
     if (!Number.isFinite(naira) || naira <= 0) throw new ApiError(400, 'amount_kobo must be positive');
     amountKobo = Math.round(naira * 100);
   }
-  let email = req.user.email;
+  let email = String(req.body.email || req.body.receipt_email || '').trim().toLowerCase() || req.user.email;
+  const userRef = fb.db.collection('users').doc(req.user.uid);
   if (!email) {
-    const userSnap = await fb.db.collection('users').doc(req.user.uid).get();
-    email = userSnap.exists ? userSnap.data().email : null;
+    const userSnap = await userRef.get();
+    email = userSnap.exists ? (userSnap.data().receiptEmail || userSnap.data().email) : null;
+  }
+  if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    await userRef.set({ receiptEmail: email }, { merge: true });
   }
   const deposit = await WalletService.initializeDeposit(req.user.uid, {
     amountKobo: Number(amountKobo),

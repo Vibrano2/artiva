@@ -938,7 +938,8 @@ async function initializeDeposit(uid, { amountKobo, email, idempotencyKey = null
   if (amount > MAX_DEPOSIT_KOBO) {
     throw new ApiError(400, `Maximum wallet deposit is NGN ${MAX_DEPOSIT_KOBO / 100} per deposit.`, 'DEPOSIT_TOO_LARGE', { max_kobo: MAX_DEPOSIT_KOBO });
   }
-  if (!email) throw new ApiError(400, 'A verified email is required to fund your wallet.', 'EMAIL_REQUIRED');
+  const receiptEmail = String(email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(receiptEmail)) throw new ApiError(400, 'Enter an email address for your Paystack receipt.', 'EMAIL_REQUIRED');
   const { PaystackService } = require('./paystack');
   if (!PaystackService.hasKey()) throw new ApiError(503, 'Payments are not configured on this server.', 'PAYSTACK_NOT_CONFIGURED');
   const reference = idempotencyKey
@@ -956,14 +957,14 @@ async function initializeDeposit(uid, { amountKobo, email, idempotencyKey = null
   }
   const frontend = (process.env.FRONTEND_URL || 'https://myartiva.app').replace(/\/$/, '');
   const init = await PaystackService.initializePayment({
-    email,
+    email: receiptEmail,
     amountInKobo: amount,
     reference,
     metadata: { type: 'wallet_deposit', uid },
     callbackUrl: `${frontend}/wallet?wallet_deposit=${encodeURIComponent(reference)}`,
   });
   const record = {
-    uid, amountKobo: amount, status: 'pending',
+    uid, amountKobo: amount, status: 'pending', receiptEmail,
     testMode: !PaystackService.isLiveMode(),
     authorizationUrl: init.authorization_url || null,
     accessCode: init.access_code || null,

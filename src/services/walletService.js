@@ -55,12 +55,13 @@ export const WalletService = {
     return response.data?.bank || null;
   },
 
-  async initializeWalletDeposit({ amountKobo, idempotencyKey } = {}) {
+  async initializeWalletDeposit({ amountKobo, idempotencyKey, email } = {}) {
     const response = await fetchWithAuth('/api/wallet/me/deposits', {
       method: 'POST',
       body: JSON.stringify({
         amount_kobo: amountKobo,
         ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
+        ...(email ? { email } : {}),
       }),
     });
     return response.data?.deposit || null;

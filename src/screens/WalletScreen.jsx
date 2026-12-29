@@ -48,6 +48,7 @@ export function WalletScreen() {
   const [error, setError] = useState(null);
   const [amount, setAmount] = useState('');
   const [fundAmount, setFundAmount] = useState('');
+  const [fundEmail, setFundEmail] = useState('');
   const [fundBusy, setFundBusy] = useState(false);
   const [bankForm, setBankForm] = useState({ accountNumber: '', bankCode: '', accountName: '', confirmed: false });
   const [banks, setBanks] = useState([]);
@@ -77,6 +78,7 @@ export function WalletScreen() {
   }, [isArtisan, t]);
 
   useEffect(() => { load(1); }, [load]);
+  useEffect(() => { if (currentUser?.email) setFundEmail((prev) => prev || currentUser.email); }, [currentUser?.email]);
   useEffect(() => { ApiService.getBanks().then(setBanks).catch(() => setBanks([])); }, []);
 
   const backTo = isArtisan ? 'artisan_dash' : 'client_dash';
@@ -132,11 +134,18 @@ export function WalletScreen() {
       showToast(t('dashboard.fundMin', { amount: formatKobo(minKobo) }), 'error');
       return;
     }
+    const receiptEmail = fundEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(receiptEmail)) {
+      showToast(t('dashboard.fundEmailError'), 'error');
+      document.getElementById('fund-email')?.focus();
+      return;
+    }
     setFundBusy(true);
     try {
       const deposit = await ApiService.initializeWalletDeposit({
         amountKobo: Math.round(naira * 100),
         idempotencyKey: `${Date.now()}-${Math.round(naira * 100)}`,
+        email: receiptEmail,
       });
       if (deposit?.authorization_url) {
         window.location.assign(deposit.authorization_url);
@@ -299,6 +308,11 @@ export function WalletScreen() {
                   </button>
                 ))}
               </div>
+              <label className="field-label" htmlFor="fund-email">{t('dashboard.fundReceiptEmail')}</label>
+              <input id="fund-email" type="email" autoComplete="email" value={fundEmail}
+                onChange={(e) => setFundEmail(e.target.value)}
+                placeholder="you@example.com" className="input-field" />
+              <p className="text-[11px] text-slate-500">{t('dashboard.fundReceiptEmailHint')}</p>
               <label className="field-label" htmlFor="fund-amount">{t('dashboard.fundAmount')}</label>
               <input id="fund-amount" inputMode="decimal" value={fundAmount}
                 onChange={(e) => setFundAmount(e.target.value.replace(/[^0-9.]/g, ''))}
