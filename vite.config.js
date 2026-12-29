@@ -73,7 +73,7 @@ export default defineConfig(({ mode }) => {
         background_color: '#F4F8F8',
         categories: ['business', 'productivity', 'utilities'],
         prefer_related_applications: false,
-        // App shortcuts (also mirrored in android-twa/twa-manifest.json).
+        // App shortcuts.
         shortcuts: [
           {
             name: 'Find artisans',

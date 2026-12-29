@@ -16,7 +16,9 @@ npx expo prebuild --platform android
 cd android && ./gradlew assembleDebug
 ```
 Debug-signed test builds only. Play release needs the owner keystore,
-real assetlinks fingerprint, native Google sign-in config and an
+real assetlinks fingerprint in `public/.well-known/assetlinks.json`
+(package `app.myartiva.mobile`, placeholder until Play keystore),
+native Google sign-in config and an
 Expo push-token endpoint on the backend.
 
 See `SCREEN_MAP.md` for the full feature/screen mapping and honest limits.
