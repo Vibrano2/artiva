@@ -1,23 +1,24 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { HomeScreen } from './screens/HomeScreen';
-import { FindArtisansPage } from './screens/FindArtisansPage';
-import { HowItWorksPage } from './screens/HowItWorksPage';
-import { BecomeArtisanPage } from './screens/BecomeArtisanPage';
-import { AboutUsPage } from './screens/AboutUsPage';
-import { HelpCenterPage } from './screens/HelpCenterPage';
-import { SafetyPage } from './screens/SafetyPage';
-import { LegalPage } from './screens/LegalPage';
 import { NotFoundPage } from './screens/NotFoundPage';
 import { AuthScreen } from './screens/AuthScreen';
 import { LoginPage } from './screens/LoginPage';
 import { SignUpPage } from './screens/SignUpPage';
-import { CatalogueScreen } from './screens/CatalogueScreen';
-import { ArtisanDirectoryScreen } from './screens/ArtisanDirectoryScreen';
-import { ServiceLandingScreen } from './screens/ServiceLandingScreen';
-import { PublicArtisanProfileScreen } from './screens/PublicArtisanProfileScreen';
-import { GuaranteePage } from './screens/GuaranteePage';
-import { SupportScreen } from './screens/SupportScreen';
-import { UnsubscribePage } from './screens/UnsubscribePage';
+
+const FindArtisansPage = lazy(() => import('./screens/FindArtisansPage').then((m) => ({ default: m.FindArtisansPage })));
+const HowItWorksPage = lazy(() => import('./screens/HowItWorksPage').then((m) => ({ default: m.HowItWorksPage })));
+const BecomeArtisanPage = lazy(() => import('./screens/BecomeArtisanPage').then((m) => ({ default: m.BecomeArtisanPage })));
+const AboutUsPage = lazy(() => import('./screens/AboutUsPage').then((m) => ({ default: m.AboutUsPage })));
+const HelpCenterPage = lazy(() => import('./screens/HelpCenterPage').then((m) => ({ default: m.HelpCenterPage })));
+const SafetyPage = lazy(() => import('./screens/SafetyPage').then((m) => ({ default: m.SafetyPage })));
+const LegalPage = lazy(() => import('./screens/LegalPage').then((m) => ({ default: m.LegalPage })));
+const CatalogueScreen = lazy(() => import('./screens/CatalogueScreen').then((m) => ({ default: m.CatalogueScreen })));
+const ArtisanDirectoryScreen = lazy(() => import('./screens/ArtisanDirectoryScreen').then((m) => ({ default: m.ArtisanDirectoryScreen })));
+const ServiceLandingScreen = lazy(() => import('./screens/ServiceLandingScreen').then((m) => ({ default: m.ServiceLandingScreen })));
+const PublicArtisanProfileScreen = lazy(() => import('./screens/PublicArtisanProfileScreen').then((m) => ({ default: m.PublicArtisanProfileScreen })));
+const GuaranteePage = lazy(() => import('./screens/GuaranteePage').then((m) => ({ default: m.GuaranteePage })));
+const SupportScreen = lazy(() => import('./screens/SupportScreen').then((m) => ({ default: m.SupportScreen })));
+const UnsubscribePage = lazy(() => import('./screens/UnsubscribePage').then((m) => ({ default: m.UnsubscribePage })));
 
 // Admin + authenticated/heavy screens are code-split per file:
 // public visitors never download them (INP/bundle, checklist 18).
@@ -75,7 +76,7 @@ import { PwaPrompts } from './components/PwaPrompts';
 import { ConsentBanner } from './components/ConsentBanner';
 import { canAccessAdminScreen, ADMIN_SCREEN_ROLES, ADMIN_ROLE_LABELS } from './utils/adminRoles';
 import { currentAdminHostKind, canUseAdminHost, ADMIN_HOST_LABELS } from './utils/adminHost';
-import { PENDING_PROFILE_HIRE_KEY } from './screens/PublicArtisanProfileScreen';
+const PENDING_PROFILE_HIRE_KEY = 'artiva_pending_profile_hire';
 
 const PROTECTED_SCREENS = new Set([
   'client_dash',
