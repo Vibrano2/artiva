@@ -66,6 +66,12 @@
     <title>Artiva | Verified Local Artisans in Life Camp</title>
   </head>
   <body class="bg-[#F4F8F8] text-[#0E3B40] antialiased selection:bg-[#147A84] selection:text-white min-h-screen">
+    <div id="app-loading" role="status" aria-label="Loading Artiva" style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F4F8F8">
+      <div style="text-align:center;padding:24px">
+        <img src="/logo/artiva-mark-dark.png" alt="Artiva" width="72" height="72" style="margin:0 auto 16px" />
+        <p style="margin:0;color:#0E3B40;font:600 16px system-ui,sans-serif">Loading Artiva...</p>
+      </div>
+    </div>
     <div id="root"></div>
     <noscript>
       <main>
@@ -80,6 +86,7 @@
         </nav>
       </main>
     </noscript>
+    <script src="/boot.js?v=1"></script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

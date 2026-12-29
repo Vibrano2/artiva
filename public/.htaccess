@@ -91,12 +91,6 @@ Options -Indexes
   Header set X-Robots-Tag "noindex, nofollow" env=ARTIVA_NOINDEX
 
   # --- Cache-Control ---
-  # HTML, service worker and manifest: always revalidate so a new deploy
-  # (and its new hashed assets) is picked up immediately.
-  <FilesMatch "(index\.html|offline\.html|sw\.js|manifest\.webmanifest)$">
-    Header set Cache-Control "no-cache, no-store, must-revalidate"
-  </FilesMatch>
-
   # PWA: correct manifest MIME type; service worker may control the root.
   AddType application/manifest+json .webmanifest
   <FilesMatch "^sw\.js$">
@@ -108,6 +102,13 @@ Options -Indexes
   # so they must NOT be year-immutable.
   <FilesMatch "\.(js|css|png|jpg|jpeg|gif|svg|webp|ico|woff|woff2|ttf|mp4)$">
     Header set Cache-Control "public, max-age=86400, must-revalidate"
+  </FilesMatch>
+
+  # HTML, service worker, boot guard and manifest: always revalidate so
+  # a new deploy is picked up immediately. This must run after the
+  # extension rule above, otherwise sw.js/boot.js get a one-day cache.
+  <FilesMatch "(index\.html|offline\.html|sw\.js|boot\.js|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
   </FilesMatch>
 
   # Vite fingerprinted bundles under /assets/ (content-hashed filenames):

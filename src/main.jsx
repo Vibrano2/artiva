@@ -14,6 +14,15 @@ initConsent()
 initAttribution()
 initErrorReporting()
 
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault();
+  try {
+    if (sessionStorage.getItem('artiva_chunk_reload') === '1') return;
+    sessionStorage.setItem('artiva_chunk_reload', '1');
+  } catch { /* storage may be unavailable */ }
+  window.location.reload();
+});
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <AppProvider>
@@ -22,5 +31,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   </React.StrictMode>,
 )
 
+requestAnimationFrame(() => document.getElementById('app-loading')?.remove());
 if (!/^(admin|superadmin)\.myartiva\.app$/.test(window.location.hostname)) registerServiceWorker();
 
