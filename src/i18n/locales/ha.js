@@ -295,6 +295,7 @@ export default {
     "withdrawSelectBank": "Zaɓi bankinka",
     "withdrawSearchBank": "Nemo sunan banki",
     "withdrawSaveBank": "Tabbatar ka ajiye banki",
+    "withdrawChangeBank": "Canja banki",
     "withdrawAccountName": "Sunan asusu",
     "withdrawBankLabel": "Banki",
     "withdrawNamePlaceholder": "Zai cika bayan ka zabi bankinka",

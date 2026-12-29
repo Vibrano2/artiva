@@ -52,6 +52,7 @@ export function WalletScreen() {
   const [bankForm, setBankForm] = useState({ accountNumber: '', bankCode: '', accountName: '', confirmed: false });
   const [banks, setBanks] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [editingBank, setEditingBank] = useState(false);
   const isArtisan = currentUser?.role === 'artisan';
 
   const load = useCallback(async (page = 1) => {
@@ -96,6 +97,8 @@ export function WalletScreen() {
     try {
       await ApiService.registerWalletBank(bankForm);
       showToast(t('dashboard.withdrawBank'), 'success');
+      setEditingBank(false);
+      setBankForm({ accountNumber: '', bankCode: '', accountName: '', confirmed: false });
       await load(1);
     } catch (err) {
       showToast(err?.message || t('dashboard.walletLoadError'), 'error');
@@ -331,7 +334,7 @@ export function WalletScreen() {
                 <ArrowDownToLine className="w-5 h-5 text-[#147A84]" /> {t('dashboard.withdraw')}
               </h2>
               <p className="text-xs text-slate-600 leading-relaxed">{t('dashboard.withdrawRules')}</p>
-              {bank?.bank_verified ? (
+              {bank?.bank_verified && !editingBank ? (
                 <>
                   <p className="flex items-center gap-2 text-sm font-semibold text-[#0E3B40]">
                     <Building2 className="w-4 h-4 text-[#147A84]" />
@@ -353,6 +356,9 @@ export function WalletScreen() {
                     className="btn-primary w-full disabled:opacity-50"
                   >
                     {t('dashboard.withdrawRequest')} ({formatKobo(withdrawable)})
+                  </button>
+                  <button type="button" onClick={() => setEditingBank(true)} className="btn-secondary w-full">
+                    {t('dashboard.withdrawChangeBank')}
                   </button>
                 </>
               ) : (
@@ -380,6 +386,11 @@ export function WalletScreen() {
                   <button type="button" disabled={busy || !bankFieldsReady(bankForm)} onClick={saveBank} className="btn-primary w-full disabled:opacity-50">
                     {t('dashboard.withdrawSaveBank')}
                   </button>
+                  {bank?.bank_verified && (
+                    <button type="button" onClick={() => setEditingBank(false)} className="btn-secondary w-full">
+                      {t('common.cancel')}
+                    </button>
+                  )}
                 </>
               )}
               <p className="text-[11px] text-slate-500">{t('dashboard.withdrawTestMode')}</p>

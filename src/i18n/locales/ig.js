@@ -295,6 +295,7 @@ export default {
     "withdrawSelectBank": "Họrọ ụlọ akụ gị",
     "withdrawSearchBank": "Chọọ aha ụlọ akụ",
     "withdrawSaveBank": "Nyochaa ma chekwaa ụlọ akụ",
+    "withdrawChangeBank": "Gbanwee ụlọ akụ",
     "withdrawAccountName": "Aha akauntu",
     "withdrawBankLabel": "Ulo aku",
     "withdrawNamePlaceholder": "O ga-eju mgbe i hooro ulo aku gi",

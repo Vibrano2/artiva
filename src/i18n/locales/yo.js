@@ -295,6 +295,7 @@ export default {
     "withdrawSelectBank": "Yan banki rẹ",
     "withdrawSearchBank": "Wa orukọ banki",
     "withdrawSaveBank": "Jẹ́rìí kí o sì fi bánkì pamọ́",
+    "withdrawChangeBank": "Yí bánkì padà",
     "withdrawAccountName": "Oruko akanti",
     "withdrawBankLabel": "Banki",
     "withdrawNamePlaceholder": "Yoo kun lehin ti o ba yan banki re",

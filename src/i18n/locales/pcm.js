@@ -295,6 +295,7 @@ export default {
     "withdrawSelectBank": "Select your bank",
     "withdrawSearchBank": "Search bank name",
     "withdrawSaveBank": "Verify and save bank",
+    "withdrawChangeBank": "Change bank",
     "withdrawAccountName": "Account name",
     "withdrawBankLabel": "Bank",
     "withdrawNamePlaceholder": "E go fill after you choose your bank",
