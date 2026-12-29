@@ -463,7 +463,7 @@ export function AppContent() {
               <p className="text-sm text-slate-600">{adminKind === 'superadmin'
                 ? 'This site is for the Artiva super admin only. Your account does not have the super admin role.'
                 : 'This site is for Artiva admins with an allocated role. Your account does not have one.'}</p>
-              <a href="https://myartiva.app" className="inline-flex min-h-[44px] items-center bg-[#147A84] text-white font-bold px-4 py-2 rounded-xl">Go to myartiva.app</a>
+              <a href={adminKind === 'admin' ? 'https://superadmin.myartiva.app' : 'https://admin.myartiva.app'} className="inline-flex min-h-[44px] items-center bg-[#147A84] text-white font-bold px-4 py-2 rounded-xl">{adminKind === 'admin' ? 'Go to Super Admin' : 'Go to Admin'}</a>
             </div>
           </div>
         );
@@ -476,7 +476,7 @@ export function AppContent() {
     if (currentScreen.startsWith('admin_') && currentUser?.role !== 'admin') {
       return currentUser?.role === 'artisan' ? <ArtisanDashboardScreen /> : <LoginPage />;
     }
-    if (currentScreen.startsWith('admin_') && !canAccessAdminScreen(currentUser, currentScreen)) {
+    if (currentScreen.startsWith('admin_') && !canAccessAdminScreen(currentUser, currentScreen, adminKind)) {
       const needed = (ADMIN_SCREEN_ROLES[currentScreen] || []).map((r) => ADMIN_ROLE_LABELS[r]).join(' or ');
       return (
         <div className="min-h-screen bg-[#F4F8F8] flex items-center justify-center px-4">

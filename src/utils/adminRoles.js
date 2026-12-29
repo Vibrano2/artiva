@@ -28,8 +28,13 @@ export function adminRolesOf(user) {
   // Older backend without admin_roles: treat as super (legacy behaviour).
   return Array.isArray(user.admin_roles) ? user.admin_roles : ['super_admin'];
 }
-export function canAccessAdminScreen(user, screen) {
-  const roles = adminRolesOf(user);
+export function canAccessAdminScreen(user, screen, hostKind = null) {
+  let roles = adminRolesOf(user);
+  if (!roles.length) return false;
+  // Admin and superadmin are separate surfaces: on admin host only
+  // allocated scoped roles count, super_admin functions stay on
+  // superadmin host. On superadmin host super_admin has all functions.
+  if (hostKind === 'admin') roles = roles.filter((role) => role !== 'super_admin');
   if (!roles.length) return false;
   if (roles.includes('super_admin')) return true;
   const needed = ADMIN_SCREEN_ROLES[screen];

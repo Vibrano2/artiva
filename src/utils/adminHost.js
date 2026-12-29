@@ -24,7 +24,7 @@ export function canUseAdminHost(user, kind) {
   const roles = adminRolesOf(user);
   if (!roles.length) return false;
   if (kind === 'superadmin') return roles.includes('super_admin');
-  return true; // admin host: any scoped admin (super included)
+  return roles.some((role) => role !== 'super_admin'); // admin host: scoped admins only, superadmin stays separate
 }
 
 export const ADMIN_HOST_LABELS = {
