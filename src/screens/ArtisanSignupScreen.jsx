@@ -291,7 +291,7 @@ export function ArtisanSignupScreen() {
           </div>}
 
           {step === 1 && phoneAuthEnabled === false && <div className="space-y-4">
-            <span className="inline-block text-[11px] font-extrabold uppercase tracking-wide bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">{currentUser ? 'Pilot onboarding' : t('auth.phoneOnlyEyebrow')}</span>
+            {currentUser && <span className="inline-block text-[11px] font-extrabold uppercase tracking-wide bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">Pilot onboarding</span>}
             <h1 className="text-xl font-extrabold text-[#0E3B40]">{currentUser ? 'Register as a pilot artisan' : t('auth.phoneUnavailableTitle')}</h1>
             <p className="text-sm leading-6 text-slate-600">{currentUser ? 'Phone verification is temporarily unavailable. Complete this pilot profile and Artiva will check your phone and ID manually by call or WhatsApp before approval. You cannot receive jobs until approved.' : t('auth.phoneUnavailableBody')}</p>
             {!currentUser ? (

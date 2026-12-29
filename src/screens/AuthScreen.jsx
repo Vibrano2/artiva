@@ -13,7 +13,6 @@ import {
   LockKeyhole,
   MailCheck,
   MessageSquareText,
-  Phone,
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react';
@@ -364,10 +363,12 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
             <div className="mb-4">
               <ArtivaLogo size="md" showWordmark={false} />
             </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF3C4] text-[#6B4E00] px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em]">
-              {isAdminHost ? <LockKeyhole className="w-3.5 h-3.5" /> : <Phone className="w-3.5 h-3.5" />}
-              {isAdminHost ? t('auth.adminAccess') : t('auth.phoneOnlyEyebrow')}
-            </span>
+            {isAdminHost && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF3C4] text-[#6B4E00] px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.14em]">
+                <LockKeyhole className="w-3.5 h-3.5" />
+                {t('auth.adminAccess')}
+              </span>
+            )}
             <h1 className="mt-4 text-[28px] leading-tight text-[#0E3B40] tracking-tight font-extrabold">
               {title}
             </h1>
