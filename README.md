@@ -18,8 +18,9 @@ real React Native mobile app alongside.
   `myartiva.app`, `admin.myartiva.app` and `superadmin.myartiva.app`.
 - **Backend** — Node.js/Express API (`backend/`), hosted as a cPanel
   Node.js (Passenger) app at `https://api.myartiva.app`. This is the only
-  backend. `deploy_cpanel/backend/` is a byte-identical staged copy for
-  cPanel deploys; keep the two in sync.
+  backend, and the only committed copy: `npm run package:cpanel`
+  generates the `deploy_cpanel/` staging from it (gitignored, never
+  committed) and verifies the staged copy matches exactly.
 - **Mobile** — Expo React Native app (`mobile/`), wired to the same API.
 - **Firebase** — Auth (email/Google; phone OTP parked, "Coming soon") and
   Firestore. The backend uses the Firebase Admin SDK; the browser client
@@ -69,7 +70,8 @@ Mobile: see `mobile/README.md`. Point the frontend at a local backend
 with `VITE_API_BASE_URL=http://localhost:5000` in the root `.env`.
 Useful root scripts: `npm run check` (frontend lint + build),
 `npm run backend:test`, `npm run backend:check`, `npm run test:i18n`,
-`npm run package:cpanel` (stage cPanel artifacts).
+`npm run package:cpanel` (generate + verify cPanel staging),
+`npm run package:verify` (re-verify an existing staging).
 
 ## Deployment
 

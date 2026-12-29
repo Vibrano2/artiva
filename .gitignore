@@ -41,10 +41,10 @@ serviceAccountKey.json
 
 # User uploads handled by the backend (runtime data, not source)
 backend/uploads/
-deploy_cpanel/backend/uploads/
 
-# Deployment zip archives (binary artifacts, not source)
-deploy_cpanel/*.zip
+# Generated cPanel staging (npm run package:cpanel regenerates it from
+# backend/ + dist/; never commit the duplicate)
+deploy_cpanel/
 artiva-*-cpanel.zip
 
 # Firestore debug logs

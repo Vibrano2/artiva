@@ -10,6 +10,9 @@
  *
  * Default <out> is deploy_cpanel/. Override with --out <dir> (e.g. for a
  * dry run: node scripts/package-cpanel.mjs --out /tmp/artiva-stage).
+ * The staging is generated output: gitignored, never committed. backend/
+ * is the only committed copy; after staging, this script verifies the
+ * staged backend matches backend/ exactly and fails if it does not.
  *
  * This script only stages files locally. It does not zip, upload, or deploy:
  * zip each staged folder yourself (or upload the folders) and follow
@@ -18,6 +21,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { backendFilter, verifyStagedBackend } from './cpanel-package-lib.mjs';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -46,17 +50,6 @@ if (existsSync(envExample)) {
   }
 }
 
-const EXCLUDED_DIRS = new Set(['node_modules', 'uploads', '.git']);
-function backendFilter(src) {
-  const base = path.basename(src);
-  if (EXCLUDED_DIRS.has(base)) return false;
-  if (base === '.env' || (base.startsWith('.env.') && base !== '.env.example')) return false;
-  if (base === 'serviceAccountKey.json' || /serviceAccount.*\.json$/i.test(base)) return false;
-  if (/-firebase-adminsdk-.*\.json$/.test(base)) return false;
-  if (/\.(pem|key|log)$/.test(base)) return false;
-  return true;
-}
-
 function stage(srcDir, destDir, filter) {
   rmSync(destDir, { recursive: true, force: true });
   mkdirSync(destDir, { recursive: true });
@@ -69,6 +62,14 @@ stage(path.join(rootDir, 'backend'), backendDest, backendFilter);
 // server; stage it empty (contents are runtime data, never packaged).
 mkdirSync(path.join(backendDest, 'uploads'), { recursive: true });
 console.log(`Backend staged:  ${backendDest}`);
+
+const problems = verifyStagedBackend(path.join(rootDir, 'backend'), backendDest);
+if (problems.length > 0) {
+  console.error('Staged backend does not match backend/:');
+  for (const problem of problems) console.error(`  - ${problem}`);
+  process.exit(1);
+}
+console.log('Backend verified: staged copy matches backend/ exactly.');
 
 const distDir = path.join(rootDir, 'dist');
 if (existsSync(path.join(distDir, 'index.html'))) {

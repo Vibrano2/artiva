@@ -41,6 +41,12 @@ jobs:
       - name: Lint and build production bundle
         run: npm run check
 
+      - name: Generate and verify cPanel staging
+        run: |
+          npm run package:cpanel
+          npm run package:verify
+          test -z "$(git status --porcelain -- deploy_cpanel)"
+
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 

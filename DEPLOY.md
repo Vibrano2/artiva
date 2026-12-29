@@ -69,7 +69,7 @@ npm ci
 npm run check            # frontend lint + build
 npm run backend:test     # backend tests
 npm run backend:check    # backend syntax/checks
-npm run package:cpanel   # stage deploy_cpanel/{backend,frontend}
+npm run package:cpanel   # generate + verify deploy_cpanel/{backend,frontend} staging
 ```
 
 Then upload/extract the staged backend into the cPanel Node app root
@@ -96,10 +96,11 @@ npm run rules:deploy     # firebase deploy --only firestore:rules,storage
 
 ## CI
 
-`.github/workflows/frontend.yml` runs on push/PR: frontend lint/build/audit
-and a backend job (`npm ci`, `npm test`, `npm run check`, audit) in
-`backend/`; `mobile.yml` runs mobile typecheck/tests. CI does **not**
-deploy to cPanel — deployment is the manual sequence above.
+`.github/workflows/frontend.yml` runs on push/PR: frontend lint/build/audit,
+cPanel packaging generation + verification, and a backend job (`npm ci`,
+`npm test`, `npm run check`, audit) in `backend/`; `mobile.yml` runs
+mobile typecheck/tests. CI does **not** deploy to cPanel — deployment is
+the manual sequence above.
 
 ## Step-by-step cPanel setup
 
@@ -108,15 +109,21 @@ deploy to cPanel — deployment is the manual sequence above.
 ```bash
 npm ci
 npm run check            # frontend lint + production build -> dist/
-npm run package:cpanel   # stages deploy_cpanel/backend and deploy_cpanel/frontend
+npm run package:cpanel   # generates deploy_cpanel/backend and deploy_cpanel/frontend
 ```
 
-`scripts/package-cpanel.mjs` (cross-platform) stages the backend including
-`package-lock.json`, excluding `node_modules`, `uploads/` contents, `.env*`
-(except `.env.example`), service-account keys, and `*.pem`/`*.key` files. It
-refuses to run if `backend/.env.example` still contains a real-looking
-Paystack key. It does not zip or upload anything: zip each staged folder
-yourself, or upload the folders as-is.
+`scripts/package-cpanel.mjs` (cross-platform) generates the staging from
+`backend/` (the only committed copy) including `package-lock.json`,
+excluding `node_modules`, `uploads/` contents, `.env*` (except
+`.env.example`), service-account keys, and `*.pem`/`*.key` files. The
+`deploy_cpanel/` staging is gitignored generated output, never committed.
+After staging, the script verifies the staged backend matches `backend/`
+exactly (same files, same contents, empty `uploads/`, no leaked secrets)
+and fails if it does not; `npm run package:verify` re-checks an existing
+staging without regenerating it. It refuses to run if
+`backend/.env.example` still contains a real-looking Paystack key. It does
+not zip or upload anything: zip each staged folder yourself, or upload the
+folders as-is.
 
 Before building the frontend for production, set its build-time env (see above), in particular `VITE_API_BASE_URL=https://api.yourdomain.com`,
 and replace the `https://api.yourdomain.com` placeholder in the

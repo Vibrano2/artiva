@@ -29,9 +29,12 @@ test('wallet Fund/Withdraw are scroll buttons, not hash anchors', () => {
 });
 
 test('wallet deposit callback returns to /wallet, verify failure stays there', () => {
-  for (const rel of ['backend/src/services/wallet.js', 'deploy_cpanel/backend/src/services/wallet.js']) {
-    assert.match(read(rel), /callbackUrl: `\$\{frontend\}\/wallet\?wallet_deposit=/, rel);
-  }
+  // backend/ is the only committed copy; the cPanel staging is generated
+  // from it and verified by scripts/verify-cpanel-package.mjs.
+  assert.match(
+    read('backend/src/services/wallet.js'),
+    /callbackUrl: `\$\{frontend\}\/wallet\?wallet_deposit=/,
+  );
   const app = read('src/App.jsx');
   assert.match(app, /startsWith\('wallet_deposit_'\) \? 'wallet' : dashboard/);
 });
