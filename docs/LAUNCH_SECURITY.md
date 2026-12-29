@@ -261,3 +261,15 @@ never breaks a request); landing page stored as path only.
   sanitized `jobs.attribution` per booking.
 - **Owner/frontend action:** capture UTMs on landing and forward them
   on signup/booking payloads; backend storage is ready.
+
+## 31. Dependency overrides (Dependabot, 2026-12-29)
+
+37 alerts (20 high, 15 medium, 2 low) cleared by overrides, no product
+code change: root `tar ^8.0.2`, `minimatch ^11.0.8`, `uuid ^11.1.1`;
+backend `uuid ^11.1.1` (production, Node 20 safe); mobile
+`node-forge ^1.5.0`, `minimatch ^11.0.8`, and unused `react-native-svg`
+removed (it pulled vulnerable `domutils`/`css-what`; nothing in
+`mobile/src` imported it). Note: `tar@8` declares Node >=22 and is a
+root devDependency only (firebase-tools); production cPanel Node 20
+never runs it, and CI only installs it. Remove overrides when
+firebase-tools/expo ship fixed transitive versions.
