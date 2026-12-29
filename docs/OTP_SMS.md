@@ -7,13 +7,17 @@ stores a code. Once Robase verifies, the backend mints a Firebase
 custom token for the account that owns the phone number (creating
 that account on first sign-in). The same flow links a phone number to
 an already signed-in account, which is how artisan phone verification
-works. Manual pilot artisan onboarding is unchanged and does not
-depend on SMS.
+works. Public sign-in on myartiva.app is phone-number only (owner
+direction, 2026-12-29): no email, password, Google or Apple option.
+Email/password remains only on admin.myartiva.app and
+superadmin.myartiva.app. Manual pilot artisan onboarding remains a
+fallback for an already signed-in account if SMS is unavailable.
 
-**Off by default.** Until `ROBASE_API_KEY` and an OTP pepper are
+**Fail closed.** Until `ROBASE_API_KEY` and an OTP pepper are
 configured, `GET /api/auth/phone/status` reports `enabled: false`,
-the app keeps phone sign-in "coming soon", and send/verify answer
-honest 503s. Nothing is ever reported as sent that was not.
+the public app shows phone sign-in as temporarily unavailable, and
+send/verify answer honest 503s. There is no public email fallback.
+Nothing is ever reported as sent that was not.
 
 **No test mode.** Robase has no test key: every send is live, reaches
 a real phone and spends credits. Never send in tests or CI (the SDK
@@ -62,8 +66,9 @@ by that.
    including resends; an empty balance answers
    `503 SMS_NOT_CONFIGURED` to users and logs
    `type=insufficient_credits` server-side.
-6. To switch off again, unset `ROBASE_API_KEY` and restart; the app
-   falls back to "coming soon" via the status endpoint.
+6. To switch off again, unset `ROBASE_API_KEY` and restart; public
+   sign-in becomes unavailable via the status endpoint until SMS is
+   restored. Admin email sign-in is unaffected.
 
 ## API
 

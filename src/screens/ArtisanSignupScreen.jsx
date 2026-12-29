@@ -84,8 +84,11 @@ export function ArtisanSignupScreen() {
   };
 
   const sendOtp = async () => {
-    if (!phoneAuthEnabled) return;
     setError('');
+    if (phoneAuthEnabled !== true) {
+      setError(t('auth.smsNotConfigured'));
+      return;
+    }
     const { formatted, isValid } = formatNigerianPhoneNumber(step === 2 && sentPhone ? sentPhone : phone);
     if (firstName.trim().length < 2 || lastName.trim().length < 2) {
       setError('Enter first and last names with at least two characters each.');
@@ -147,7 +150,7 @@ export function ArtisanSignupScreen() {
     try {
       const { formatted, isValid } = formatNigerianPhoneNumber(sentPhone || phone);
       if (!isValid) throw new Error(t('auth.invalidPhone'));
-      // Signed in (email/Google): fetchWithAuth sends the Bearer ID
+      // Signed in: fetchWithAuth sends the Bearer ID
       // token and the backend links the number to that account.
       // Signed out: it returns a Firebase custom token to sign in with.
       const data = await ApiService.verifyPhoneOtp(formatted, otp);
@@ -183,9 +186,9 @@ export function ArtisanSignupScreen() {
     }
   };
 
-  // Manual pilot: signed-in email/Google artisan registers
-  // into pending verification; owner checks phone/ID by call/WhatsApp and
-  // an admin approves with attestation. Not SMS-verified.
+  // Manual pilot fallback: an already signed-in artisan registers into
+  // pending verification if SMS is unavailable; owner checks phone/ID by
+  // call/WhatsApp and an admin approves with attestation. Not SMS-verified.
   const continuePilot = () => {
     setError('');
     if (!currentUser) { navigateTo('auth'); return; }
@@ -252,7 +255,7 @@ export function ArtisanSignupScreen() {
         tagline,
         nin,
         ndpr_consent: consent,
-        ...(!phoneAuthEnabled ? { registration_method: 'manual_pilot' } : {}),
+        ...(phoneAuthEnabled === false ? { registration_method: 'manual_pilot' } : {}),
         id_document: idDocument,
         work_photos: workPhotos,
         bank_details: {
@@ -282,12 +285,17 @@ export function ArtisanSignupScreen() {
           </div>
           {error && <p role="alert" className="p-3 rounded-xl bg-red-50 text-red-800 text-xs font-semibold">{error}</p>}
 
-          {step === 1 && !phoneAuthEnabled && <div className="space-y-4">
-            <span className="inline-block text-[11px] font-extrabold uppercase tracking-wide bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">Pilot onboarding</span>
-            <h1 className="text-xl font-extrabold text-[#0E3B40]">Register as a pilot artisan</h1>
-            <p className="text-sm text-slate-600">Phone sign-in is coming soon. For the pilot, sign in with email or Google, complete this profile, and Artiva will check your phone and ID manually by call or WhatsApp before approval. You cannot receive jobs until approved.</p>
+          {step === 1 && phoneAuthEnabled === null && <div role="status" className="space-y-4 py-8 text-center">
+            <span className="mx-auto block w-8 h-8 border-[3px] border-[#147A84] border-t-transparent rounded-full animate-spin" />
+            <p className="text-sm font-bold text-[#0E3B40]">{t('auth.phoneChecking')}</p>
+          </div>}
+
+          {step === 1 && phoneAuthEnabled === false && <div className="space-y-4">
+            <span className="inline-block text-[11px] font-extrabold uppercase tracking-wide bg-amber-100 text-amber-800 px-2.5 py-1 rounded-full">{currentUser ? 'Pilot onboarding' : t('auth.phoneOnlyEyebrow')}</span>
+            <h1 className="text-xl font-extrabold text-[#0E3B40]">{currentUser ? 'Register as a pilot artisan' : t('auth.phoneUnavailableTitle')}</h1>
+            <p className="text-sm leading-6 text-slate-600">{currentUser ? 'Phone verification is temporarily unavailable. Complete this pilot profile and Artiva will check your phone and ID manually by call or WhatsApp before approval. You cannot receive jobs until approved.' : t('auth.phoneUnavailableBody')}</p>
             {!currentUser ? (
-              <button type="button" onClick={() => navigateTo('auth')} className="w-full py-3.5 bg-[#147A84] text-white font-bold rounded-2xl flex items-center justify-center gap-2">{t('auth.artisanComingSoonCta')} <ArrowRight className="w-4 h-4" /></button>
+              <button type="button" onClick={() => window.location.reload()} className="w-full py-3.5 bg-[#0E5C63] text-white font-bold rounded-2xl flex items-center justify-center gap-2"><RefreshCw className="w-4 h-4 text-[#F5B700]" /> {t('auth.tryAgain')}</button>
             ) : (<>
               <div className="grid grid-cols-2 gap-3">
                 <Field label={t('auth.firstName')}><input value={firstName} onChange={(event) => setFirstName(event.target.value.slice(0, 80))} autoComplete="given-name" className={inputClass} /></Field>
@@ -300,7 +308,7 @@ export function ArtisanSignupScreen() {
             </>)}
           </div>}
 
-          {step === 1 && phoneAuthEnabled && <div className="space-y-4">
+          {step === 1 && phoneAuthEnabled === true && <div className="space-y-4">
             <h1 className="text-xl font-extrabold text-[#0E3B40]">Contact details</h1>
             <div className="grid grid-cols-2 gap-3">
               <Field label={t('auth.firstName')}><input value={firstName} onChange={(event) => setFirstName(event.target.value.slice(0, 80))} autoComplete="given-name" className={inputClass} /></Field>

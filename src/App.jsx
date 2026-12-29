@@ -549,7 +549,7 @@ export function AppContent() {
         // Legacy screen name: website has no onboarding/splash.
         return <HomeScreen />;
       case 'auth':
-        return <AuthScreen role={userRole} initialMethod={routeParams.initialMethod} />;
+        return <AuthScreen role={userRole} />;
       case 'login':
         return <LoginPage />;
       case 'signup':

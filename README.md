@@ -22,7 +22,8 @@ real React Native mobile app alongside.
   generates the `deploy_cpanel/` staging from it (gitignored, never
   committed) and verifies the staged copy matches exactly.
 - **Mobile** — Expo React Native app (`mobile/`), wired to the same API.
-- **Firebase** — Auth (email/Google; phone OTP parked, "Coming soon") and
+- **Firebase** — Auth (phone-only public sign-in through Robase OTP;
+  email/password only on admin/superadmin hosts) and
   Firestore. The backend uses the Firebase Admin SDK; the browser client
   only reads/marks-read its own notifications directly
   (`firestore.rules` denies everything else). Firebase Storage is unused
