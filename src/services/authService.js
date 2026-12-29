@@ -50,10 +50,10 @@ function fileFrom(value) {
   return value?.file || value;
 }
 
-export const REFERRAL_CODE_KEY = 'artiva_referral_code';
+const REFERRAL_CODE_KEY = 'artiva_referral_code';
 
 /** Referral code captured from a ?ref= share link (AppContext stores it). */
-export function pendingReferralCode() {
+function pendingReferralCode() {
   try {
     return window.localStorage.getItem(REFERRAL_CODE_KEY) || null;
   } catch {

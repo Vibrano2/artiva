@@ -11,7 +11,7 @@ const MAX_REPORTS_PER_SESSION = 10;
 let sent = 0;
 let installed = false;
 
-export function scrubPii(value) {
+function scrubPii(value) {
   return String(value || '')
     .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[email]')
     .replace(/\+?234[\s-]?\d{3}[\s-]?\d{3}[\s-]?\d{4}/g, '[phone]')
@@ -22,7 +22,7 @@ export function scrubPii(value) {
     .slice(0, 500);
 }
 
-export function reportError(error, context = '') {
+function reportError(error, context = '') {
   if (!ENDPOINT.startsWith('https://') || sent >= MAX_REPORTS_PER_SESSION) return;
   sent += 1;
   const payload = JSON.stringify({

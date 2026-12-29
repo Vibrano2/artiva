@@ -10,7 +10,6 @@
     "lint": "eslint . --max-warnings=0",
     "check": "npm run lint && npm run build",
     "package:cpanel": "node scripts/package-cpanel.mjs",
-    "package:cpanel:windows": "powershell -ExecutionPolicy Bypass -File ./scripts/package-cpanel.ps1",
     "server:start": "node backend/app.js",
     "server:dev": "node --watch backend/server.js",
     "backend:test": "npm --prefix backend test",

@@ -44,12 +44,14 @@ for (const needle of ['Disallow: /admin', 'Disallow: /login', 'GPTBot', 'ClaudeB
   'Google-Extended', 'OAI-SearchBot', 'Sitemap: https://myartiva.app/sitemap.xml']) {
   if (!robots.includes(needle)) fail(`robots.txt missing ${needle}`);
 }
-const sitemap = read('public/sitemap.xml');
-if (/<lastmod>\d/.test(sitemap)) fail('static sitemap must not claim lastmod (no real content dates)');
+// Sitemap is dynamic: .htaccess 301s /sitemap.xml to the backend sitemap
+// (artisan/catalogue/service URLs); there is no static sitemap.xml.
+const htaccess = read('public/.htaccess');
+if (!htaccess.includes('RewriteRule ^sitemap\\.xml$ https://api.myartiva.app/sitemap.xml [R=301,L]')) {
+  fail('.htaccess must 301 /sitemap.xml to the dynamic backend sitemap');
+}
+if (existsSync(join(root, 'public/sitemap.xml'))) fail('static public/sitemap.xml must not shadow the dynamic sitemap');
 for (const path of staticPaths) {
-  if (!sitemap.includes(`https://myartiva.app${path === '/' ? '/' : path}<`)) {
-    fail(`static sitemap missing ${path}`);
-  }
   if (!knownPaths.has(path)) fail(`STATIC_PUBLIC_PATHS ${path} is not a real route`);
 }
 const llms = read('public/llms.txt');

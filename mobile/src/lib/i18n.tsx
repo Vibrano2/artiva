@@ -20,8 +20,6 @@ export function t(s: string): string {
   if (current === 'en' || typeof s !== 'string') return s;
   return DICTS[current]?.[s] || s;
 }
-export function currentLang(): Lang { return current; }
-
 const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: 'en', setLang: () => {} });
 export const useI18n = () => useContext(Ctx);
 

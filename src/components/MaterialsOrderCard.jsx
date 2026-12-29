@@ -3,7 +3,7 @@ import { CheckCircle2, Clock, MapPin, Package, Truck } from 'lucide-react';
 import { formatKobo } from '../services/walletService';
 import { DemoBadge } from './DemoBadge';
 
-export const MATERIALS_STATUS_LABELS = {
+const MATERIALS_STATUS_LABELS = {
   pending_approval: 'Awaiting client approval',
   awaiting_payment: 'Approved, awaiting payment',
   paid: 'Paid, held in materials escrow',

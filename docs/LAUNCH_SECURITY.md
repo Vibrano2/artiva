@@ -175,14 +175,12 @@ and Firebase Auth users (export separately if needed).
 ## Security leftovers (2026-12-28)
 
 - **Committed Paystack test pair:** a real test secret/public pair was
-  committed in early history (`CPANEL_DEPLOYMENT_GUIDE.md`,
-  `backend/.env.example`); current tree has placeholders only. The same
-  test pair was restored to the server on 2026-12-28 for demo testing,
-  so it is active again. **Owner action:** regenerate test keys in the
-  Paystack dashboard (Settings, API Keys, Test mode) and put the new
-  pair in the server `.env` only; that makes the committed value
-  useless. History scrub (git filter-repo + force-push of a public
-  repo) is optional after rotation and needs explicit owner approval.
+  committed in early history (the former cPanel guide, since merged into
+  `DEPLOY.md`, and `backend/.env.example`); current tree has placeholders
+  only. Rotated 2026-12-28: new restricted test key on the server, old
+  test secret deleted in the Paystack dashboard, so the committed value
+  is useless. History scrub (git filter-repo + force-push of a public
+  repo) remains optional and needs explicit owner approval.
 - **Exposed Firebase service-account key (2026-12-24 chat paste):**
   the live server key ends `...b1d9`. The service account cannot list
   its own IAM keys (403), so **owner action:** Google Cloud Console,

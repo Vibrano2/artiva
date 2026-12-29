@@ -13,9 +13,7 @@
  *
  * This script only stages files locally. It does not zip, upload, or deploy:
  * zip each staged folder yourself (or upload the folders) and follow
- * CPANEL_DEPLOYMENT_GUIDE.md. The legacy Windows PowerShell equivalent is
- * scripts/package-cpanel.ps1 (`npm run package:cpanel:windows`); note it
- * does not copy package-lock.json, so prefer this script.
+ * DEPLOY.md.
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
@@ -82,7 +80,7 @@ if (existsSync(path.join(distDir, 'index.html'))) {
 }
 
 console.log(`
-Next steps (manual, see CPANEL_DEPLOYMENT_GUIDE.md):
+Next steps (manual, see DEPLOY.md):
   1. Zip the staged backend/ and frontend/ folders (or upload them as-is).
   2. Backend zip  -> extract into the cPanel Node.js app root, create .env
      from .env.example (real values only on the server), run NPM Install,

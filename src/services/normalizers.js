@@ -6,7 +6,7 @@ export function apiFileUrl(value) {
   return value.startsWith('/api/') ? `${API_BASE}${value}` : value;
 }
 
-export function displayLocation(location) {
+function displayLocation(location) {
   if (!location) return '';
   if (typeof location === 'string') return location;
   return [location.address, location.area, location.city, location.state].filter(Boolean).join(', ');

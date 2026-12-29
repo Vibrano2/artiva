@@ -4,7 +4,7 @@
 // keyed by exactly the same values as ALL_TRADES so filtering, job posting,
 // and the artisan services list can never drift apart again. The backend
 // normalizes defensively, but the frontend must only ever send these values.
-export const TRADE_CATEGORIES = {
+const TRADE_CATEGORIES = {
   HOME_MAINTENANCE_REPAIR: [
     'Electricians',
     'Plumbers',

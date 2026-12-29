@@ -13,10 +13,6 @@ export function setTurnstileToken(token) {
   currentToken = token || null;
 }
 
-export function peekTurnstileToken() {
-  return currentToken;
-}
-
 export function consumeTurnstileToken() {
   const token = currentToken;
   currentToken = null;

@@ -22,7 +22,7 @@ export const LANGUAGES = [
   { code: 'pcm', label: 'Nigerian Pidgin', nativeLabel: 'Naijá Pidgin', intlLocale: 'en-NG' },
 ];
 
-export const LANGUAGE_CODES = LANGUAGES.map((l) => l.code);
+const LANGUAGE_CODES = LANGUAGES.map((l) => l.code);
 export const LANGUAGE_STORAGE_KEY = 'artiva_language';
 
 export const MESSAGES = { en, ha, yo, ig, pcm };
@@ -31,7 +31,7 @@ export function isSupportedLanguage(code) {
   return LANGUAGE_CODES.includes(code);
 }
 
-export function intlLocaleFor(code) {
+function intlLocaleFor(code) {
   return LANGUAGES.find((l) => l.code === code)?.intlLocale || 'en-NG';
 }
 

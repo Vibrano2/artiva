@@ -17,7 +17,7 @@ const AppContext = createContext();
  * Dynamic public routes (SEO pages, reachable without login):
  * /artisan/:slug, /services/:trade/:city, /catalogue/:slug.
  */
-export function parseRoute(pathname) {
+function parseRoute(pathname) {
   // Admin subdomains land straight on the admin dashboard (login gate
   // renders when signed out); public pages never show on these hosts.
   if (currentAdminHostKind() && (pathname === '/' || pathname === '/login')) {

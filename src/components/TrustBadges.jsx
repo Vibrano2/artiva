@@ -66,7 +66,7 @@ export function TierChip({ artisan, tier, label, className = '' }) {
   );
 }
 
-export function BadgeChips({ artisan, badges, max = 4, className = '' }) {
+function BadgeChips({ artisan, badges, max = 4, className = '' }) {
   const list = badges || artisan?.trust_badges || artisan?.trustBadges || [];
   if (!Array.isArray(list) || !list.length) return null;
   const shown = list.slice(0, max);

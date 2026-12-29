@@ -15,7 +15,7 @@ import { ApiService, formatKobo, resolveApiUrl } from '../services';
 import { setPageMeta } from '../utils/seo';
 
 export const PENDING_PROFILE_HIRE_KEY = 'artiva_pending_profile_hire';
-export const PROFILE_ATTRIBUTION_KEY = 'artiva_profile_attribution';
+const PROFILE_ATTRIBUTION_KEY = 'artiva_profile_attribution';
 
 /**
  * Public artisan profile, reachable without login at /artisan/:slug.

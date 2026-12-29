@@ -49,3 +49,15 @@ artiva-*-cpanel.zip
 
 # Firestore debug logs
 firestore-debug.log
+
+# Build/release artifacts
+coverage/
+*.apk
+*.aab
+*.keystore
+*.jks
+.expo/
+mobile/.expo/
+mobile/android/app/build/
+mobile/android/build/
+mobile/android/.gradle/

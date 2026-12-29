@@ -39,7 +39,7 @@ function persistFirstTouch(data) {
   } catch { /* storage unavailable */ }
 }
 
-export function captureUtmFromUrl() {
+function captureUtmFromUrl() {
   try {
     const params = new URLSearchParams(window.location.search);
     const found = {};

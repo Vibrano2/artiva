@@ -9,7 +9,7 @@ import { apiClient, fetchWithAuth } from './apiConfig';
  * browser, permission denied, and server-unconfigured are distinct.
  */
 
-export function pushSupported() {
+function pushSupported() {
   return typeof window !== 'undefined'
     && 'serviceWorker' in navigator
     && 'PushManager' in window

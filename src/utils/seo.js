@@ -26,7 +26,7 @@ function dedupe(selector) {
   return all[0] || null;
 }
 
-export function setRobotsMeta(indexable) {
+function setRobotsMeta(indexable) {
   let el = dedupe('meta[name="robots"]');
   if (!el) {
     el = document.createElement('meta');
@@ -36,7 +36,7 @@ export function setRobotsMeta(indexable) {
   el.setAttribute('content', indexable ? 'index, follow' : 'noindex, nofollow');
 }
 
-export function setCanonical(url) {
+function setCanonical(url) {
   let canonical = dedupe('link[rel="canonical"]');
   if (!canonical) {
     canonical = document.createElement('link');
@@ -99,7 +99,7 @@ export function applyRouteMeta(screen, routeParams = {}) {
 }
 
 /** Insert/replace a JSON-LD block by id. Pass null to remove. */
-export function setJsonLd(id, data) {
+function setJsonLd(id, data) {
   const existing = document.head.querySelector(`script[data-jsonld="${id}"]`);
   if (!data) {
     existing?.remove();
@@ -112,7 +112,7 @@ export function setJsonLd(id, data) {
   if (!existing) document.head.appendChild(el);
 }
 
-export function removeJsonLd(id) {
+function removeJsonLd(id) {
   setJsonLd(id, null);
 }
 

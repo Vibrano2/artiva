@@ -13,7 +13,7 @@
  * "Privacy choices" (footer), that explicit choice is recorded with
  * gpcOverride so the signal is not silently ignored either way.
  */
-export const CONSENT_STORAGE_KEY = 'artiva_consent_v1';
+const CONSENT_STORAGE_KEY = 'artiva_consent_v1';
 export const CONSENT_EVENT = 'artiva:consent-changed';
 export const OPEN_CONSENT_EVENT = 'artiva:open-consent';
 
@@ -71,10 +71,6 @@ export function saveConsent({ analytics, marketing = false, source = 'banner' })
   return record;
 }
 
-export function withdrawConsent() {
-  return saveConsent({ analytics: false, marketing: false, source: 'withdraw' });
-}
-
 /* ---------------- Google Consent Mode v2 (env-gated) ---------------- */
 
 let consentDefaultsPushed = false;
@@ -92,7 +88,7 @@ function consentModeState(record) {
   };
 }
 
-export function applyConsentMode(record) {
+function applyConsentMode(record) {
   if (typeof window === 'undefined') return;
   const effective = record || effectiveConsent();
   window.dataLayer = window.dataLayer || [];
