@@ -1,37 +1,39 @@
 'use strict';
 /**
- * Custom phone-OTP sign-in codes (docs/OTP_SMS.md).
+ * Phone-OTP sign-in via Robase (docs/OTP_SMS.md).
  *
- * Firebase phone sign-in was not delivering codes, so Artiva sends its
- * own SMS (services/sms.js) and, once a code verifies, mints a Firebase
- * custom token for the phone's account (routes/auth.js). The same flow
- * links a phone to a signed-in account.
+ * Robase generates, texts and verifies the code (services/robase.js);
+ * Artiva never makes or stores a code. Once Robase verifies, routes/
+ * auth.js mints a Firebase custom token for the phone's account (or
+ * links the phone to a signed-in account). Manual pilot artisan
+ * onboarding is unchanged and never depends on this flow.
  *
  * Storage (backend-only; Firestore rules deny client access):
  * - phoneOtps/{sha256(phone) hex}
- *   {phoneHash, codeHash, expiresAt, attempts, lastSentAt,
- *    sendWindowStart, sendCount, createdAt}, all times epoch ms.
- *   The plaintext code and the full phone number are NEVER stored:
- *   codeHash = HMAC-SHA256(pepper, phone + ':' + code), and the doc id
- *   / phoneHash are a plain SHA-256 of the E.164 number.
+ *   {phoneHash, purpose, otpIdEnc, otpIdHash, expiresAt, attempts,
+ *    lastSentAt, sendWindowStart, sendCount, createdAt}, times epoch ms.
+ *   The full phone number is never stored. The Robase otp_id is stored
+ *   AES-256-GCM encrypted under a key derived from the pepper, bound
+ *   to the phone hash + purpose as additional authenticated data, so a
+ *   leaked doc alone cannot be used to verify codes. otpIdHash lets
+ *   completion writes confirm they still target the same OTP.
  *
- * Pepper: OTP_PEPPER env, falling back to FILE_LINK_SECRET (the existing
- * pattern for safety/support secrets). Unlike those, there is NO
- * per-boot random fallback: without a pepper, status reports disabled
- * and send/verify answer 503 OTP_NOT_CONFIGURED, an OTP system whose
- * hashes silently rotate on restart would strand in-flight codes.
- * Pepper and provider env are read per call (not at load) so config
- * changes apply on restart-free env reloads and tests can toggle them.
+ * Pepper: OTP_PEPPER env, falling back to FILE_LINK_SECRET. No per-boot
+ * random fallback: without a pepper, status reports disabled and
+ * send/verify answer 503 OTP_NOT_CONFIGURED. Rotating the pepper
+ * strands in-flight codes (they expire in 10 minutes anyway).
  *
- * Limits: 6-digit code, 10-minute expiry, max 5 verify attempts, 60s
- * resend cooldown, max 5 sends per phone per rolling hour, one active
- * code per phone (a resend overwrites and invalidates the old code).
- * Verification compares HMACs with crypto.timingSafeEqual and deletes
- * the doc on success, expiry and lockout.
+ * Limits (Artiva-side, on top of Robase's own): 6-digit code, 10-minute
+ * expiry, max 5 verify attempts, 60s resend cooldown, max 5 sends per
+ * phone per rolling hour, one active OTP per phone (a resend replaces
+ * the stored otp_id, so the old code can no longer verify through
+ * Artiva). Send slots and verify attempts are claimed transactionally
+ * before calling Robase, so concurrent requests cannot double-send or
+ * parallel-guess.
  */
 const crypto = require('crypto');
 const fb = require('../config/firebase');
-const Sms = require('./sms');
+const Robase = require('./robase');
 const { ApiError } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 
@@ -40,11 +42,12 @@ const MAX_ATTEMPTS = 5;
 const RESEND_COOLDOWN_MS = 60 * 1000;
 const SEND_WINDOW_MS = 60 * 60 * 1000;
 const MAX_SENDS_PER_WINDOW = 5;
+const PURPOSE = 'phone_auth';
 
-// Injectable clock / sender / code generator for tests.
+// Injectable clock / Robase calls for tests (mocked, never live).
 let nowMs = () => Date.now();
-let sendSmsImpl = (args) => Sms.sendSms(args);
-let randomCodeImpl = () => String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+let sendOtpImpl = (args) => Robase.sendOtp(args);
+let verifyOtpImpl = (args) => Robase.verifyOtp(args);
 
 /**
  * Normalize a Nigerian number to E.164 (+234XXXXXXXXXX) or null.
@@ -66,18 +69,42 @@ function pepper() {
   return process.env.OTP_PEPPER || process.env.FILE_LINK_SECRET || null;
 }
 
-/** Phone sign-in is live only with an SMS provider AND a pepper. */
+/** Phone sign-in is live only with a Robase key AND a pepper. */
 function isEnabled() {
-  return Sms.isConfigured() && Boolean(pepper());
+  return Robase.isConfigured() && Boolean(pepper());
 }
 
 const phoneHashOf = (phone) => crypto.createHash('sha256').update(phone).digest('hex');
-const codeHashOf = (phone, code) => crypto
-  .createHmac('sha256', pepper()).update(`${phone}:${code}`).digest('hex');
+const otpIdHashOf = (otpId) => crypto.createHash('sha256').update(String(otpId)).digest('hex');
 const last4 = (phone) => phone.slice(-4);
 
+function encryptionKey() {
+  return crypto.createHash('sha256').update(`artiva-robase-otp:${pepper()}`).digest();
+}
+
+function encryptOtpId(phone, otpId) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', encryptionKey(), iv);
+  cipher.setAAD(Buffer.from(`${phoneHashOf(phone)}:${PURPOSE}`));
+  const ciphertext = Buffer.concat([cipher.update(String(otpId), 'utf8'), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]).toString('base64');
+}
+
+function decryptOtpId(phone, encoded) {
+  const raw = Buffer.from(String(encoded || ''), 'base64');
+  if (raw.length < 29) return null;
+  try {
+    const decipher = crypto.createDecipheriv('aes-256-gcm', encryptionKey(), raw.subarray(0, 12));
+    decipher.setAAD(Buffer.from(`${phoneHashOf(phone)}:${PURPOSE}`));
+    decipher.setAuthTag(raw.subarray(12, 28));
+    return Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString('utf8');
+  } catch {
+    return null; // pepper rotated or doc tampered: code is unusable
+  }
+}
+
 function requireConfigured() {
-  if (!Sms.isConfigured()) {
+  if (!Robase.isConfigured()) {
     throw new ApiError(503, 'SMS sign-in is not available right now.', 'SMS_NOT_CONFIGURED');
   }
   if (!pepper()) {
@@ -88,10 +115,10 @@ function requireConfigured() {
 const otpRef = (phone) => fb.db.collection('phoneOtps').doc(phoneHashOf(phone));
 
 /**
- * Generate, store (hashed) and SMS a fresh code for `phoneRaw`.
+ * Claim a send slot and ask Robase to text a fresh code for `phoneRaw`.
  * Throws 400 INVALID_PHONE, 429 OTP_COOLDOWN / OTP_RATE_LIMITED,
  * 503 SMS_NOT_CONFIGURED / OTP_NOT_CONFIGURED, 502 SMS_SEND_FAILED.
- * Resolves {phone}, the caller answers enumeration-safe copy and must
+ * Resolves {phone}; the caller answers enumeration-safe copy and must
  * not reveal whether the number has an account.
  */
 async function requestOtp(phoneRaw) {
@@ -102,109 +129,148 @@ async function requestOtp(phoneRaw) {
   requireConfigured();
 
   const now = nowMs();
-  const code = randomCodeImpl();
   const ref = otpRef(phone);
 
   // Claim the send slot transactionally (cooldown + hourly cap + single
-  // active code) BEFORE calling the provider, so concurrent requests
-  // cannot both send. Throwing inside the transaction aborts it.
-  await fb.db.runTransaction(async (tx) => {
+  // active OTP) BEFORE calling Robase, so concurrent requests cannot
+  // both send. The idempotency key is deterministic per claimed slot.
+  const slot = await fb.db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const existing = snap.exists ? snap.data() : null;
     if (existing?.lastSentAt && now - existing.lastSentAt < RESEND_COOLDOWN_MS) {
       throw new ApiError(429, 'Please wait a minute before requesting another code.', 'OTP_COOLDOWN');
     }
     const inWindow = existing?.sendWindowStart && now - existing.sendWindowStart < SEND_WINDOW_MS;
-    const sendCount = inWindow ? (existing.sendCount || 0) : 0;
-    if (sendCount >= MAX_SENDS_PER_WINDOW) {
+    const sendWindowStart = inWindow ? existing.sendWindowStart : now;
+    const sendCount = (inWindow ? (existing.sendCount || 0) : 0) + 1;
+    if (sendCount > MAX_SENDS_PER_WINDOW) {
       throw new ApiError(429, 'Too many codes requested for this number. Please try again later.', 'OTP_RATE_LIMITED');
     }
-    tx.set(ref, {
+    const claimed = {
       phoneHash: phoneHashOf(phone),
-      codeHash: codeHashOf(phone, code),
-      expiresAt: now + CODE_TTL_MS,
+      purpose: PURPOSE,
+      otpIdEnc: null,
+      otpIdHash: null,
+      expiresAt: 0,
       attempts: 0,
       lastSentAt: now,
-      sendWindowStart: inWindow ? existing.sendWindowStart : now,
-      sendCount: sendCount + 1,
+      sendWindowStart,
+      sendCount,
       createdAt: existing?.createdAt || now,
-    });
+    };
+    tx.set(ref, claimed);
+    return claimed;
   });
 
+  const idempotencyKey = `artiva-otp-${slot.phoneHash}-${slot.sendWindowStart}-${slot.sendCount}`;
+  let sent;
   try {
-    await sendSmsImpl({
-      to: phone,
-      message: `Your Artiva verification code is ${code}. It expires in 10 minutes. Do not share it with anyone.`,
-    });
+    sent = await sendOtpImpl({ phone, idempotencyKey });
   } catch (err) {
-    // No code reached the user: invalidate the stored hash so nothing
-    // verifiable exists, but keep lastSentAt/sendCount so a failing
-    // provider cannot be hammered past the cooldown/cap.
-    await ref.update({ codeHash: null, expiresAt: 0 }).catch(() => {});
+    // Nothing verifiable was stored; lastSentAt/sendCount stay claimed
+    // so a failing provider cannot be hammered past cooldown/cap.
     throw err;
   }
-  Logger.info(`Phone OTP sent to ...${last4(phone)}`);
+
+  // Attach the otp_id only if this slot is still the active one (a
+  // newer claim would have a different sendCount/lastSentAt).
+  await fb.db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return;
+    const doc = snap.data();
+    if (doc.sendCount !== slot.sendCount || doc.lastSentAt !== slot.lastSentAt) return;
+    tx.update(ref, {
+      otpIdEnc: encryptOtpId(phone, sent.otpId),
+      otpIdHash: otpIdHashOf(sent.otpId),
+      expiresAt: sent.expiresAtMs || now + CODE_TTL_MS,
+    });
+  });
+  Logger.info(`Phone OTP requested via Robase for ...${last4(phone)}`);
   return { phone };
 }
 
 /**
- * Verify `codeRaw` for `phoneRaw`. Resolves {phone} on success (doc
- * deleted). Throws 400 OTP_INVALID, 410 OTP_EXPIRED,
- * 429 OTP_TOO_MANY_ATTEMPTS, 503 OTP_NOT_CONFIGURED. Messages are
- * generic: a missing doc, a wrong code and a malformed input are
- * indistinguishable to the caller.
+ * Verify `codeRaw` for `phoneRaw` with Robase. Resolves {phone} on
+ * success (doc deleted). Throws 400 OTP_INVALID, 410 OTP_EXPIRED,
+ * 429 OTP_TOO_MANY_ATTEMPTS, 502 OTP_VERIFY_FAILED, 503 when
+ * unconfigured. Failures are generic: missing doc, wrong code and
+ * malformed input are indistinguishable to the caller.
  */
 async function verifyOtp(phoneRaw, codeRaw) {
   const phone = normalizePhoneNG(phoneRaw);
   const code = String(codeRaw ?? '').trim();
-  if (!pepper()) {
-    throw new ApiError(503, 'SMS sign-in is not available right now.', 'OTP_NOT_CONFIGURED');
-  }
+  requireConfigured();
   if (!phone || !/^\d{6}$/.test(code)) {
     throw new ApiError(400, 'That code is not valid. Please check it and try again.', 'OTP_INVALID');
   }
 
   const now = nowMs();
   const ref = otpRef(phone);
-  // The transaction returns an outcome instead of throwing, so its
-  // writes (attempt increment / doc deletion) commit either way.
-  const outcome = await fb.db.runTransaction(async (tx) => {
+  // Claim one attempt transactionally before calling Robase, so
+  // parallel guesses each burn an attempt. Outcome, not throw, so the
+  // claim commits either way.
+  const claim = await fb.db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
-    if (!snap.exists) return 'invalid';
+    if (!snap.exists) return { outcome: 'invalid' };
     const doc = snap.data();
-    if (!doc.codeHash || !doc.expiresAt || now > doc.expiresAt) {
+    if (!doc.otpIdEnc || !doc.expiresAt || now > doc.expiresAt || doc.purpose !== PURPOSE) {
       tx.delete(ref);
-      return 'expired';
+      return { outcome: 'expired' };
     }
     if ((doc.attempts || 0) >= MAX_ATTEMPTS) {
       tx.delete(ref);
-      return 'locked';
+      return { outcome: 'locked' };
     }
-    const expected = Buffer.from(doc.codeHash, 'hex');
-    const provided = Buffer.from(codeHashOf(phone, code), 'hex');
-    const match = expected.length === provided.length
-      && crypto.timingSafeEqual(expected, provided);
-    if (match) {
+    const otpId = decryptOtpId(phone, doc.otpIdEnc);
+    if (!otpId || otpIdHashOf(otpId) !== doc.otpIdHash) {
       tx.delete(ref);
-      return 'ok';
+      return { outcome: 'expired' };
     }
     const attempts = (doc.attempts || 0) + 1;
-    if (attempts >= MAX_ATTEMPTS) {
-      tx.delete(ref);
-      return 'locked';
-    }
     tx.update(ref, { attempts });
-    return 'invalid';
+    return { outcome: 'claimed', otpId, otpIdHash: doc.otpIdHash, attempts };
   });
 
-  if (outcome === 'ok') {
-    Logger.info(`Phone OTP verified for ...${last4(phone)}`);
-    return { phone };
-  }
-  if (outcome === 'expired') {
+  if (claim.outcome === 'expired') {
     throw new ApiError(410, 'That code has expired. Please request a new one.', 'OTP_EXPIRED');
   }
-  if (outcome === 'locked') {
+  if (claim.outcome === 'locked') {
+    Logger.warn(`Phone OTP locked after too many attempts for ...${last4(phone)}`);
+    throw new ApiError(429, 'Too many incorrect attempts. Please request a new code.', 'OTP_TOO_MANY_ATTEMPTS');
+  }
+  if (claim.outcome !== 'claimed') {
+    throw new ApiError(400, 'That code is not valid. Please check it and try again.', 'OTP_INVALID');
+  }
+
+  const finish = async (deleteDoc) => {
+    if (!deleteDoc) return;
+    await fb.db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      // Only delete the OTP we just verified against, never a newer
+      // code claimed while the Robase call was in flight.
+      if (snap.exists && snap.data().otpIdHash === claim.otpIdHash) tx.delete(ref);
+    }).catch(() => {});
+  };
+
+  let result;
+  try {
+    result = await verifyOtpImpl({ otpId: claim.otpId, code });
+  } catch (err) {
+    // Terminal Robase states kill the stored OTP; transient failures
+    // keep it so the user can retry within the attempt budget.
+    if (['OTP_EXPIRED', 'OTP_TOO_MANY_ATTEMPTS', 'OTP_INVALID'].includes(err.code)) {
+      await finish(true);
+    }
+    throw err;
+  }
+
+  if (result.valid) {
+    await finish(true);
+    Logger.info(`Phone OTP verified via Robase for ...${last4(phone)}`);
+    return { phone };
+  }
+  if (claim.attempts >= MAX_ATTEMPTS) {
+    await finish(true);
     Logger.warn(`Phone OTP locked after too many attempts for ...${last4(phone)}`);
     throw new ApiError(429, 'Too many incorrect attempts. Please request a new code.', 'OTP_TOO_MANY_ATTEMPTS');
   }
@@ -220,14 +286,14 @@ module.exports = {
   MAX_ATTEMPTS,
   RESEND_COOLDOWN_MS,
   MAX_SENDS_PER_WINDOW,
-  _setDepsForTests({ now, sendSms, randomCode } = {}) {
+  _setDepsForTests({ now, sendOtp, verifyOtp: verifyImpl } = {}) {
     if (now) nowMs = now;
-    if (sendSms) sendSmsImpl = sendSms;
-    if (randomCode) randomCodeImpl = randomCode;
+    if (sendOtp) sendOtpImpl = sendOtp;
+    if (verifyImpl) verifyOtpImpl = verifyImpl;
   },
   _resetForTests() {
     nowMs = () => Date.now();
-    sendSmsImpl = (args) => Sms.sendSms(args);
-    randomCodeImpl = () => String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+    sendOtpImpl = (args) => Robase.sendOtp(args);
+    verifyOtpImpl = (args) => Robase.verifyOtp(args);
   },
 };

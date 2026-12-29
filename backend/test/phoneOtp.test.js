@@ -7,7 +7,7 @@ const express = require('express');
 
 const fb = require('../src/config/firebase');
 const { FakeDb, FakeFieldValue, makeFakeAuth } = require('./fakeFirestore');
-const Sms = require('../src/services/sms');
+const Robase = require('../src/services/robase');
 const PhoneOtp = require('../src/services/phoneOtp');
 const { ApiError } = require('../src/utils/errors');
 
@@ -20,7 +20,9 @@ const WRONG = '000000';
 
 let db;
 let fakeNow;
-let sentSms;
+let sentOtps; // {phone, idempotencyKey, otpId}
+let codeByOtpId; // mock Robase: otpId -> code it "texted"
+let nextCode;
 let authState;
 
 function makeOtpFakeAuth() {
@@ -62,18 +64,15 @@ function makeOtpFakeAuth() {
   return auth;
 }
 
-function clearSmsEnv() {
+function clearOtpEnv() {
   for (const key of [
-    'SMS_PROVIDER', 'TERMII_API_KEY', 'TERMII_SENDER_ID',
-    'KYA_SMS_API_KEY', 'KYA_SMS_SENDER_ID',
-    'SMS_WEBHOOK_URL', 'SMS_WEBHOOK_TOKEN',
+    'ROBASE_API_KEY', 'ROBASE_WEBHOOK_SECRET',
     'OTP_PEPPER', 'FILE_LINK_SECRET', 'TURNSTILE_SECRET_KEY',
   ]) delete process.env[key];
 }
 
-function configureSms() {
-  process.env.SMS_PROVIDER = 'generic';
-  process.env.SMS_WEBHOOK_URL = 'https://relay.example.test/sms';
+function configureRobase() {
+  process.env.ROBASE_API_KEY = 'robe_test_placeholder_not_a_real_key';
   process.env.OTP_PEPPER = 'test-pepper';
 }
 
@@ -82,14 +81,23 @@ function seedBase() {
   fb._setForTests({ db, auth: makeOtpFakeAuth(), FieldValue: FakeFieldValue });
   db.seed('users/linker1', { uid: 'linker1', role: 'client', email: 'linker@example.com' });
   fakeNow = 1_700_000_000_000;
-  sentSms = [];
-  clearSmsEnv();
-  Sms._resetForTests();
+  sentOtps = [];
+  codeByOtpId = new Map();
+  nextCode = CODE;
+  clearOtpEnv();
+  Robase._resetForTests();
   PhoneOtp._resetForTests();
+  // Mock Robase at the phoneOtp boundary: it "generates" nextCode and
+  // verifies against it, exactly like the real send/verify contract.
   PhoneOtp._setDepsForTests({
     now: () => fakeNow,
-    randomCode: () => CODE,
-    sendSms: async ({ to, message }) => { sentSms.push({ to, message }); return { provider: 'generic' }; },
+    sendOtp: async ({ phone, idempotencyKey }) => {
+      const otpId = `otp-${sentOtps.length + 1}`;
+      sentOtps.push({ phone, idempotencyKey, otpId });
+      codeByOtpId.set(otpId, nextCode);
+      return { otpId, expiresAtMs: fakeNow + 10 * 60 * 1000 };
+    },
+    verifyOtp: async ({ otpId, code }) => ({ valid: codeByOtpId.get(otpId) === code }),
   });
 }
 
@@ -139,15 +147,14 @@ test('normalizePhoneNG accepts +234/234/0-prefixed/10-digit, rejects junk', () =
 
 // --- status / configuration ------------------------------------------------
 
-test('status enabled=false unconfigured, true with provider+pepper, FILE_LINK_SECRET fallback', async () => {
+test('status enabled=false unconfigured, true with Robase key+pepper, FILE_LINK_SECRET fallback', async () => {
   seedBase();
   let res = await call('GET', '/api/auth/phone/status');
   assert.deepEqual(res.json, { success: true, data: { enabled: false } });
 
-  process.env.SMS_PROVIDER = 'generic';
-  process.env.SMS_WEBHOOK_URL = 'https://relay.example.test/sms';
+  process.env.ROBASE_API_KEY = 'robe_test_placeholder_not_a_real_key';
   res = await call('GET', '/api/auth/phone/status');
-  assert.equal(res.json.data.enabled, false, 'provider without pepper stays disabled');
+  assert.equal(res.json.data.enabled, false, 'key without pepper stays disabled');
 
   process.env.FILE_LINK_SECRET = 'fallback-secret';
   res = await call('GET', '/api/auth/phone/status');
@@ -157,6 +164,10 @@ test('status enabled=false unconfigured, true with provider+pepper, FILE_LINK_SE
   process.env.OTP_PEPPER = 'test-pepper';
   res = await call('GET', '/api/auth/phone/status');
   assert.equal(res.json.data.enabled, true);
+
+  process.env.ROBASE_API_KEY = 'not-a-robase-key';
+  res = await call('GET', '/api/auth/phone/status');
+  assert.equal(res.json.data.enabled, false, 'malformed key never enables');
 });
 
 test('unconfigured send answers 503 SMS_NOT_CONFIGURED; missing pepper 503 OTP_NOT_CONFIGURED', async () => {
@@ -164,46 +175,46 @@ test('unconfigured send answers 503 SMS_NOT_CONFIGURED; missing pepper 503 OTP_N
   const res = await call('POST', '/api/auth/phone/send-otp', null, { phone: EXISTING_PHONE });
   assert.equal(res.status, 503);
   assert.equal(res.json.code, 'SMS_NOT_CONFIGURED');
-  assert.equal(sentSms.length, 0);
+  assert.equal(sentOtps.length, 0);
 
-  process.env.SMS_PROVIDER = 'generic';
-  process.env.SMS_WEBHOOK_URL = 'https://relay.example.test/sms';
+  process.env.ROBASE_API_KEY = 'robe_test_placeholder_not_a_real_key';
   await rejectsWith(PhoneOtp.requestOtp(EXISTING_PHONE), 503, 'OTP_NOT_CONFIGURED');
-  assert.equal(sentSms.length, 0);
+  assert.equal(sentOtps.length, 0);
 });
 
 test('invalid phone is 400 INVALID_PHONE and sends nothing', async () => {
-  seedBase(); configureSms();
+  seedBase(); configureRobase();
   await rejectsWith(PhoneOtp.requestOtp('12345'), 400, 'INVALID_PHONE');
   await rejectsWith(PhoneOtp.requestOtp('+14155552671'), 400, 'INVALID_PHONE');
-  assert.equal(sentSms.length, 0);
+  assert.equal(sentOtps.length, 0);
 });
 
 // --- send / store ----------------------------------------------------------
 
-test('send stores HMAC hash only (no code, no full phone) and texts the code', async () => {
-  seedBase(); configureSms();
+test('send stores encrypted otp_id bound to phone+purpose, never code or full phone', async () => {
+  seedBase(); configureRobase();
   await PhoneOtp.requestOtp('08031234567');
-  assert.equal(sentSms.length, 1);
-  assert.equal(sentSms[0].to, EXISTING_PHONE);
-  assert.match(sentSms[0].message, new RegExp(CODE));
+  assert.equal(sentOtps.length, 1);
+  assert.equal(sentOtps[0].phone, EXISTING_PHONE);
+  assert.match(sentOtps[0].idempotencyKey, /^artiva-otp-[0-9a-f]{64}-\d+-1$/);
 
   const doc = otpDoc(EXISTING_PHONE);
   assert.ok(doc, 'otp doc stored under sha256(phone)');
-  const expectedHash = crypto.createHmac('sha256', 'test-pepper')
-    .update(`${EXISTING_PHONE}:${CODE}`).digest('hex');
-  assert.equal(doc.codeHash, expectedHash);
+  assert.equal(doc.purpose, 'phone_auth');
   assert.equal(doc.phoneHash, crypto.createHash('sha256').update(EXISTING_PHONE).digest('hex'));
+  assert.equal(doc.otpIdHash, crypto.createHash('sha256').update('otp-1').digest('hex'));
+  assert.ok(doc.otpIdEnc && doc.otpIdEnc !== 'otp-1', 'otp_id stored encrypted');
   assert.equal(doc.expiresAt, fakeNow + 10 * 60 * 1000);
   assert.equal(doc.attempts, 0);
   assert.equal(doc.sendCount, 1);
   const serialized = JSON.stringify(doc);
   assert.ok(!serialized.includes(EXISTING_PHONE), 'full phone never stored');
-  assert.ok(!Object.values(doc).includes(CODE), 'plaintext code never stored');
+  assert.ok(!Object.values(doc).includes(CODE), 'code never stored');
+  assert.ok(!serialized.includes('otp-1'), 'plaintext otp_id never stored');
 });
 
 test('resend cooldown 60s, then hourly cap of 5 sends', async () => {
-  seedBase(); configureSms();
+  seedBase(); configureRobase();
   await PhoneOtp.requestOtp(EXISTING_PHONE);
   await rejectsWith(PhoneOtp.requestOtp(EXISTING_PHONE), 429, 'OTP_COOLDOWN');
   fakeNow += 59_000;
@@ -212,22 +223,24 @@ test('resend cooldown 60s, then hourly cap of 5 sends', async () => {
     fakeNow += 61_000;
     await PhoneOtp.requestOtp(EXISTING_PHONE);
   }
-  assert.equal(sentSms.length, 5);
+  assert.equal(sentOtps.length, 5);
   fakeNow += 61_000;
   await rejectsWith(PhoneOtp.requestOtp(EXISTING_PHONE), 429, 'OTP_RATE_LIMITED');
-  assert.equal(sentSms.length, 5, 'capped send never reaches the provider');
+  assert.equal(sentOtps.length, 5, 'capped send never reaches Robase');
   // Window rolls: an hour after the first send, sending works again.
   fakeNow += 60 * 60 * 1000;
   await PhoneOtp.requestOtp(EXISTING_PHONE);
-  assert.equal(sentSms.length, 6);
+  assert.equal(sentOtps.length, 6);
+  const keys = new Set(sentOtps.map((s) => s.idempotencyKey));
+  assert.equal(keys.size, 6, 'each claimed slot gets its own idempotency key');
 });
 
-test('resend overwrites: old code invalid, new code verifies, doc deleted', async () => {
-  seedBase(); configureSms();
-  const codes = ['111111', '222222'];
-  PhoneOtp._setDepsForTests({ randomCode: () => codes.shift() });
+test('resend replaces otp_id: old code invalid, new code verifies, doc deleted', async () => {
+  seedBase(); configureRobase();
+  nextCode = '111111';
   await PhoneOtp.requestOtp(EXISTING_PHONE);
   fakeNow += 61_000;
+  nextCode = '222222';
   await PhoneOtp.requestOtp(EXISTING_PHONE);
   await rejectsWith(PhoneOtp.verifyOtp(EXISTING_PHONE, '111111'), 400, 'OTP_INVALID');
   const { phone } = await PhoneOtp.verifyOtp(EXISTING_PHONE, '222222');
@@ -235,30 +248,30 @@ test('resend overwrites: old code invalid, new code verifies, doc deleted', asyn
   assert.equal(otpDoc(EXISTING_PHONE), undefined, 'doc deleted on success');
 });
 
-test('provider send failure invalidates the stored code but keeps rate-limit state', async () => {
-  seedBase(); configureSms();
+test('Robase send failure stores nothing verifiable but keeps rate-limit state', async () => {
+  seedBase(); configureRobase();
   PhoneOtp._setDepsForTests({
-    sendSms: async () => { throw new ApiError(502, 'send failed', 'SMS_SEND_FAILED'); },
+    sendOtp: async () => { throw new ApiError(502, 'send failed', 'SMS_SEND_FAILED'); },
   });
   await rejectsWith(PhoneOtp.requestOtp(EXISTING_PHONE), 502, 'SMS_SEND_FAILED');
   const doc = otpDoc(EXISTING_PHONE);
-  assert.equal(doc.codeHash, null);
+  assert.equal(doc.otpIdEnc, null);
   assert.equal(doc.sendCount, 1, 'failed send still counts toward the cap');
   await rejectsWith(PhoneOtp.verifyOtp(EXISTING_PHONE, CODE), 410, 'OTP_EXPIRED');
 });
 
 // --- verify ----------------------------------------------------------------
 
-test('expiry: code older than 10 minutes is 410 OTP_EXPIRED and doc deleted', async () => {
-  seedBase(); configureSms();
+test('expiry: OTP older than 10 minutes is 410 OTP_EXPIRED and doc deleted', async () => {
+  seedBase(); configureRobase();
   await PhoneOtp.requestOtp(EXISTING_PHONE);
   fakeNow += 10 * 60 * 1000 + 1;
   await rejectsWith(PhoneOtp.verifyOtp(EXISTING_PHONE, CODE), 410, 'OTP_EXPIRED');
   assert.equal(otpDoc(EXISTING_PHONE), undefined);
 });
 
-test('wrong attempts increment, 5th locks out (429) and kills the code', async () => {
-  seedBase(); configureSms();
+test('wrong attempts increment, 5th locks out (429) and kills the OTP', async () => {
+  seedBase(); configureRobase();
   await PhoneOtp.requestOtp(EXISTING_PHONE);
   for (let i = 1; i <= 4; i++) {
     await rejectsWith(PhoneOtp.verifyOtp(EXISTING_PHONE, WRONG), 400, 'OTP_INVALID');
@@ -269,18 +282,38 @@ test('wrong attempts increment, 5th locks out (429) and kills the code', async (
   await rejectsWith(PhoneOtp.verifyOtp(EXISTING_PHONE, CODE), 400, 'OTP_INVALID');
 });
 
-test('verify with no pending code / malformed input is generic OTP_INVALID', async () => {
-  seedBase(); configureSms();
+test('correct code on the 5th attempt still verifies', async () => {
+  seedBase(); configureRobase();
+  await PhoneOtp.requestOtp(EXISTING_PHONE);
+  for (let i = 0; i < 4; i++) {
+    await rejectsWith(PhoneOtp.verifyOtp(EXISTING_PHONE, WRONG), 400, 'OTP_INVALID');
+  }
+  const { phone } = await PhoneOtp.verifyOtp(EXISTING_PHONE, CODE);
+  assert.equal(phone, EXISTING_PHONE);
+});
+
+test('verify with no pending OTP / malformed input is generic OTP_INVALID', async () => {
+  seedBase(); configureRobase();
   await rejectsWith(PhoneOtp.verifyOtp(EXISTING_PHONE, CODE), 400, 'OTP_INVALID');
   await rejectsWith(PhoneOtp.verifyOtp('not-a-phone', CODE), 400, 'OTP_INVALID');
   await rejectsWith(PhoneOtp.verifyOtp(EXISTING_PHONE, '12'), 400, 'OTP_INVALID');
+});
+
+test('Robase terminal verify states map and delete the stored OTP', async () => {
+  seedBase(); configureRobase();
+  await PhoneOtp.requestOtp(EXISTING_PHONE);
+  PhoneOtp._setDepsForTests({
+    verifyOtp: async () => { throw Robase.mapRobaseError({ type: 'otp_expired', status: 409 }, 'verify'); },
+  });
+  await rejectsWith(PhoneOtp.verifyOtp(EXISTING_PHONE, CODE), 410, 'OTP_EXPIRED');
+  assert.equal(otpDoc(EXISTING_PHONE), undefined);
 });
 
 // --- route contract ----------------------------------------------------------
 // Route calls stay under the 10/hour otpLimiter shared by send+verify.
 
 test('route: enumeration-safe send, sign-in custom token for existing and new users', async () => {
-  seedBase(); configureSms();
+  seedBase(); configureRobase();
 
   const sendExisting = await call('POST', '/api/auth/phone/send-otp', null, { phone: '08031234567' });
   assert.equal(sendExisting.status, 200);
@@ -308,7 +341,7 @@ test('route: enumeration-safe send, sign-in custom token for existing and new us
 });
 
 test('route: Bearer verify links phone; phone owned by another uid is 409 PHONE_IN_USE', async () => {
-  seedBase(); configureSms();
+  seedBase(); configureRobase();
 
   await call('POST', '/api/auth/phone/send-otp', null, { phone: LINK_PHONE });
   const linked = await call('POST', '/api/auth/phone/verify-otp', 'tok-linker',
@@ -327,74 +360,104 @@ test('route: Bearer verify links phone; phone owned by another uid is 409 PHONE_
   assert.ok(otpDoc(OWNED_PHONE), 'code not consumed by the pre-check rejection');
 });
 
-// --- SMS adapters ------------------------------------------------------------
+// --- Robase adapter (mocked SDK client, no network, no real key) -------------
 
-function fakeFetch(response) {
+function mockRobaseClient(handlers) {
   const calls = [];
-  Sms._setFetchForTests(async (url, opts) => {
-    calls.push({ url, opts });
-    return {
-      ok: response.status >= 200 && response.status < 300,
-      status: response.status,
-      json: async () => response.body,
-    };
+  Robase._setClientForTests({
+    otp: {
+      send: async (params, options) => { calls.push({ method: 'send', params, options }); return handlers.send(params, options); },
+      verify: async (params, options) => { calls.push({ method: 'verify', params, options }); return handlers.verify(params, options); },
+    },
   });
   return calls;
 }
 
-test('sms termii adapter: payload shape, ok code, failure is 502', async () => {
-  seedBase();
-  process.env.SMS_PROVIDER = 'termii';
-  process.env.TERMII_API_KEY = 'termii-key';
-  assert.equal(Sms.isConfigured(), true);
+const robaseError = (type, status, retryAfter) => Object.assign(
+  new Error(`robase ${type}`), { type, status, ...(retryAfter ? { retryAfter } : {}) },
+);
 
-  let calls = fakeFetch({ status: 200, body: { code: 'ok', message_id: 'm1' } });
-  const sent = await Sms.sendSms({ to: EXISTING_PHONE, message: 'hello' });
-  assert.equal(sent.providerMessageId, 'm1');
-  assert.equal(calls[0].url, 'https://api.ng.termii.com/api/sms/send');
-  assert.deepEqual(JSON.parse(calls[0].opts.body), {
-    api_key: 'termii-key', to: '2348031234567', from: 'Artiva',
-    sms: 'hello', type: 'plain', channel: 'generic',
+test('robase send: SDK params, idempotency key, maxRetries 0, expiry parsed', async () => {
+  seedBase(); configureRobase();
+  const calls = mockRobaseClient({
+    send: async () => ({
+      id: 'otp-abc', phone_number: EXISTING_PHONE, country_code: 'NG',
+      credit_cost: 1, status: 'pending', code_length: 6,
+      expires_at: '2026-12-29T07:10:00Z', created_at: '2026-12-29T07:00:00Z',
+    }),
+    verify: async () => ({ valid: true, status: 'verified', attempts_used: 1 }),
   });
+  const sent = await Robase.sendOtp({ phone: EXISTING_PHONE, idempotencyKey: 'slot-1' });
+  assert.equal(sent.otpId, 'otp-abc');
+  assert.equal(sent.expiresAtMs, Date.parse('2026-12-29T07:10:00Z'));
+  assert.deepEqual(calls[0].params, { phone_number: EXISTING_PHONE, code_length: 6, ttl_seconds: 600 });
+  assert.deepEqual(calls[0].options, { idempotencyKey: 'slot-1', maxRetries: 0 });
 
-  fakeFetch({ status: 200, body: { code: 'error', message: 'insufficient balance' } });
-  await rejectsWith(Sms.sendSms({ to: EXISTING_PHONE, message: 'hello' }), 502, 'SMS_SEND_FAILED');
+  const verified = await Robase.verifyOtp({ otpId: 'otp-abc', code: CODE });
+  assert.deepEqual(verified, { valid: true });
+  assert.deepEqual(calls[1].params, { otp_id: 'otp-abc', code: CODE });
+  assert.deepEqual(calls[1].options, { maxRetries: 0 });
 });
 
-test('sms kyasms adapter: APIKEY header, digits-only array, success shape required', async () => {
-  seedBase();
-  process.env.SMS_PROVIDER = 'kyasms';
-  process.env.KYA_SMS_API_KEY = 'kya-key';
-
-  const calls = fakeFetch({ status: 200, body: { reason: 'success', data: [{ id: 'k1' }] } });
-  const sent = await Sms.sendSms({ to: EXISTING_PHONE, message: 'hello' });
-  assert.equal(sent.providerMessageId, 'k1');
-  assert.equal(calls[0].url, 'https://route.kyasms.com/api/v3/sms/send');
-  assert.equal(calls[0].opts.headers.APIKEY, 'kya-key');
-  assert.match(calls[0].opts.headers['User-Agent'], /^Artiva\/1\.0/);
-  assert.deepEqual(JSON.parse(calls[0].opts.body), {
-    from: 'Artiva', to: ['2348031234567'], type: 'text', message: 'hello',
+test('robase verify valid:false resolves, user can try again', async () => {
+  seedBase(); configureRobase();
+  mockRobaseClient({
+    send: async () => { throw new Error('unused'); },
+    verify: async () => ({ valid: false, status: 'sent', attempts_used: 1, attempts_remaining: 4 }),
   });
-
-  fakeFetch({ status: 200, body: { reason: 'success', data: [] } });
-  await rejectsWith(Sms.sendSms({ to: EXISTING_PHONE, message: 'hello' }), 502, 'SMS_SEND_FAILED');
-  fakeFetch({ status: 401, body: { reason: 'unauthorized' } });
-  await rejectsWith(Sms.sendSms({ to: EXISTING_PHONE, message: 'hello' }), 502, 'SMS_SEND_FAILED');
+  assert.deepEqual(await Robase.verifyOtp({ otpId: 'otp-abc', code: WRONG }), { valid: false });
 });
 
-test('sms generic adapter: webhook payload + bearer; unconfigured is 503', async () => {
+test('robase error mapping: 409s, insufficient credits, rate limit, unauthorized', async () => {
+  seedBase(); configureRobase();
+  const cases = [
+    ['otp_expired', 409, 410, 'OTP_EXPIRED'],
+    ['max_attempts_exceeded', 409, 429, 'OTP_TOO_MANY_ATTEMPTS'],
+    ['otp_already_verified', 409, 400, 'OTP_INVALID'],
+    ['otp_not_found', 404, 400, 'OTP_INVALID'],
+    ['insufficient_credits', 402, 503, 'SMS_NOT_CONFIGURED'],
+    ['unauthorized', 401, 503, 'SMS_NOT_CONFIGURED'],
+    ['invalid_phone', 400, 400, 'INVALID_PHONE'],
+    ['country_not_supported', 400, 400, 'INVALID_PHONE'],
+    ['internal_error', 500, 502, 'SMS_SEND_FAILED'],
+  ];
+  for (const [type, status, expectedStatus, expectedCode] of cases) {
+    mockRobaseClient({
+      send: async () => { throw robaseError(type, status); },
+      verify: async () => { throw robaseError(type, status); },
+    });
+    await rejectsWith(
+      Robase.sendOtp({ phone: EXISTING_PHONE, idempotencyKey: 'k' }),
+      expectedStatus, expectedCode,
+    );
+  }
+
+  mockRobaseClient({
+    send: async () => { throw robaseError('rate_limited', 429, 42); },
+    verify: async () => { throw robaseError('rate_limited', 429, 42); },
+  });
+  await assert.rejects(
+    Robase.sendOtp({ phone: EXISTING_PHONE, idempotencyKey: 'k' }),
+    (err) => {
+      assert.equal(err.status, 429);
+      assert.equal(err.code, 'OTP_RATE_LIMITED');
+      assert.deepEqual(err.details, { retryAfterSeconds: 42 });
+      return true;
+    },
+  );
+});
+
+test('robase unconfigured is 503 and never calls the SDK', async () => {
   seedBase();
-  assert.equal(Sms.isConfigured(), false);
-  await rejectsWith(Sms.sendSms({ to: EXISTING_PHONE, message: 'hello' }), 503, 'SMS_NOT_CONFIGURED');
-
-  process.env.SMS_PROVIDER = 'generic';
-  process.env.SMS_WEBHOOK_URL = 'https://relay.example.test/sms';
-  process.env.SMS_WEBHOOK_TOKEN = 'relay-token';
-  const calls = fakeFetch({ status: 202, body: { id: 'g1' } });
-  await Sms.sendSms({ to: EXISTING_PHONE, message: 'hello' });
-  assert.equal(calls[0].opts.headers.Authorization, 'Bearer relay-token');
-  assert.deepEqual(JSON.parse(calls[0].opts.body), { to: EXISTING_PHONE, message: 'hello' });
-
-  process.env.SMS_PROVIDER = 'carrier-pigeon';
-  assert.equal(Sms.isConfigured(), false, 'unknown provider is unconfigured, never guessed');
+  assert.equal(Robase.isConfigured(), false);
+  const calls = mockRobaseClient({
+    send: async () => ({ id: 'never' }),
+    verify: async () => ({ valid: true }),
+  });
+  await rejectsWith(
+    Robase.sendOtp({ phone: EXISTING_PHONE, idempotencyKey: 'k' }),
+    503, 'SMS_NOT_CONFIGURED',
+  );
+  await rejectsWith(Robase.verifyOtp({ otpId: 'x', code: CODE }), 503, 'SMS_NOT_CONFIGURED');
+  assert.equal(calls.length, 0);
 });

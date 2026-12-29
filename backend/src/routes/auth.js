@@ -110,10 +110,10 @@ async function loginHandler(req, res) {
 router.post('/login', authLimiter, asyncHandler(loginHandler));
 
 /**
- * Custom phone-OTP sign-in (docs/OTP_SMS.md): Artiva sends the SMS code
- * itself (services/phoneOtp.js + services/sms.js) instead of Firebase
- * phone sign-in. Disabled until an SMS provider and OTP pepper are
- * configured; the frontend checks /phone/status and keeps the phone
+ * Custom phone-OTP sign-in (docs/OTP_SMS.md): Robase generates, texts
+ * and verifies the code (services/phoneOtp.js + services/robase.js)
+ * instead of Firebase phone sign-in. Disabled until ROBASE_API_KEY
+ * and an OTP pepper are configured; the frontend checks /phone/status and keeps the phone
  * option "coming soon" while enabled is false.
  */
 router.get('/phone/status', asyncHandler(async (req, res) => {

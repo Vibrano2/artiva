@@ -12,6 +12,7 @@
     "lint": "node scripts/check.js"
   },
   "dependencies": {
+    "@robasedev/sdk": "^1.0.0",
     "axios": "^1.23.0",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",

@@ -183,7 +183,7 @@ export function ArtisanSignupScreen() {
     }
   };
 
-  // Manual pilot (SMS parked): signed-in email/Google artisan registers
+  // Manual pilot: signed-in email/Google artisan registers
   // into pending verification; owner checks phone/ID by call/WhatsApp and
   // an admin approves with attestation. Not SMS-verified.
   const continuePilot = () => {

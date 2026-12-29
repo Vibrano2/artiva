@@ -1,145 +1,147 @@
-# Phone-OTP SMS Sign-In
+# Phone-OTP SMS Sign-In (Robase)
 
-Artiva sends its own SMS verification codes instead of relying on Firebase
-phone sign-in (which was not delivering codes). The backend generates a
-6-digit code, texts it through an SMS provider, and — once the code
-verifies — mints a Firebase custom token for the account that owns the
-phone number (creating that account on first sign-in). The same flow
-links a phone number to an already signed-in account.
+Artiva phone sign-in runs on Robase (owner-chosen provider,
+2026-12-29), following https://robase.dev/agents.md. Robase
+generates, texts and verifies the 6-digit code; Artiva never makes or
+stores a code. Once Robase verifies, the backend mints a Firebase
+custom token for the account that owns the phone number (creating
+that account on first sign-in). The same flow links a phone number to
+an already signed-in account, which is how artisan phone verification
+works. Manual pilot artisan onboarding is unchanged and does not
+depend on SMS.
 
-**Off by default.** Until an SMS provider and an OTP pepper are configured
-(see below), `GET /api/auth/phone/status` reports `enabled: false`, the
-app keeps phone sign-in "coming soon", and send/verify answer honest
-503s. Nothing is ever reported as sent that wasn't.
+**Off by default.** Until `ROBASE_API_KEY` and an OTP pepper are
+configured, `GET /api/auth/phone/status` reports `enabled: false`,
+the app keeps phone sign-in "coming soon", and send/verify answer
+honest 503s. Nothing is ever reported as sent that was not.
 
-## Owner setup — pick one provider
+**No test mode.** Robase has no test key: every send is live, reaches
+a real phone and spends credits. Never send in tests or CI (the SDK
+client is mocked there), and ask the owner before any live send.
 
-### Option A: Termii (recommended for Nigeria)
+## Owner setup
 
-1. Create an account at [termii.com](https://termii.com) and fund the
-   wallet (codes are billed per SMS; check current Nigeria pricing in
-   the Termii dashboard before funding).
-2. Register a **sender ID** (e.g. `Artiva`) in the Termii dashboard.
-   Nigeria requires sender ID approval before messages send under that
-   name — approval can take time, so start this first. Until it is
-   approved, sends will fail at the provider (the API answers
-   `502 SMS_SEND_FAILED`, it does not fake success).
-3. Copy the API key from the Termii dashboard. It is a secret: server
-   `.env` only, never commit it, never paste it in chat.
-4. Set in the backend `.env` on cPanel (`api.myartiva.app/.env`):
+1. Create a Robase workspace and top up credits. Nigeria OTP pricing
+   is published on the Robase pricing page and `GET /v1/pricing`;
+   check it before funding, prices are not quoted here so they cannot
+   go stale.
+2. Create an API key with scopes `otp:send` and `otp:verify`. It
+   starts with `robe_`. It is a secret: server `.env` only, never
+   commit it, never paste it in chat.
+3. Set in the backend `.env` on cPanel (`api.myartiva.app/.env`):
 
    ```
-   SMS_PROVIDER=termii
-   TERMII_API_KEY=<your Termii API key>
-   TERMII_SENDER_ID=Artiva
+   ROBASE_API_KEY=<your Robase key>
    OTP_PEPPER=<long random string>
    ```
 
-### Option B: KYA SMS
+   `OTP_PEPPER` keys the encryption of stored Robase otp_ids. If it
+   is unset, `FILE_LINK_SECRET` is used as fallback. If neither is
+   set, phone sign-in stays disabled, there is deliberately no
+   per-boot random fallback. Rotating the pepper invalidates codes
+   already sent; they expire in 10 minutes anyway.
 
-KYA SMS (`route.kyasms.com`) is the alternative already used for the
-owner's Benin project, at roughly **8 FCFA per SMS on Benin pricing** —
-confirm the current rate and Nigeria delivery/pricing with KYA before
-relying on it for Nigerian numbers, and confirm the `Artiva` sender ID
-is accepted.
-
-```
-SMS_PROVIDER=kyasms
-KYA_SMS_API_KEY=<your KYA SMS API key>
-KYA_SMS_SENDER_ID=Artiva
-OTP_PEPPER=<long random string>
-```
-
-### Option C: Generic webhook relay
-
-For any other provider, point Artiva at a small relay you control. The
-backend POSTs JSON `{ "to": "+234...", "message": "..." }` to
-`SMS_WEBHOOK_URL` (with `Authorization: Bearer SMS_WEBHOOK_TOKEN` when
-set) and treats any 2xx as sent. The relay owns the provider call.
-
-```
-SMS_PROVIDER=generic
-SMS_WEBHOOK_URL=https://your-relay.example.com/sms
-SMS_WEBHOOK_TOKEN=<shared secret>
-OTP_PEPPER=<long random string>
-```
-
-### The pepper
-
-`OTP_PEPPER` keys the HMAC that hashes stored codes. If it is unset,
-`FILE_LINK_SECRET` is used as fallback (same pattern as the safety and
-support secrets). If **neither** is set, phone sign-in stays disabled —
-there is deliberately no per-boot random fallback, so in-flight codes
-never silently break on restart. Rotating the pepper invalidates codes
-already sent; they expire in 10 minutes anyway, so rotate freely outside
-an active incident.
+Transactional SMS is not wired up: Artiva sends no marketing or
+notification SMS (artisan job alerts are WhatsApp, clients get push,
+email and in-app). Robase transactional SMS also needs an approved
+sender ID requested by a human in the dashboard; OTP is not affected
+by that.
 
 ## Switch-on steps
 
-1. Set the provider env + `OTP_PEPPER` in the backend `.env` on cPanel.
+1. Set `ROBASE_API_KEY` (and `OTP_PEPPER` if not relying on
+   `FILE_LINK_SECRET`) in the backend `.env` on cPanel.
 2. Restart the Node app in cPanel.
 3. Check `GET https://api.myartiva.app/api/auth/phone/status` returns
    `{"success":true,"data":{"enabled":true}}`.
-4. **Test with your own number first**: request a code in the app (or
-   `POST /api/auth/phone/send-otp` with `{"phone":"0803..."}`), confirm
-   the SMS arrives from the expected sender ID, then sign in with it.
-   Also test a wrong code and a resend.
-5. Watch the provider balance — every code costs money, including
-   resends. The per-phone caps below bound abuse, but a funded wallet
-   that hits zero turns sign-in into `502 SMS_SEND_FAILED` for everyone.
-6. To switch off again, unset `SMS_PROVIDER` (or the provider key) and
-   restart; the app falls back to "coming soon" via the status endpoint.
+4. **One live check, owner-approved, own number only**: request a
+   code in the app, confirm the SMS arrives, sign in with it. Also
+   test a wrong code and a resend. Stop there, do not send again to
+   "make sure".
+5. Watch the Robase credit balance. Every code costs credits,
+   including resends; an empty balance answers
+   `503 SMS_NOT_CONFIGURED` to users and logs
+   `type=insufficient_credits` server-side.
+6. To switch off again, unset `ROBASE_API_KEY` and restart; the app
+   falls back to "coming soon" via the status endpoint.
 
 ## API
 
+Artiva endpoints (unchanged contract for web and mobile):
+
 | Endpoint | Auth | Result |
 | --- | --- | --- |
-| `GET /api/auth/phone/status` | none | `{success, data:{enabled}}` — enabled only when a provider is configured **and** a pepper is available |
-| `POST /api/auth/phone/send-otp` `{phone}` | none (+ Turnstile when configured) | `{success, message:"If this number can receive SMS, a code has been sent."}` — identical whether or not the number has an account |
-| `POST /api/auth/phone/verify-otp` `{phone, code}` | none | `{success, data:{customToken}}` — find-or-create the Firebase account for the phone, sign in with `signInWithCustomToken` |
-| `POST /api/auth/phone/verify-otp` `{phone, code}` | Bearer | `{success, data:{linked:true, phone}}` — links the phone to the signed-in account |
+| `GET /api/auth/phone/status` | none | `{success, data:{enabled}}`, enabled only when a Robase key and a pepper are configured |
+| `POST /api/auth/phone/send-otp` `{phone}` | none (+ Turnstile when configured) | `{success, message:"If this number can receive SMS, a code has been sent."}`, identical whether or not the number has an account |
+| `POST /api/auth/phone/verify-otp` `{phone, code}` | none | `{success, data:{customToken}}`, find-or-create the Firebase account for the phone, sign in with `signInWithCustomToken` |
+| `POST /api/auth/phone/verify-otp` `{phone, code}` | Bearer | `{success, data:{linked:true, phone}}`, links the phone to the signed-in account |
 
 Error codes: `400 INVALID_PHONE` (send only), `400 OTP_INVALID`,
-`410 OTP_EXPIRED`, `409 PHONE_IN_USE` (linking a number another account
-owns), `429 OTP_COOLDOWN` / `OTP_RATE_LIMITED` /
-`OTP_TOO_MANY_ATTEMPTS`, `503 SMS_NOT_CONFIGURED` /
-`OTP_NOT_CONFIGURED`, `502 SMS_SEND_FAILED`. Nigerian numbers are
-accepted as `+234…`, `234…`, `0…` or bare 10-digit and normalized to
-E.164. An invalid Bearer token on verify is a `401`, never a silent
-downgrade to sign-in.
+`410 OTP_EXPIRED`, `409 PHONE_IN_USE` (linking a number another
+account owns), `429 OTP_COOLDOWN` / `OTP_RATE_LIMITED` /
+`OTP_TOO_MANY_ATTEMPTS`, `502 SMS_SEND_FAILED` /
+`OTP_VERIFY_FAILED`, `503 SMS_NOT_CONFIGURED` / `OTP_NOT_CONFIGURED`.
+Nigerian numbers are accepted as `+234…`, `234…`, `0…` or bare
+10-digit and normalized to E.164. An invalid Bearer token on verify
+is a `401`, never a silent downgrade to sign-in.
+
+Robase calls (server only, official `@robasedev/sdk`, `maxRetries: 0`
+because the user is waiting):
+
+- Send: `otp.send({phone_number, code_length: 6, ttl_seconds: 600})`
+  with a deterministic `Idempotency-Key` per claimed send slot, so a
+  retry of the same slot cannot double-send or double-charge. The
+  response `id` is stored encrypted; the code is never returned.
+- Verify: `otp.verify({otp_id, code})`. A wrong code with attempts
+  left resolves `valid: false` and the user can try again. Terminal
+  states throw `otp_expired` / `otp_already_verified` /
+  `max_attempts_exceeded` (HTTP 409) and are mapped in one function
+  keyed on `error.type`, never on message prose. Account blockers
+  (`insufficient_credits`, `unauthorized`, `kyc_required`, suspended,
+  missing scope, country not enabled) log by type server-side and
+  answer generic `503 SMS_NOT_CONFIGURED`; `rate_limited` answers
+  `429 OTP_RATE_LIMITED` with the Retry-After seconds in details.
+
+Webhooks are not wired up: delivery status is not needed for sign-in.
+If that changes, set the endpoint in the Robase dashboard, put the
+signing secret in `ROBASE_WEBHOOK_SECRET`, verify
+`X-Robase-Signature` (hex HMAC-SHA256 of the raw body) before parsing,
+and dedupe on `event` + `data.id`.
 
 ## Security properties
 
-- **Codes are never stored or logged in plaintext.** Firestore
-  `phoneOtps/{sha256(phone)}` holds only
-  `codeHash = HMAC-SHA256(pepper, phone + ':' + code)`, expiry, attempt
-  and send counters. The full phone number is not stored either, and
-  logs carry last-4 digits only.
-- **Short-lived, single-use, single active code**: 10-minute expiry, a
-  resend overwrites (invalidating) the previous code, and the doc is
-  deleted on success, expiry and lockout.
-- **Brute-force bounds**: 6-digit crypto-random code, max 5 verify
-  attempts, constant-time HMAC comparison (`crypto.timingSafeEqual`).
-- **SMS-cost / spam bounds**: 60-second resend cooldown, max 5 sends per
-  phone per rolling hour (claimed transactionally before the provider
-  call), the existing per-IP `otpLimiter` (10/hour) on both endpoints,
-  and Cloudflare Turnstile on send when `TURNSTILE_SECRET_KEY` is set.
-  A provider failure still counts toward the caps, so a dead provider
-  cannot be hammered.
+- **Codes are never generated, stored or logged by Artiva.** Firestore
+  `phoneOtps/{sha256(phone)}` holds the Robase otp_id AES-256-GCM
+  encrypted under a pepper-derived key, bound to the phone hash and
+  purpose `phone_auth`, plus expiry, attempt and send counters. The
+  full phone number is not stored, and logs carry last-4 digits only.
+- **Short-lived, single-use, single active OTP**: 10-minute expiry, a
+  resend replaces the stored otp_id (the old code can no longer
+  verify through Artiva), and the doc is deleted on success, expiry
+  and lockout.
+- **Brute-force bounds**: max 5 verify attempts, claimed
+  transactionally before the Robase call so parallel guesses each
+  burn an attempt; Robase enforces its own attempt limit too.
+- **SMS-cost / spam bounds**: 60-second resend cooldown, max 5 sends
+  per phone per rolling hour (claimed transactionally before the
+  Robase call), the per-IP `otpLimiter` (10/hour) on both endpoints,
+  and Cloudflare Turnstile on send when `TURNSTILE_SECRET_KEY` is
+  set. A failed send still counts toward the caps.
 - **Enumeration-safe**: send always answers the same message; verify
   failures are generic (`OTP_INVALID` covers wrong code, no pending
-  code and malformed input alike).
-- **Account safety**: sign-in tokens are Firebase custom tokens minted
-  server-side only after code verification; linking checks ownership
-  before consuming the code and again at `updateUser`, so a number can
-  never be attached to two accounts.
+  OTP, already-verified and malformed input alike).
+- **Account safety**: sign-in tokens are Firebase custom tokens
+  minted server-side only after Robase verification; linking checks
+  ownership before consuming the code and again at `updateUser`, so a
+  number can never be attached to two accounts.
 
 ## Implementation
 
-- `backend/src/services/sms.js` — provider adapters (`termii`, `kyasms`,
-  `generic`), fail-closed when unconfigured.
-- `backend/src/services/phoneOtp.js` — normalization, code lifecycle,
-  limits, hashed storage.
-- `backend/src/routes/auth.js` — the three endpoints above.
-- `backend/test/phoneOtp.test.js` — mocked provider + Firebase Admin +
-  in-memory Firestore; run `npm test` in `backend/`.
+- `backend/src/services/robase.js`: official SDK client, fail-closed
+  when unconfigured, single `error.type` mapping function.
+- `backend/src/services/phoneOtp.js`: normalization, send-slot and
+  attempt claims, encrypted otp_id storage, limits.
+- `backend/src/routes/auth.js`: the three endpoints above.
+- `backend/test/phoneOtp.test.js`: mocked Robase + Firebase Admin +
+  in-memory Firestore, no network and no key; run `npm test` in
+  `backend/`.

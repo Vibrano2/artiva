@@ -83,7 +83,7 @@ router.post('/', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
   const existing = existingSnap.exists ? existingSnap.data() : null;
   // New artisan registration normally requires a verified phone (custom OTP
   // sets phone_number; payload phone is never trusted as verified). Manual
-  // pilot exception (docs/PILOT_ONBOARDING.md, SMS parked): a signed-in
+  // pilot exception (docs/PILOT_ONBOARDING.md): a signed-in
   // email/Google user may register into PENDING verification only, with a
   // contact phone for the owner's manual call/WhatsApp check. Pending pilot
   // artisans are unverified and blocked from selection/matching until an
