@@ -17,6 +17,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import {
+  createUserWithEmailAndPassword,
   sendEmailVerification,
   signInWithCustomToken,
   signInWithEmailAndPassword,
@@ -34,8 +35,9 @@ import {
  * Public sign-in is phone-number only (owner direction, 2026-12-29):
  * no email, password, Google or Apple option on myartiva.app.
  * Email/password remains only on admin.myartiva.app and
- * superadmin.myartiva.app, where allocated admins sign in. There is
- * no admin signup form.
+ * superadmin.myartiva.app, where allocated admins sign in. An invited
+ * admin creates their account there, verifies email, then allocated
+ * roles apply on sign-in.
  */
 export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
   const { navigateTo, setCurrentUser, setUserRole, showToast, t } = useApp();
@@ -212,7 +214,10 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
 
     setLoading(true);
     try {
-      const result = await signInWithEmailAndPassword(auth, address, password);
+      const result = authMode === 'signup'
+        ? await createUserWithEmailAndPassword(auth, address, password)
+        : await signInWithEmailAndPassword(auth, address, password);
+      if (authMode === 'signup') await sendEmailVerification(result.user);
       const syncRes = await syncFirebaseUser(result.user);
       if (!result.user.emailVerified) {
         setVerifyNotice({ user: syncRes.user, email: address });
@@ -461,24 +466,33 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
                     {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                   </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleForgotPassword}
-                  disabled={loading}
-                  className="mt-1 min-h-[44px] px-1 text-sm font-bold text-[#0E5C63] hover:underline disabled:opacity-50"
-                >
-                  {t('auth.forgotPassword')}
-                </button>
+                {authMode === 'login' && (
+                  <button
+                    type="button"
+                    onClick={handleForgotPassword}
+                    disabled={loading}
+                    className="mt-1 min-h-[44px] px-1 text-sm font-bold text-[#0E5C63] hover:underline disabled:opacity-50"
+                  >
+                    {t('auth.forgotPassword')}
+                  </button>
+                )}
               </div>
               <button type="submit" disabled={loading} className={primaryButtonClass}>
                 {loading ? (
                   <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 ) : (
                   <>
-                    <span>{t('common.login')}</span>
+                    <span>{authMode === 'signup' ? 'Create admin account' : t('common.login')}</span>
                     <ArrowRight className="w-5 h-5 text-[#F5B700]" />
                   </>
                 )}
+              </button>
+              <button
+                type="button"
+                onClick={() => { setAuthMode(authMode === 'signup' ? 'login' : 'signup'); setError(null); }}
+                className="w-full min-h-[44px] text-sm font-bold text-[#0E5C63] hover:underline"
+              >
+                {authMode === 'signup' ? 'Already have an admin account? Login' : 'Invited admin? Create your account'}
               </button>
             </form>
           ) : step === 1 ? (
