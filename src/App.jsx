@@ -191,13 +191,14 @@ export function AppContent() {
     if (!authReady) return;
 
     const params = new URLSearchParams(window.location.search);
-    const reference = params.get('reference') || params.get('trxref');
+    const reference = params.get('wallet_deposit') || params.get('reference') || params.get('trxref');
     if (reference) {
       try {
         window.sessionStorage.setItem(PENDING_PAYMENT_REFERENCE_KEY, reference);
       } catch {
         // Storage may be unavailable; verification below still runs now.
       }
+      params.delete('wallet_deposit');
       params.delete('reference');
       params.delete('trxref');
       const query = params.toString();
@@ -245,6 +246,17 @@ export function AppContent() {
           ? 'admin_dash'
           : 'client_dash';
       try {
+        if (String(pendingReference).startsWith('wallet_deposit_')) {
+          const dep = await ApiService.verifyWalletDeposit(pendingReference);
+          if (dep?.status === 'success') {
+            setPaymentReturn({ tone: 'success', message: 'Wallet funded. Your balance has been credited.' });
+            showToast('Wallet funded.', 'success');
+          } else {
+            setPaymentReturn({ tone: 'info', message: `Wallet deposit status: ${dep?.status || 'pending'}.` });
+          }
+          navigateTo('wallet');
+          return;
+        }
         const result = await ApiService.verifyPayment(pendingReference);
         const data = result?.data || {};
         const status = paymentStatusFrom(data);

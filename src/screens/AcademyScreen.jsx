@@ -6,6 +6,7 @@ import {
 import { Header } from '../components/Header';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { OnboardingChecklistCard } from '../components/OnboardingChecklistCard';
+import { BankSelect } from '../components/BankSelect';
 import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 
@@ -156,18 +157,16 @@ export function AcademyScreen() {
             </h2>
             <p className="text-[11px] text-slate-500">{t('academy.bankNote')}</p>
             <div>
-              <label className={labelClass} htmlFor="academy-bank">{t('academy.bankName')}</label>
-              <select
+              <BankSelect
                 id="academy-bank"
-                className={inputClass}
+                banks={banks}
                 value={bankForm.bank_code}
-                onChange={(e) => setBankForm({ ...bankForm, bank_code: e.target.value })}
-              >
-                <option value="">-</option>
-                {banks.map((bank) => (
-                  <option key={bank.code || bank.id} value={bank.code}>{bank.name}</option>
-                ))}
-              </select>
+                onChange={(code) => setBankForm({ ...bankForm, bank_code: code })}
+                label={t('academy.bankName')}
+                searchPlaceholder={t('dashboard.withdrawSearchBank')}
+                chooseLabel={t('dashboard.withdrawSelectBank')}
+                inputClassName={inputClass}
+              />
               {banks.length === 0 && (
                 <p className="text-[11px] text-amber-700 mt-1">
                   Bank list could not be loaded right now, try again shortly.

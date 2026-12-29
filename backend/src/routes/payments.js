@@ -182,6 +182,18 @@ router.post('/webhook', asyncHandler(async (req, res) => {
     Logger.error(`Webhook ${event?.event} (materials) not applied: ${err.message}`);
     return res.status(200).json({ received: true, processed: false, error: err.code || 'PROCESSING_ERROR' });
   }
+  // Wallet deposits share this webhook: wallet_deposit_* references
+  // credit the wallet exactly once, never a job escrow.
+  try {
+    const { WalletService } = require('../services/wallet');
+    const depositResult = await WalletService.handleDepositWebhookEvent(event);
+    if (depositResult.handled) {
+      return res.status(200).json({ received: true, processed: depositResult.processed !== false, ...depositResult });
+    }
+  } catch (err) {
+    Logger.error(`Webhook ${event?.event} (wallet deposit) not applied: ${err.message}`);
+    return res.status(200).json({ received: true, processed: false, error: err.code || 'PROCESSING_ERROR' });
+  }
   if (event?.event === 'charge.success' && event.data?.reference) {
     try {
       await EscrowService.markPaymentPaid(event.data.reference, event.data);

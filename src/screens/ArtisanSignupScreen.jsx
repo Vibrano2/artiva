@@ -9,6 +9,7 @@ import { auth } from '../config/firebase';
 import { usePhoneAuthStatus } from '../hooks/usePhoneAuthStatus';
 import { ApiService, ALL_TRADES, TradeServicesMap } from '../services';
 import { LocationFields } from '../components/LocationFields';
+import { BankSelect } from '../components/BankSelect';
 import { formatAuthError, formatNigerianPhoneNumber, phoneOtpErrorMessage } from '../utils/authUtils';
 
 const WORK_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -356,7 +357,7 @@ export function ArtisanSignupScreen() {
             <Field label="11-digit NIN"><input value={nin} onChange={(event) => setNin(event.target.value.replace(/\D/g, '').slice(0, 11))} inputMode="numeric" className={inputClass} /></Field>
             <label className="block p-4 border-2 border-dashed border-[#147A84] rounded-2xl text-center text-[#147A84] cursor-pointer"><input type="file" accept="image/jpeg,image/png,application/pdf" onChange={selectId} className="hidden" />{idDocument ? <FileText className="w-5 h-5 mx-auto" /> : <Upload className="w-5 h-5 mx-auto" />}<span className="block text-xs font-bold mt-1">{idDocument?.name || 'Choose ID document'}</span></label>
             <label className="block p-4 border-2 border-dashed border-[#147A84] rounded-2xl text-center text-[#147A84] cursor-pointer"><input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={selectWorkPhotos} className="hidden" /><Upload className="w-5 h-5 mx-auto" /><span className="block text-xs font-bold mt-1">{workPhotos.length ? `${workPhotos.length} work photos selected` : 'Choose 3 to 5 work photos'}</span></label>
-            <Field label="Bank"><select value={bankCode} onChange={(event) => { setBankCode(event.target.value); setAccountName(''); }} className={inputClass}><option value="">Choose a bank</option>{banks.map((bank) => <option key={bank.code} value={bank.code}>{bank.name}</option>)}</select></Field>
+            <BankSelect id="artisan-bank" banks={banks} value={bankCode} onChange={(code) => { setBankCode(code); setAccountName(''); }} label="Bank" searchPlaceholder="Search bank name" chooseLabel="Choose a bank" inputClassName={inputClass} />
             <Field label="10-digit account number"><input value={accountNumber} onChange={(event) => { setAccountNumber(event.target.value.replace(/\D/g, '').slice(0, 10)); setAccountName(''); }} inputMode="numeric" className={inputClass} /></Field>
             <button type="button" onClick={resolveAccount} disabled={loading || !bankCode || accountNumber.length !== 10} className="w-full py-3 bg-slate-100 text-[#0E3B40] rounded-xl font-bold disabled:opacity-50">Verify payout account</button>
             {accountName && <p className="p-3 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold"><ShieldCheck className="inline w-4 h-4 mr-1" /> {accountName}</p>}

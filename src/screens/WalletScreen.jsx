@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowDownToLine, Building2, Clock, Gift, History, Info, Landmark, Lock, RotateCcw, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowDownToLine, ArrowUpRight, Building2, Clock, Gift, History, Landmark, Lock, Plus, RotateCcw, ShieldCheck, Sparkles, Wallet, Wrench, Zap } from 'lucide-react';
 import { Header } from '../components/Header';
+import { BankSelect } from '../components/BankSelect';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { useApp } from '../context/AppContext';
 import { ApiService, formatKobo, formatNaira } from '../services';
@@ -15,6 +16,7 @@ const TYPE_LABELS = {
   withdrawal: 'Withdrawal paid',
   withdrawal_reservation: 'Withdrawal requested',
   withdrawal_release: 'Withdrawal credit returned',
+  deposit: 'Wallet deposit',
 };
 
 const SOURCE_LABELS = {
@@ -22,6 +24,7 @@ const SOURCE_LABELS = {
   referral_reward: 'Referral reward',
   refund: 'Refund',
   guarantee_claim: 'Guarantee claim',
+  deposit: 'Wallet deposit',
   checkout: 'Checkout',
   withdrawal: 'Withdrawal',
 };
@@ -44,7 +47,10 @@ export function WalletScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
   const [amount, setAmount] = useState('');
+  const [fundAmount, setFundAmount] = useState('');
+  const [fundBusy, setFundBusy] = useState(false);
   const [bankForm, setBankForm] = useState({ accountNumber: '', bankCode: '' });
+  const [banks, setBanks] = useState([]);
   const [busy, setBusy] = useState(false);
   const isArtisan = currentUser?.role === 'artisan';
 
@@ -70,6 +76,7 @@ export function WalletScreen() {
   }, [isArtisan, t]);
 
   useEffect(() => { load(1); }, [load]);
+  useEffect(() => { ApiService.getBanks().then(setBanks).catch(() => setBanks([])); }, []);
 
   const backTo = isArtisan ? 'artisan_dash' : 'client_dash';
   const bank = wallet?.bank;
@@ -115,6 +122,35 @@ export function WalletScreen() {
     } finally { setBusy(false); }
   };
 
+  const fundWallet = async () => {
+    const naira = Number(fundAmount);
+    const minKobo = wallet?.deposit?.min_kobo || 10000;
+    if (!Number.isFinite(naira) || Math.round(naira * 100) < minKobo) {
+      showToast(t('dashboard.fundMin', { amount: formatKobo(minKobo) }), 'error');
+      return;
+    }
+    setFundBusy(true);
+    try {
+      const deposit = await ApiService.initializeWalletDeposit({
+        amountKobo: Math.round(naira * 100),
+        idempotencyKey: `${Date.now()}-${Math.round(naira * 100)}`,
+      });
+      if (deposit?.authorization_url) {
+        window.location.assign(deposit.authorization_url);
+        return;
+      }
+      showToast(t('dashboard.walletLoadError'), 'error');
+    } catch (err) {
+      showToast(err?.message || t('dashboard.walletLoadError'), 'error');
+    } finally { setFundBusy(false); }
+  };
+
+  const depositStatusLabel = (status) => ({
+    pending: t('dashboard.depositPending'),
+    success: t('dashboard.depositSuccess'),
+    failed: t('dashboard.depositFailed'),
+  }[status] || status);
+
   return (
     <div className="min-h-screen bg-[#F4F8F8] pb-12">
       <Header title={t('dashboard.walletCredit')} backTo={backTo} />
@@ -130,8 +166,16 @@ export function WalletScreen() {
           </div>
         ) : (
           <>
-            <section className="bg-[#0E3B40] text-white p-6 rounded-[2rem] shadow-card space-y-4 border-l-8 border-l-[#F5B700]">
-              <div className="flex items-start justify-between gap-3">
+            <section className="bg-[#0E3B40] text-white p-6 rounded-[2rem] shadow-card space-y-4 relative overflow-hidden border border-white/10">
+              <div aria-hidden="true" className="absolute -top-12 -right-12 w-44 h-44 bg-[#147A84] rounded-full pointer-events-none" />
+              <div aria-hidden="true" className="absolute top-28 -right-6 w-20 h-20 bg-[#F5B700]/30 rounded-full pointer-events-none" />
+              <div aria-hidden="true" className="absolute -bottom-14 left-20 w-32 h-32 bg-white/10 rounded-full pointer-events-none" />
+              <div aria-hidden="true" className="absolute right-5 top-24 hidden sm:flex gap-2 pointer-events-none">
+                <span className="p-2 bg-white/10 rounded-xl"><Wrench className="w-4 h-4 text-[#F5B700]" /></span>
+                <span className="p-2 bg-white/10 rounded-xl"><Zap className="w-4 h-4 text-[#F5B700]" /></span>
+                <span className="p-2 bg-white/10 rounded-xl"><ShieldCheck className="w-4 h-4 text-[#F5B700]" /></span>
+              </div>
+              <div className="relative flex items-start justify-between gap-3">
                 <div>
                   <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#F5B700]">
                     <Wallet className="w-4 h-4" /> {t('dashboard.walletAvailableCredit')}
@@ -145,7 +189,7 @@ export function WalletScreen() {
                   <Wallet className="w-6 h-6 text-[#0E3B40]" />
                 </span>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="relative grid grid-cols-2 gap-3">
                 <div className="bg-white/10 rounded-2xl p-3">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-teal-200">{t('dashboard.withdrawableCredit')}</p>
                   <p className="text-lg font-extrabold">{formatKobo(withdrawable)}</p>
@@ -154,6 +198,14 @@ export function WalletScreen() {
                   <p className="text-[11px] font-bold uppercase tracking-wide text-teal-200">{t('dashboard.spendOnlyCredit')}</p>
                   <p className="text-lg font-extrabold">{formatKobo(wallet?.spend_only_kobo)}</p>
                 </div>
+              </div>
+              <div className="relative flex gap-2">
+                <a href="#fund-wallet" className="flex-1 min-h-[48px] px-4 py-3 bg-[#F5B700] hover:bg-[#FFC61A] text-[#0E3B40] font-extrabold text-sm rounded-2xl flex items-center justify-center gap-2 btn-press">
+                  <Plus className="w-4 h-4 stroke-[3]" /> {t('dashboard.fundWallet')}
+                </a>
+                <a href="#withdraw-wallet" className="flex-1 min-h-[48px] px-4 py-3 bg-white hover:bg-teal-50 text-[#0E3B40] font-extrabold text-sm rounded-2xl flex items-center justify-center gap-2 btn-press">
+                  <ArrowUpRight className="w-4 h-4" /> {t('dashboard.withdraw')}
+                </a>
               </div>
               {wallet?.reserved_kobo > 0 && (
                 <p className="text-xs text-amber-200 font-semibold">
@@ -202,14 +254,57 @@ export function WalletScreen() {
               </section>
             )}
 
-            <section className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-card space-y-3">
+            <section id="fund-wallet" className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-card space-y-3 border-t-8 border-t-[#F5B700] scroll-mt-24">
+              <h2 className="flex items-center gap-2 font-extrabold text-[#0E3B40] font-['Outfit',sans-serif]">
+                <span className="p-2 bg-[#F5B700] rounded-xl"><Plus className="w-5 h-5 text-[#0E3B40]" /></span>
+                {t('dashboard.fundWallet')}
+              </h2>
+              <p className="text-xs text-slate-600 leading-relaxed">{t('dashboard.fundRules')}</p>
+              <p className="text-[11px] font-bold text-[#147A84]">{t('dashboard.fundQuick')}</p>
+              <div className="flex flex-wrap gap-2">
+                {[1000, 5000, 10000, 20000, 50000].map((n) => (
+                  <button key={n} type="button" onClick={() => setFundAmount(String(n))}
+                    aria-pressed={fundAmount === String(n)}
+                    className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-extrabold btn-press border ${fundAmount === String(n) ? 'bg-[#F5B700] text-[#0E3B40] border-[#F5B700]' : 'bg-[#E8F5F6] text-[#0E5C63] border-teal-100'}`}>
+                    {formatKobo(n * 100)}
+                  </button>
+                ))}
+              </div>
+              <label className="field-label" htmlFor="fund-amount">{t('dashboard.fundAmount')}</label>
+              <input id="fund-amount" inputMode="decimal" value={fundAmount}
+                onChange={(e) => setFundAmount(e.target.value.replace(/[^0-9.]/g, ''))}
+                placeholder="0" className="input-field" />
+              <button type="button" disabled={fundBusy} onClick={fundWallet}
+                className="btn-brand-yellow w-full disabled:opacity-50 font-extrabold">
+                {fundBusy ? t('common.loading') : t('dashboard.fundNow')}
+              </button>
+              {wallet?.deposit?.test_mode && (
+                <p className="text-[11px] text-slate-500">{t('dashboard.fundTestMode')}</p>
+              )}
+              {wallet?.deposits?.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wide text-slate-500">{t('dashboard.depositHistory')}</h3>
+                  {wallet.deposits.slice(0, 5).map((d) => (
+                    <div key={d.id} className="flex items-center justify-between gap-3 text-sm border-t border-slate-100 pt-2">
+                      <span className="flex items-center gap-2">
+                        <span className="p-2 bg-[#FFF3CC] rounded-xl"><ArrowDownLeft className="w-4 h-4 text-[#8A6500]" /></span>
+                        <span>
+                          <span className="block font-semibold text-[#0E3B40]">{formatKobo(d.amount_kobo)}</span>
+                          <span className="block text-[11px] text-slate-500">{formatDate(d.created_at)}{d.test_mode ? ' · Test' : ''}</span>
+                        </span>
+                      </span>
+                      <span className="text-xs font-bold text-[#147A84]">{depositStatusLabel(d.status)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section id="withdraw-wallet" className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-card space-y-3 scroll-mt-24">
               <h2 className="flex items-center gap-2 font-extrabold text-[#0E3B40] font-['Outfit',sans-serif]">
                 <ArrowDownToLine className="w-5 h-5 text-[#147A84]" /> {t('dashboard.withdraw')}
               </h2>
               <p className="text-xs text-slate-600 leading-relaxed">{t('dashboard.withdrawRules')}</p>
-              <p className="flex gap-2 text-xs font-semibold text-[#0E5C63] bg-[#E8F5F6] rounded-2xl p-3">
-                <Info className="w-4 h-4 shrink-0" /> {t('dashboard.walletNoFunding')}
-              </p>
               {bank?.bank_verified ? (
                 <>
                   <p className="flex items-center gap-2 text-sm font-semibold text-[#0E3B40]">
@@ -246,13 +341,14 @@ export function WalletScreen() {
                     onChange={(e) => setBankForm((p) => ({ ...p, accountNumber: e.target.value.replace(/\D/g, '') }))}
                     className="input-field"
                   />
-                  <label className="field-label" htmlFor="bank-code">{t('dashboard.withdrawBankCode')}</label>
-                  <input
-                    id="bank-code"
-                    inputMode="numeric"
+                  <BankSelect
+                    id="bank-select"
+                    banks={banks}
                     value={bankForm.bankCode}
-                    onChange={(e) => setBankForm((p) => ({ ...p, bankCode: e.target.value.trim() }))}
-                    className="input-field"
+                    onChange={(code) => setBankForm((p) => ({ ...p, bankCode: code }))}
+                    label={t('dashboard.withdrawSelectBank')}
+                    searchPlaceholder={t('dashboard.withdrawSearchBank')}
+                    chooseLabel={t('dashboard.withdrawSelectBank')}
                   />
                   <button type="button" disabled={busy} onClick={saveBank} className="btn-primary w-full disabled:opacity-50">
                     {t('dashboard.withdrawSaveBank')}
@@ -311,10 +407,19 @@ export function WalletScreen() {
                 <History className="w-5 h-5 text-[#147A84]" /> {t('dashboard.walletHistory')}
               </h2>
               {rows.length === 0 ? (
-                <p className="text-sm text-slate-500">{t('dashboard.walletEmpty')}</p>
+                <div className="text-center py-6 space-y-2">
+                  <span className="inline-flex p-4 bg-[#FFF3CC] rounded-full"><Sparkles className="w-7 h-7 text-[#8A6500]" /></span>
+                  <p className="text-sm font-bold text-[#0E3B40]">{t('dashboard.walletEmpty')}</p>
+                  <a href="#fund-wallet" className="inline-flex btn-brand-yellow font-extrabold">{t('dashboard.fundWallet')}</a>
+                </div>
               ) : rows.map((row) => (
                 <div key={row.id} className="flex items-center justify-between gap-3 text-sm border-t border-slate-100 pt-2 first:border-0 first:pt-0">
-                  <span className="min-w-0">
+                  <span className={`p-2.5 rounded-xl shrink-0 ${row.signed_kobo > 0 ? 'bg-emerald-50' : row.signed_kobo < 0 ? 'bg-red-50' : 'bg-slate-100'}`}>
+                    {row.signed_kobo > 0
+                      ? <ArrowDownLeft className="w-4 h-4 text-emerald-700" />
+                      : <ArrowUpRight className="w-4 h-4 text-slate-600" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
                     <span className="block font-semibold text-[#0E3B40]">{TYPE_LABELS[row.type] || row.type}</span>
                     <span className="block text-[11px] text-slate-500 truncate">
                       {row.reason || SOURCE_LABELS[row.source] || ''} · {formatDate(row.created_at)}

@@ -34,7 +34,12 @@ const MAX_GRANT_KOBO = 100 * 1000 * 1000; // ₦1,000,000 sanity cap per grant
 // Withdrawable credit: money that was the user's (refund of a paid job,
 // guarantee claim payout) or earned (referral reward). Promo/admin grant
 // credit is spend-only and can never be withdrawn.
-const WITHDRAWABLE_SOURCES = new Set(['refund', 'referral_reward', 'guarantee_claim']);
+const WITHDRAWABLE_SOURCES = new Set(['refund', 'referral_reward', 'guarantee_claim', 'deposit']);
+// Wallet deposit (fund) bounds: minimum NGN 100, maximum NGN 1,000,000
+// per deposit. No Artiva fee is added; the user pays exactly the amount
+// credited. Paystack charges are borne by Artiva, never silently added.
+const MIN_DEPOSIT_KOBO = 100 * 100;
+const MAX_DEPOSIT_KOBO = MAX_GRANT_KOBO;
 const isWithdrawableSource = (source) => WITHDRAWABLE_SOURCES.has(source);
 const now = () => fb.FieldValue.serverTimestamp();
 const nairaOf = (kobo) => Math.round(kobo) / 100;
@@ -240,9 +245,10 @@ async function grantCredit({
   if (amount > MAX_GRANT_KOBO) throw new ApiError(400, 'Grant exceeds the per-grant cap.', 'INVALID_AMOUNT');
   const cleanReason = String(reason || '').trim();
   if (!cleanReason) throw new ApiError(400, 'A reason is required for wallet credit.', 'REASON_REQUIRED');
+  // expiryDays 0 = never expires (funded deposit money is the user's own).
   const days = expiryDays === null || expiryDays === undefined
     ? defaultExpiryDays()
-    : assertKobo(expiryDays, 'expiry_days', { min: 1 });
+    : assertKobo(expiryDays, 'expiry_days', { min: 0 });
   if (days > 365) throw new ApiError(400, 'expiry_days cannot exceed 365.', 'INVALID_EXPIRY');
   const lotId = idempotencyKey
     ? safeId(`lot_${idempotencyKey}`)
@@ -250,7 +256,7 @@ async function grantCredit({
   const entryId = idempotencyKey
     ? safeId(`credit_${idempotencyKey}`)
     : `credit_${crypto.randomBytes(12).toString('hex')}`;
-  const expiresAt = new Date(Date.now() + days * DAY_MS).toISOString();
+  const expiresAt = days === 0 ? null : new Date(Date.now() + days * DAY_MS).toISOString();
 
   return withLock(walletLockKey(uid), async () => {
     await expireDueLotsLocked(uid);
@@ -273,7 +279,7 @@ async function grantCredit({
       };
       tx.set(lotRef, lot);
       tx.set(entryRef, {
-        uid, type: source === 'refund' ? 'refund_credit' : 'credit',
+        uid, type: source === 'refund' ? 'refund_credit' : source === 'deposit' ? 'deposit' : 'credit',
         amountKobo: amount, signedKobo: amount,
         source, reason: cleanReason, refType, refId, lotId,
         expiresAt, actorUid, createdAt: now(),
@@ -849,6 +855,13 @@ async function getWallet(uid) {
       lots: activeLots,
       bank: bankView(await loadBank(uid)),
       withdrawals: await listWithdrawals(uid),
+      deposits: await listDeposits(uid),
+      deposit: {
+        min_kobo: MIN_DEPOSIT_KOBO,
+        max_kobo: MAX_DEPOSIT_KOBO,
+        fee_kobo: 0,
+        test_mode: !require('./paystack').PaystackService.isLiveMode(),
+      },
       truncated: lots.length >= QUERY_LIMIT,
     };
   });
@@ -881,6 +894,147 @@ async function getHistory(uid, query = {}) {
     pagination: { page, limit, total, total_pages: Math.max(1, Math.ceil(total / limit)) },
     truncated: snap.size >= QUERY_LIMIT,
   };
+}
+
+
+/* ---------------- wallet deposit (fund) ---------------- */
+
+function depositView(id, d) {
+  return {
+    id,
+    reference: id,
+    uid: d.uid,
+    amount_kobo: Number(d.amountKobo || 0),
+    amount_naira: nairaOf(Number(d.amountKobo || 0)),
+    status: d.status,
+    test_mode: d.testMode === true,
+    authorization_url: d.authorizationUrl || null,
+    created_at: toIso(d.createdAt),
+    credited_at: toIso(d.creditedAt),
+  };
+}
+
+async function listDeposits(uid) {
+  const snap = await fb.db.collection('walletDeposits').where('uid', '==', uid).limit(100).get();
+  return snap.docs.map((d) => depositView(d.id, d.data()))
+    .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+}
+
+/**
+ * Start a wallet deposit: pending record first, then Paystack checkout.
+ * Same idempotency key + amount reuses the pending checkout; a paid
+ * superseded checkout still credits via webhook/verify, never stranded.
+ */
+async function initializeDeposit(uid, { amountKobo, email, idempotencyKey = null } = {}) {
+  const amount = assertKobo(amountKobo, 'amount_kobo', { min: 1 });
+  if (amount < MIN_DEPOSIT_KOBO) {
+    throw new ApiError(400, `Minimum wallet deposit is NGN ${MIN_DEPOSIT_KOBO / 100}.`, 'DEPOSIT_TOO_SMALL', { min_kobo: MIN_DEPOSIT_KOBO });
+  }
+  if (amount > MAX_DEPOSIT_KOBO) {
+    throw new ApiError(400, `Maximum wallet deposit is NGN ${MAX_DEPOSIT_KOBO / 100} per deposit.`, 'DEPOSIT_TOO_LARGE', { max_kobo: MAX_DEPOSIT_KOBO });
+  }
+  if (!email) throw new ApiError(400, 'A verified email is required to fund your wallet.', 'EMAIL_REQUIRED');
+  const { PaystackService } = require('./paystack');
+  if (!PaystackService.hasKey()) throw new ApiError(503, 'Payments are not configured on this server.', 'PAYSTACK_NOT_CONFIGURED');
+  const reference = idempotencyKey
+    ? safeId(`wallet_deposit_${uid}_${idempotencyKey}`)
+    : `wallet_deposit_${crypto.randomBytes(12).toString('hex')}`;
+  const ref = fb.db.collection('walletDeposits').doc(reference);
+  const existing = await ref.get();
+  if (existing.exists) {
+    const d = existing.data();
+    if (d.uid !== uid || Number(d.amountKobo) !== amount) {
+      throw new ApiError(409, 'This idempotency key was used for a different deposit.', 'DEPOSIT_CONFLICT');
+    }
+    if (d.status === 'success') return { ...depositView(reference, d), already_credited: true };
+    if (d.authorizationUrl) return depositView(reference, d);
+  }
+  const frontend = (process.env.FRONTEND_URL || 'https://myartiva.app').replace(/\/$/, '');
+  const init = await PaystackService.initializePayment({
+    email,
+    amountInKobo: amount,
+    reference,
+    metadata: { type: 'wallet_deposit', uid },
+    callbackUrl: `${frontend}/?wallet_deposit=${encodeURIComponent(reference)}`,
+  });
+  const record = {
+    uid, amountKobo: amount, status: 'pending',
+    testMode: !PaystackService.isLiveMode(),
+    authorizationUrl: init.authorization_url || null,
+    accessCode: init.access_code || null,
+    createdAt: now(), updatedAt: now(), creditedAt: null,
+  };
+  await ref.set(record, { merge: true });
+  return depositView(reference, record);
+}
+
+/**
+ * Credit a paid deposit exactly once. Webhook and verify may race:
+ * the status claim transaction plus grantCredit idempotency key mean
+ * the second caller is a replay, never a second credit.
+ */
+async function confirmDeposit(reference, paystackData = {}) {
+  const ref = fb.db.collection('walletDeposits').doc(reference);
+  const snap = await ref.get();
+  if (!snap.exists) return { handled: false };
+  const deposit = snap.data();
+  if (paystackData.status && paystackData.status !== 'success') {
+    if (['failed', 'abandoned', 'reversed'].includes(paystackData.status) && deposit.status === 'pending') {
+      await ref.set({ status: 'failed', updatedAt: now() }, { merge: true });
+    }
+    return { handled: true, processed: true, status: paystackData.status, deposit: depositView(reference, { ...deposit, status: 'failed' }) };
+  }
+  const paidKobo = Number(paystackData.amount);
+  if (!Number.isFinite(paidKobo) || paidKobo !== Number(deposit.amountKobo)) {
+    throw new ApiError(409, 'Paid amount does not match this wallet deposit.', 'DEPOSIT_AMOUNT_MISMATCH');
+  }
+  if (paystackData.currency && paystackData.currency !== 'NGN') {
+    throw new ApiError(409, 'Wallet deposits are NGN only.', 'DEPOSIT_CURRENCY_MISMATCH');
+  }
+  if (deposit.status === 'success') {
+    return { handled: true, processed: true, status: 'success', already_credited: true, deposit: depositView(reference, deposit) };
+  }
+  await grantCredit({
+    uid: deposit.uid,
+    amountKobo: Number(deposit.amountKobo),
+    reason: 'Wallet deposit',
+    source: 'deposit',
+    refType: 'wallet_deposit',
+    refId: reference,
+    expiryDays: 0,
+    idempotencyKey: `deposit_${reference}`,
+  });
+  await fb.db.runTransaction(async (tx) => {
+    const fresh = await tx.get(ref);
+    if (fresh.exists && fresh.data().status !== 'success') {
+      tx.set(ref, { status: 'success', creditedAt: now(), updatedAt: now() }, { merge: true });
+    }
+  });
+  const after = await ref.get();
+  return { handled: true, processed: true, status: 'success', deposit: depositView(reference, after.data()) };
+}
+
+async function verifyDeposit(uid, reference) {
+  const ref = fb.db.collection('walletDeposits').doc(reference);
+  const snap = await ref.get();
+  if (!snap.exists) throw new ApiError(404, 'Wallet deposit not found', 'DEPOSIT_NOT_FOUND');
+  const deposit = snap.data();
+  if (deposit.uid !== uid) throw new ApiError(403, 'You do not have access to this deposit.', 'PERMISSION_DENIED');
+  if (deposit.status === 'success') return { status: 'success', already_credited: true, deposit: depositView(reference, deposit) };
+  const { PaystackService } = require('./paystack');
+  const data = await PaystackService.verifyTransaction(reference);
+  const result = await confirmDeposit(reference, data);
+  return { status: data.status, deposit: result.deposit };
+}
+
+/** Webhook entry: charge.success for wallet_deposit references only. */
+async function handleDepositWebhookEvent(event) {
+  const reference = event?.data?.reference || '';
+  const metaType = event?.data?.metadata?.type;
+  if (event?.event !== 'charge.success' || !(String(reference).startsWith('wallet_deposit_') || metaType === 'wallet_deposit')) {
+    return { handled: false };
+  }
+  return confirmDeposit(reference, event.data);
 }
 
 /** Cron: expire due lots across users + release expired checkout reservations. */
@@ -927,6 +1081,13 @@ module.exports = {
     listAdminWithdrawals,
     decideWithdrawal,
     handleWithdrawalTransferEvent,
+    initializeDeposit,
+    confirmDeposit,
+    verifyDeposit,
+    listDeposits,
+    handleDepositWebhookEvent,
+    MIN_DEPOSIT_KOBO,
+    MAX_DEPOSIT_KOBO,
     isWithdrawableSource,
     WITHDRAWABLE_SOURCES,
     summarizeLots,

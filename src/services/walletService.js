@@ -55,6 +55,22 @@ export const WalletService = {
     return response.data?.bank || null;
   },
 
+  async initializeWalletDeposit({ amountKobo, idempotencyKey } = {}) {
+    const response = await fetchWithAuth('/api/wallet/me/deposits', {
+      method: 'POST',
+      body: JSON.stringify({
+        amount_kobo: amountKobo,
+        ...(idempotencyKey ? { idempotency_key: idempotencyKey } : {}),
+      }),
+    });
+    return response.data?.deposit || null;
+  },
+
+  async verifyWalletDeposit(reference) {
+    const response = await fetchWithAuth(`/api/wallet/me/deposits/${encodeURIComponent(reference)}/verify`);
+    return response.data || null;
+  },
+
   async requestWithdrawal({ amountKobo, idempotencyKey } = {}) {
     const response = await fetchWithAuth('/api/wallet/me/withdrawals', {
       method: 'POST',

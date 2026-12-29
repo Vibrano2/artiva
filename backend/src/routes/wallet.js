@@ -4,6 +4,8 @@ const { requireAuth } = require('../middleware/auth');
 const { WalletService } = require('../services/wallet');
 const { EscrowService } = require('../services/escrow');
 const { ApiError, asyncHandler } = require('../utils/errors');
+const { paymentLimiter } = require('../middleware/security');
+const fb = require('../config/firebase');
 
 /** Own wallet: derived balance (available/reserved), lots, expiry. */
 router.get('/me', requireAuth, asyncHandler(async (req, res) => {
@@ -67,6 +69,36 @@ router.post('/me/withdrawals', requireAuth, asyncHandler(async (req, res) => {
 router.get('/me/withdrawals', requireAuth, asyncHandler(async (req, res) => {
   const withdrawals = await WalletService.listWithdrawals(req.user.uid);
   return res.json({ success: true, count: withdrawals.length, data: { withdrawals } });
+}));
+
+/**
+ * Fund wallet deposit: Paystack checkout, credited by webhook/verify
+ * exactly once. Body: { amount_kobo | amount_naira, idempotency_key? }
+ * Minimum NGN 100, no Artiva fee added.
+ */
+router.post('/me/deposits', requireAuth, paymentLimiter, asyncHandler(async (req, res) => {
+  let amountKobo = req.body.amount_kobo ?? req.body.amountKobo;
+  if (amountKobo === undefined || amountKobo === null) {
+    const naira = Number(req.body.amount_naira ?? req.body.amountNaira);
+    if (!Number.isFinite(naira) || naira <= 0) throw new ApiError(400, 'amount_kobo must be positive');
+    amountKobo = Math.round(naira * 100);
+  }
+  let email = req.user.email;
+  if (!email) {
+    const userSnap = await fb.db.collection('users').doc(req.user.uid).get();
+    email = userSnap.exists ? userSnap.data().email : null;
+  }
+  const deposit = await WalletService.initializeDeposit(req.user.uid, {
+    amountKobo: Number(amountKobo),
+    email,
+    idempotencyKey: req.body.idempotency_key || req.body.idempotencyKey || null,
+  });
+  return res.status(201).json({ success: true, message: 'Wallet deposit initialized', data: { deposit } });
+}));
+
+router.get('/me/deposits/:reference/verify', requireAuth, asyncHandler(async (req, res) => {
+  const result = await WalletService.verifyDeposit(req.user.uid, req.params.reference);
+  return res.json({ success: true, data: result });
 }));
 
 module.exports = router;
