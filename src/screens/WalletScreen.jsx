@@ -130,10 +130,10 @@ export function WalletScreen() {
           </div>
         ) : (
           <>
-            <section className="bg-[#0E3B40] text-white p-6 rounded-[2rem] shadow-card space-y-4">
+            <section className="bg-[#0E3B40] text-white p-6 rounded-[2rem] shadow-card space-y-4 border-l-8 border-l-[#F5B700]">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-teal-200">
+                  <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#F5B700]">
                     <Wallet className="w-4 h-4" /> {t('dashboard.walletAvailableCredit')}
                   </p>
                   <p className="text-4xl font-extrabold font-['Outfit',sans-serif] mt-1">
@@ -141,8 +141,8 @@ export function WalletScreen() {
                   </p>
                   <p className="text-xs text-teal-100 mt-1">{t('dashboard.walletApplyCheckout')}</p>
                 </div>
-                <span className="p-3 bg-[#0E3B40] rounded-2xl shrink-0">
-                  <Wallet className="w-6 h-6 text-white" />
+                <span className="p-3 bg-[#F5B700] rounded-2xl shrink-0">
+                  <Wallet className="w-6 h-6 text-[#0E3B40]" />
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-3">

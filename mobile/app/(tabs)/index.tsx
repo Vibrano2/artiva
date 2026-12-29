@@ -24,8 +24,8 @@ export default function Home(){
       <Text style={{color:'#CBD5E1'}}>{t('Post a job, get sealed quotes from verified artisans, pay into escrow.')}</Text>
       <Pressable onPress={()=>router.push('/(tabs)/post')} style={{backgroundColor:C.gold,borderRadius:10,paddingVertical:10,alignItems:'center'}}><Text style={{fontWeight:'800',color:C.ink}}>{t('Post a job')}</Text></Pressable>
     </View>
-    {user?<Pressable onPress={()=>router.push('/wallet')} style={{backgroundColor:C.dark,borderRadius:20,padding:18,gap:4}}>
-      <Text style={{color:'#99F6E4',fontWeight:'700'}}>{t('Wallet credit')}</Text>
+    {user?<Pressable onPress={()=>router.push('/wallet')} style={{backgroundColor:C.dark,borderRadius:20,padding:18,gap:4,borderLeftWidth:6,borderLeftColor:C.gold}}>
+      <Text style={{color:C.gold,fontWeight:'700'}}>{t('Wallet credit')}</Text>
       <Text style={{color:'#fff',fontSize:28,fontWeight:'800'}}>{wallet.loading?'…':wallet.err?'—':naira((wallet.data?.data||wallet.data||{}).available_kobo??0)}</Text>
       <Text style={{color:'#CCFBF1'}}>{t('Credits from referrals, refunds and promotions. Tap to view.')}</Text>
     </Pressable>:null}

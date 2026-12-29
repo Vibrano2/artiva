@@ -269,7 +269,7 @@ a { transition: color .2s ease-out, opacity .2s ease-out; }
 /* ---- Professional design system (2026-12-28): shared primitives so
    buttons, cards and fields look identical on every page. Solid
    colours only, 12px radius, 48px primary actions. ---- */
-.btn-primary, .btn-outline-gold, .btn-secondary {
+.btn-primary, .btn-outline-gold, .btn-secondary, .btn-brand-yellow {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
   min-height: 48px; padding: .75rem 1.5rem; border-radius: 12px;
   font-size: 15px; font-weight: 600; line-height: 1.2; cursor: pointer;
@@ -279,9 +279,13 @@ a { transition: color .2s ease-out, opacity .2s ease-out; }
 .btn-primary:hover { background: #0E5C63; border-color: #0E5C63; }
 .btn-outline-gold { background: transparent; color: #F5B700; border: 1px solid #F5B700; }
 .btn-outline-gold:hover { background: rgba(245,183,0,.08); }
+/* Brand yellow #F5B700: primary CTA on dark surfaces + sparing accents.
+   Dark text on yellow is 6.78:1, AA. Premium palette stays teal/near-black/white. */
+.btn-brand-yellow { background: #F5B700; color: #0E3B40; border: 1px solid #F5B700; }
+.btn-brand-yellow:hover { background: #FFC61A; border-color: #FFC61A; }
 .btn-secondary { background: #fff; color: #0E3B40; border: 1px solid #CBD5E1; }
 .btn-secondary:hover { background: #F1F5F9; }
-.btn-primary:active, .btn-outline-gold:active, .btn-secondary:active { transform: scale(.98); }
+.btn-primary:active, .btn-outline-gold:active, .btn-secondary:active, .btn-brand-yellow:active { transform: scale(.98); }
 .card-surface {
   background: #fff; border: 1px solid #E2E8F0; border-radius: 16px;
   box-shadow: 0 1px 3px rgba(14,59,64,.06), 0 8px 24px -12px rgba(14,59,64,.12);

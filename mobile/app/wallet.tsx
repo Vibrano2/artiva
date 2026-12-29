@@ -18,8 +18,8 @@ export default function Wallet(){
   const saveBank=async()=>{setBusy(true);try{await api('/api/wallet/me/bank-account',{method:'POST',body:{account_number:accountNumber,bank_code:bankCode}});st.reload();}catch(e:any){Alert.alert(t('Wallet credit'),e.message||'Could not save bank');}setBusy(false);};
   const withdraw=async()=>{const n=Number(amount);if(!Number.isFinite(n)||n<=0)return;setBusy(true);try{await api('/api/wallet/me/withdrawals',{method:'POST',body:{amount_kobo:Math.round(n*100),idempotency_key:`${Date.now()}-${Math.round(n*100)}`}});setAmount('');Alert.alert(t('Withdraw'),t('Withdrawal pending approval'));st.reload();hist.reload();}catch(e:any){Alert.alert(t('Withdraw'),e.message||'Could not request withdrawal');}setBusy(false);};
   return <Page state={st}><Stack.Screen options={{title:t('Wallet credit')}}/>
-    <View style={{backgroundColor:C.dark,borderRadius:24,padding:22,gap:8}}>
-      <Text style={{color:'#99F6E4',fontWeight:'700'}}>{t('Wallet credit')}</Text>
+    <View style={{backgroundColor:C.dark,borderRadius:24,padding:22,gap:8,borderLeftWidth:6,borderLeftColor:C.gold}}>
+      <Text style={{color:C.gold,fontWeight:'700'}}>{t('Wallet credit')}</Text>
       <Text style={{color:'#fff',fontSize:36,fontWeight:'800'}}>{st.loading?'…':st.err?'—':naira(w.available_kobo??0)}</Text>
       <View style={{flexDirection:'row',gap:10}}>
         <View style={{flex:1,backgroundColor:'rgba(255,255,255,0.12)',borderRadius:14,padding:12}}>

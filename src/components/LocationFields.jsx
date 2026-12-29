@@ -24,7 +24,7 @@ export function LocationFields({ city, area, onChange, required = false, showNot
             aria-pressed={city === c}
             className={`min-h-[44px] px-3.5 py-2 rounded-full text-xs font-extrabold btn-press border ${
               city === c
-                ? 'bg-[#0E3B40] text-white border-[#0E3B40]'
+                ? 'bg-[#F5B700] text-[#0E3B40] border-[#F5B700]'
                 : 'bg-[#E8F5F6] text-[#0E5C63] border-teal-100 hover:bg-teal-100'
             }`}
           >

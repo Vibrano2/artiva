@@ -99,10 +99,10 @@ export function ClientDashboardScreen() {
         <div className="bg-[#0E3B40] text-white p-5 sm:p-6 rounded-[2rem] shadow-card relative overflow-hidden border border-white/10 space-y-4">
           <div aria-hidden="true" className="absolute -top-10 -right-10 w-40 h-40 bg-[#147A84] rounded-full pointer-events-none" />
           <div aria-hidden="true" className="absolute top-24 -right-4 w-16 h-16 bg-[#147A84] rounded-full pointer-events-none" />
-          <div aria-hidden="true" className="absolute -bottom-12 left-24 w-28 h-28 bg-white/10 rounded-full pointer-events-none" />
+          <div aria-hidden="true" className="absolute -bottom-12 left-24 w-28 h-28 bg-[#F5B700]/25 rounded-full pointer-events-none" />
           <div className="relative">
             <button type="button" onClick={openLocationEditor} className="inline-flex items-center gap-1.5 text-xs font-extrabold text-white bg-white/15 border border-white/20 uppercase tracking-wider px-3 min-h-[44px] rounded-full btn-press text-left">
-              <MapPin className="w-3.5 h-3.5" />
+              <MapPin className="w-3.5 h-3.5 text-[#F5B700]" />
               <span>{savedLocationText || t('location.setLocation')}</span>
             </button>
             <h2 className="text-3xl sm:text-4xl font-extrabold font-['Outfit',sans-serif] leading-tight mt-2">
@@ -112,14 +112,14 @@ export function ClientDashboardScreen() {
               Identity-reviewed artisans, protected escrow payments, real work photos.
             </p>
             <div className="flex flex-wrap gap-2 mt-3">
-              <span className="inline-flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-full px-3 py-1.5 text-[11px] font-bold"><ShieldCheck className="w-3.5 h-3.5 text-[#16D4C6]" /> Identity reviewed</span>
-              <span className="inline-flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-full px-3 py-1.5 text-[11px] font-bold"><Lock className="w-3.5 h-3.5 text-[#16D4C6]" /> Escrow protected</span>
-              <span className="inline-flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-full px-3 py-1.5 text-[11px] font-bold"><BadgeCheck className="w-3.5 h-3.5 text-[#16D4C6]" /> Pay after confirmation</span>
+              <span className="inline-flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-full px-3 py-1.5 text-[11px] font-bold"><ShieldCheck className="w-3.5 h-3.5 text-[#F5B700]" /> Identity reviewed</span>
+              <span className="inline-flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-full px-3 py-1.5 text-[11px] font-bold"><Lock className="w-3.5 h-3.5 text-[#F5B700]" /> Escrow protected</span>
+              <span className="inline-flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-full px-3 py-1.5 text-[11px] font-bold"><BadgeCheck className="w-3.5 h-3.5 text-[#F5B700]" /> Pay after confirmation</span>
             </div>
           </div>
           <div className="relative grid grid-cols-6 gap-2">
             {[
-              { trade: 'Electricians', label: 'Electric', Icon: Zap, cls: 'bg-teal-100 text-[#0E3B40]' },
+              { trade: 'Electricians', label: 'Electric', Icon: Zap, cls: 'bg-[#F5B700] text-[#0E3B40]' },
               { trade: 'Plumbers', label: 'Plumber', Icon: Droplets, cls: 'bg-sky-400 text-[#0E3B40]' },
               { trade: 'AC technicians', label: 'AC tech', Icon: Snowflake, cls: 'bg-teal-300 text-[#0E3B40]' },
               { trade: 'Carpenters', label: 'Carpenter', Icon: Hammer, cls: 'bg-orange-300 text-[#0E3B40]' },
@@ -144,7 +144,7 @@ export function ClientDashboardScreen() {
           <div className="relative flex gap-2">
             <button
               onClick={() => handleStartPostJob('Plumbers')}
-              className="flex-1 min-h-[48px] px-4 py-3 bg-white hover:bg-teal-50 text-[#0E3B40] font-extrabold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-card transition-all btn-press"
+              className="flex-1 min-h-[48px] px-4 py-3 bg-[#F5B700] hover:bg-[#FFC61A] text-[#0E3B40] font-extrabold text-sm rounded-2xl flex items-center justify-center gap-2 shadow-card transition-all btn-press"
             >
               <Plus className="w-4 h-4 stroke-[3]" />
               <span>Post a Job (Under 60 Secs)</span>
@@ -160,9 +160,9 @@ export function ClientDashboardScreen() {
         </div>
 
         {(!savedLocationText || editingLocation) && (
-          <section className="bg-white p-5 rounded-[2rem] border border-slate-200/80 shadow-card space-y-4 border-t-8 border-t-[#147A84]">
+          <section className="bg-white p-5 rounded-[2rem] border border-slate-200/80 shadow-card space-y-4 border-t-8 border-t-[#F5B700]">
             <div className="flex items-start gap-3">
-              <span className="p-3 bg-[#0E3B40] rounded-2xl shrink-0"><MapPin className="w-6 h-6 text-white" /></span>
+              <span className="p-3 bg-[#F5B700] rounded-2xl shrink-0"><MapPin className="w-6 h-6 text-[#0E3B40]" /></span>
               <div className="min-w-0">
                 <h3 className="text-lg font-extrabold text-[#0E3B40] font-['Outfit',sans-serif]">{t('location.addLocation')}</h3>
                 <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{t('location.addLocationBody')}</p>
@@ -180,7 +180,7 @@ export function ClientDashboardScreen() {
                 onChange={(next) => { setLocationDraft(next); setEditingLocation(true); }}
               />
               <div className="flex gap-2">
-                <button type="button" onClick={saveLocation} disabled={savingLocation} className="btn-primary flex-1 disabled:opacity-50 font-extrabold">
+                <button type="button" onClick={saveLocation} disabled={savingLocation} className="btn-brand-yellow flex-1 disabled:opacity-50 font-extrabold">
                   {savingLocation ? t('common.loading') : t('location.saveLocation')}
                 </button>
                 {savedLocationText && (

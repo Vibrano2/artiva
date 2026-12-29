@@ -38,15 +38,15 @@ export function WalletCreditCard({ variant = 'card' } = {}) {
         aria-label={t('dashboard.walletCredit')}
       >
         <span className="flex items-center gap-3 min-w-0">
-          <span className="p-2.5 bg-white/15 rounded-xl shrink-0"><Wallet className="w-5 h-5 text-white" /></span>
+          <span className="p-2.5 bg-[#F5B700] rounded-xl shrink-0"><Wallet className="w-5 h-5 text-[#0E3B40]" /></span>
           <span className="min-w-0">
-            <span className="block text-[11px] font-bold uppercase tracking-wide text-teal-200">{t('dashboard.walletCredit')}</span>
+            <span className="block text-[11px] font-bold uppercase tracking-wide text-[#F5B700]">{t('dashboard.walletCredit')}</span>
             <span className="block text-xl font-extrabold font-['Outfit',sans-serif] leading-tight">
               {state === 'loading' ? t('dashboard.walletLoadingBalance') : state === 'error' ? t('dashboard.walletBalanceUnavailable') : formatKobo(wallet?.available_kobo)}
             </span>
           </span>
         </span>
-        <ChevronRight className="w-5 h-5 shrink-0 text-teal-200" />
+        <ChevronRight className="w-5 h-5 shrink-0 text-[#F5B700]" />
       </button>
     );
   }
@@ -55,11 +55,11 @@ export function WalletCreditCard({ variant = 'card' } = {}) {
     <button
       type="button"
       onClick={() => (state === 'error' ? load() : navigateTo('wallet'))}
-      className="w-full bg-[#0E3B40] text-white p-6 rounded-[2rem] shadow-card border border-white/10 flex items-center justify-between gap-3 text-left btn-press"
+      className="w-full bg-[#0E3B40] text-white p-6 rounded-[2rem] shadow-card border border-white/10 border-l-8 border-l-[#F5B700] flex items-center justify-between gap-3 text-left btn-press"
       aria-label={t('dashboard.walletCredit')}
     >
       <span className="min-w-0">
-        <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-teal-200">
+        <span className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-[#F5B700]">
           <Wallet className="w-4 h-4" /> {t('dashboard.walletCredit')}
         </span>
         <span className="block text-4xl font-extrabold font-['Outfit',sans-serif] mt-1">

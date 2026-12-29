@@ -72,7 +72,7 @@ export function Header({ title, backTo, showLogo = true }) {
                   ? 'bg-purple-100 text-purple-800' 
                   : userRole === 'artisan'
                   ? 'bg-[#E8F5F6] text-[#147A84]'
-                  : 'bg-amber-100 text-amber-800'
+                  : 'bg-[#F5B700] text-[#0E3B40]'
               }`}>
                 {userRole}
               </span>

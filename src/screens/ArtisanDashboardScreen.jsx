@@ -84,7 +84,7 @@ export function ArtisanDashboardScreen({ artisanId }) {
               <h2 className="font-extrabold text-white text-xl font-['Outfit',sans-serif]">
                 {currentUser?.first_name} {currentUser?.last_name}
               </h2>
-              <span className="p-0.5 bg-[#147A84] text-white rounded-full" title="Profile approved">
+              <span className="p-0.5 bg-[#F5B700] text-[#0E3B40] rounded-full" title="Profile approved">
                 <ShieldCheck className="w-3.5 h-3.5" />
               </span>
             </div>
