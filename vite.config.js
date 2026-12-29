@@ -48,7 +48,10 @@ export default defineConfig(({ mode }) => {
           'index.html',
           'offline.html',
           'manifest.webmanifest',
-          'assets/**/*.{js,css}',
+          'assets/index-*.js',
+          'assets/index-*.css',
+          'assets/react-vendor-*.js',
+          'assets/rolldown-runtime-*.js',
           'icons/pwa/*.png',
           'logo/artiva-mark-dark.png',
           'favicon/apple-touch-icon.png',
@@ -56,7 +59,7 @@ export default defineConfig(({ mode }) => {
         ],
         // Code-split admin screens are not precached (bandwidth/INP);
         // the SW runtime-caches hashed assets after first real use.
-        globIgnores: ['assets/Admin*.js'],
+        globIgnores: [],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },
       manifest: {

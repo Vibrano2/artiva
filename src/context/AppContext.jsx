@@ -4,7 +4,7 @@ import { auth } from '../config/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import {
   LANGUAGE_STORAGE_KEY, detectLanguage, formatCurrency, formatDate,
-  formatDateTime, formatNumber, isSupportedLanguage, makeTranslator,
+  formatDateTime, formatNumber, isSupportedLanguage, loadLanguage, makeTranslator,
 } from '../i18n';
 import { pathScreens, screenPaths } from '../utils/siteRoutes';
 import { applyRouteMeta } from '../utils/seo';
@@ -257,8 +257,14 @@ export function AppProvider({ children }) {
     };
   }, []);
 
+  const [messagesVersion, setMessagesVersion] = useState(0);
   useEffect(() => {
     document.documentElement.lang = language;
+    let cancelled = false;
+    loadLanguage(language).then(() => {
+      if (!cancelled) setMessagesVersion((version) => version + 1);
+    });
+    return () => { cancelled = true; };
   }, [language]);
 
   const setLanguage = useCallback((code) => {
@@ -269,7 +275,7 @@ export function AppProvider({ children }) {
     if (auth.currentUser) ApiService.setLanguage(code).catch(() => { /* local only until next sign-in */ });
   }, []);
 
-  const t = useMemo(() => makeTranslator(language), [language]);
+  const t = useMemo(() => makeTranslator(language), [language, messagesVersion]);
 
   // A 401 from any API call while we believe the user is signed in means
   // the persisted Firebase session is stale (expired/revoked, or issued

@@ -1,15 +1,5 @@
-import {
-  collection,
-  doc,
-  getDocs,
-  limit,
-  onSnapshot,
-  query,
-  updateDoc,
-  where,
-  writeBatch,
-} from 'firebase/firestore';
-import { auth, db, initAnalyticsIfConsented } from '../config/firebase';
+import { auth, initAnalyticsIfConsented } from '../config/firebase';
+import { getDb } from '../config/firestore';
 import { hasAnalyticsConsent } from '../utils/consent';
 import { apiClient } from './apiConfig';
 
@@ -45,23 +35,36 @@ export const NotificationService = {
       }
       return () => {};
     }
-    const notifications = query(
-      collection(db, 'notifications'),
-      where('recipient_uid', '==', uid),
-      limit(100)
-    );
-    return onSnapshot(notifications, (snapshot) => {
-      const values = snapshot.docs
-        .map((item) => ({ id: item.id, ...item.data() }))
-        .sort((left, right) => createdAtMillis(right.created_at) - createdAtMillis(left.created_at));
-      callback(values);
-    }, (error) => {
+    let unsubscribe = null;
+    let cancelled = false;
+    getDb().then(({ db, collection, limit, onSnapshot, query, where }) => {
+      if (cancelled) return;
+      const notifications = query(
+        collection(db, 'notifications'),
+        where('recipient_uid', '==', uid),
+        limit(100)
+      );
+      unsubscribe = onSnapshot(notifications, (snapshot) => {
+        const values = snapshot.docs
+          .map((item) => ({ id: item.id, ...item.data() }))
+          .sort((left, right) => createdAtMillis(right.created_at) - createdAtMillis(left.created_at));
+        callback(values);
+      }, (error) => {
+        if (typeof onError === 'function') onError(error);
+        else callback([]);
+      });
+    }).catch((error) => {
       if (typeof onError === 'function') onError(error);
       else callback([]);
     });
+    return () => {
+      cancelled = true;
+      if (unsubscribe) unsubscribe();
+    };
   },
 
   async markRead(notificationId) {
+    const { db, doc, updateDoc } = await getDb();
     await updateDoc(doc(db, 'notifications', notificationId), { read: true });
     return { success: true };
   },
@@ -79,6 +82,7 @@ export const NotificationService = {
   async markAllRead() {
     const uid = auth.currentUser?.uid;
     if (!uid) throw new Error('Authentication required.');
+    const { db, collection, getDocs, limit, query, where, writeBatch } = await getDb();
     const snapshot = await getDocs(query(
       collection(db, 'notifications'),
       where('recipient_uid', '==', uid),

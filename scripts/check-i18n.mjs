@@ -8,9 +8,18 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  LANGUAGES, MESSAGES, detectLanguage, formatCurrency, formatDate,
-  formatNumber, translate,
+  LANGUAGES, detectLanguage, formatCurrency, formatDate,
+  formatNumber, loadLanguage, translate,
 } from '../src/i18n/index.js';
+import en from '../src/i18n/locales/en.js';
+import ha from '../src/i18n/locales/ha.js';
+import yo from '../src/i18n/locales/yo.js';
+import ig from '../src/i18n/locales/ig.js';
+import pcm from '../src/i18n/locales/pcm.js';
+
+const MESSAGES = { en, ha, yo, ig, pcm };
+// Lazy locale loading must populate the runtime dictionary too.
+await loadLanguage('pcm');
 
 function flatten(obj, prefix = '', out = {}) {
   for (const [key, value] of Object.entries(obj)) {

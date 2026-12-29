@@ -1,6 +1,5 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth } from 'firebase/auth';
-import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -20,7 +19,6 @@ if (missingConfig.length > 0) {
 
 export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
-export const db = getFirestore(app);
 auth.useDeviceLanguage();
 
 // Analytics is non-essential tracking: it is dynamically imported and
@@ -51,7 +49,6 @@ if (typeof window !== 'undefined') {
 if (import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true') {
   try {
     connectAuthEmulator(auth, 'http://127.0.0.1:9095', { disableWarnings: true });
-    connectFirestoreEmulator(db, '127.0.0.1', 8085);
   } catch (error) {
     if (!String(error?.message || '').includes('already been called')) throw error;
   }

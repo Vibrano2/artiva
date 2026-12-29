@@ -1,8 +1,4 @@
 import en from './locales/en.js';
-import ha from './locales/ha.js';
-import yo from './locales/yo.js';
-import ig from './locales/ig.js';
-import pcm from './locales/pcm.js';
 
 /**
  * Hand-rolled i18n (no dependency). English is the source locale; every
@@ -25,7 +21,26 @@ export const LANGUAGES = [
 const LANGUAGE_CODES = LANGUAGES.map((l) => l.code);
 export const LANGUAGE_STORAGE_KEY = 'artiva_language';
 
-export const MESSAGES = { en, ha, yo, ig, pcm };
+// Only English ships in the initial bundle. Other locales load on
+// demand so signed-out visitors on slow networks download one language,
+// not five.
+export const MESSAGES = { en };
+const localeLoaders = {
+  ha: () => import('./locales/ha.js'),
+  yo: () => import('./locales/yo.js'),
+  ig: () => import('./locales/ig.js'),
+  pcm: () => import('./locales/pcm.js'),
+};
+const localePromises = {};
+export function loadLanguage(code) {
+  if (!isSupportedLanguage(code) || MESSAGES[code]) return Promise.resolve(MESSAGES[code] || en);
+  if (!localePromises[code]) {
+    localePromises[code] = localeLoaders[code]()
+      .then((mod) => { MESSAGES[code] = mod.default; return MESSAGES[code]; })
+      .catch(() => en);
+  }
+  return localePromises[code];
+}
 
 export function isSupportedLanguage(code) {
   return LANGUAGE_CODES.includes(code);
