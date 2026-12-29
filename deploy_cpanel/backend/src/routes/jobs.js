@@ -83,6 +83,12 @@ router.post('/', requireAuth, require('../middleware/security').jobCreateLimiter
     });
   }
   const jobLocation = orgContext ? orgContext.location : location;
+  const locationText = typeof jobLocation === 'string'
+    ? jobLocation.trim()
+    : [jobLocation?.address, jobLocation?.area, jobLocation?.city].filter(Boolean).join(' ').trim();
+  if (!locationText) {
+    throw new ApiError(400, 'Select your city and area so artisans near you can be matched.', 'LOCATION_REQUIRED');
+  }
 
   const newJob = {
     clientId: req.user.uid, client_id: req.user.uid,

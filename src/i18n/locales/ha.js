@@ -560,5 +560,28 @@ export default {
     "notFound": "Ba a sami shafin ba.",
     "tryAgain": "Da fatan za a sake gwadawa.",
     "offlineAction": "Ba ka da intanet. Ba a aika wannan ba, sake haɗawa ka gwada."
+  },
+  "location": {
+    "city": "Gari",
+    "area": "Yanki",
+    "cityPlaceholder": "Nema ko rubuta garinka",
+    "areaPlaceholder": "misali unguwarku",
+    "optionalNote": "Na zabi ne yanzu. Za ka iya kara ko canza wurinka kowane lokaci. Ba a nada maka wuri kai tsaye.",
+    "setLocation": "Saita wurinka",
+    "addLocation": "Kara wurinka",
+    "addLocationBody": "Fada mana gari da yankinka domin mu hada ka da masu sanaa kusa da kai. Ba a nada maka wuri kai tsaye.",
+    "saveLocation": "Ajiye wuri",
+    "locationSaved": "An ajiye wuri.",
+    "locationRequired": "Zabi garinka domin a hada ka da masu sanaa kusa da kai.",
+    "catalogueAvailableIn": "Yanzu ana samu a: {cities}.",
+    "catalogueNotInCity": "Ba a bayar da wannan aiki a {city} tukuna. Yanzu ana samu a: {cities}."
+  },
+  "whatsapp": {
+    "jobAlerts": "Sanarwar aiki ta WhatsApp",
+    "alertsOn": "Sanarwar aiki ta WhatsApp a kunne.",
+    "alertsOff": "Sanarwar aiki ta WhatsApp a kashe. Sanarwar cikin app za ta ci gaba.",
+    "addPhone": "Kara lambar waya a bayanan ka domin karbar sanarwar aiki ta WhatsApp.",
+    "artisanAlertsBody": "Sabbin ayyuka da suka dace da sanaarka da yankinka, da sanarwar escrow da biya. Amsa STOP kowane lokaci.",
+    "notLiveYet": "Ba a fara ba tukuna. Sanarwa za ta kasance cikin app har sai an kammala saitin WhatsApp."
   }
 };

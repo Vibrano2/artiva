@@ -290,7 +290,7 @@ test('artisan registration: NDPR consent required; bank resolved; re-register pr
   seedBase();
   const payload = {
     first_name: 'New', last_name: 'Artisan', trade: 'Plumbers', experience_years: 3,
-    services: ['Leak Repair'], nin: '12345678901',
+    services: ['Leak Repair'], nin: '12345678901', location: { city: 'Abuja', area: 'Life Camp' },
     bank_details: { account_name: 'Whatever', account_number: '0123456789', bank_code: '001' },
   };
   const noConsent = await call('POST', '/api/artisans', { token: 'tok-artisan2', body: payload });

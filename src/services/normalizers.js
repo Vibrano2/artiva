@@ -9,7 +9,7 @@ export function apiFileUrl(value) {
 export function displayLocation(location) {
   if (!location) return '';
   if (typeof location === 'string') return location;
-  return [location.address, location.city, location.state].filter(Boolean).join(', ');
+  return [location.address, location.area, location.city, location.state].filter(Boolean).join(', ');
 }
 
 export function normalizeLocation(location) {

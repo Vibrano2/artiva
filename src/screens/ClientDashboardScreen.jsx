@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
-import { ApiService, ALL_TRADES, normalizeTrade } from '../services';
+import { ApiService, ALL_TRADES, normalizeTrade, userLocationText } from '../services';
+import { LocationFields } from '../components/LocationFields';
 import { ArtisanCard } from '../components/ArtisanCard';
 import { SkeletonLoader } from '../components/SkeletonLoader';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { NoResponseTimer } from '../components/NoResponseTimer';
-import { WhatsAppAlertsToggle } from '../components/WhatsAppAlertsToggle';
 import { PushAlertsToggle } from '../components/PushAlertsToggle';
 import { ReferralCard } from '../components/ReferralCard';
 import { RebookSheet } from '../components/RebookSheet';
@@ -15,13 +15,33 @@ import { useFavoriteIds } from '../components/FavoriteButton';
 import { Plus, MapPin, Wrench, ChevronRight, Clock, Scale, Receipt, Heart, Repeat, FileText, Wallet, Tag, Users, ShieldCheck, LifeBuoy, Building2, Package } from 'lucide-react';
 
 export function ClientDashboardScreen() {
-  const { navigateTo, currentUser, showToast, t } = useApp();
+  const { navigateTo, currentUser, setCurrentUser, showToast, t } = useApp();
   const [selectedTrade, setSelectedTrade] = useState('All');
   const [artisans, setArtisans] = useState([]);
   const [activeJobs, setActiveJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [rebookJob, setRebookJob] = useState(null);
+  const [editingLocation, setEditingLocation] = useState(false);
+  const [locationDraft, setLocationDraft] = useState({ city: '', area: '' });
+  const [savingLocation, setSavingLocation] = useState(false);
+  const savedLocationText = userLocationText(currentUser?.location);
+  const openLocationEditor = () => {
+    setLocationDraft({ city: currentUser?.location?.city || '', area: currentUser?.location?.area || '' });
+    setEditingLocation(true);
+  };
+  const saveLocation = async () => {
+    if (!locationDraft.city.trim()) { showToast(t('location.locationRequired'), 'error'); return; }
+    setSavingLocation(true);
+    try {
+      const user = await ApiService.setLocation({ city: locationDraft.city.trim(), area: locationDraft.area.trim() });
+      setCurrentUser(user);
+      setEditingLocation(false);
+      showToast(t('location.locationSaved'), 'success');
+    } catch (err) {
+      showToast(err?.message || t('common.errorGeneric'), 'error');
+    } finally { setSavingLocation(false); }
+  };
   const { favoriteIds, toggleFavorite, favoritesEnabled } = useFavoriteIds();
 
   const trades = ['All', ...ALL_TRADES];
@@ -78,10 +98,10 @@ export function ClientDashboardScreen() {
         <div className="bg-[#0E3B40] text-white p-5 rounded-3xl shadow-card relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
           
-          <div className="flex items-center gap-1 text-xs font-semibold text-[#16D4C6] uppercase tracking-wider mb-1">
+          <button type="button" onClick={openLocationEditor} className="flex items-center gap-1 text-xs font-semibold text-[#16D4C6] uppercase tracking-wider mb-1 min-h-[44px] btn-press text-left">
             <MapPin className="w-3.5 h-3.5" />
-            <span>Life Camp Abuja</span>
-          </div>
+            <span>{savedLocationText || t('location.setLocation')}</span>
+          </button>
 
           <h2 className="text-2xl font-extrabold font-['Outfit',sans-serif] leading-tight">
             {/* PRD v1.9 Section 4.2, Mrs. Amaka is the named client persona */}
@@ -100,7 +120,30 @@ export function ClientDashboardScreen() {
           </button>
         </div>
 
-        <WhatsAppAlertsToggle />
+        {(!savedLocationText || editingLocation) && (
+          <section className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+            <div>
+              <h3 className="text-sm font-bold text-[#0E3B40]">{t('location.addLocation')}</h3>
+              <p className="text-xs text-slate-600 mt-0.5">{t('location.addLocationBody')}</p>
+            </div>
+            {editingLocation || !savedLocationText ? (<>
+              <LocationFields
+                city={editingLocation ? locationDraft.city : (locationDraft.city || '')}
+                area={locationDraft.area}
+                onChange={(next) => { setLocationDraft(next); setEditingLocation(true); }}
+              />
+              <div className="flex gap-2">
+                <button type="button" onClick={saveLocation} disabled={savingLocation} className="btn-primary flex-1 disabled:opacity-50">
+                  {savingLocation ? t('common.loading') : t('location.saveLocation')}
+                </button>
+                {savedLocationText && (
+                  <button type="button" onClick={() => setEditingLocation(false)} className="btn-secondary flex-1">{t('common.cancel')}</button>
+                )}
+              </div>
+            </>) : null}
+          </section>
+        )}
+
         <PushAlertsToggle />
 
         <button

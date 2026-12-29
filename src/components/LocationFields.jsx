@@ -1,0 +1,50 @@
+import React, { useId } from 'react';
+import { MapPin } from 'lucide-react';
+import { NIGERIAN_CITIES } from '../services/constants';
+import { useApp } from '../context/AppContext';
+
+/**
+ * User-selected location: searchable city (datalist, free text allowed)
+ * plus free-text area. Never pre-filled with a default city or area;
+ * callers pass the saved profile location or empty strings.
+ */
+export function LocationFields({ city, area, onChange, required = false, showNote = false }) {
+  const { t } = useApp();
+  const listId = useId();
+  const inputClass = 'input-field mt-1.5';
+  return (
+    <div className="space-y-3 text-left">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <label className="text-[13px] font-semibold text-[#0E3B40]">
+          <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5 text-[#147A84]" />{t('location.city')}{required ? ' *' : ''}</span>
+          <input
+            type="text"
+            value={city}
+            onChange={(e) => onChange({ city: e.target.value, area })}
+            list={listId}
+            autoComplete="address-level2"
+            maxLength={80}
+            placeholder={t('location.cityPlaceholder')}
+            className={inputClass}
+          />
+          <datalist id={listId}>
+            {NIGERIAN_CITIES.map((c) => <option key={c} value={c} />)}
+          </datalist>
+        </label>
+        <label className="text-[13px] font-semibold text-[#0E3B40]">
+          {t('location.area')}
+          <input
+            type="text"
+            value={area}
+            onChange={(e) => onChange({ city, area: e.target.value })}
+            autoComplete="address-level3"
+            maxLength={80}
+            placeholder={t('location.areaPlaceholder')}
+            className={inputClass}
+          />
+        </label>
+      </div>
+      {showNote && <p className="text-[11px] text-slate-500">{t('location.optionalNote')}</p>}
+    </div>
+  );
+}

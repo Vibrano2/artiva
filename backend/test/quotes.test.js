@@ -146,7 +146,7 @@ test('invite eligibility: specific favorites first, favorites prioritized, cap, 
 
   // Match mode is still the default and carries no round.
   const plain = await call('POST', '/api/jobs', 'tok-client', {
-    trade_needed: 'Electricians', description: 'Plain job', budget: 9000,
+    trade_needed: 'Electricians', description: 'Plain job', budget: 9000, location: { city: 'Abuja', area: 'Life Camp' },
   });
   assert.equal(plain.json.data.job.mode, 'match');
   assert.equal(plain.json.data.job.quote_status, null);
@@ -463,7 +463,7 @@ test('scheduled jobs: deadline cap/clamp, slot respected at invite + submit, ext
   // scheduled too soon for any round 400.
   const soonScheduled = new Date(Date.now() + 10 * 3600000);
   const clamped = await call('POST', '/api/jobs', 'tok-client', {
-    trade_needed: 'Electricians', description: 'Soon scheduled', budget: 20000,
+    trade_needed: 'Electricians', description: 'Soon scheduled', budget: 20000, location: { city: 'Abuja', area: 'Life Camp' },
     mode: 'quotes', scheduled_for: soonScheduled.toISOString(),
   });
   assert.equal(clamped.status, 201, JSON.stringify(clamped.json));
@@ -475,14 +475,14 @@ test('scheduled jobs: deadline cap/clamp, slot respected at invite + submit, ext
   assert.equal(extend.json.code, 'QUOTE_DEADLINE_BEYOND_CAP');
 
   const beyond = await call('POST', '/api/jobs', 'tok-client', {
-    trade_needed: 'Electricians', description: 'Beyond cap', budget: 20000,
+    trade_needed: 'Electricians', description: 'Beyond cap', budget: 20000, location: { city: 'Abuja', area: 'Life Camp' },
     mode: 'quotes', quote_deadline_hours: 24, scheduled_for: soonScheduled.toISOString(),
   });
   assert.equal(beyond.status, 400);
   assert.equal(beyond.json.code, 'QUOTE_DEADLINE_BEYOND_CAP');
 
   const tooSoon = await call('POST', '/api/jobs', 'tok-client', {
-    trade_needed: 'Electricians', description: 'Too soon', budget: 20000,
+    trade_needed: 'Electricians', description: 'Too soon', budget: 20000, location: { city: 'Abuja', area: 'Life Camp' },
     mode: 'quotes', scheduled_for: new Date(Date.now() + 2.5 * 3600000).toISOString(),
   });
   assert.equal(tooSoon.status, 400);

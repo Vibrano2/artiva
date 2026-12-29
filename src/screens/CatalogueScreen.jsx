@@ -7,7 +7,7 @@ import { ScheduleFields, schedulePayload } from '../components/ScheduleFields';
 import { OrgBookingPicker, orgPickerInitial } from '../components/OrgBookingPicker';
 import { DemoBadge } from '../components/DemoBadge';
 import { useApp } from '../context/AppContext';
-import { ApiService, formatKobo } from '../services';
+import { ApiService, formatKobo, NIGERIAN_CITIES } from '../services';
 
 const PLATFORM_FEE_KOBO = 50000;
 
@@ -43,7 +43,7 @@ export function CatalogueScreen({ initialSlug } = {}) {
   const [selected, setSelected] = useState(null);
   const [quantities, setQuantities] = useState({});
   const [address, setAddress] = useState('');
-  const [city, setCity] = useState('');
+  const [city, setCity] = useState(() => currentUser?.location?.city || '');
   const [notes, setNotes] = useState('');
   const [schedule, setSchedule] = useState({ mode: 'asap', scheduledFor: '', durationMinutes: 120 });
   const [orgBooking, setOrgBooking] = useState(() => orgPickerInitial(routeParams));
@@ -112,7 +112,8 @@ export function CatalogueScreen({ initialSlug } = {}) {
   const openService = (service) => {
     setSelected(service);
     setQuantities({});
-    setCity(service.cities_served?.length === 1 ? service.cities_served[0] : '');
+    setCity(currentUser?.location?.city || '');
+    setAddress(currentUser?.location?.area || '');
     setSchedule({ mode: 'asap', scheduledFor: '', durationMinutes: service.duration_minutes || 120 });
   };
 
@@ -148,6 +149,15 @@ export function CatalogueScreen({ initialSlug } = {}) {
     }
     if (!orgBooking?.org_id && !address.trim()) {
       showToast('Enter the address/area where the work will be done.', 'error');
+      return;
+    }
+    if (!orgBooking?.org_id && !city.trim()) {
+      showToast(t('location.locationRequired'), 'error');
+      return;
+    }
+    if (!orgBooking?.org_id && selected.cities_served?.length > 0
+      && !selected.cities_served.some((c) => c.toLowerCase() === city.trim().toLowerCase())) {
+      showToast(t('location.catalogueNotInCity', { city: city.trim(), cities: selected.cities_served.join(', ') }), 'error');
       return;
     }
     if (schedule.mode === 'scheduled' && !schedule.scheduledFor) {
@@ -330,19 +340,23 @@ export function CatalogueScreen({ initialSlug } = {}) {
             <label className="block space-y-1.5">
               <span className="text-xs font-bold text-slate-600 uppercase tracking-widest">{t('catalogue.address')}</span>
               <input value={address} onChange={(e) => setAddress(e.target.value)}
-                placeholder="e.g. 12 Example Street, Life Camp"
+                placeholder="e.g. 12 Example Street"
                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden" />
             </label>
-            {selected.cities_served?.length > 0 && (
-              <label className="block space-y-1.5">
-                <span className="text-xs font-bold text-slate-600 uppercase tracking-widest">City</span>
-                <select value={city} onChange={(e) => setCity(e.target.value)}
-                  className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden">
-                  <option value="">Select city</option>
-                  {selected.cities_served.map((c) => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </label>
-            )}
+            <label className="block space-y-1.5">
+              <span className="text-xs font-bold text-slate-600 uppercase tracking-widest">{t('location.city')} *</span>
+              <input value={city} onChange={(e) => setCity(e.target.value)} list="catalogue-cities"
+                placeholder={t('location.cityPlaceholder')} maxLength={80}
+                className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-[#0E3B40] focus:border-[#147A84] focus:outline-hidden" />
+              <datalist id="catalogue-cities">{NIGERIAN_CITIES.map((c) => <option key={c} value={c} />)}</datalist>
+              {selected.cities_served?.length > 0 && (
+                <span className="block text-xs text-slate-600">
+                  {city.trim() && !selected.cities_served.some((c) => c.toLowerCase() === city.trim().toLowerCase())
+                    ? t('location.catalogueNotInCity', { city: city.trim(), cities: selected.cities_served.join(', ') })
+                    : t('location.catalogueAvailableIn', { cities: selected.cities_served.join(', ') })}
+                </span>
+              )}
+            </label>
             </>)}
             <ScheduleFields value={schedule} onChange={setSchedule} />
             <label className="block space-y-1.5">

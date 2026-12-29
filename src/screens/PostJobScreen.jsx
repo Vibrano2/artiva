@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
-import { ApiService, ALL_TRADES, TARGET_LOCATIONS, normalizeTrade } from '../services';
+import { ApiService, ALL_TRADES, normalizeTrade } from '../services';
+import { LocationFields } from '../components/LocationFields';
 import { OfflineBanner } from '../components/OfflineBanner';
-import { Wrench, MapPin, ArrowRight, Zap, FileText, Sparkles } from 'lucide-react';
+import { Wrench, ArrowRight, Zap, FileText, Sparkles } from 'lucide-react';
 import { JobHelperSheet } from '../components/JobHelperSheet';
 import { ScheduleFields, schedulePayload } from '../components/ScheduleFields';
 import { OrgBookingPicker, orgPickerInitial } from '../components/OrgBookingPicker';
 
 export function PostJobScreen({ initialTrade }) {
-  const { navigateTo, showToast, t, routeParams } = useApp();
+  const { navigateTo, showToast, t, routeParams, currentUser } = useApp();
 
   const [trade, setTrade] = useState(() => normalizeTrade(initialTrade) || 'Plumbers');
 
@@ -19,7 +20,7 @@ export function PostJobScreen({ initialTrade }) {
     const forwarded = normalizeTrade(initialTrade);
     if (forwarded) setTrade(forwarded);
   }, [initialTrade]);
-  const [location, setLocation] = useState(TARGET_LOCATIONS[0]);
+  const [location, setLocation] = useState(() => ({ city: currentUser?.location?.city || '', area: currentUser?.location?.area || '' }));
   const [urgency, setUrgency] = useState('Today');
   const [schedule, setSchedule] = useState({ mode: 'asap', scheduledFor: '', durationMinutes: 120 });
   const [mode, setMode] = useState('match');
@@ -64,6 +65,10 @@ export function PostJobScreen({ initialTrade }) {
       setError('Please enter a short description of what needs repair.');
       return;
     }
+    if (!orgBooking?.org_id && !location.city.trim()) {
+      setError(t('location.locationRequired'));
+      return;
+    }
     if (!budget || isNaN(Number(budget)) || Number(budget) <= 0) {
       setError(mode === 'quotes' ? 'Please enter your target budget (₦).' : 'Please enter an estimated job value (₦).');
       return;
@@ -84,7 +89,7 @@ export function PostJobScreen({ initialTrade }) {
       const res = await ApiService.postJob({
         trade,
         ...(title.trim() ? { title: title.trim() } : {}),
-        location,
+        location: { city: location.city.trim(), area: location.area.trim() },
         urgency,
         description,
         budget: Number(budget),
@@ -244,18 +249,7 @@ export function PostJobScreen({ initialTrade }) {
               <label className="block text-xs font-bold text-[#0E3B40] uppercase tracking-wider mb-2">
                 3. {t('postJob.location')}
               </label>
-              <div className="relative">
-                <select
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  className="w-full p-3.5 pl-10 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium text-[#0E3B40] focus:border-[#147A84] focus:ring-2 focus:ring-[#147A84]/20 focus:outline-hidden"
-                >
-                  {TARGET_LOCATIONS.map((loc) => (
-                    <option key={loc} value={loc}>{loc}</option>
-                  ))}
-                </select>
-                <MapPin className="w-4 h-4 text-[#147A84] absolute left-3.5 top-4 pointer-events-none" />
-              </div>
+              <LocationFields city={location.city} area={location.area} onChange={setLocation} required />
             </div>
             )}
 

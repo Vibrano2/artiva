@@ -16,6 +16,18 @@ const PhoneOtp = require('../services/phoneOtp');
 
 const referralCodeFrom = (req) => req.body?.referral_code || req.body?.referralCode || null;
 
+/** User-selected location only. No city/area is ever defaulted at signup:
+ * absent or blank input means no location on the profile (null), and the
+ * client prompts the user to add one. Returns {city, area, source} or null. */
+function normalizeUserLocation(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const city = String(input.city || '').trim().slice(0, 80);
+  const area = String(input.area || '').trim().slice(0, 80);
+  if (!city && !area) return null;
+  if (!city) throw new ApiError(400, 'location.city is required when an area is given', 'LOCATION_CITY_REQUIRED');
+  return { city, area: area || null, source: 'user_selected' };
+}
+
 const now = () => fb.FieldValue.serverTimestamp();
 const VALID_ROLES = ['client', 'artisan', 'admin'];
 
@@ -56,6 +68,7 @@ async function userView(decoded, role) {
     role,
     admin_roles: role === 'admin' ? await resolveAdminRoles(decoded) : [],
     referral_code: u.referralCode || null,
+    location: normalizeUserLocation(u.location),
     language: LanguageService.normalizeLanguage(u.language) || 'en',
   };
 }
@@ -206,9 +219,13 @@ router.post('/register/client', authLimiter, verifyTurnstile(), asyncHandler(asy
   const attribution = firstTouchAttribution(
     existingSnap.exists ? existingSnap.data().attribution : null, req.body,
   );
+  // Optional user-selected location; omitted means none is stamped, and a
+  // repeat signup call without one never erases a saved location.
+  const location = normalizeUserLocation(req.body.location);
   await fb.db.collection('users').doc(decoded.uid).set({
     uid: decoded.uid, first_name: firstName, last_name: lastName, role,
     phone: decoded.phone_number || null, email: decoded.email || null, updatedAt: now(),
+    ...(location ? { location } : {}),
     ...(attribution ? { attribution } : {}),
   }, { merge: true });
   // Optional explicit marketing consent captured at signup (default off;
@@ -233,6 +250,16 @@ router.patch('/me/language', requireAuth, asyncHandler(async (req, res) => {
   }
   await LanguageService.setLanguage(req.user.uid, language);
   return res.json({ success: true, data: { language } });
+}));
+
+/** Own location (user-selected city + area); null clears it. Never defaulted. */
+router.patch('/me/location', requireAuth, asyncHandler(async (req, res) => {
+  const location = normalizeUserLocation(req.body?.location ?? req.body);
+  await fb.db.collection('users').doc(req.user.uid)
+    .set({ location, updatedAt: now() }, { merge: true });
+  const role = await deriveRole(req.user);
+  const user = await userView(req.user, role || 'client');
+  return res.json({ success: true, user, data: user });
 }));
 
 router.get('/me', requireAuth, asyncHandler(async (req, res) => {
@@ -277,3 +304,4 @@ router.post('/set-admin-claim', authLimiter, requireRole('super_admin'), asyncHa
 
 module.exports = router;
 module.exports.deriveRole = deriveRole;
+module.exports.normalizeUserLocation = normalizeUserLocation;

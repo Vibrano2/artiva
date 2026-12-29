@@ -7,7 +7,8 @@ import { Turnstile } from '../components/Turnstile';
 import { useApp } from '../context/AppContext';
 import { auth } from '../config/firebase';
 import { usePhoneAuthStatus } from '../hooks/usePhoneAuthStatus';
-import { ApiService, ALL_TRADES, TARGET_LOCATIONS, TradeServicesMap } from '../services';
+import { ApiService, ALL_TRADES, TradeServicesMap } from '../services';
+import { LocationFields } from '../components/LocationFields';
 import { formatAuthError, formatNigerianPhoneNumber, phoneOtpErrorMessage } from '../utils/authUtils';
 
 const WORK_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -26,7 +27,7 @@ export function ArtisanSignupScreen() {
   const [lastName, setLastName] = useState(currentUser?.last_name || '');
   const [phone, setPhone] = useState(currentUser?.phoneNumber || currentUser?.phone || '');
   const [experienceYears, setExperienceYears] = useState('');
-  const [location, setLocation] = useState(TARGET_LOCATIONS[0]);
+  const [location, setLocation] = useState(() => ({ city: currentUser?.location?.city || '', area: currentUser?.location?.area || '' }));
   const [trade, setTrade] = useState(ALL_TRADES[0]);
   const [services, setServices] = useState([]);
   const [tagline, setTagline] = useState('');
@@ -90,6 +91,10 @@ export function ArtisanSignupScreen() {
     }
     if (!Number.isInteger(Number(experienceYears)) || Number(experienceYears) < 0 || Number(experienceYears) > 100) {
       setError('Enter valid years of experience from 0 to 100.');
+      return;
+    }
+    if (!location.city.trim()) {
+      setError(t('location.locationRequired'));
       return;
     }
     if (!isValid) {
@@ -184,6 +189,7 @@ export function ArtisanSignupScreen() {
     if (!currentUser) { navigateTo('auth'); return; }
     if (firstName.trim().length < 2 || lastName.trim().length < 2) return setError('Enter first and last names with at least two characters each.');
     if (!Number.isInteger(Number(experienceYears)) || Number(experienceYears) < 0 || Number(experienceYears) > 100) return setError('Enter valid years of experience from 0 to 100.');
+    if (!location.city.trim()) return setError(t('location.locationRequired'));
     const { formatted, isValid } = formatNigerianPhoneNumber(phone);
     if (!isValid) return setError(t('auth.invalidPhone'));
     setPhone(formatted);
@@ -260,7 +266,7 @@ export function ArtisanSignupScreen() {
         experience_years: Number(experienceYears),
         trade,
         services,
-        location,
+        location: { city: location.city.trim(), area: location.area.trim() },
         tagline,
         nin,
         ndpr_consent: consent,
@@ -307,7 +313,7 @@ export function ArtisanSignupScreen() {
               </div>
               <Field label={t('auth.phone')}><input type="tel" value={phone} onChange={(event) => setPhone(event.target.value.replace(/[^\d+]/g, '').slice(0, 14))} autoComplete="tel" className={inputClass} /></Field>
               <Field label="Years of experience"><input type="number" min="0" max="100" step="1" value={experienceYears} onChange={(event) => setExperienceYears(event.target.value)} className={inputClass} /></Field>
-              <Field label="Primary location"><select value={location} onChange={(event) => setLocation(event.target.value)} className={inputClass}>{TARGET_LOCATIONS.map((item) => <option key={item}>{item}</option>)}</select></Field>
+              <div><p className="text-xs font-bold text-[#0E3B40] mb-2">Primary service area</p><LocationFields city={location.city} area={location.area} onChange={setLocation} required /></div>
               <button type="button" onClick={continuePilot} className="w-full py-3.5 bg-[#147A84] text-white font-bold rounded-2xl flex items-center justify-center gap-2">Continue pilot registration <ArrowRight className="w-4 h-4" /></button>
             </>)}
           </div>}
@@ -320,7 +326,7 @@ export function ArtisanSignupScreen() {
             </div>
             <Field label={t('auth.phone')}><input type="tel" value={phone} onChange={(event) => setPhone(event.target.value.replace(/[^\d+]/g, '').slice(0, 14))} autoComplete="tel" className={inputClass} /></Field>
             <Field label="Years of experience"><input type="number" min="0" max="100" step="1" value={experienceYears} onChange={(event) => setExperienceYears(event.target.value)} className={inputClass} /></Field>
-            <Field label="Primary location"><select value={location} onChange={(event) => setLocation(event.target.value)} className={inputClass}>{TARGET_LOCATIONS.map((item) => <option key={item}>{item}</option>)}</select></Field>
+            <div><p className="text-xs font-bold text-[#0E3B40] mb-2">Primary service area</p><LocationFields city={location.city} area={location.area} onChange={setLocation} required /></div>
             <Turnstile key={turnstileKey} action="auth" />
             <button type="button" onClick={sendOtp} disabled={loading} className="w-full py-3.5 bg-[#147A84] text-white font-bold rounded-2xl flex items-center justify-center gap-2 disabled:opacity-50">{t('auth.sendCode')} <ArrowRight className="w-4 h-4" /></button>
           </div>}

@@ -560,5 +560,28 @@ export default {
     "notFound": "Page not found.",
     "tryAgain": "Please try again.",
     "offlineAction": "You are offline. This was not submitted, reconnect and retry."
+  },
+  "location": {
+    "city": "City",
+    "area": "Area",
+    "cityPlaceholder": "Search or type your city",
+    "areaPlaceholder": "e.g. your neighbourhood",
+    "optionalNote": "Optional now. You can add or change your location anytime. Nothing is assigned automatically.",
+    "setLocation": "Set your location",
+    "addLocation": "Add your location",
+    "addLocationBody": "Tell us your city and area so we match artisans near you. Your location is never assigned automatically.",
+    "saveLocation": "Save location",
+    "locationSaved": "Location saved.",
+    "locationRequired": "Select your city so artisans near you can be matched.",
+    "catalogueAvailableIn": "Currently available in: {cities}.",
+    "catalogueNotInCity": "This service is not offered in {city} yet. Currently available in: {cities}."
+  },
+  "whatsapp": {
+    "jobAlerts": "WhatsApp job alerts",
+    "alertsOn": "WhatsApp job alerts on.",
+    "alertsOff": "WhatsApp job alerts off. In-app alerts continue.",
+    "addPhone": "Add a phone number to your profile to receive WhatsApp job alerts.",
+    "artisanAlertsBody": "New jobs matching your trade and area, plus escrow and payout alerts. Reply STOP anytime.",
+    "notLiveYet": "Not live yet. Alerts stay in-app until WhatsApp setup is complete."
   }
 };

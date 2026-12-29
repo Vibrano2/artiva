@@ -77,7 +77,7 @@ test('pilot registration requires verified email', async () => {
   seed();
   const r = await call('POST', '/api/artisans', 'tok-pilot', {
     first_name: 'P', last_name: 'Q', trade: 'Plumbers', registration_method: 'manual_pilot',
-    phone: '08031234567', nin: '12345678901', ndpr_consent: true,
+    phone: '08031234567', nin: '12345678901', ndpr_consent: true, location: { city: 'Lagos', area: 'Ikeja' },
   });
   assert.equal(r.status, 403);
   assert.equal(r.json.code, 'PILOT_EMAIL_NOT_VERIFIED');

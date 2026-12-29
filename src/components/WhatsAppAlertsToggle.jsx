@@ -4,12 +4,13 @@ import { ApiService } from '../services';
 import { useApp } from '../context/AppContext';
 
 /**
- * WhatsApp job-alerts toggle (client + artisan dashboards).
- * Honest states: loading, load error with retry, saving, and a note when the
- * server has no WhatsApp configured yet or no phone is on file.
+ * WhatsApp job-alerts toggle (ARTISAN dashboard only, owner rule
+ * 2026-12-29). Clients never see this card; they get push, email and
+ * in-app. Honest states: loading, load error with retry, saving, no phone
+ * on file, and WhatsApp not yet live until Meta setup is complete.
  */
 export function WhatsAppAlertsToggle() {
-  const { showToast } = useApp();
+  const { showToast, currentUser, t } = useApp();
   const [prefs, setPrefs] = useState(null);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -23,7 +24,9 @@ export function WhatsAppAlertsToggle() {
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { if (currentUser?.role === 'artisan') load(); }, [currentUser?.role]);
+
+  if (currentUser?.role !== 'artisan') return null;
 
   const toggle = async () => {
     if (!prefs || saving) return;
@@ -32,7 +35,7 @@ export function WhatsAppAlertsToggle() {
     try {
       const updated = await ApiService.setWhatsAppOptIn(next);
       setPrefs(updated);
-      showToast(next ? 'WhatsApp job alerts on.' : 'WhatsApp job alerts off. In-app alerts continue.', 'success');
+      showToast(next ? t('whatsapp.alertsOn') : t('whatsapp.alertsOff'), 'success');
     } catch (err) {
       showToast(err?.message || 'Could not update WhatsApp alerts. Please try again.', 'error');
     } finally {
@@ -46,17 +49,17 @@ export function WhatsAppAlertsToggle() {
         <MessageCircle className="w-5 h-5" />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-bold text-[#0E3B40] font-['Outfit',sans-serif]">WhatsApp job alerts</p>
+        <p className="text-sm font-bold text-[#0E3B40] font-['Outfit',sans-serif]">{t('whatsapp.jobAlerts')}</p>
         <p className="text-[11px] text-slate-500 leading-snug">
           {error
             ? error
             : !prefs
-              ? 'Loading…'
+              ? t('common.loading')
               : !prefs.hasPhone
-                ? 'Add a phone number to your profile to receive WhatsApp alerts.'
+                ? t('whatsapp.addPhone')
                 : prefs.whatsappConfigured
-                  ? 'Matches, escrow, arrival and payout alerts on WhatsApp. Reply STOP anytime.'
-                  : 'Coming soon, alerts stay in-app until WhatsApp is switched on.'}
+                  ? t('whatsapp.artisanAlertsBody')
+                  : t('whatsapp.notLiveYet')}
         </p>
         {error && (
           <button onClick={load} className="text-[11px] font-bold text-[#147A84] mt-1 btn-press">
@@ -68,7 +71,7 @@ export function WhatsAppAlertsToggle() {
         type="button"
         role="switch"
         aria-checked={Boolean(prefs?.whatsappOptIn)}
-        aria-label="WhatsApp job alerts"
+        aria-label={t('whatsapp.jobAlerts')}
         disabled={!prefs || saving}
         onClick={toggle}
         className={`relative w-12 h-7 rounded-full transition-colors flex-shrink-0 btn-press disabled:opacity-50 ${

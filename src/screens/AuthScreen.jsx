@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 import { OfflineBanner } from '../components/OfflineBanner';
 import { Turnstile } from '../components/Turnstile';
+import { LocationFields } from '../components/LocationFields';
 import { ShieldCheck, ArrowRight, RefreshCw, Eye, EyeOff, MailCheck } from 'lucide-react';
 import {
   signInWithCustomToken,
@@ -32,6 +33,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
   const [phone, setPhone] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [signupLocation, setSignupLocation] = useState({ city: '', area: '' });
   const [otp, setOtp] = useState('');
   const [ndprConsent, setNdprConsent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -79,6 +81,9 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
       idToken: token,
       first_name: firstName.trim(),
       last_name: lastName.trim(),
+      location: signupLocation.city.trim()
+        ? { city: signupLocation.city.trim(), area: signupLocation.area.trim() }
+        : null,
     });
   };
 
@@ -397,6 +402,15 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
     </div>
   );
 
+  const locationFields = authMode === 'signup' && role === 'client' && (
+    <LocationFields
+      city={signupLocation.city}
+      area={signupLocation.area}
+      onChange={setSignupLocation}
+      showNote
+    />
+  );
+
   return (
     <div className="min-h-screen bg-[#06151F] flex flex-col justify-between relative overflow-hidden">
 
@@ -566,6 +580,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
             {method === 'email' ? (
             <form key="email" onSubmit={handleEmailAuth} className="tab-panel-enter space-y-[18px]">
               {nameFields}
+                {locationFields}
               <div className="text-left">
                 <label htmlFor="auth-email" className="block text-[13px] font-semibold text-[#444] mb-1.5">
                   {t('auth.email')}
@@ -637,6 +652,7 @@ export function AuthScreen({ role = 'client', initialMode = 'signup', initialMet
             ) : (
             <form onSubmit={handleSendOtp} className="space-y-[18px]">
               {nameFields}
+                {locationFields}
               <div className="text-left">
                 <label htmlFor="auth-phone" className="block text-[13px] font-semibold text-[#444] mb-1.5">
                   {t('auth.phone')}

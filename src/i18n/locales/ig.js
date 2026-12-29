@@ -560,5 +560,28 @@ export default {
     "notFound": "Ahụghị ibe ahụ.",
     "tryAgain": "Biko nwaa ọzọ.",
     "offlineAction": "Ị nọghị n'ịntanetị. Ezipụghị nke a, jikọọ ọzọ ma nwaa."
+  },
+  "location": {
+    "city": "Obodo",
+    "area": "Mpaghara",
+    "cityPlaceholder": "Choo ma obu dee obodo gi",
+    "areaPlaceholder": "dika agbata obi gi",
+    "optionalNote": "O bu nhoro ugbu a. I nwere ike itinye ma obu gbanwee ebe gi oge obula. A naghi ekenye gi ebe na akpaghi aka.",
+    "setLocation": "Tobe ebe gi",
+    "addLocation": "Tinye ebe gi",
+    "addLocationBody": "Gwa anyi obodo na mpaghara gi ka anyi jikota gi na ndi oru nka di nso. A naghi ekenye gi ebe na akpaghi aka.",
+    "saveLocation": "Chekwaa ebe",
+    "locationSaved": "E chekwaala ebe.",
+    "locationRequired": "Horo obodo gi ka ejikota gi na ndi oru nka di nso.",
+    "catalogueAvailableIn": "Ugbu a o di na: {cities}.",
+    "catalogueNotInCity": "A naghi enye oru a na {city} ugbu a. Ugbu a o di na: {cities}."
+  },
+  "whatsapp": {
+    "jobAlerts": "Ozi oru WhatsApp",
+    "alertsOn": "Ozi oru WhatsApp agbanyere.",
+    "alertsOff": "Ozi oru WhatsApp agbanyuru. Ozi nime app ga-aga nihu.",
+    "addPhone": "Tinye nomba ekwenti na profaịlụ gi ka inweta ozi oru WhatsApp.",
+    "artisanAlertsBody": "Oru ohuru dabara na aka oru na mpaghara gi, tinyere ozi escrow na ugwo. Zaa STOP oge obula.",
+    "notLiveYet": "O bidobeghi. Ozi ga-ano nime app rue mgbe nhazi WhatsApp gwuchara."
   }
 };

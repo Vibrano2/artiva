@@ -106,7 +106,7 @@ test('availability: set/get own, validation, slot checks on select + matching ex
 
   // Sunday job: artisan1 outside availability -> select 409, matching excludes.
   const sundayJob = await call('POST', '/api/jobs', 'tok-client', {
-    trade_needed: 'Electricians', description: 'Sunday wiring', budget: 9000,
+    trade_needed: 'Electricians', description: 'Sunday wiring', budget: 9000, location: { city: 'Abuja', area: 'Life Camp' },
     scheduled_date: sunday, scheduled_time: '10:00', duration_minutes: 120,
   });
   assert.equal(sundayJob.status, 201, JSON.stringify(sundayJob.json));
@@ -122,7 +122,7 @@ test('availability: set/get own, validation, slot checks on select + matching ex
 
   // Blocked Monday also 409.
   const blockedJob = await call('POST', '/api/jobs', 'tok-client', {
-    trade_needed: 'Electricians', description: 'Blocked day job', budget: 9000,
+    trade_needed: 'Electricians', description: 'Blocked day job', budget: 9000, location: { city: 'Abuja', area: 'Life Camp' },
     scheduled_date: blockedMonday, scheduled_time: '10:00',
   });
   const selectBlocked = await call('POST', `/api/jobs/${blockedJob.json.data.job.job_id}/select-artisan`, 'tok-client', { artisan_id: 'artisan1' });
@@ -131,13 +131,13 @@ test('availability: set/get own, validation, slot checks on select + matching ex
 
   // Monday inside window works; overlapping second job conflicts.
   const mondayJob = await call('POST', '/api/jobs', 'tok-client', {
-    trade_needed: 'Electricians', description: 'Monday wiring', budget: 9000,
+    trade_needed: 'Electricians', description: 'Monday wiring', budget: 9000, location: { city: 'Abuja', area: 'Life Camp' },
     scheduled_date: monday, scheduled_time: '10:00', duration_minutes: 120,
   });
   const mondayJobId = mondayJob.json.data.job.job_id;
   assert.equal((await call('POST', `/api/jobs/${mondayJobId}/select-artisan`, 'tok-client', { artisan_id: 'artisan1' })).status, 200);
   const overlapJob = await call('POST', '/api/jobs', 'tok-client2', {
-    trade_needed: 'Electricians', description: 'Overlapping job', budget: 9000,
+    trade_needed: 'Electricians', description: 'Overlapping job', budget: 9000, location: { city: 'Abuja', area: 'Life Camp' },
     scheduled_date: monday, scheduled_time: '11:00', duration_minutes: 120,
   });
   const selectOverlap = await call('POST', `/api/jobs/${overlapJob.json.data.job.job_id}/select-artisan`, 'tok-client2', { artisan_id: 'artisan1' });
@@ -146,15 +146,15 @@ test('availability: set/get own, validation, slot checks on select + matching ex
 
   // Past / beyond-horizon schedules rejected; ASAP unchanged (null schedule).
   assert.equal((await call('POST', '/api/jobs', 'tok-client', {
-    trade_needed: 'Electricians', description: 'Past job', budget: 9000,
+    trade_needed: 'Electricians', description: 'Past job', budget: 9000, location: { city: 'Abuja', area: 'Life Camp' },
     scheduled_for: new Date(Date.now() - 86400000).toISOString(),
   })).status, 400);
   assert.equal((await call('POST', '/api/jobs', 'tok-client', {
-    trade_needed: 'Electricians', description: 'Far job', budget: 9000,
+    trade_needed: 'Electricians', description: 'Far job', budget: 9000, location: { city: 'Abuja', area: 'Life Camp' },
     scheduled_date: inDays(120), scheduled_time: '10:00',
   })).status, 400);
   const asap = await call('POST', '/api/jobs', 'tok-client', {
-    trade_needed: 'Electricians', description: 'ASAP job', budget: 9000,
+    trade_needed: 'Electricians', description: 'ASAP job', budget: 9000, location: { city: 'Abuja', area: 'Life Camp' },
   });
   assert.equal(asap.json.data.job.scheduled_for, null);
 });
@@ -163,7 +163,7 @@ test('reschedule by agreement + cancel rules', async () => {
   seed();
   const day1 = inDays(3); const day2 = inDays(5);
   const created = await call('POST', '/api/jobs', 'tok-client', {
-    trade_needed: 'Electricians', description: 'Scheduled job', budget: 9000,
+    trade_needed: 'Electricians', description: 'Scheduled job', budget: 9000, location: { city: 'Abuja', area: 'Life Camp' },
     scheduled_date: day1, scheduled_time: '10:00',
   });
   const jobId = created.json.data.job.job_id;

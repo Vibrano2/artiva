@@ -53,9 +53,21 @@ export const ALL_TRADES = [
   ...TRADE_CATEGORIES.EVENTS
 ];
 
-export const TARGET_LOCATIONS = [
-  'Life Camp (Abuja)'
+// User-selected location only: never default a signup to a city or area.
+// Searchable city list (datalist) plus free-text area in LocationFields.
+export const NIGERIAN_CITIES = [
+  'Abuja', 'Lagos', 'Port Harcourt', 'Ibadan', 'Kano', 'Kaduna', 'Benin City',
+  'Enugu', 'Jos', 'Ilorin', 'Abeokuta', 'Owerri', 'Uyo', 'Calabar', 'Warri',
+  'Onitsha', 'Aba', 'Maiduguri', 'Zaria', 'Akure', 'Osogbo', 'Ado Ekiti',
+  'Ikeja', 'Lekki', 'Ikorodu', 'Asaba', 'Awka', 'Bauchi', 'Gombe', 'Yola',
+  'Minna', 'Lokoja', 'Makurdi', 'Sokoto', 'Katsina', 'Dutse', 'Birnin Kebbi',
+  'Gusau', 'Jalingo', 'Damaturu', 'Lafia', 'Umuahia', 'Abakaliki', 'Yenagoa',
 ];
+
+export function userLocationText(location) {
+  if (!location || typeof location !== 'object') return '';
+  return [location.area, location.city].map((v) => String(v || '').trim()).filter(Boolean).join(', ');
+}
 
 // Keyed by every value in ALL_TRADES (and nothing else).
 export const TradeServicesMap = {

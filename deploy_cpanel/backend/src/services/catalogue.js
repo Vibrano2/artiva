@@ -803,8 +803,9 @@ function bookingCityOf(body, location, service) {
   const text = locationText(location);
   const m = /\(([^)]+)\)\s*$/.exec(text.trim());
   if (m) return m[1].trim().slice(0, 80);
+  // Never silently assign the only served city: the client must state
+  // their own city, then CITY_REQUIRED / CITY_NOT_SERVED answer honestly.
   const cities = Array.isArray(service.citiesServed) ? service.citiesServed : [];
-  if (cities.length === 1) return cities[0];
   const hit = cities.find((c) => text.toLowerCase().includes(String(c).toLowerCase()));
   return hit || null;
 }

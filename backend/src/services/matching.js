@@ -32,7 +32,7 @@ function normalizeTrade(trade) {
 function locationText(location) {
   if (!location) return '';
   if (typeof location === 'string') return location;
-  return [location.address, location.lga, location.city, location.state].filter(Boolean).join(' ');
+  return [location.address, location.area, location.lga, location.city, location.state].filter(Boolean).join(' ');
 }
 
 const MatchingService = {

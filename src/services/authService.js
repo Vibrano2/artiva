@@ -32,6 +32,9 @@ function publicUser(value) {
     phoneNumber: value.phone_number || value.phone || auth.currentUser?.phoneNumber || '',
     role: value.role,
     language: value.language || 'en',
+    location: value.location && typeof value.location === 'object' && value.location.city
+      ? { city: value.location.city, area: value.location.area || '' }
+      : null,
   };
 }
 
@@ -82,7 +85,7 @@ export const AuthService = {
     return this.login(idToken, role);
   },
 
-  async register(idToken, firstName, lastName) {
+  async register(idToken, firstName, lastName, location = null) {
     const response = await fetchWithAuth('/api/auth/register/client', {
       method: 'POST',
       body: JSON.stringify({
@@ -90,6 +93,7 @@ export const AuthService = {
         first_name: String(firstName || '').trim(),
         last_name: String(lastName || '').trim(),
         role: 'client',
+        ...(location?.city ? { location: { city: location.city, area: location.area || '' } } : {}),
         referral_code: pendingReferralCode() || undefined,
         attribution: consentedAttribution() || undefined,
       }),
@@ -99,8 +103,16 @@ export const AuthService = {
     return { user };
   },
 
-  async registerClient({ idToken, first_name, last_name }) {
-    return this.register(idToken, first_name, last_name);
+  async registerClient({ idToken, first_name, last_name, location }) {
+    return this.register(idToken, first_name, last_name, location);
+  },
+
+  async setLocation(location) {
+    const response = await fetchWithAuth('/api/auth/me/location', {
+      method: 'PATCH',
+      body: JSON.stringify({ location }),
+    });
+    return persistUser(userFromResponse(response));
   },
 
   async registerArtisan(data) {

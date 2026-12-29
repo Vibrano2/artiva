@@ -560,5 +560,28 @@ export default {
     "notFound": "A kò rí ojú ìwé náà.",
     "tryAgain": "Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kan sí i.",
     "offlineAction": "O kò ní ayélujára. A kò fi èyí ránṣẹ́, so pọ̀ lẹ́ẹ̀kan sí i kí o gbìyànjú."
+  },
+  "location": {
+    "city": "Ilu",
+    "area": "Agbegbe",
+    "cityPlaceholder": "Wa tabi ko ilu re",
+    "areaPlaceholder": "fun apeere adugbo re",
+    "optionalNote": "O je yiyan fun bayi. O le fi kun tabi yi ipo re pada nigbakugba. A ko yan ipo fun o laifowoyi.",
+    "setLocation": "Se ipo re",
+    "addLocation": "Fi ipo re kun",
+    "addLocationBody": "So ilu ati agbegbe re fun wa ki a le ba o wa onise to sunmo o. A ko yan ipo fun o laifowoyi.",
+    "saveLocation": "Fi ipo pamo",
+    "locationSaved": "A ti fi ipo pamo.",
+    "locationRequired": "Yan ilu re ki a le ba o wa onise to sunmo o.",
+    "catalogueAvailableIn": "O wa bayi ni: {cities}.",
+    "catalogueNotInCity": "A ko ti n pese ise yii ni {city}. O wa bayi ni: {cities}."
+  },
+  "whatsapp": {
+    "jobAlerts": "Ikilọ ise WhatsApp",
+    "alertsOn": "Ikilọ ise WhatsApp ti wa ni titan.",
+    "alertsOff": "Ikilọ ise WhatsApp ti wa ni pipa. Ikilọ inu app yoo tesiwaju.",
+    "addPhone": "Fi nomba foonu kun profaili re lati gba ikilo ise WhatsApp.",
+    "artisanAlertsBody": "Ise tuntun to ba ise ati agbegbe re mu, pelu ikilo escrow ati isanwo. Dahun STOP nigbakugba.",
+    "notLiveYet": "Ko ti bere. Ikilo yoo wa ninu app titi ti eto WhatsApp yoo fi pari."
   }
 };

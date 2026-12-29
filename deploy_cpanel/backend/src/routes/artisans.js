@@ -64,9 +64,15 @@ router.post('/', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
   const hourlyRate = Number(body.hourly_rate ?? body.hourlyRate ?? 0);
   if (!Number.isFinite(hourlyRate) || hourlyRate < 0) throw new ApiError(400, 'hourly_rate must be a non-negative number');
   const services = Array.isArray(body.services) ? body.services : (Array.isArray(body.skills) ? body.skills : []);
-  const location = body.location_details || body.location || null;
+  const rawLocation = body.location_details || body.location || null;
+  const location = rawLocation && typeof rawLocation === 'object'
+    ? { city: String(rawLocation.city || '').trim().slice(0, 80), area: String(rawLocation.area || '').trim().slice(0, 80) || null }
+    : rawLocation;
   const bank = await prepareBank(parseBankDetails(body.bank_details || body.bankDetails));
 
+  const locationCity = location && typeof location === 'object'
+    ? location.city
+    : (typeof location === 'string' ? location.trim() : '');
   const profileRef = fb.db.collection('artisanProfiles').doc(uid);
   const existingSnap = await profileRef.get();
   const existing = existingSnap.exists ? existingSnap.data() : null;
@@ -79,6 +85,9 @@ router.post('/', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
   // admin approves with explicit manual attestation.
   const pilotRequested = body.registration_method === 'manual_pilot' || body.registrationMethod === 'manual_pilot';
   const pilotPhone = String(body.phone || '').replace(/[^\d+]/g, '');
+  if (!existing && !locationCity) {
+    throw new ApiError(400, 'Select your service city and area. Location is never assigned automatically.', 'LOCATION_REQUIRED');
+  }
   const isPilot = !existing && !req.user.phone_number && pilotRequested;
   if (!existing && !req.user.phone_number && !isPilot) {
     throw new ApiError(403, 'Verify your phone number before registering as an artisan.', 'PHONE_VERIFICATION_REQUIRED');

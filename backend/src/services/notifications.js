@@ -17,10 +17,12 @@ const PushService = require('./push');
  *   state), claimed transactionally, so webhook replays, retries and cron
  *   re-runs cannot double-message.
  *
- * Consent: these are service messages about the recipient's own jobs, so
- * whatsappOptIn defaults ON for users with an account. Opt-out is honoured
+ * Consent: WhatsApp job alerts are for ARTISANS only (owner rule
+ * 2026-12-29). Clients get push, email and in-app only, never WhatsApp
+ * job alerts. For artisans whatsappOptIn defaults ON; opt-out is honoured
  * immediately via PATCH /api/notifications/preferences or replying STOP on
  * WhatsApp; START re-enables. Opt-out blocks WhatsApp only, never in-app.
+ * Emergency-contact SOS (notifyExternalPhone) is separate and unaffected.
  */
 
 const now = () => fb.FieldValue.serverTimestamp();
@@ -181,7 +183,8 @@ async function resolveRecipient(uid) {
   const user = userSnap.exists ? userSnap.data() : {};
   const priv = privSnap.exists ? privSnap.data() : {};
   const prof = profSnap.exists ? profSnap.data() : {};
-  const optIn = user.whatsappOptIn !== false && priv.whatsappOptIn !== false;
+  const isArtisan = Boolean(profSnap.exists || user.role === 'artisan');
+  const optIn = isArtisan && user.whatsappOptIn !== false && priv.whatsappOptIn !== false;
   const phone = priv.phone || user.phone || user.phone_number || null;
   const normalized = normalizePhoneNG(phone);
   if (normalized && user.whatsappPhone !== normalized) {
@@ -196,6 +199,7 @@ async function resolveRecipient(uid) {
       || (prof.name ? String(prof.name).split(' ')[0] : null)
       || (user.name ? String(user.name).split(' ')[0] : null),
     trade: prof.trade || null,
+    isArtisan,
     language: LanguageService.normalizeLanguage(user.language) || 'en',
     whatsappOptIn: optIn,
   };
@@ -312,6 +316,7 @@ async function notifyUser({
     }
 
     const recipient = await resolveRecipient(uid);
+    if (!recipient.isArtisan) return finish('skipped-not-artisan', { template: templateName });
     if (!recipient.whatsappOptIn) return finish('skipped-no-optin', { template: templateName });
 
     const to = normalizePhoneNG(recipient.phone);
@@ -446,12 +451,25 @@ async function getPreferences(uid) {
   return {
     language: recipient.language,
     whatsappOptIn: recipient.whatsappOptIn,
+    whatsappJobAlertsEligible: recipient.isArtisan,
     whatsappConfigured: isConfigured(),
     hasPhone: Boolean(normalizePhoneNG(recipient.phone)),
   };
 }
 
 async function setPreferences(uid, whatsappOptIn) {
+  const recipient = await resolveRecipient(uid);
+  if (!recipient.isArtisan) {
+    // Clients never get WhatsApp job alerts: enabling is rejected, and any
+    // stored opt-in from before this rule is cleared safely.
+    const { ApiError } = require('../utils/errors');
+    if (whatsappOptIn === true) {
+      throw new ApiError(403, 'WhatsApp job alerts are for artisans only.', 'WHATSAPP_ARTISAN_ONLY');
+    }
+    await fb.db.collection('users').doc(uid)
+      .set({ whatsappOptIn: false, updatedAt: now() }, { merge: true });
+    return getPreferences(uid);
+  }
   const value = whatsappOptIn === true;
   await fb.db.collection('users').doc(uid).set({
     whatsappOptIn: value,

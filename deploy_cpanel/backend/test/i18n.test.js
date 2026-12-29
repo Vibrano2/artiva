@@ -28,7 +28,8 @@ function seedBase() {
   db.seed('users/client1', {
     uid: 'client1', role: 'client', first_name: 'Ada', phone: '08030000002', language: 'ha',
   });
-  db.seed('users/artisan1', { uid: 'artisan1', role: 'artisan', phone: '+2348030000001' });
+  db.seed('users/artisan1', { uid: 'artisan1', role: 'artisan', phone: '+2348030000001', language: 'ha' });
+  db.seed('artisanProfiles/artisan1', { uid: 'artisan1', trade: 'Plumbers' });
   db.seed('jobs/job1', {
     clientId: 'client1', artisanId: 'artisan1', trade: 'Plumbing',
     budget: 10000, status: 'matched', escrowStatus: 'HELD',
@@ -129,7 +130,7 @@ test('WhatsApp template language only when owner marked it approved', async () =
     // Not approved for ha yet: default language is sent, never a guess.
     delete process.env.WHATSAPP_APPROVED_TEMPLATE_LANGUAGES;
     await NotificationService.notifyUser({
-      uid: 'client1', event: 'job_matched', jobId: 'job1', amount: 10000,
+      uid: 'artisan1', event: 'job_matched', jobId: 'job1', amount: 10000,
       message: 'Matched.',
     });
     assert.equal(fetchCalls[0].template.language.code, 'en');
@@ -137,7 +138,7 @@ test('WhatsApp template language only when owner marked it approved', async () =
     // Owner confirms Meta approved the Hausa version: now ha is used.
     process.env.WHATSAPP_APPROVED_TEMPLATE_LANGUAGES = 'ha, yo';
     await NotificationService.notifyUser({
-      uid: 'client1', event: 'job_accepted', jobId: 'job1',
+      uid: 'artisan1', event: 'job_accepted', jobId: 'job1',
       message: 'Accepted.',
     });
     assert.equal(fetchCalls[1].template.language.code, 'ha');

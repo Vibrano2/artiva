@@ -167,9 +167,10 @@ test('opt-out blocks WhatsApp but not in-app; preferences endpoint is own-only',
 
 test('invalid phone is skipped to the log, in-app still written', async () => {
   seedBase(); configureWhatsApp();
-  db.seed('users/client1', { uid: 'client1', role: 'client', first_name: 'Ada', phone: 'not-a-number' });
+  db.seed('privateArtisans/artisan1', { uid: 'artisan1', phone: 'not-a-number' });
+  db.seed('users/artisan1', { uid: 'artisan1', role: 'artisan', phone: 'not-a-number' });
   const result = await NotificationService.notifyUser({
-    uid: 'client1', event: 'refund_issued', jobId: 'job1', amount: 10500, message: 'Refunded.',
+    uid: 'artisan1', event: 'payout_released', jobId: 'job1', amount: 10500, message: 'Paid.',
   });
   assert.equal(result.status, 'skipped-invalid-phone');
   assert.equal(fetchCalls.length, 0);
@@ -223,7 +224,7 @@ test('webhook verify handshake + signature fails closed when app secret set', as
 test('status callback updates the log delivery state', async () => {
   seedBase(); configureWhatsApp();
   await NotificationService.notifyUser({
-    uid: 'client1', event: 'artisan_en_route', jobId: 'job1', message: 'On the way.',
+    uid: 'artisan1', event: 'job_matched', jobId: 'job1', message: 'New job.',
   });
   assert.equal(logDocs()[0].providerMessageId, 'wamid.1');
   const updated = await NotificationService.handleStatusCallbacks([
@@ -264,4 +265,29 @@ test('WhatsApp failure never fails escrow release', async () => {
   assert.equal(payoutLog.status, 'failed');
   assert.match(payoutLog.error, /Meta is down/);
   assert.equal(inAppDocs().filter((d) => d.type === 'payout_released').length, 1);
+});
+
+test('WhatsApp job alerts are artisan-only: client send skipped, client opt-in rejected', async () => {
+  seedBase(); configureWhatsApp();
+  const result = await NotificationService.notifyUser({
+    uid: 'client1', event: 'refund_issued', jobId: 'job1', amount: 10500, message: 'Refunded.',
+  });
+  assert.equal(result.status, 'skipped-not-artisan');
+  assert.equal(fetchCalls.length, 0, 'no WhatsApp send to a client');
+  assert.equal(inAppDocs().length, 1, 'in-app still written for client');
+
+  const prefs = await NotificationService.getPreferences('client1');
+  assert.equal(prefs.whatsappJobAlertsEligible, false);
+  assert.equal(prefs.whatsappOptIn, false);
+
+  const patch = await fetch(`${base}/api/notifications/preferences`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok-client' },
+    body: JSON.stringify({ whatsappOptIn: true }),
+  });
+  assert.equal(patch.status, 403);
+  assert.equal((await patch.json()).code, 'WHATSAPP_ARTISAN_ONLY');
+
+  const artisanPrefs = await NotificationService.getPreferences('artisan1');
+  assert.equal(artisanPrefs.whatsappJobAlertsEligible, true);
 });
