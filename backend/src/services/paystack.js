@@ -219,12 +219,17 @@ const PaystackService = {
 
   /** Always enforced; fail closed when the secret is missing. */
   verifyWebhookSignature(rawBody, signatureHeader) {
-    const secret = getWebhookSecret();
-    if (!secret || !signatureHeader || !rawBody) return false;
-    const hash = crypto.createHmac('sha512', secret).update(rawBody).digest('hex');
-    const a = Buffer.from(hash);
-    const b = Buffer.from(String(signatureHeader));
-    return a.length === b.length && crypto.timingSafeEqual(a, b);
+    if (!signatureHeader || !rawBody) return false;
+    // Paystack Legacy webhooks sign with the API secret key; newer
+    // webhook secrets sign with whsec. Accept either configured server
+    // secret, timing-safe, fail closed when neither matches.
+    const secrets = [...new Set([getWebhookSecret(), getSecretKey()].filter(Boolean))];
+    const provided = Buffer.from(String(signatureHeader));
+    return secrets.some((secret) => {
+      const hash = crypto.createHmac('sha512', secret).update(rawBody).digest('hex');
+      const expected = Buffer.from(hash);
+      return expected.length === provided.length && crypto.timingSafeEqual(expected, provided);
+    });
   },
 };
 
