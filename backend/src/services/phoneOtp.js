@@ -12,6 +12,11 @@
  * - phoneOtps/{sha256(phone) hex}
  *   {phoneHash, purpose, otpIdEnc, otpIdHash, expiresAt, attempts,
  *    lastSentAt, sendWindowStart, sendCount, createdAt}, times epoch ms.
+ * - phoneOtpRateLimits/{sha256(phone) hex}
+ *   {phoneHash, phoneLast4, requestTimestamps, totalRequests,
+ *    blockedCount, lastBlockedAt, lastRequestAt, createdAt, updatedAt}.
+ *   Separate from the active OTP doc so verifying, expiring or locking
+ *   a code can never reset the send counter.
  *   The full phone number is never stored. The Robase otp_id is stored
  *   AES-256-GCM encrypted under a key derived from the pepper, bound
  *   to the phone hash + purpose as additional authenticated data, so a
@@ -24,8 +29,9 @@
  * strands in-flight codes (they expire in 10 minutes anyway).
  *
  * Limits (Artiva-side, on top of Robase's own): 6-digit code, 10-minute
- * expiry, max 5 verify attempts, 60s resend cooldown, max 5 sends per
- * phone per rolling hour, one active OTP per phone (a resend replaces
+ * expiry, max 5 verify attempts, 60s resend cooldown, max 3 sends per
+ * normalized phone per rolling 60 minutes regardless of IP, account,
+ * session or device, one active OTP per phone (a resend replaces
  * the stored otp_id, so the old code can no longer verify through
  * Artiva). Send slots and verify attempts are claimed transactionally
  * before calling Robase, so concurrent requests cannot double-send or
@@ -41,7 +47,7 @@ const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
 const RESEND_COOLDOWN_MS = 60 * 1000;
 const SEND_WINDOW_MS = 60 * 60 * 1000;
-const MAX_SENDS_PER_WINDOW = 5;
+const MAX_SENDS_PER_WINDOW = 3;
 const PURPOSE = 'phone_auth';
 
 // Injectable clock / Robase calls for tests (mocked, never live).
@@ -113,10 +119,11 @@ function requireConfigured() {
 }
 
 const otpRef = (phone) => fb.db.collection('phoneOtps').doc(phoneHashOf(phone));
+const rateLimitRef = (phone) => fb.db.collection('phoneOtpRateLimits').doc(phoneHashOf(phone));
 
 /**
  * Claim a send slot and ask Robase to text a fresh code for `phoneRaw`.
- * Throws 400 INVALID_PHONE, 429 OTP_COOLDOWN / OTP_RATE_LIMITED,
+ * Throws 400 INVALID_PHONE, 429 OTP_COOLDOWN / OTP_PHONE_RATE_LIMIT,
  * 503 SMS_NOT_CONFIGURED / OTP_NOT_CONFIGURED, 502 SMS_SEND_FAILED.
  * Resolves {phone}; the caller answers enumeration-safe copy and must
  * not reveal whether the number has an account.
@@ -130,39 +137,109 @@ async function requestOtp(phoneRaw) {
 
   const now = nowMs();
   const ref = otpRef(phone);
+  const limitRef = rateLimitRef(phone);
+  const phoneHash = phoneHashOf(phone);
 
-  // Claim the send slot transactionally (cooldown + hourly cap + single
-  // active OTP) BEFORE calling Robase, so concurrent requests cannot
-  // both send. The idempotency key is deterministic per claimed slot.
+  // Claim the send slot transactionally BEFORE calling Robase. The
+  // rate-limit doc is keyed only by the normalized phone hash, so IP,
+  // account, session and device changes share one counter, and
+  // Firestore transaction contention makes the claim atomic across
+  // backend instances. Blocked outcomes are returned, not thrown,
+  // inside the transaction so blocked-attempt stats commit.
   const slot = await fb.db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
+    const [snap, limitSnap] = await Promise.all([tx.get(ref), tx.get(limitRef)]);
     const existing = snap.exists ? snap.data() : null;
-    if (existing?.lastSentAt && now - existing.lastSentAt < RESEND_COOLDOWN_MS) {
-      throw new ApiError(429, 'Please wait a minute before requesting another code.', 'OTP_COOLDOWN');
+    const limit = limitSnap.exists ? limitSnap.data() : null;
+
+    let timestamps = Array.isArray(limit?.requestTimestamps)
+      ? limit.requestTimestamps.filter((t) => Number.isFinite(t))
+      : null;
+    let totalRequests = Number(limit?.totalRequests) || 0;
+    if (!timestamps) {
+      // Legacy migration: pre-existing docs only kept a fixed-window
+      // count. Count those sends at their last send time (the latest
+      // possible instant) so upgrading can never grant extra sends.
+      const legacyCount = Math.max(0, Number(existing?.sendCount) || 0);
+      const legacyAt = Number(existing?.lastSentAt) || 0;
+      timestamps = legacyAt ? Array(legacyCount).fill(legacyAt) : [];
+      totalRequests = legacyCount;
     }
-    const inWindow = existing?.sendWindowStart && now - existing.sendWindowStart < SEND_WINDOW_MS;
-    const sendWindowStart = inWindow ? existing.sendWindowStart : now;
-    const sendCount = (inWindow ? (existing.sendCount || 0) : 0) + 1;
-    if (sendCount > MAX_SENDS_PER_WINDOW) {
-      throw new ApiError(429, 'Too many codes requested for this number. Please try again later.', 'OTP_RATE_LIMITED');
+    timestamps = timestamps
+      .filter((t) => now - t < SEND_WINDOW_MS)
+      .sort((a, b) => a - b);
+
+    const baseLimit = {
+      phoneHash,
+      phoneLast4: last4(phone),
+      requestTimestamps: timestamps,
+      totalRequests,
+      blockedCount: Number(limit?.blockedCount) || 0,
+      lastBlockedAt: limit?.lastBlockedAt || null,
+      lastRequestAt: timestamps.length ? timestamps[timestamps.length - 1] : (limit?.lastRequestAt || null),
+      createdAt: limit?.createdAt || existing?.createdAt || now,
+      updatedAt: now,
+    };
+
+    if (timestamps.length >= MAX_SENDS_PER_WINDOW) {
+      const retryAfter = Math.max(1, Math.ceil((timestamps[0] + SEND_WINDOW_MS - now) / 1000));
+      tx.set(limitRef, {
+        ...baseLimit,
+        blockedCount: baseLimit.blockedCount + 1,
+        lastBlockedAt: now,
+      });
+      return { blocked: 'phone_rate_limit', retryAfter, requestsInWindow: timestamps.length };
     }
+
+    const lastSentAt = timestamps.length ? timestamps[timestamps.length - 1] : 0;
+    if (lastSentAt && now - lastSentAt < RESEND_COOLDOWN_MS) {
+      const retryAfter = Math.max(1, Math.ceil((lastSentAt + RESEND_COOLDOWN_MS - now) / 1000));
+      tx.set(limitRef, baseLimit);
+      return { blocked: 'cooldown', retryAfter, requestsInWindow: timestamps.length };
+    }
+
+    const nextTimestamps = [...timestamps, now];
+    const nextTotal = totalRequests + 1;
+    tx.set(limitRef, {
+      ...baseLimit,
+      requestTimestamps: nextTimestamps,
+      totalRequests: nextTotal,
+      lastRequestAt: now,
+    });
     const claimed = {
-      phoneHash: phoneHashOf(phone),
+      phoneHash,
       purpose: PURPOSE,
       otpIdEnc: null,
       otpIdHash: null,
       expiresAt: 0,
       attempts: 0,
       lastSentAt: now,
-      sendWindowStart,
-      sendCount,
+      sendWindowStart: nextTimestamps[0],
+      sendCount: nextTimestamps.length,
       createdAt: existing?.createdAt || now,
     };
     tx.set(ref, claimed);
-    return claimed;
+    return { ...claimed, totalRequests: nextTotal };
   });
 
-  const idempotencyKey = `artiva-otp-${slot.phoneHash}-${slot.sendWindowStart}-${slot.sendCount}`;
+  if (slot.blocked === 'phone_rate_limit') {
+    Logger.warn(`Phone OTP rate limit blocked for ...${last4(phone)}: ${slot.requestsInWindow} requests in rolling hour, retry_after=${slot.retryAfter}s`);
+    throw new ApiError(
+      429,
+      'Too many verification requests for this phone number. Please try again later.',
+      'OTP_PHONE_RATE_LIMIT',
+      { retry_after: slot.retryAfter },
+    );
+  }
+  if (slot.blocked === 'cooldown') {
+    throw new ApiError(
+      429,
+      'Please wait a minute before requesting another code.',
+      'OTP_COOLDOWN',
+      { retry_after: slot.retryAfter },
+    );
+  }
+
+  const idempotencyKey = `artiva-otp-${slot.phoneHash}-${slot.lastSentAt}-${slot.totalRequests}`;
   let sent;
   try {
     sent = await sendOtpImpl({ phone, idempotencyKey });
@@ -285,6 +362,7 @@ module.exports = {
   CODE_TTL_MS,
   MAX_ATTEMPTS,
   RESEND_COOLDOWN_MS,
+  SEND_WINDOW_MS,
   MAX_SENDS_PER_WINDOW,
   _setDepsForTests({ now, sendOtp, verifyOtp: verifyImpl } = {}) {
     if (now) nowMs = now;

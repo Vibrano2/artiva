@@ -138,6 +138,7 @@ app.use((err, req, res, _next) => {
   res.status(status).json({
     success: false, status, error: message, message,
     code: err.code || 'INTERNAL_ERROR', requestId: req.id,
+    ...(Number.isFinite(err.details?.retry_after) ? { retry_after: err.details.retry_after } : {}),
     ...(err.details ? { details: err.details } : {}),
   });
 });

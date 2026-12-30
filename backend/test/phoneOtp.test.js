@@ -107,20 +107,28 @@ let server; let base;
 before(async () => {
   seedBase();
   const app = express();
+  app.set('trust proxy', true);
   app.use(express.json());
   app.use('/api/auth', require('../src/routes/auth'));
   app.use((err, req, res, _next) => res.status(err.status || 500)
-    .json({ success: false, error: err.message, code: err.code }));
+    .json({
+      success: false, error: err.message, message: err.message, code: err.code,
+      ...(Number.isFinite(err.details?.retry_after) ? { retry_after: err.details.retry_after } : {}),
+      ...(err.details ? { details: err.details } : {}),
+    }));
   server = app.listen(0);
   base = `http://127.0.0.1:${server.address().port}`;
 });
 after(() => server.close());
 
+let callSeq = 0;
 async function call(method, path, token, body) {
   const res = await fetch(`${base}${path}`, {
     method,
     headers: {
       'Content-Type': 'application/json',
+      // Rotating source IP per request: per-phone cap must still hold.
+      'X-Forwarded-For': `10.0.0.${++callSeq}`,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     ...(body ? { body: JSON.stringify(body) } : {}),
@@ -213,26 +221,85 @@ test('send stores encrypted otp_id bound to phone+purpose, never code or full ph
   assert.ok(!serialized.includes('otp-1'), 'plaintext otp_id never stored');
 });
 
-test('resend cooldown 60s, then hourly cap of 5 sends', async () => {
+test('strict per-phone cap: 3 sends per rolling hour, 4th blocked before Robase', async () => {
   seedBase(); configureRobase();
+  const firstAt = fakeNow;
   await PhoneOtp.requestOtp(EXISTING_PHONE);
   await rejectsWith(PhoneOtp.requestOtp(EXISTING_PHONE), 429, 'OTP_COOLDOWN');
   fakeNow += 59_000;
   await rejectsWith(PhoneOtp.requestOtp(EXISTING_PHONE), 429, 'OTP_COOLDOWN');
-  for (let i = 0; i < 4; i++) {
-    fakeNow += 61_000;
+  // Formatting variants are the same normalized phone / same counter.
+  fakeNow += 2_000;
+  await PhoneOtp.requestOtp('0803 123 4567');
+  fakeNow += 61_000;
+  await PhoneOtp.requestOtp('2348031234567');
+  assert.equal(sentOtps.length, 3);
+  assert.ok(sentOtps.every((s) => s.phone === EXISTING_PHONE));
+
+  fakeNow += 61_000;
+  await assert.rejects(PhoneOtp.requestOtp('+234-803-123-4567'), (err) => {
+    assert.equal(err.status, 429);
+    assert.equal(err.code, 'OTP_PHONE_RATE_LIMIT');
+    assert.equal(err.message, 'Too many verification requests for this phone number. Please try again later.');
+    assert.equal(err.details.retry_after, Math.ceil((firstAt + 60 * 60 * 1000 - fakeNow) / 1000));
+    return true;
+  });
+  assert.equal(sentOtps.length, 3, 'blocked send never reaches Robase / spends credit');
+
+  const limitDoc = db.get(`phoneOtpRateLimits/${crypto.createHash('sha256').update(EXISTING_PHONE).digest('hex')}`);
+  assert.equal(limitDoc.requestTimestamps.length, 3);
+  assert.equal(limitDoc.blockedCount, 1);
+  assert.equal(limitDoc.phoneLast4, '4567');
+  assert.ok(!JSON.stringify(limitDoc).includes(EXISTING_PHONE), 'full phone never stored');
+
+  // Rolling, not fixed-window: capacity returns exactly as the oldest
+  // request leaves the 60-minute window, then the next oldest governs.
+  fakeNow = firstAt + 60 * 60 * 1000;
+  await PhoneOtp.requestOtp(EXISTING_PHONE);
+  assert.equal(sentOtps.length, 4);
+  await rejectsWith(PhoneOtp.requestOtp(EXISTING_PHONE), 429, 'OTP_PHONE_RATE_LIMIT');
+  assert.equal(sentOtps.length, 4);
+  const keys = new Set(sentOtps.map((s) => s.idempotencyKey));
+  assert.equal(keys.size, 4, 'each claimed slot gets its own idempotency key');
+});
+
+test('verifying a code does not reset the per-phone send counter', async () => {
+  seedBase(); configureRobase();
+  for (let i = 0; i < 3; i++) {
+    if (i) fakeNow += 61_000;
     await PhoneOtp.requestOtp(EXISTING_PHONE);
   }
-  assert.equal(sentOtps.length, 5);
+  const { phone } = await PhoneOtp.verifyOtp(EXISTING_PHONE, CODE);
+  assert.equal(phone, EXISTING_PHONE);
+  assert.equal(otpDoc(EXISTING_PHONE), undefined, 'active OTP doc deleted');
   fakeNow += 61_000;
-  await rejectsWith(PhoneOtp.requestOtp(EXISTING_PHONE), 429, 'OTP_RATE_LIMITED');
-  assert.equal(sentOtps.length, 5, 'capped send never reaches Robase');
-  // Window rolls: an hour after the first send, sending works again.
-  fakeNow += 60 * 60 * 1000;
-  await PhoneOtp.requestOtp(EXISTING_PHONE);
-  assert.equal(sentOtps.length, 6);
-  const keys = new Set(sentOtps.map((s) => s.idempotencyKey));
-  assert.equal(keys.size, 6, 'each claimed slot gets its own idempotency key');
+  await rejectsWith(PhoneOtp.requestOtp('8031234567'), 429, 'OTP_PHONE_RATE_LIMIT');
+  assert.equal(sentOtps.length, 3, 'account/session change cannot reset the phone counter');
+});
+
+test('concurrent requests for one phone cannot exceed 3 sends', async () => {
+  seedBase(); configureRobase();
+  // Seed two sends already inside the window; five concurrent claims
+  // (as from rotating IPs/accounts) may claim only the third slot.
+  const hash = crypto.createHash('sha256').update(EXISTING_PHONE).digest('hex');
+  db.seed(`phoneOtpRateLimits/${hash}`, {
+    phoneHash: hash,
+    phoneLast4: '4567',
+    requestTimestamps: [fakeNow - 10 * 60 * 1000, fakeNow - 5 * 60 * 1000],
+    totalRequests: 2,
+    blockedCount: 0,
+    lastRequestAt: fakeNow - 5 * 60 * 1000,
+    createdAt: fakeNow - 10 * 60 * 1000,
+    updatedAt: fakeNow - 5 * 60 * 1000,
+  });
+  const results = await Promise.allSettled(
+    Array.from({ length: 5 }, () => PhoneOtp.requestOtp('08031234567')),
+  );
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+  const blocked = results.filter((r) => r.status === 'rejected');
+  assert.equal(blocked.length, 4);
+  assert.ok(blocked.every((r) => r.reason.status === 429 && r.reason.code === 'OTP_PHONE_RATE_LIMIT'));
+  assert.equal(sentOtps.length, 1, 'only the winning claim reaches Robase');
 });
 
 test('resend replaces otp_id: old code invalid, new code verifies, doc deleted', async () => {
@@ -338,6 +405,24 @@ test('route: enumeration-safe send, sign-in custom token for existing and new us
   assert.equal(verifyNew.status, 200);
   assert.equal(verifyNew.json.data.customToken, 'custom-token-for-created-1');
   assert.deepEqual(authState.created, [{ uid: 'created-1', phoneNumber: NEW_PHONE }]);
+});
+
+test('route: 4th send in rolling hour is 429 OTP_PHONE_RATE_LIMIT with retry_after', async () => {
+  seedBase(); configureRobase();
+  const firstAt = fakeNow;
+  for (let i = 0; i < 3; i++) {
+    if (i) fakeNow += 61_000;
+    const res = await call('POST', '/api/auth/phone/send-otp', null, { phone: '08031234567' });
+    assert.equal(res.status, 200);
+  }
+  fakeNow += 61_000;
+  const blocked = await call('POST', '/api/auth/phone/send-otp', null, { phone: EXISTING_PHONE });
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.json.success, false);
+  assert.equal(blocked.json.code, 'OTP_PHONE_RATE_LIMIT');
+  assert.equal(blocked.json.message, 'Too many verification requests for this phone number. Please try again later.');
+  assert.equal(blocked.json.retry_after, Math.ceil((firstAt + 60 * 60 * 1000 - fakeNow) / 1000));
+  assert.equal(sentOtps.length, 3, 'blocked route request never reaches Robase');
 });
 
 test('route: Bearer verify links phone; phone owned by another uid is 409 PHONE_IN_USE', async () => {

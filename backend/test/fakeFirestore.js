@@ -39,6 +39,7 @@ class FakeDb {
   constructor() {
     this.store = new Map(); // path -> data
     this.seq = 0;
+    this.txQueue = Promise.resolve();
   }
 
   seed(path, data) { this.store.set(path, { ...data }); }
@@ -47,15 +48,22 @@ class FakeDb {
   collection(name) { return new FakeCollection(this, name); }
 
   async runTransaction(fn) {
-    const writes = [];
-    const tx = {
-      get: async (ref) => ref.get(),
-      update: (ref, data) => writes.push(() => ref._updateNow(data)),
-      set: (ref, data, opts) => writes.push(() => ref._setNow(data, opts)),
-      delete: (ref) => writes.push(() => this.store.delete(ref.path)),
+    // Serialize transactions like Firestore contention retries do, so
+    // concurrency tests cannot both read the same pre-claim state.
+    const run = async () => {
+      const writes = [];
+      const tx = {
+        get: async (ref) => ref.get(),
+        update: (ref, data) => writes.push(() => ref._updateNow(data)),
+        set: (ref, data, opts) => writes.push(() => ref._setNow(data, opts)),
+        delete: (ref) => writes.push(() => this.store.delete(ref.path)),
+      };
+      const result = await fn(tx);
+      writes.forEach((w) => w());
+      return result;
     };
-    const result = await fn(tx);
-    writes.forEach((w) => w());
+    const result = this.txQueue.then(run, run);
+    this.txQueue = result.catch(() => {});
     return result;
   }
 

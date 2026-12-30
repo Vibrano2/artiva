@@ -83,8 +83,9 @@ Artiva endpoints (unchanged contract for web and mobile):
 
 Error codes: `400 INVALID_PHONE` (send only), `400 OTP_INVALID`,
 `410 OTP_EXPIRED`, `409 PHONE_IN_USE` (linking a number another
-account owns), `429 OTP_COOLDOWN` / `OTP_RATE_LIMITED` /
-`OTP_TOO_MANY_ATTEMPTS`, `502 SMS_SEND_FAILED` /
+account owns), `429 OTP_COOLDOWN` / `OTP_PHONE_RATE_LIMIT` /
+`OTP_RATE_LIMITED` (provider) / `OTP_TOO_MANY_ATTEMPTS`,
+`502 SMS_SEND_FAILED` /
 `OTP_VERIFY_FAILED`, `503 SMS_NOT_CONFIGURED` / `OTP_NOT_CONFIGURED`.
 Nigerian numbers are accepted as `+234…`, `234…`, `0…` or bare
 10-digit and normalized to E.164. An invalid Bearer token on verify
@@ -156,11 +157,20 @@ so a low or exhausted balance is visible server-side.
 - **Brute-force bounds**: max 5 verify attempts, claimed
   transactionally before the Robase call so parallel guesses each
   burn an attempt; Robase enforces its own attempt limit too.
-- **SMS-cost / spam bounds**: 60-second resend cooldown, max 5 sends
-  per phone per rolling hour (claimed transactionally before the
-  Robase call), the per-IP `otpLimiter` (10/hour) on both endpoints,
-  and Cloudflare Turnstile on send when `TURNSTILE_SECRET_KEY` is
-  set. A failed send still counts toward the caps.
+- **SMS-cost / spam bounds**: 60-second resend cooldown, strict max
+  3 sends per normalized E.164 phone per rolling 60 minutes
+  regardless of IP, account, session or device. Request timestamps
+  live in `phoneOtpRateLimits/{sha256(phone)}` (last-4 only, blocked
+  count and last blocked time kept for review), separate from the
+  active OTP doc so verification cannot reset the counter. The slot
+  is claimed in a Firestore transaction before the Robase call, so
+  concurrent requests and multiple backend instances cannot exceed
+  the cap and blocked requests never spend SMS credit. The 4th
+  request answers `429 OTP_PHONE_RATE_LIMIT` with dynamic
+  `retry_after` seconds from the oldest in-window request. The
+  per-IP `otpLimiter` (10/hour) on both endpoints and Cloudflare
+  Turnstile on send when `TURNSTILE_SECRET_KEY` is set remain as
+  extra layers. A failed provider send still counts toward the caps.
 - **Enumeration-safe**: send always answers the same message; verify
   failures are generic (`OTP_INVALID` covers wrong code, no pending
   OTP, already-verified and malformed input alike).
