@@ -79,6 +79,27 @@ rehash all lazy chunks), keep `.htaccess`/`robots.txt`/`.well-known`,
 directories 755, files 644. Verify `/health` on the API origin and a
 login + API-backed screen on the frontend.
 
+## Rollback (keep the previous copy before every deploy)
+
+Before extracting a new package over live, copy the current frontend
+document root and backend app root to timestamped folders outside the
+docroots (e.g. `~/backups/artiva-frontend-before-<sha>-<date>.tgz` and
+`~/backups/artiva-backend-before-<sha>-<date>.tgz`, mode 600), excluding
+`.env`, `serviceAccountKey.json` and `uploads/` from the backend copy
+(those stay in place during rollback). Note the live git SHA from
+`BUILD-INFO.json` in each root.
+
+To roll back a bad deploy: re-extract the previous frontend copy into
+the document root (keep `.htaccess`/`robots.txt`/`.well-known`, 755/644),
+re-extract the previous backend copy into the Node app root without
+touching `.env`/keys/`uploads/`, restart the Node app
+(`touch tmp/restart.txt`), then verify `/health`, login and one
+API-backed screen. Roll back backend before frontend when the new
+frontend depends on new API fields; otherwise frontend first.
+Firestore data is not rolled back by a code rollback: use the encrypted
+backup restore in `docs/LAUNCH_SECURITY.md` only for data corruption,
+against staging first. Never roll back production without owner approval.
+
 ## Firestore/Storage rules
 
 `firebase.json` now contains only rules pointers; `.firebaserc` is kept

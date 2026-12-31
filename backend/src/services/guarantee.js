@@ -747,6 +747,12 @@ const GuaranteeService = {
     if (amountKobo <= 0) throw new ApiError(409, 'Approved amount is missing on this claim.', 'CLAIM_NOT_APPROVED');
 
     return withLock('guarantee-fund', async () => {
+      // Re-read inside the lock before any wallet grant: a manual payout
+      // recorded first must block a stale wallet-credit payout.
+      const freshClaim = (await ref.get()).data();
+      if (!['approved', 'partially_approved'].includes(freshClaim.status)) {
+        throw new ApiError(409, `Claim is ${freshClaim.status}; only an approved claim can be paid.`, 'CLAIM_NOT_APPROVED');
+      }
       const balanceKobo = await fundBalanceKobo();
       if (amountKobo > balanceKobo && !override) {
         throw new ApiError(

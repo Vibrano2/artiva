@@ -757,6 +757,13 @@ async function decideWithdrawal(withdrawalId, { approve, actorUid, reason = null
   }
   if (w.status !== 'pending_approval') return withdrawalView(withdrawalId, w);
   return withLock(walletLockKey(w.uid), async () => {
+    // Re-read inside the lock: a concurrent approve/reject that settled
+    // first must win; never initiate a transfer from a stale read.
+    const freshSnap = await ref.get();
+    const fresh = freshSnap.data();
+    if (fresh.status !== 'pending_approval') return withdrawalView(withdrawalId, fresh);
+    w.amountKobo = fresh.amountKobo;
+    w.bank = fresh.bank;
     if (!approve) {
       return settleWithdrawalLocked(withdrawalId, {
         debit: false, status: 'rejected', actorUid,

@@ -785,8 +785,12 @@ const EscrowService = {
       const artisanNetLabor = round2(breakdown.artisanLabor - disbursedInTx);
       if (artisanNetLabor < 0) throw new ApiError(409, 'Proforma disbursements exceed the artisan payout.', 'DISBURSEMENT_EXCEEDS_ESCROW');
       const attempt = Number(p.releaseTransferAttempts || 0) + 1;
-      const transferReference = attempt === 1
-        ? `escrow_release_${jobId}` : `escrow_release_${jobId}_${attempt}`;
+      // One deterministic reference for every attempt: a retry after an
+      // ambiguous provider outcome must collide with the first transfer
+      // at Paystack, never create a second payout.
+      const seq = Number(p.releaseReferenceSeq || 1);
+      const transferReference = seq === 1
+        ? `escrow_release_${jobId}` : `escrow_release_${jobId}_${seq}`;
       tx.update(payRef, {
         escrowStatus: 'RELEASING', releaseTransferReference: transferReference,
         releaseTransferAttempts: attempt,
@@ -809,10 +813,12 @@ const EscrowService = {
       return settled;
     }
 
+    let transferAttempted = false;
     try {
       let transfer = null;
       if (claim.artisanNetLabor > 0) {
         const recipientCode = await this.artisanRecipientCode(job.artisanId);
+        transferAttempted = true;
         transfer = await PaystackService.initiateTransfer({
           amountInKobo: Math.round(claim.artisanNetLabor * 100),
           recipientCode,
@@ -853,13 +859,32 @@ const EscrowService = {
         tx.update(jobRef, { escrowStatus: 'RELEASED', escrow_status: 'RELEASED', status: 'completed', completedAt: now(), updatedAt: now() });
       });
     } catch (err) {
-      // Back to HELD so the release can be retried; surface the failure.
+      // Ambiguous provider outcome (timeout/5xx after the transfer call):
+      // Paystack may have paid. Park in RELEASE_PENDING for reconciliation
+      // by reference; never reset to HELD where a retry could pay again.
+      // Definitive rejection (or failure before the call) returns to HELD.
+      const ambiguous = transferAttempted && !err.paystackDefinitive;
       await fb.db.runTransaction(async (tx) => {
         const pSnap = await tx.get(payRef);
         if (pSnap.data().escrowStatus === 'RELEASING') {
-          tx.update(payRef, { escrowStatus: 'HELD', releaseError: err.message, updatedAt: now() });
+          tx.update(payRef, {
+            escrowStatus: ambiguous ? 'RELEASE_PENDING' : 'HELD',
+            releaseError: err.message, updatedAt: now(),
+            ...(transferAttempted && !ambiguous
+              ? { releaseReferenceSeq: Number(pSnap.data().releaseReferenceSeq || 1) + 1 } : {}),
+          });
+          if (ambiguous) {
+            tx.update(jobRef, { escrowStatus: 'RELEASE_PENDING', escrow_status: 'RELEASE_PENDING', updatedAt: now() });
+          }
         }
       }).catch(() => {});
+      if (ambiguous) {
+        return {
+          success: true, escrowStatus: 'RELEASE_PENDING', transferPending: true,
+          artisanNetLabor: claim.artisanNetLabor, commission: claim.commission,
+          supplierDisbursements: claim.disbursed, transferReference: claim.transferReference,
+        };
+      }
       throw err instanceof ApiError ? err : new ApiError(502, `Escrow release failed: ${err.message}`, 'RELEASE_FAILED');
     }
 
@@ -1072,6 +1097,8 @@ const EscrowService = {
         escrowStatus: 'HELD',
         releaseTransfer: { status: transfer?.status || 'failed', transfer_code: transfer?.transfer_code || null },
         releaseError: `Transfer ${transfer?.status || 'failed'} at Paystack`,
+        // Definitive failure: next retry may use a fresh reference.
+        releaseReferenceSeq: Number(pSnap.data().releaseReferenceSeq || 1) + 1,
         updatedAt: now(),
       });
       tx.update(jobRef, { escrowStatus: 'HELD', escrow_status: 'HELD', updatedAt: now() });

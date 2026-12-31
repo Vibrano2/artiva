@@ -182,10 +182,16 @@ test('STOP toggles opt-in off, START back on (inbound webhook)', async () => {
   const payload = (text) => ({
     entry: [{ changes: [{ value: { messages: [{ from: '2348030000001', type: 'text', text: { body: text } }] } }] }],
   });
-  const post = (body, headers = {}) => fetch(`${base}/api/notifications/whatsapp/webhook`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json', ...headers },
-    body: JSON.stringify(body),
-  });
+  process.env.WHATSAPP_APP_SECRET = 'app-secret-not-real';
+  const post = (body, headers = {}) => {
+    const raw = JSON.stringify(body);
+    const signature = `sha256=${crypto.createHmac('sha256', 'app-secret-not-real').update(raw).digest('hex')}`;
+    return fetch(`${base}/api/notifications/whatsapp/webhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-hub-signature-256': signature, ...headers },
+      body: raw,
+    });
+  };
 
   let res = await post(payload('STOP'));
   assert.equal(res.status, 200);
@@ -195,6 +201,7 @@ test('STOP toggles opt-in off, START back on (inbound webhook)', async () => {
   res = await post(payload('start'));
   assert.equal(res.status, 200);
   assert.equal(db.get('users/artisan1').whatsappOptIn, true);
+  delete process.env.WHATSAPP_APP_SECRET;
 });
 
 test('webhook verify handshake + signature fails closed when app secret set', async () => {

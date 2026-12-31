@@ -486,7 +486,7 @@ async function setPreferences(uid, whatsappOptIn) {
 /** Meta webhook signature: x-hub-signature-256 = sha256=<hmac of raw body>. */
 function verifyMetaSignature(rawBody, signatureHeader) {
   const secret = whatsappConfig().appSecret;
-  if (!secret) return true; // not configured: caller decides (documented risk)
+  if (!secret) return false; // fail closed: unsigned webhooks are never trusted
   if (!signatureHeader || !String(signatureHeader).startsWith('sha256=')) return false;
   const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
   const provided = String(signatureHeader).slice('sha256='.length);

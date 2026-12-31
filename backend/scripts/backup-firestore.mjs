@@ -31,6 +31,65 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const MAGIC = 'ARTIVA-BACKUP-1';
+const TYPE_KEY = '__artivaBackupType';
+
+/**
+ * Firestore values JSON cannot represent (Timestamp, GeoPoint, Bytes,
+ * DocumentReference) are type-tagged on export and revived on restore.
+ * Without this, JSON.stringify turns a Timestamp into a plain
+ * {_seconds,_nanoseconds} map and restore corrupts every date field.
+ */
+export function encodeValue(value) {
+  if (value === null || value === undefined) return value ?? null;
+  if (Array.isArray(value)) return value.map(encodeValue);
+  if (Buffer.isBuffer(value)) {
+    return { [TYPE_KEY]: 'bytes', base64: value.toString('base64') };
+  }
+  if (typeof value === 'object') {
+    if (typeof value.toDate === 'function'
+      && Number.isInteger(value.seconds ?? value._seconds)) {
+      return {
+        [TYPE_KEY]: 'timestamp',
+        seconds: value.seconds ?? value._seconds,
+        nanoseconds: value.nanoseconds ?? value._nanoseconds ?? 0,
+      };
+    }
+    if (typeof value.latitude === 'number' && typeof value.longitude === 'number'
+      && Object.keys(value).length <= 2) {
+      return { [TYPE_KEY]: 'geopoint', latitude: value.latitude, longitude: value.longitude };
+    }
+    if (typeof value.path === 'string' && value.firestore && value.id) {
+      return { [TYPE_KEY]: 'reference', path: value.path };
+    }
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = encodeValue(v);
+    return out;
+  }
+  return value;
+}
+
+/** Revive tagged values; also repairs legacy {_seconds,_nanoseconds} maps. */
+export function decodeValue(value, firestore) {
+  if (Array.isArray(value)) return value.map((v) => decodeValue(v, firestore));
+  if (value && typeof value === 'object') {
+    const type = value[TYPE_KEY];
+    if (type === 'timestamp') {
+      return new firestore.Timestamp(value.seconds, value.nanoseconds || 0);
+    }
+    if (type === 'geopoint') return new firestore.GeoPoint(value.latitude, value.longitude);
+    if (type === 'bytes') return Buffer.from(value.base64, 'base64');
+    if (type === 'reference') return firestore.doc(value.path);
+    const keys = Object.keys(value);
+    if (keys.length === 2 && Number.isInteger(value._seconds)
+      && Number.isInteger(value._nanoseconds)) {
+      return new firestore.Timestamp(value._seconds, value._nanoseconds);
+    }
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = decodeValue(v, firestore);
+    return out;
+  }
+  return value;
+}
 
 export function loadKey(env = process.env) {
   const raw = env.BACKUP_ENCRYPTION_KEY || '';
@@ -91,7 +150,7 @@ async function initDb() {
 async function exportCollection(db, collectionRef, includeSubcollections, out) {
   const snap = await collectionRef.get();
   for (const doc of snap.docs) {
-    out[doc.ref.path] = doc.data();
+    out[doc.ref.path] = encodeValue(doc.data());
     if (includeSubcollections) {
       for (const sub of await doc.ref.listCollections()) {
         await exportCollection(db, sub, true, out);
@@ -122,9 +181,21 @@ async function main(argv) {
     }
     const db = await initDb();
     if (!db) throw new Error('Firebase credentials not configured; cannot restore.');
+    const targetProject = process.env.FIREBASE_PROJECT_ID || null;
+    if (payload.projectId && targetProject && payload.projectId !== targetProject
+      && !args.has('--allow-project-mismatch')) {
+      throw new Error(`Backup project ${payload.projectId} does not match target ${targetProject}. `
+        + 'Re-run with --allow-project-mismatch only for a deliberate staging restore.');
+    }
+    const { default: admin } = await import('firebase-admin');
+    const firestoreTypes = {
+      Timestamp: admin.firestore.Timestamp,
+      GeoPoint: admin.firestore.GeoPoint,
+      doc: (p) => db.doc(p),
+    };
     let batch = db.batch(); let pending = 0; let written = 0;
     for (const path of paths) {
-      batch.set(db.doc(path), payload.documents[path], { merge: true });
+      batch.set(db.doc(path), decodeValue(payload.documents[path], firestoreTypes), { merge: true });
       pending += 1; written += 1;
       if (pending >= 400) { await batch.commit(); batch = db.batch(); pending = 0; }
     }

@@ -18,7 +18,8 @@
  * zip each staged folder yourself (or upload the folders) and follow
  * DEPLOY.md.
  */
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { backendFilter, verifyStagedBackend } from './cpanel-package-lib.mjs';
@@ -73,9 +74,28 @@ console.log('Backend verified: staged copy matches backend/ exactly.');
 
 const distDir = path.join(rootDir, 'dist');
 if (existsSync(path.join(distDir, 'index.html'))) {
+  // Refuse a stale frontend: dist older than the newest frontend source
+  // silently ships old UI with a new backend.
+  const newestSource = (dir) => readdirSync(dir, { withFileTypes: true }).reduce((max, e) => {
+    const full = path.join(dir, e.name);
+    return Math.max(max, e.isDirectory() ? newestSource(full) : statSync(full).mtimeMs);
+  }, 0);
+  const sourceMtime = Math.max(
+    newestSource(path.join(rootDir, 'src')),
+    statSync(path.join(rootDir, 'index.html')).mtimeMs,
+  );
+  if (statSync(path.join(distDir, 'index.html')).mtimeMs < sourceMtime) {
+    console.error('dist/ is older than src/: run `npm run build` before packaging.');
+    process.exit(1);
+  }
   const frontendDest = path.join(outDir, 'frontend');
   stage(distDir, frontendDest);
-  console.log(`Frontend staged: ${frontendDest}`);
+  let gitSha = 'unknown';
+  try { gitSha = execSync('git rev-parse HEAD', { cwd: rootDir }).toString().trim(); } catch { /* stamp only */ }
+  const buildInfo = JSON.stringify({ gitSha, packagedAt: new Date().toISOString() }, null, 2);
+  writeFileSync(path.join(frontendDest, 'BUILD-INFO.json'), buildInfo);
+  writeFileSync(path.join(backendDest, 'BUILD-INFO.json'), buildInfo);
+  console.log(`Frontend staged: ${frontendDest} (git ${gitSha.slice(0, 7)})`);
 } else {
   console.log('Frontend NOT staged: no dist/index.html — run `npm run build` first.');
 }

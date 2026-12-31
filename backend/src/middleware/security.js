@@ -33,7 +33,8 @@ const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, max: 300, standardHeaders: true, legacyHeaders: false,
   // Paystack webhooks are signature-verified and must never 429 on a burst
   // or shared NAT; the HMAC check is the gate there.
-  skip: (req) => /\/webhook$/.test(req.path || '') || req.path === '/api/webhooks/robase',
+  skip: (req) => /\/webhook$/.test(req.path || '') || req.path === '/api/webhooks/robase'
+    || req.path === '/health' || req.path === '/api/health',
   message: { success: false, status: 429, error: 'Too many requests, please try again later.', message: 'Too many requests, please try again later.', code: 'RATE_LIMIT_EXCEEDED' },
 });
 const userLimiter = (max, code, label) => rateLimit({

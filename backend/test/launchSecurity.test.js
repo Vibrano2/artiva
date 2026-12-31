@@ -250,6 +250,37 @@ test('backup crypto: AES-GCM round-trip, tamper and wrong key rejected', async (
   assert.throws(() => backup.decryptPayload(encrypted, Buffer.alloc(32, 9)));
 });
 
+test('backup types: Timestamp/GeoPoint/Bytes survive export-restore, legacy maps revive', async () => {
+  const backup = await import('../scripts/backup-firestore.mjs');
+  class FakeTimestamp {
+    constructor(seconds, nanoseconds) { this.seconds = seconds; this.nanoseconds = nanoseconds; }
+    toDate() { return new Date(this.seconds * 1000); }
+  }
+  class FakeGeoPoint {
+    constructor(latitude, longitude) { this.latitude = latitude; this.longitude = longitude; }
+  }
+  const types = { Timestamp: FakeTimestamp, GeoPoint: FakeGeoPoint, doc: (p) => ({ path: p }) };
+  const doc = {
+    createdAt: new FakeTimestamp(1767225600, 123),
+    place: new FakeGeoPoint(9.07, 7.49),
+    blob: Buffer.from('artiva'),
+    nested: { at: new FakeTimestamp(1767225601, 0) },
+    plain: { seconds: 5, note: 'not a timestamp' },
+  };
+  const encoded = JSON.parse(JSON.stringify(backup.encodeValue(doc)));
+  const restored = backup.decodeValue(encoded, types);
+  assert.ok(restored.createdAt instanceof FakeTimestamp);
+  assert.equal(restored.createdAt.seconds, 1767225600);
+  assert.equal(restored.createdAt.nanoseconds, 123);
+  assert.ok(restored.place instanceof FakeGeoPoint);
+  assert.equal(restored.blob.toString(), 'artiva');
+  assert.ok(restored.nested.at instanceof FakeTimestamp);
+  assert.deepEqual(restored.plain, { seconds: 5, note: 'not a timestamp' });
+  const legacy = backup.decodeValue({ at: { _seconds: 42, _nanoseconds: 7 } }, types);
+  assert.ok(legacy.at instanceof FakeTimestamp);
+  assert.equal(legacy.at.seconds, 42);
+});
+
 /* Items 21-23: consent defaults off, suppression hashed, unsubscribe token. */
 test('marketing consent: default off, gate, suppression, unsubscribe', async () => {
   seed();
