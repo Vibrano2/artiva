@@ -2,6 +2,28 @@ import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'path'
+import { rmSync } from 'node:fs'
+
+// Brand source variants kept in repo (owner decision) but never referenced
+// by the site: multi-MB embedded-raster SVGs must not ship in dist.
+const DEAD_PUBLIC_ASSETS = [
+  'logo/artiva-logo.svg',
+  'logo/artiva-logo-white.svg',
+  'logo/artiva-logo-mark.svg',
+  'logo/SVG',
+  'favicon/favicon.svg',
+]
+function pruneDeadPublicAssets() {
+  return {
+    name: 'prune-dead-public-assets',
+    apply: 'build',
+    closeBundle() {
+      for (const asset of DEAD_PUBLIC_ASSETS) {
+        rmSync(path.resolve('dist', asset), { recursive: true, force: true })
+      }
+    },
+  }
+}
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -30,6 +52,7 @@ export default defineConfig(({ mode }) => {
 
   return {
   plugins: [
+    pruneDeadPublicAssets(),
     react(),
     VitePWA({
       // Hand-rolled SW (src/sw.js) with injected precache manifest.

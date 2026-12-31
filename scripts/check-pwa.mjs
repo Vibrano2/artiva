@@ -4,7 +4,7 @@
  * Run: npm run test:pwa   (after a build, also validates dist output)
  */
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { isApiPath, isCacheablePublicApi, isStaticAssetPath } from '../src/pwa/cacheRules.js';
 
 const pub = (pathname, extra = {}) => isCacheablePublicApi({
@@ -79,6 +79,15 @@ if (existsSync('dist/manifest.webmanifest')) {
   assert.ok(sizes.includes('512x512:maskable'), 'maskable icon in manifest');
   assert.ok(existsSync('dist/sw.js'), 'dist sw.js built');
   assert.ok(existsSync('dist/offline.html'), 'dist offline.html built');
+  // P3: dead multi-MB brand SVGs stay in repo, never ship in dist;
+  // referenced logo.svg stays small (was 182KB embedded 512px raster).
+  for (const dead of [
+    'dist/logo/artiva-logo.svg', 'dist/logo/artiva-logo-white.svg',
+    'dist/logo/artiva-logo-mark.svg', 'dist/logo/SVG', 'dist/favicon/favicon.svg',
+  ]) {
+    assert.equal(existsSync(dead), false, `${dead} must not ship`);
+  }
+  assert.ok(statSync('dist/logo.svg').size < 64 * 1024, 'dist logo.svg under 64KB');
   console.log('PWA OK: cache rules, icons, manifest + dist output valid');
 } else {
   console.log('PWA OK: cache rules + icons valid (no dist build to validate)');
