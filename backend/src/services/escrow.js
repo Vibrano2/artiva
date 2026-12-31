@@ -341,6 +341,29 @@ const EscrowService = {
         : (walletAppliedKobo > 0 && promoDiscountKobo > 0 ? 'wallet_promo'
           : walletAppliedKobo > 0 ? 'wallet' : 'promo');
 
+      // Atomic terms claim: freeze artisan + price on the job before any
+      // payment exists. A concurrent select/cancel that committed first
+      // makes this 409; one that comes after sees escrow 'pending' and
+      // cannot reassign/reprice (cancel remains possible and then blocks
+      // confirmation into the stranded auto-refund path).
+      await fb.db.runTransaction(async (tx) => {
+        const freshSnap = await tx.get(jobRef);
+        if (!freshSnap.exists) throw new ApiError(404, 'Job not found', 'JOB_NOT_FOUND');
+        const fresh = freshSnap.data();
+        if (fresh.clientId !== clientUid || fresh.status !== 'matched'
+          || fresh.artisanId !== job.artisanId
+          || Math.round(jobValueOf(fresh) * 100) !== Math.round(jobValue * 100)
+          || !['unfunded', 'pending'].includes(fresh.escrowStatus || 'unfunded')) {
+          throw new ApiError(409, 'Job terms changed; re-select the artisan and start checkout again.', 'JOB_NOT_PAYABLE');
+        }
+        tx.update(jobRef, {
+          escrowStatus: 'pending', escrow_status: 'pending',
+          paymentInitializationReference: reference,
+          paymentTermsFrozen: { artisanId: job.artisanId, jobValueKobo: Math.round(jobValue * 100), reference },
+          updatedAt: now(),
+        });
+      });
+
       // Supersede earlier unpaid checkouts; release their holds/reservations
       // so only the newest reference can fund and funds are never trapped.
       const prior = await fb.db.collection('payments').where('jobId', '==', jobId).get();
@@ -384,7 +407,6 @@ const EscrowService = {
         proformaDisbursedTotal: 0, breakdown,
         createdAt: now(), updatedAt: now(),
       });
-      batch.update(jobRef, { escrowStatus: 'pending', escrow_status: 'pending', paymentInitializationReference: reference, updatedAt: now() });
       await batch.commit();
       for (const ref of supersededRefs) {
         await WalletService.releaseReservation(ref, 'superseded').catch(() => {});
@@ -394,10 +416,22 @@ const EscrowService = {
       const failCheckout = async (err) => {
         await WalletService.releaseReservation(reference, 'checkout_failed').catch(() => {});
         await PromoService.releaseHold(reference, 'checkout_failed').catch(() => {});
-        await Promise.all([
-          payRef.update({ status: 'failed', escrowStatus: 'failed', updatedAt: now() }),
-          jobRef.update({ escrowStatus: 'unfunded', escrow_status: 'unfunded', updatedAt: now() }),
-        ]).catch(() => {});
+        await payRef.update({ status: 'failed', escrowStatus: 'failed', updatedAt: now() }).catch(() => {});
+        // Unfreeze only our own claim: never stomp a newer checkout, a
+        // cancellation, or funded escrow that committed meanwhile.
+        await fb.db.runTransaction(async (tx) => {
+          const freshSnap = await tx.get(jobRef);
+          if (!freshSnap.exists) return;
+          const fresh = freshSnap.data();
+          if (fresh.paymentInitializationReference === reference
+            && (fresh.escrowStatus || 'unfunded') === 'pending'
+            && fresh.status !== 'cancelled') {
+            tx.update(jobRef, {
+              escrowStatus: 'unfunded', escrow_status: 'unfunded',
+              paymentInitializationReference: null, paymentTermsFrozen: null, updatedAt: now(),
+            });
+          }
+        }).catch(() => {});
         throw err;
       };
 
@@ -496,6 +530,17 @@ const EscrowService = {
       if (['completed', 'refunded', 'cancelled'].includes(job.status) ||
           [...HELD_STATES, 'RELEASED', 'REFUNDED'].includes(job.escrowStatus)) {
         throw new ApiError(409, 'Job escrow is already settled; payment cannot be applied.', 'JOB_NOT_PAYABLE');
+      }
+      // Frozen terms: the payment was initialized for one artisan at one
+      // price. If reassignment/repricing/cancel committed first (this
+      // transaction re-reads the job, so it sees that state), confirmation
+      // must not fund different terms; markPaymentPaid auto-refunds the
+      // stranded cash leg instead.
+      if (job.status !== 'matched'
+        || job.artisanId !== payment.artisanId
+        || Math.round(jobValueOf(job) * 100) !== Math.round(Number(payment.jobValue) * 100)
+        || !['unfunded', 'pending'].includes(job.escrowStatus || 'unfunded')) {
+        throw new ApiError(409, 'Job terms changed after checkout started; payment cannot be applied.', 'JOB_NOT_PAYABLE');
       }
       const promoClaim = await PromoService.loadClaimForTx(tx, payment);
       const walletReservation = funding.walletAppliedKobo > 0

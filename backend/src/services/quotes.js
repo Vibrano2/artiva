@@ -687,6 +687,10 @@ async function acceptQuote(jobId, quoteId, uid, body = {}) {
       throw new ApiError(409, 'A quote has already been accepted for this job.', 'QUOTE_ALREADY_ACCEPTED');
     }
     assertRoundOpen(freshJob);
+    if (['completed', 'refunded', 'cancelled'].includes(freshJob.status)
+      || (freshJob.escrowStatus || 'unfunded') !== 'unfunded') {
+      throw new ApiError(409, 'Payment has started for this job; quotes can no longer be accepted.', 'JOB_LOCKED');
+    }
     const freshQuoteSnap = await tx.get(quoteRef);
     if (!freshQuoteSnap.exists || freshQuoteSnap.data().status !== 'active') {
       throw new ApiError(409, 'This quote is no longer active.', 'QUOTE_NOT_ACTIVE');

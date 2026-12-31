@@ -164,9 +164,12 @@ async function applyInviteOnLogin(decoded) {
   return roles; // claims take effect on next token refresh; role reported now
 }
 
-/** Active stored roles for a uid (adminUsers doc), [] when none/revoked. */
+/** Active stored roles for a uid (adminUsers doc), [] when none/revoked.
+ * Env ADMIN_UID is the break-glass super admin. Token claims are never
+ * consulted: they can be stale after a revoke/demotion. */
 async function storedRoles(uid) {
   if (!uid) return [];
+  if (process.env.ADMIN_UID && uid === process.env.ADMIN_UID) return ['super_admin'];
   const snap = await fb.db.collection('adminUsers').doc(uid).get().catch(() => null);
   if (!snap?.exists || snap.data().status === 'revoked') return [];
   return normalizeRoles(snap.data().roles);

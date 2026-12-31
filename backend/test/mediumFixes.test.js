@@ -23,6 +23,7 @@ function seed() {
   fb._setForTests({ db, auth: makeFakeAuth(USERS), FieldValue: FakeFieldValue });
   PaystackService.resolveAccount = async () => ({ account_number: '0123456789', account_name: 'Name' });
   db.seed('users/client1', { uid: 'client1', role: 'client' });
+  db.seed('adminUsers/sup1', { uid: 'sup1', roles: ['support'], status: 'active' });
   db.seed('artisanProfiles/unverified1', { uid: 'unverified1', name: 'Un Verified', trade: 'Plumbers', isVerified: false, verified: false, verificationStatus: 'pending' });
   db.seed('privateArtisans/unverified1', { uid: 'unverified1', nin: '12345678901', phone: '+2348000000000' });
   db.seed('artisanProfiles/suspended1', { uid: 'suspended1', name: 'Sus Pended', trade: 'Plumbers', isVerified: true, verified: true, suspended: true, is_available: true });

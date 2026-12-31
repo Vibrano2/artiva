@@ -31,6 +31,11 @@ function seedBase() {
   sentMail = [];
   sleeps = [];
   Campaigns._setSleepForTests(async (ms) => { sleeps.push(ms); });
+  // adminUsers is the authority record; claims alone grant nothing.
+  for (const [uid, roles] of [['fin1', ['finance']], ['sup1', ['support']],
+    ['cat1', ['catalogue']], ['ana1', ['analytics']]]) {
+    db.seed(`adminUsers/${uid}`, { uid, roles, status: 'active' });
+  }
   const optedIn = { marketingConsent: { email: true, whatsapp: false, sms: false } };
   db.seed('users/client1', { uid: 'client1', role: 'client', email: 'ada@example.com', ...optedIn });
   db.seed('users/client2', { uid: 'client2', role: 'client', email: 'bola@example.com', ...optedIn });

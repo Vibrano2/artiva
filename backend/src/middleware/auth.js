@@ -1,7 +1,7 @@
 const fb = require('../config/firebase');
 const { ApiError } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
-const { isAnyAdmin, hasAdminRole, adminRoles } = require('../utils/adminRoles');
+const { isAnyAdmin, hasAdminRole, normalizeRoles } = require('../utils/adminRoles');
 
 async function verifyBearer(req, { checkRevoked = false } = {}) {
   const header = req.headers.authorization || '';
@@ -14,38 +14,63 @@ async function verifyBearer(req, { checkRevoked = false } = {}) {
 }
 
 /**
+ * Current admin authority comes from the server-side adminUsers record,
+ * never from token claims: claims can be stale for up to an hour after a
+ * revoke/demotion, and a legacy admin:true claim grants nothing. The only
+ * exception is env ADMIN_UID, the break-glass super admin. No adminUsers
+ * record means no admin authority, whatever the token says.
+ * Returns { roles, revoked }.
+ */
+async function currentAdminAuthority(uid) {
+  if (process.env.ADMIN_UID && uid === process.env.ADMIN_UID) {
+    return { roles: ['super_admin'], revoked: false };
+  }
+  const snap = await fb.db.collection('adminUsers').doc(uid).get().catch(() => null);
+  if (!snap?.exists) return { roles: [], revoked: false };
+  const data = snap.data();
+  if (data.status === 'revoked') return { roles: [], revoked: true };
+  return { roles: normalizeRoles(data.roles), revoked: false };
+}
+
+/** Overwrite any claim-derived admin fields with current stored truth. */
+async function applyAdminAuthority(req) {
+  const { roles, revoked } = await currentAdminAuthority(req.user.uid);
+  req.adminRoles = roles;
+  req.adminRevoked = revoked;
+  req.user = { ...req.user, admin: roles.length > 0, adminRoles: roles };
+  return { roles, revoked };
+}
+
+const hasAdminClaim = (user) => Boolean(user)
+  && (user.admin === true || user.adminRoles !== undefined
+    || (process.env.ADMIN_UID && user.uid === process.env.ADMIN_UID));
+
+/**
  * Server-side admin authority check, run on every admin route:
  * 1. checkRevoked token verification (revoked refresh = dead token).
- * 2. adminUsers doc, when present, is authoritative: revoked status or
- *    reduced roles apply immediately, whatever stale claims say.
- * Env ADMIN_UID remains the break-glass super admin.
+ * 2. adminUsers record is authoritative: revoked status or reduced
+ *    roles apply immediately, whatever stale claims say.
  */
 async function requireAdminAuthority(req) {
   req.user = await verifyBearer(req, { checkRevoked: true });
   req.auth = { uid: req.user.uid, token: req.user };
-  if (process.env.ADMIN_UID && req.user.uid === process.env.ADMIN_UID) {
-    req.adminRoles = ['super_admin'];
-    return;
+  const { revoked } = await applyAdminAuthority(req);
+  if (revoked) {
+    throw new ApiError(403, 'Your admin access has been revoked.', 'ADMIN_REVOKED');
   }
-  const snap = await fb.db.collection('adminUsers').doc(req.user.uid).get().catch(() => null);
-  if (snap?.exists) {
-    const data = snap.data();
-    if (data.status === 'revoked') {
-      throw new ApiError(403, 'Your admin access has been revoked.', 'ADMIN_REVOKED');
-    }
-    const { normalizeRoles } = require('../utils/adminRoles');
-    req.adminRoles = normalizeRoles(data.roles);
-    // Keep claim-derived checks (hasAdminRole) aligned with stored truth.
-    req.user = { ...req.user, admin: req.adminRoles.length > 0, adminRoles: req.adminRoles };
-    return;
-  }
-  req.adminRoles = adminRoles(req.user);
 }
 
 async function requireAuth(req, res, next) {
   try {
     req.user = await verifyBearer(req);
     req.auth = { uid: req.user.uid, token: req.user };
+    // Participant-bypass checks on ordinary routes (jobs, chat, disputes,
+    // payments...) read req.user admin fields, so a token carrying admin
+    // claims must be re-resolved against the current adminUsers record:
+    // a revoked/demoted admin keeps only their ordinary user access.
+    // Claim-less tokens skip the lookup; they carry no authority to strip
+    // (admin routes and profile resolution check the record themselves).
+    if (hasAdminClaim(req.user)) await applyAdminAuthority(req);
     next();
   } catch (err) {
     if (err instanceof ApiError) return next(err);
@@ -117,10 +142,14 @@ async function optionalAuth(req, res, next) {
     if ((req.headers.authorization || '').startsWith('Bearer ')) {
       req.user = await verifyBearer(req);
       req.auth = { uid: req.user.uid, token: req.user };
-      req.adminRoles = adminRoles(req.user);
+      req.adminRoles = [];
+      if (hasAdminClaim(req.user)) await applyAdminAuthority(req);
     }
   } catch { /* anonymous */ }
   next();
 }
 
-module.exports = { requireAuth, requireAdmin, requireRole, optionalAuth, verifyBearer };
+module.exports = {
+  requireAuth, requireAdmin, requireRole, optionalAuth, verifyBearer,
+  currentAdminAuthority, applyAdminAuthority,
+};

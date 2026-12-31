@@ -13,6 +13,8 @@ const Quotes = require('../services/quotes');
 const Catalogue = require('../services/catalogue');
 const Safety = require('../services/safety');
 const Organizations = require('../services/organizations');
+const { WalletService } = require('../services/wallet');
+const { PromoService } = require('../services/promos');
 const { sanitizeAttribution } = require('../utils/attribution');
 
 const now = () => fb.FieldValue.serverTimestamp();
@@ -239,8 +241,11 @@ router.post('/:id/select-artisan', requireAuth, asyncHandler(async (req, res) =>
   if (job.catalogueStatus === 'open') {
     throw new ApiError(409, 'This is a fixed-price catalogue booking awaiting an artisan accept. Wait for an accept, or cancel/convert it before matching.', 'CATALOGUE_OPEN');
   }
-  if (!['open', 'matched'].includes(job.status) || !['unfunded', 'pending'].includes(job.escrowStatus || 'unfunded')) {
-    throw new ApiError(409, 'Artisan cannot be changed after payment or once work has started.', 'JOB_LOCKED');
+  // Artisan + price freeze the moment checkout is initialized: a pending
+  // payment already carries frozen terms, so reassignment/repricing must
+  // wait for that checkout to fail, expire via re-initialization, or fund.
+  if (!['open', 'matched'].includes(job.status) || (job.escrowStatus || 'unfunded') !== 'unfunded') {
+    throw new ApiError(409, 'Artisan cannot be changed after payment has started or once work has started.', 'JOB_LOCKED');
   }
   let agreedPrice = null;
   const rawPrice = req.body.agreed_price ?? req.body.agreedPrice;
@@ -285,19 +290,31 @@ router.post('/:id/select-artisan', requireAuth, asyncHandler(async (req, res) =>
   }
 
   const matchId = matchIdFor(id, artisanId);
-  await Promise.all([
-    ref.update({
+  // Atomic claim: re-read the job inside the transaction so a concurrent
+  // checkout initialization, payment confirmation or cancel that commits
+  // first makes this selection 409 instead of overwriting frozen terms.
+  await fb.db.runTransaction(async (tx) => {
+    const freshSnap = await tx.get(ref);
+    if (!freshSnap.exists) throw new ApiError(404, 'Job not found', 'JOB_NOT_FOUND');
+    const fresh = freshSnap.data();
+    if (fresh.clientId !== req.user.uid) throw new ApiError(403, 'Only the client can select an artisan', 'PERMISSION_DENIED');
+    if (fresh.quoteStatus === 'open' || fresh.catalogueStatus === 'open'
+      || !['open', 'matched'].includes(fresh.status)
+      || (fresh.escrowStatus || 'unfunded') !== 'unfunded') {
+      throw new ApiError(409, 'Artisan cannot be changed after payment has started or once work has started.', 'JOB_LOCKED');
+    }
+    tx.update(ref, {
       artisanId, artisan_id: artisanId, status: 'matched',
       demoArtisan, demo_artisan: demoArtisan,
       budget: price, job_value: price, locked_job_value: price,
-      ...(job.orgId ? { budgetKobo: Math.round(price * 100) } : {}),
+      ...(fresh.orgId ? { budgetKobo: Math.round(price * 100) } : {}),
       updatedAt: now(),
-    }),
-    fb.db.collection('matches').doc(matchId).set({
+    });
+    tx.set(fb.db.collection('matches').doc(matchId), {
       matchId, jobId: id, clientId: req.user.uid, artisanId, status: 'accepted', demoArtisan, is_demo: demoArtisan,
       score: null, createdAt: now(), updatedAt: now(),
-    }, { merge: true }),
-  ]);
+    }, { merge: true });
+  });
   await Organizations.markApprovalConsumed(orgContext, id);
   await notify(artisanId, {
     type: 'job_assigned',
@@ -683,10 +700,50 @@ router.post('/:id/cancel', requireAuth, asyncHandler(async (req, res) => {
       { escrow_status: escrow },
     );
   }
-  await ref.update({
-    status: 'cancelled', cancelReason: String(req.body?.reason || 'cancelled_by_participant').slice(0, 200),
-    cancelledBy: req.user.uid, noResponseDeadline: fb.FieldValue.delete(), updatedAt: now(),
+  // Atomic cancel: re-read inside the transaction so cancel and payment
+  // confirmation are mutually exclusive on the job document. Whichever
+  // commits first wins: a funded job 409s here (refund/dispute flow), a
+  // cancelled job makes confirmation fail into the stranded-payment
+  // auto-refund path. Never a paid cancelled job with held escrow.
+  let cancelledJob = job;
+  await fb.db.runTransaction(async (tx) => {
+    const freshSnap = await tx.get(ref);
+    if (!freshSnap.exists) throw new ApiError(404, 'Job not found', 'JOB_NOT_FOUND');
+    const fresh = freshSnap.data();
+    cancelledJob = fresh;
+    assertParticipant(fresh, req.user);
+    if (fresh.status === 'cancelled') return; // idempotent
+    if (['completed', 'refunded'].includes(fresh.status)) {
+      throw new ApiError(409, `Job is ${fresh.status}; it cannot be cancelled.`, 'JOB_CLOSED');
+    }
+    if (fresh.openDisputeId) throw new ApiError(409, 'This job is frozen by an open dispute.', 'DISPUTE_FROZEN');
+    const freshEscrow = fresh.escrowStatus || 'unfunded';
+    if (!['unfunded', 'pending'].includes(freshEscrow)) {
+      throw new ApiError(
+        409,
+        'Payment is already held in escrow for this job. Cancellation now follows the refund/dispute process, contact support or open a dispute.',
+        'CANCEL_REQUIRES_REFUND_FLOW',
+        { escrow_status: freshEscrow },
+      );
+    }
+    tx.update(ref, {
+      status: 'cancelled', cancelReason: String(req.body?.reason || 'cancelled_by_participant').slice(0, 200),
+      cancelledBy: req.user.uid, noResponseDeadline: fb.FieldValue.delete(), updatedAt: now(),
+    });
   });
+  // A pending checkout for the cancelled job can never fund now: supersede
+  // it and release its wallet/promo holds. If the client had in fact paid
+  // Paystack, the webhook/verify path sees a superseded checkout on a
+  // cancelled job and auto-refunds via stranded reconciliation.
+  if ((cancelledJob.escrowStatus || 'unfunded') === 'pending') {
+    const pending = await fb.db.collection('payments').where('jobId', '==', id).get().catch(() => ({ docs: [] }));
+    for (const doc of pending.docs) {
+      if (doc.data().status !== 'pending') continue;
+      await doc.ref.update({ status: 'superseded', escrowStatus: 'superseded', updatedAt: now() }).catch(() => {});
+      await WalletService.releaseReservation(doc.id, 'job_cancelled').catch(() => {});
+      await PromoService.releaseHold(doc.id, 'job_cancelled').catch(() => {});
+    }
+  }
   // Cancelling a quote-round job closes the round: active quotes declined,
   // invitations closed, invited artisans notified in-app.
   if (['open', 'expired'].includes(job.quoteStatus)) {

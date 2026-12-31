@@ -28,6 +28,11 @@ function seed() {
   fb._setForTests({ db, auth, FieldValue: FakeFieldValue });
   db.seed('users/client1', { uid: 'client1', role: 'client' });
   db.seed('users/new1', { uid: 'new1', role: 'client', email: 'newbie@example.com' });
+  // adminUsers is the authority record; claims alone grant nothing.
+  for (const [uid, roles] of [['sup1', ['support']], ['dis1', ['disputes']], ['fin1', ['finance']],
+    ['cat1', ['catalogue']], ['aca1', ['academy']], ['ana1', ['analytics']]]) {
+    db.seed(`adminUsers/${uid}`, { uid, roles, status: 'active' });
+  }
 }
 before(async () => {
   seed();
@@ -148,14 +153,24 @@ test('guards: self, env super, last super, invalid roles, non-super manager', as
   assert.equal((await call('DELETE', '/api/admin/admins/super1', 'tok-legacy')).status, 403); // env super
   assert.equal((await call('POST', '/api/admin/admins', 'tok-super', { uid: 'client1', roles: ['root'] })).status, 400);
   assert.equal((await call('POST', '/api/admin/admins', 'tok-super', { roles: ['support'] })).status, 400);
-  // last super: no env super in this scenario
+  // Last super: authority is record-based, so a route actor who is super
+  // via record always leaves one super behind. Exercise the guard at the
+  // service layer with legacy1 as the sole super record and no env super.
   const saved = process.env.ADMIN_UID; delete process.env.ADMIN_UID;
   try {
+    const AdminUsers = require('../src/services/adminUsers');
     db.seed('adminUsers/legacy1', { uid: 'legacy1', roles: ['super_admin'], status: 'active' });
+    await assert.rejects(
+      AdminUsers.revokeAdmin({ uid: 'actor1' }, 'legacy1'),
+      (err) => err.code === 'LAST_SUPER_ADMIN',
+    );
+    await assert.rejects(
+      AdminUsers.assignRoles({ uid: 'actor1' }, { uid: 'legacy1', roles: ['support'] }),
+      (err) => err.code === 'LAST_SUPER_ADMIN',
+    );
+    // Claim-only actor (no record, no env) cannot reach admin routes at all.
     const r = await call('DELETE', '/api/admin/admins/legacy1', 'tok-super');
-    assert.equal(r.status, 403); assert.equal(r.json.code, 'LAST_SUPER_ADMIN');
-    const d = await call('PATCH', '/api/admin/admins/legacy1', 'tok-super', { roles: ['support'] });
-    assert.equal(d.status, 403);
+    assert.equal(r.status, 403); assert.equal(r.json.code, 'ADMIN_ROLE_REQUIRED');
   } finally { process.env.ADMIN_UID = saved; }
 });
 

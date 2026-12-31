@@ -5,7 +5,6 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 const { otpLimiter, authLimiter } = require('../middleware/security');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
-const { isAnyAdmin, adminRoles } = require('../utils/helpers');
 const AdminUsers = require('../services/adminUsers');
 const ReferralsService = require('../services/referrals');
 const LanguageService = require('../services/language');
@@ -32,13 +31,11 @@ const now = () => fb.FieldValue.serverTimestamp();
 const VALID_ROLES = ['client', 'artisan', 'admin'];
 
 /** Role is derived server-side only, never from the request body.
- * Claims are primary; the adminUsers doc is the fallback for a token
- * minted before the claim was granted (invite acceptance revokes
- * refresh tokens, so a restored session can carry a claim-less token
- * while adminUsers already says super_admin). */
+ * The adminUsers record is authoritative: token claims can be stale
+ * after a revoke/demotion (and legacy admin:true grants nothing), while
+ * a claim-less token minted before an invite grant still resolves from
+ * the record. Env ADMIN_UID remains break-glass super admin. */
 async function resolveAdminRoles(decoded) {
-  const fromClaims = adminRoles(decoded);
-  if (fromClaims.length) return fromClaims;
   return AdminUsers.storedRoles(decoded.uid).catch(() => []);
 }
 
@@ -286,7 +283,12 @@ router.post('/bootstrap-admin', authLimiter, requireAuth, asyncHandler(async (re
   if (req.user.uid !== process.env.ADMIN_UID) throw new ApiError(403, 'Your UID does not match the configured ADMIN_UID');
   const existing = await fb.auth.getUser(req.user.uid);
   await fb.auth.setCustomUserClaims(req.user.uid, { ...(existing.customClaims || {}), admin: true, adminRoles: ['super_admin'] });
-  await fb.db.collection('users').doc(req.user.uid).set({ role: 'admin', isAdmin: true, updatedAt: now() }, { merge: true });
+  // adminUsers is the authority record every route checks; keep it in sync.
+  await fb.db.collection('adminUsers').doc(req.user.uid).set({
+    uid: req.user.uid, email: existing.email || req.user.email || null,
+    roles: ['super_admin'], status: 'active', updatedAt: now(),
+  }, { merge: true });
+  await fb.db.collection('users').doc(req.user.uid).set({ role: 'admin', isAdmin: true, adminRoles: ['super_admin'], updatedAt: now() }, { merge: true });
   Logger.info(`Admin custom claim granted to UID: ${req.user.uid}`);
   return res.json({ success: true, message: 'Admin claim set. Please refresh token or re-login.' });
 }));

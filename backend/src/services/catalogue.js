@@ -1068,6 +1068,10 @@ async function acceptBooking(jobId, uid, nowDate = new Date(), { demoAutoAccept 
     const freshSnap = await tx.get(jobRef);
     const fresh = freshSnap.data();
     assertCatalogueOpen(fresh, nowDate); // concurrent winner -> CATALOGUE_FILLED
+    if (['completed', 'refunded', 'cancelled'].includes(fresh.status)
+      || (fresh.escrowStatus || 'unfunded') !== 'unfunded') {
+      throw new ApiError(409, 'This booking is no longer open for acceptance.', 'CATALOGUE_NOT_OPEN');
+    }
     if (fresh.artisanId) {
       throw new ApiError(409, 'Another artisan already accepted this booking.', 'CATALOGUE_FILLED');
     }
