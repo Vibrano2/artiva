@@ -1,62 +1,126 @@
-import React,{useEffect,useState} from 'react';
-import {View,Text,Image,Pressable,Alert,ScrollView} from 'react-native';
+import React,{useEffect,useRef,useState} from 'react';
+import {View,Text,Image,Pressable,ScrollView,TextInput} from 'react-native';
 import {useRouter,useLocalSearchParams} from 'expo-router';
-import {Linking} from 'react-native';
+import {Ionicons} from '@expo/vector-icons';
 import {C} from '../src/lib/theme';
-import {Btn,Field,s,Chips} from '../src/components/ui';
+import {Btn,Field,s} from '../src/components/ui';
 import {useAuth} from '../src/lib/auth';
 import {api} from '../src/lib/api';
-import {googleConfigured,useGoogleSignIn} from '../src/lib/google';
+import {normalizePhoneNG,otpRetryMessage} from '../src/lib/rules';
 import {t} from '../src/lib/i18n';
-// Only mounted when googleConfigured: the expo-auth-session Google hook
-// throws without a platform client ID, so it must never mount unconfigured.
-function GoogleButton({busy,setBusy,setErr,onDone}:{busy:boolean;setBusy:(b:boolean)=>void;setErr:(e:string)=>void;onDone:()=>void}){
-  const A=useAuth();
-  const {ready,promptAsync}=useGoogleSignIn({
-    onIdToken:async(idToken)=>{ try{ await A.signInWithGoogleIdToken(idToken); onDone(); }
-      catch(e:any){ setBusy(false); setErr(e?.code==='auth/account-exists-with-different-credential'?t('This email already has an account with a different sign-in method. Log in with email instead.'):(e?.message||t('Google sign-in failed. Please try again.'))); } },
-    onError:(m)=>{ setBusy(false); setErr(m); },
-    onCancel:()=>setBusy(false),
-  });
-  return <Btn ghost disabled={busy||!ready} title={busy?'Connecting to Google...':'Continue with Google'} onPress={()=>{ setErr(''); setBusy(true); promptAsync().catch((e:any)=>{ setBusy(false); setErr(e?.message||t('Google sign-in failed. Please try again.')); }); }}/>;
-}
+
+// Phone-only public sign-in (owner rule). No email, Google or Apple here:
+// admin and superadmin sign in with email on their separate web hosts.
 export default function Auth(){
   const router=useRouter(); const p=useLocalSearchParams<any>();
-  const [mode,setMode]=useState(p.mode==='signup'||p.mode==='artisan'?'Sign up':'Log in');
-  const [method,setMethod]=useState(p.mode==='phone'?'Phone':'Email');
-  const [name,setName]=useState(''); const [email,setEmail]=useState(''); const [pass,setPass]=useState('');
-  const [phone,setPhone]=useState(''); const [code,setCode]=useState(''); const [sent,setSent]=useState(false);
-  const [phoneOn,setPhoneOn]=useState<boolean|null>(null); const [busy,setBusy]=useState(false); const [err,setErr]=useState(''); const [googleBusy,setGoogleBusy]=useState(false);
+  const artisanIntent=p.mode==='artisan';
+  const [name,setName]=useState('');
+  const [phone,setPhone]=useState('');
+  const [digits,setDigits]=useState<string[]>(['','','','','','']);
+  const [sent,setSent]=useState(false);
+  const [phoneOn,setPhoneOn]=useState<boolean|null>(null);
+  const [busy,setBusy]=useState(false);
+  const [err,setErr]=useState('');
+  const [notice,setNotice]=useState('');
+  const boxes=useRef<any[]>([]);
   const A=useAuth();
-  useEffect(()=>{ api('/api/auth/phone/status',{auth:false}).then(d=>setPhoneOn(!!d.enabled)).catch(()=>setPhoneOn(false)); },[]);
-  const go=async(fn:()=>Promise<any>)=>{ setBusy(true); setErr(''); try{ await fn(); router.replace('/(tabs)'); }catch(e:any){ setErr(e.message||t('Something went wrong')); } setBusy(false); };
+
+  useEffect(()=>{ api('/api/auth/phone/status',{auth:false})
+    .then(d=>setPhoneOn(!!(d?.enabled??d?.data?.enabled)))
+    .catch(()=>setPhoneOn(null)); },[]);
+
+  const normalized=normalizePhoneNG(phone);
+  const code=digits.join('');
+
+  const fail=(e:any)=>{
+    if(e?.status===429||e?.code==='OTP_PHONE_RATE_LIMIT'||e?.code==='OTP_COOLDOWN'){
+      setErr(t(otpRetryMessage(e?.retryAfter)));
+    } else setErr(e?.message||t('Something went wrong'));
+  };
+
+  const send=async()=>{
+    if(!normalized){ setErr(t('Enter a valid Nigerian phone number, for example 0803 123 4567.')); return; }
+    setBusy(true); setErr(''); setNotice('');
+    try{
+      await api('/api/auth/phone/send-otp',{method:'POST',auth:false,body:{phone:normalized}});
+      setSent(true); setDigits(['','','','','','']);
+      setNotice(t('Code sent by SMS. Enter the 6-digit code below.'));
+      setTimeout(()=>boxes.current[0]?.focus(),50);
+    }catch(e:any){ fail(e); }
+    setBusy(false);
+  };
+
+  const verify=async()=>{
+    if(!normalized||code.length!==6) return;
+    setBusy(true); setErr('');
+    try{
+      const d=await api('/api/auth/phone/verify-otp',{method:'POST',auth:false,body:{phone:normalized,code}});
+      const token=d?.customToken||d?.data?.customToken;
+      if(!token) throw new Error(t('Sign-in could not be completed. Please request a new code.'));
+      await A.customToken(token);
+      // Save the name on first sign-up; never downgrades an artisan/admin.
+      const clean=name.trim();
+      if(clean){
+        const [first,...rest]=clean.split(/\s+/);
+        try{ await api('/api/auth/register/client',{method:'POST',body:{first_name:first,last_name:rest.join(' ')}}); }catch{}
+      }
+      await A.refresh();
+      router.replace(artisanIntent?'/artisan-register':'/(tabs)');
+    }catch(e:any){ fail(e); }
+    setBusy(false);
+  };
+
+  const setDigit=(i:number,v:string)=>{
+    const clean=v.replace(/\D/g,'');
+    if(clean.length>1){ // paste of the full code
+      const next=clean.slice(0,6).split('');
+      while(next.length<6) next.push('');
+      setDigits(next);
+      boxes.current[Math.min(5,clean.length)]?.focus();
+      return;
+    }
+    const next=[...digits]; next[i]=clean; setDigits(next);
+    if(clean&&i<5) boxes.current[i+1]?.focus();
+  };
+
   return <ScrollView style={s.screen} contentContainerStyle={[s.pad,{paddingTop:48}]}>
     <Image source={require('../assets/logo-light.png')} style={{width:150,height:110,alignSelf:'center'}} resizeMode="contain"/>
-    <Text style={[s.h1,{textAlign:'center'}]}>{t(mode==='Sign up'?'Create Account':'Welcome Back')}</Text>
+    <Text style={[s.h1,{textAlign:'center'}]}>{t(artisanIntent?'Join as an artisan':'Welcome to Artiva')}</Text>
     <Text style={[s.sub,{textAlign:'center'}]}>{t('verified, fast protected')}</Text>
-    {p.mode==='artisan'?<View style={s.badge}><Text style={{color:C.amber,fontWeight:'600'}}>{t('Artisan registration needs a verified phone number. It opens when SMS is switched on.')}</Text></View>:null}
-    <Chips options={['Log in','Sign up']} value={mode} onChange={setMode}/>
-    <Chips options={['Email','Phone']} value={method} onChange={setMethod}/>
+    <View style={[s.card,{backgroundColor:C.tealSoft,borderColor:C.teal}]}>
+      <View style={s.row}><Ionicons name="phone-portrait-outline" size={20} color={C.tealDark}/>
+      <Text style={{fontWeight:'700',color:C.tealDark,flex:1}}>{t('Sign in with your phone number')}</Text></View>
+      <Text style={s.sub}>{t('We text you a 6-digit code. No password needed. Limit: 3 codes per number per hour.')}</Text>
+    </View>
     {err?<Text style={{color:C.danger}}>{err}</Text>:null}
-    {method==='Email'?<View style={{gap:12}}>
-      {mode==='Sign up'?<Field label="Full name" value={name} onChangeText={setName} placeholder="Your name"/>:null}
-      <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="you@example.com"/>
-      <Field label="Password" value={pass} onChangeText={setPass} secureTextEntry placeholder="Password"/>
-      <Btn disabled={busy} title={busy?'Please wait...':mode} onPress={()=>go(()=>mode==='Sign up'?A.signUp(name,email,pass):A.signIn(email,pass))}/>
-      <Pressable onPress={async()=>{ if(!email)return setErr(t('Enter your email first')); try{await A.reset(email);Alert.alert(t('Check your email'),t('Password reset link sent if the account exists.'));}catch(e:any){setErr(e.message);} }}><Text style={{color:C.teal,textAlign:'center',fontWeight:'600'}}>{t('Forgot password?')}</Text></Pressable>
-      {googleConfigured
-        ?<GoogleButton busy={googleBusy} setBusy={setGoogleBusy} setErr={setErr} onDone={()=>router.replace('/(tabs)')}/>
-        :<><Btn ghost disabled title="Continue with Google (setup needed)"/>
-          <Text style={[s.sub,{textAlign:'center',fontSize:12}]}>{t('Native Google sign-in is not configured in this build yet. Email works fully in the app, or use Google on the web:')}</Text>
-          <Pressable onPress={()=>Linking.openURL('https://myartiva.app/login')}><Text style={{color:C.teal,textAlign:'center',fontWeight:'600'}}>{t('Google sign-in on myartiva.app')}</Text></Pressable></>}
-    </View>:<View style={{gap:12}}>
-      {phoneOn===false?<View style={s.card}><Text style={s.h2}>{t('Phone sign-in coming soon')}</Text><Text style={s.sub}>{t('SMS verification is not switched on yet. Use email for now.')}</Text></View>:<>
-      <Field label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+234..."/>
-      {!sent?<Btn disabled={busy} title="Send code" onPress={()=>go(async()=>{ await api('/api/auth/phone/send-otp',{method:'POST',auth:false,body:{phone}}); setSent(true); throw new Error(t('Code sent. Enter it below.')); })}/>
-      :<><Field label="6-digit code" value={code} onChangeText={setCode} keyboardType="number-pad" placeholder="000000"/>
-      <Btn disabled={busy} title="Verify" onPress={()=>go(async()=>{ const d=await api('/api/auth/phone/verify-otp',{method:'POST',auth:false,body:{phone,code}}); if(d.customToken) await A.customToken(d.customToken); })}/></>}
-      </>}
-    </View>}
+    {notice?<Text style={{color:C.green,fontWeight:'600'}}>{notice}</Text>:null}
+    {phoneOn===false?<View style={s.card}>
+      <Text style={s.h2}>{t('Phone sign-in is unavailable right now')}</Text>
+      <Text style={s.sub}>{t('SMS verification is temporarily off. Please try again later, or browse as guest.')}</Text>
+    </View>:<>
+      {!sent?<View style={{gap:12}}>
+        <Field label="Full name (optional)" value={name} onChangeText={setName} placeholder="Your name" autoCapitalize="words"/>
+        <Field label="Phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="+234 803 123 4567"/>
+        <Btn disabled={busy||!phone.trim()} title={busy?'Sending code...':'Send code'} onPress={send}/>
+      </View>:<View style={{gap:12}}>
+        <Text style={s.label}>{t('Verify phone')}</Text>
+        <Text style={s.sub}>{t('Enter the 6-digit code sent to')} {normalized}</Text>
+        <View style={{flexDirection:'row',gap:8,justifyContent:'space-between'}}>
+          {digits.map((d,i)=><TextInput key={i} ref={(r:any)=>{boxes.current[i]=r;}} value={d}
+            onChangeText={(v:string)=>setDigit(i,v)}
+            onKeyPress={(e:any)=>{ if(e.nativeEvent.key==='Backspace'&&!digits[i]&&i>0) boxes.current[i-1]?.focus(); }}
+            keyboardType="number-pad" maxLength={6} textContentType="oneTimeCode" autoComplete="sms-otp"
+            style={{flex:1,height:56,borderWidth:1.5,borderColor:d?C.teal:C.line,borderRadius:12,textAlign:'center',fontSize:22,fontWeight:'800',color:C.ink,backgroundColor:'#fff'}}/>)}
+        </View>
+        <Btn disabled={busy||code.length!==6} title={busy?'Verifying...':'Verify'} onPress={verify}/>
+        <Pressable disabled={busy} onPress={send}><Text style={{color:C.teal,textAlign:'center',fontWeight:'700'}}>{t('Resend code')}</Text></Pressable>
+        <Pressable disabled={busy} onPress={()=>{setSent(false);setErr('');setNotice('');}}><Text style={{color:C.muted,textAlign:'center'}}>{t('Use a different number')}</Text></Pressable>
+      </View>}
+    </>}
+    <View style={[s.row,{justifyContent:'center',gap:16}]}>
+      <View style={s.row}><Ionicons name="shield-checkmark-outline" size={16} color={C.teal}/><Text style={s.sub}>{t('Secure Payments')}</Text></View>
+      <View style={s.row}><Ionicons name="lock-closed-outline" size={16} color={C.teal}/><Text style={s.sub}>{t('Data Protected')}</Text></View>
+    </View>
     <Pressable onPress={()=>router.replace('/(tabs)')}><Text style={{color:C.muted,textAlign:'center'}}>{t('Browse as guest')}</Text></Pressable>
   </ScrollView>;
 }

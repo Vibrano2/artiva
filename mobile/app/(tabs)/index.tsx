@@ -21,7 +21,7 @@ export default function Home(){
     <Pressable onPress={()=>router.push('/(tabs)/search')} style={[s.input,s.row]}><Ionicons name="search-outline" size={18} color={C.muted}/><Text style={{color:C.muted}}>{t('Search for a service...')}</Text></Pressable>
     <View style={{backgroundColor:C.dark,borderRadius:18,padding:18,gap:8}}>
       <Text style={{color:'#fff',fontSize:19,fontWeight:'800'}}>{t('Fast Matching')}</Text>
-      <Text style={{color:'#CBD5E1'}}>{t('Post a job, get sealed quotes from verified artisans, pay into escrow.')}</Text>
+      <Text style={{color:'#CBD5E1'}}>{t('Post a job, get sealed quotes from artisans, pay into escrow. Demo artisans are labelled DEMO.')}</Text>
       <Pressable onPress={()=>router.push('/(tabs)/post')} style={{backgroundColor:C.gold,borderRadius:10,paddingVertical:10,alignItems:'center'}}><Text style={{fontWeight:'800',color:C.ink}}>{t('Post a job')}</Text></Pressable>
     </View>
     {user?<Pressable onPress={()=>router.push('/wallet')} style={{backgroundColor:C.dark,borderRadius:20,padding:18,gap:4,borderLeftWidth:6,borderLeftColor:C.gold}}>
@@ -36,7 +36,7 @@ export default function Home(){
       </Pressable>)}</View>
     <Text style={s.h2}>{t('Recommended Artisans')}</Text>
     <Async state={st}>{list.length?list.map((a:any,i:number)=><ItemCard key={a.uid||a.id||i} item={a} onPress={()=>router.push({pathname:'/artisan',params:{id:a.uid||a.id}})}/>)
-      :<Empty title="No artisans yet" sub="Verified artisans will appear here as they join."/>}</Async>
+      :<Empty title="No artisans yet" sub="Artisans will appear here as they join. Demo listings are labelled DEMO."/>}</Async>
     <MenuRow icon="pricetags-outline" title="Fixed-price services" sub="Catalogue with upfront prices" onPress={()=>router.push('/catalogue')}/>
     <MenuRow icon="shield-checkmark-outline" title="Guarantee" sub="How Artiva protects your job" onPress={()=>router.push('/guarantee')}/>
     <MenuRow icon="help-circle-outline" title="Help centre" onPress={()=>router.push('/help')}/>

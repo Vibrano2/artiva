@@ -54,6 +54,10 @@ export default function Wallet(){
     </View>
     <View style={[s.card,{gap:10}]}>
       <Text style={s.h2}>{t('Withdraw')}</Text>
+      <View style={{backgroundColor:'#FEF3C7',borderRadius:12,padding:12}}>
+        <Text style={{color:'#92400E',fontWeight:'700'}}>{t('Payouts are currently paused')}</Text>
+        <Text style={{color:'#92400E'}}>{t('Bank payouts cannot be sent yet while our payment account is being upgraded. You can still request a withdrawal and it will stay pending, but no money will reach your bank until payouts resume. Your balance stays safe in your wallet.')}</Text>
+      </View>
       <Text style={s.sub}>{t('Refund, referral and guarantee credit can be withdrawn after admin approval. Promo credit is spend-only.')}</Text>
       {bank?.bank_verified?<>
         <Text style={{fontWeight:'700',color:C.ink}}>{bank.account_name||''}{bank.bank_name?` · ${bank.bank_name}`:''} ••••{bank.account_number_last4}</Text>

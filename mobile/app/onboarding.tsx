@@ -7,8 +7,8 @@ import {C} from '../src/lib/theme';
 import {Btn,s} from '../src/components/ui';
 import {t} from '../src/lib/i18n';
 const SLIDES=[
- {title:'Find trusted artisans.',sub:'Get quality work done.',body:'Connect with verified tradespeople near you.'},
- {title:'Seamless Work, Secure Payments',sub:'Verified Artisans · Fair Pricing · Secure Payments',body:'Agree on the job, pay securely through Artiva escrow, release when done.'},
+ {title:'Find trusted artisans.',sub:'Get quality work done.',body:'Connect with tradespeople near you. Demo listings are labelled DEMO.'},
+ {title:'Seamless Work, Secure Payments',sub:'Fair Pricing · Secure Payments · Escrow Protection',body:'Agree on the job, pay securely through Artiva escrow, release when done.'},
  {title:'Ready to get started?',sub:'Choose an option below to continue.',body:'Your satisfaction and safety are our top priority.'},
 ];
 export default function Onboarding(){

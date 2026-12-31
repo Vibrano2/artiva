@@ -2,7 +2,7 @@ import React,{useState} from 'react';
 import {View,Text,Alert} from 'react-native';
 import {useRouter,useLocalSearchParams,Stack} from 'expo-router';
 import {C,asList,pick,naira} from '../src/lib/theme';
-import {s,Page,Async,Empty,Btn,Field,useApi,ItemCard} from '../src/components/ui';
+import {s,Page,Async,Empty,Btn,Field,useApi,ItemCard,DemoBadge} from '../src/components/ui';
 import {api,enc} from '../src/lib/api';
 import {t} from '../src/lib/i18n';
 const STEPS=['Booked','Artisan En Route','Arrived','Work Started','Completed'];
@@ -25,9 +25,9 @@ export default function Job(){
       <View style={s.row}><View style={{flex:1}}><Btn ghost title="Chat" onPress={()=>router.push({pathname:'/chat',params:{jobId:id}})}/></View>
       <View style={{flex:1}}><Btn ghost title="Pay securely" onPress={()=>router.push({pathname:'/payment',params:{jobId:id,amount:j.budget||j.amount||''}})}/></View></View>
       <Text style={s.h2}>{t('Received Quotes')}</Text>
-      {qs.length?qs.map((q:any,i:number)=><View key={q.id||i} style={s.card}><Text style={{fontWeight:'700'}}>{String(pick(q,['artisanName','name'],t('Artisan')))} · {naira(q.amount||q.price)}</Text>
+      {qs.length?qs.map((q:any,i:number)=><View key={q.id||i} style={s.card}><View style={s.row}><Text style={{fontWeight:'700'}}>{String(pick(q.artisan||q,['artisanName','name'],t('Artisan')))} · {naira((q.price_kobo??((q.amount||q.price||0)*100)))}</Text><DemoBadge item={q.artisan||q}/></View>
         <Text style={s.sub}>{String(pick(q,['message','description'],''))}</Text>
-        <Btn title="Accept Quote" onPress={()=>act(`/api/jobs/${enc(id)}/select-artisan`,{quoteId:q.id,artisanId:q.artisanId})}/></View>)
+        <Btn title="Accept Quote" onPress={()=>act(`/api/jobs/${enc(id)}/quotes/${enc(q.id)}/accept`,{})}/></View>)
         :<Empty title="No quotes yet" sub="Sealed quotes from artisans will appear here."/>}
       <Text style={s.h2}>{t('Review this job')}</Text>
       <Field label="Rating (1-5)" value={rating} onChangeText={setRating} keyboardType="numeric"/>

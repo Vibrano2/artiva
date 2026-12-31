@@ -18,7 +18,8 @@ cd android && ./gradlew assembleDebug
 Debug-signed test builds only. Play release needs the owner keystore,
 real assetlinks fingerprint in `public/.well-known/assetlinks.json`
 (package `app.myartiva.mobile`, placeholder until Play keystore),
-native Google sign-in config and an
-Expo push-token endpoint on the backend.
+an Expo push-token endpoint on the backend. Public sign-in is phone OTP
+only; admin and superadmin use email on their separate web hosts and
+there are no admin screens in this app.
 
 See `SCREEN_MAP.md` for the full feature/screen mapping and honest limits.

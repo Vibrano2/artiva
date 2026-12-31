@@ -1,49 +1,58 @@
-# Artiva Mobile — screen / feature map
+# Artiva Mobile: screen / feature map
 
 Real React Native (Expo) app, package `app.myartiva.mobile`, wired to
 https://api.myartiva.app + Firebase Auth. No mock data: every list is a live
 API/Firestore read with honest empty states.
 
+Owner rules in the app: phone-only public sign-in (email/Google/Apple are
+not in the public app; admin and superadmin use email on their separate
+web hosts), no admin screens in the public app, DEMO listings carry a DEMO
+badge and are never shown as verified, brand yellow #F5B700, no gradients,
+no em dashes in copy.
+
 | Area | Screen(s) | Backend |
 |---|---|---|
-| Animated splash | `app/index.tsx` | — |
+| Animated splash | `app/index.tsx` | none |
 | Onboarding (3) | `app/onboarding.tsx` | AsyncStorage once-flag |
-| Auth email/password, verify, reset | `app/auth.tsx` | Firebase + `/api/auth/register/client`, `/api/auth/login` |
-| Phone OTP (gated) | `app/auth.tsx` | `/api/auth/phone/status|send-otp|verify-otp` |
-| Google sign-in | partial: secure web sign-in | native config pending |
-| Home dashboard, categories, recommended | `app/(tabs)/index.tsx` | `/api/artisans` |
-| Search, filters, sort, results | `app/(tabs)/search.tsx` | `/api/artisans?trade&search&sort` |
+| Phone-only sign-in + 6-box verify | `app/auth.tsx` | `/api/auth/phone/status`, `send-otp`, `verify-otp` (Robase; max 3 codes/phone/60 min, 429 retry_after shown) |
+| Home dashboard, categories, recommended (DEMO badges) | `app/(tabs)/index.tsx` | `/api/artisans` |
+| Search, filters, sort, results (DEMO badges) | `app/(tabs)/search.tsx` | `/api/artisans?trade&search&sort` |
 | Post a job + AI helper | `app/(tabs)/post.tsx`, `app/job-helper.tsx` | `/api/jobs`, `/api/job-helper/draft` |
-| My bookings tabs | `app/(tabs)/bookings.tsx` | `/api/jobs` |
-| Profile hub | `app/(tabs)/profile.tsx` | `/api/auth/me` |
-| Artisan profile, reviews, favorite, hire | `app/artisan.tsx` | `/api/artisans/:id`, `/reviews`, `/api/favorites/:id` |
-| Job detail, tracking stepper, quotes compare/accept, complete, review, rebook, cancel | `app/job.tsx` | `/api/jobs/:id/*`, `/quotes`, `/select-artisan` |
+| My bookings tabs (DEMO badge on demo jobs) | `app/(tabs)/bookings.tsx` | `/api/jobs` |
+| Profile hub (no admin entry) | `app/(tabs)/profile.tsx` | `/api/auth/me` |
+| Artisan profile, reviews, favorite, hire (DEMO badge) | `app/artisan.tsx` | `/api/artisans/:id`, `/reviews`, `/api/favorites/:id` |
+| Artisan registration (details, trade, ID upload, review; pending/unverified) | `app/artisan-register.tsx` | `POST /api/artisans`, `POST /api/artisans/:uid/id-document` |
+| Job detail, tracking stepper, quotes compare/accept (DEMO badge), complete, review, rebook, cancel | `app/job.tsx` | `/api/jobs/:id/*`, `/quotes`, `/quotes/:quoteId/accept` |
+| Quote inbox: view invited job, submit/edit/withdraw sealed quote | `app/quote-inbox.tsx` | `/api/quotes/inbox`, `POST/PATCH/DELETE /api/jobs/:id/quotes[/mine]` |
+| Catalogue fixed-price services | `app/catalogue.tsx` | `/api/catalogue` |
+| Service details, fee breakdown, Book Now / Request Quote | `app/service.tsx` | `/api/catalogue/:slug`, `POST /api/catalogue/:id/book` |
 | Secure payment, promo, processing/success | `app/payment.tsx` | `/api/payments/initialize|verify`, `/api/promos/validate` (Paystack browser checkout) |
 | Chat | `app/chat.tsx` | `/api/chat/job/:id` (voice/translation backend-gated) |
-| Notifications | `app/notifications.tsx` | Firestore `notifications`; native push partial (backend web-push only) |
+| Notifications | `app/notifications.tsx` | Firestore `notifications`; native push needs EAS/FCM config |
 | Dispute raise/details | `app/dispute.tsx` | `/api/disputes`, `/api/disputes/job/:id` |
-| Wallet & earnings, transactions | `app/wallet.tsx` | `/api/wallet/me`, `/api/clients/me/payments` |
+| Wallet & earnings, transactions, payout-paused warning | `app/wallet.tsx` | `/api/wallet/me`, `/api/wallet/me/withdrawals` |
 | Favorites | `app/favorites.tsx` | `/api/favorites` |
 | Recurring plans | `app/recurring.tsx` | `/api/recurring-plans` |
 | Referrals | `app/referrals.tsx` | `/api/referrals/me` |
-| Catalogue fixed-price services | `app/catalogue.tsx` | `/api/catalogue` |
-| Materials | `app/materials.tsx` | `/api/materials/items` |
-| Organizations | `app/organizations.tsx` | `/api/organizations/mine` |
+| Materials | `app/materials.tsx`, `app/material-order.tsx` | `/api/materials/*` |
+| Organizations | `app/organizations.tsx`, `app/organization.tsx` | `/api/organizations/*` |
 | Guarantee | `app/guarantee.tsx` | `/api/guarantee/public` |
 | Safety centre, emergency contacts | `app/safety.tsx` | `/api/safety/centre`, `/emergency-contacts` |
 | Support tickets + create | `app/support.tsx` | `/api/support/tickets` |
 | Help centre | `app/help.tsx` | `/api/help/articles` |
-| Artisan dashboard, earnings, trust | `app/artisan-dashboard.tsx` | `/api/artisans/me/earnings|trust` |
-| Create service / catalogue inbox | `app/my-services.tsx` | `/api/catalogue`, `/api/catalogue/inbox` |
-| Quote inbox | `app/quote-inbox.tsx` | `/api/quotes/inbox` |
+| Artisan dashboard: earnings, active jobs, new requests, completed, trust | `app/artisan-dashboard.tsx` | `/api/artisans/me/earnings|trust`, `/api/quotes/inbox`, `/api/jobs` |
+| Create service / catalogue inbox | `app/my-services.tsx` | `/api/catalogue/inbox` (listing create is admin-reviewed) |
 | Academy | `app/academy.tsx` | `/api/academy` |
 | Artiva Pro | `app/pro.tsx` | `/api/pro/state|checkout` |
 | Settings: language, WhatsApp alerts, security, delete | `app/settings.tsx` | `/api/auth/me/language`, `/api/notifications/preferences` |
-| Admin dashboard + 12 scoped queues | `app/admin.tsx`, `app/admin-queue.tsx` | `/api/admin/*`, server-enforced roles |
 
-Partial/blocked (honest): native Google sign-in config, native Expo push
-delivery (needs backend token endpoint), phone OTP until SMS keys,
-artisan registration until phone verification, voice notes/translation
-adapters, full in-app i18n strings (preference saved; UI English first),
-admin write actions (queues readable; decisions on web), B2B/materials/
-recurring write flows beyond list/create basics.
+Removed 2026-12-31 (owner decision): admin dashboard and queues from the
+public app, email/Google sign-in from public auth. Backend admin APIs and
+the web admin/superadmin hosts are untouched.
+
+Partial/blocked (honest): native Expo push delivery (needs EAS projectId
+and FCM config in the build), wallet payout sending (Paystack starter
+business cannot pay third parties; app warns upfront and requests stay
+pending), quote inbox is invite-only (no open-jobs marketplace endpoint),
+catalogue services carry `is_example` not `is_demo`, voice
+notes/translation adapters, ha/yo/ig strings need native-speaker review.

@@ -9,4 +9,4 @@ export const naira = (kobo:any) => {
   return '₦' + (n/100).toLocaleString('en-NG',{maximumFractionDigits: n%100?2:0});
 };
 export const pick = (o:any, keys:string[], fb='') => { for (const k of keys) if (o?.[k]!=null && o[k]!=='') return o[k]; return fb; };
-export const asList = (d:any):any[] => Array.isArray(d)?d:(d?.items||d?.results||d?.data||d?.artisans||d?.jobs||d?.quotes||d?.tickets||d?.notifications||d?.transactions||d?.bookings||d?.modules||d?.articles||d?.claims||d?.organizations||d?.plans||d?.orders||d?.services||d?.reviews||d?.messages||[]);
+export const asList = (d:any):any[] => Array.isArray(d)?d:(d?.items||d?.results||d?.data||d?.artisans||d?.jobs||d?.quotes||d?.tickets||d?.notifications||d?.transactions||d?.bookings||d?.modules||d?.articles||d?.claims||d?.organizations||d?.plans||d?.orders||d?.services||d?.reviews||d?.messages||d?.invitations||[]);

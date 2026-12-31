@@ -1,2 +1,19 @@
-import {ListScreen} from '../src/components/list';
-export default function S(){ return <ListScreen title="Fixed-Price Services" path="/api/catalogue" empty="No services listed yet"/>; }
+import React from 'react';
+import {Text} from 'react-native';
+import {Stack,useRouter} from 'expo-router';
+import {asList} from '../src/lib/theme';
+import {s,Page,Async,Empty,ItemCard,useApi} from '../src/components/ui';
+import {t} from '../src/lib/i18n';
+
+export default function Catalogue(){
+  const router=useRouter();
+  const st=useApi('/api/catalogue');
+  const list=asList(st.data?.data?.services||st.data?.data||st.data);
+  return <Page state={st}><Stack.Screen options={{title:t('Fixed-Price Services')}}/>
+    <Text style={s.sub}>{t('Upfront prices. Tap a service to see details, fees and booking.')}</Text>
+    <Async state={st}>{list.length?list.map((x:any,i:number)=>
+      <ItemCard key={x.id||x.slug||i} item={x}
+        onPress={()=>router.push({pathname:'/service',params:{id:x.slug||x.id}})}/>)
+      :<Empty icon="pricetags-outline" title="No services listed yet" sub="Post a job and artisans will send sealed quotes."/>}</Async>
+  </Page>;
+}

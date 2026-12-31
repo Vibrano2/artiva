@@ -1,7 +1,8 @@
 import React,{useCallback,useEffect,useState} from 'react';
 import {View,Text,Pressable,TextInput,ScrollView,ActivityIndicator,StyleSheet,RefreshControl,Image} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
-import {C,pick} from '../lib/theme';
+import {C,pick,naira} from '../lib/theme';
+import {isDemoItem,isVerifiedArtisan} from '../lib/rules';
 import {api} from '../lib/api';
 import {t} from '../lib/i18n';
 export const s=StyleSheet.create({
@@ -38,11 +39,27 @@ export function Page({children,state}:any){
 export function MenuRow({icon,title,sub,onPress}:any){
   return <Pressable onPress={onPress} style={[s.card,s.row]}><View style={{width:42,height:42,borderRadius:12,backgroundColor:C.tealSoft,alignItems:'center',justifyContent:'center'}}><Ionicons name={icon} size={21} color={C.tealDark}/></View><View style={{flex:1}}><Text style={{fontWeight:'700',color:C.ink}}>{t(title)}</Text>{sub?<Text style={s.sub}>{t(sub)}</Text>:null}</View><Ionicons name="chevron-forward" size={18} color={C.muted}/></Pressable>;
 }
+// DEMO records are for testing only and are never verified artisans.
+export function DemoBadge({item}:any){
+  if(!isDemoItem(item)) return null;
+  return <View style={{backgroundColor:C.gold,borderRadius:8,paddingHorizontal:8,paddingVertical:3,alignSelf:'flex-start'}}>
+    <Text style={{color:C.ink,fontWeight:'800',fontSize:11}}>{t('DEMO')}</Text>
+  </View>;
+}
 export function ItemCard({item,onPress}:any){
   const title=pick(item,['title','name','displayName','fullName','subject','trade','category','label','reference'],'Item');
-  const sub=pick(item,['description','subtitle','status','location','city','email','message','body'],'');
-  const img=pick(item,['photoUrl','photo','imageUrl','avatarUrl','image'],'');
-  return <Pressable onPress={onPress} style={[s.card,s.row]}>{img?<Image source={{uri:String(img)}} style={{width:52,height:52,borderRadius:26}}/>:null}<View style={{flex:1,gap:2}}><Text style={{fontWeight:'700',color:C.ink}}>{String(title)}</Text>{sub?<Text style={s.sub} numberOfLines={2}>{String(sub)}</Text>:null}</View>{onPress?<Ionicons name="chevron-forward" size={18} color={C.muted}/>:null}</Pressable>;
+  const trade=pick(item,['trade','category'],'');
+  const rawSub=pick(item,['description','subtitle','status','message','body'],'');
+  const loc=item?.location&&typeof item.location==='object'?[item.location.area,item.location.city].filter(Boolean).join(', '):pick(item,['location','city'],'');
+  const sub=[trade&&trade!==title?trade:'',rawSub,loc].filter(Boolean).join(' · ');
+  const img=pick(item,['photoUrl','photo','imageUrl','image_url','avatarUrl','avatar_url','image'],'');
+  const priceKobo=item?.base_price_kobo??item?.priceKobo??item?.price_kobo;
+  return <Pressable onPress={onPress} style={[s.card,s.row]}>{img?<Image source={{uri:String(img)}} style={{width:52,height:52,borderRadius:26}}/>:null}<View style={{flex:1,gap:3}}>
+    <View style={[s.row,{gap:8}]}><Text style={{fontWeight:'700',color:C.ink,flexShrink:1}}>{String(title)}</Text><DemoBadge item={item}/>{isVerifiedArtisan(item)?<Ionicons name="checkmark-circle" size={16} color={C.teal}/>:null}</View>
+    {sub?<Text style={s.sub} numberOfLines={2}>{String(sub)}</Text>:null}
+    {priceKobo!=null&&Number(priceKobo)>0?<Text style={{fontWeight:'800',color:C.tealDark}}>{naira(priceKobo)}</Text>:null}
+    {isDemoItem(item)?<Text style={{color:C.amber,fontSize:12,fontWeight:'600'}}>{t('Demo listing for testing. Not a verified artisan.')}</Text>:null}
+  </View>{onPress?<Ionicons name="chevron-forward" size={18} color={C.muted}/>:null}</Pressable>;
 }
 export function Chips({options,value,onChange}:any){
   return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8}}>{options.map((o:string)=><Pressable key={o} onPress={()=>onChange(o)} style={[s.chip,value===o&&s.chipOn]}><Text style={{color:value===o?'#fff':C.tealDark,fontWeight:'600'}}>{t(o)}</Text></Pressable>)}</ScrollView>;
