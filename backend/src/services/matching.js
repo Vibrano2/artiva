@@ -88,6 +88,7 @@ const MatchingService = {
       const d = doc.data();
       if (blockedIds.has(doc.id)) return;
       if (d.suspended === true) return;
+      if (d.accountPaused === true || d.account_paused === true) return;
       const demo = d.isDemo === true || d.is_demo === true;
       if (!demo && !(d.isVerified || d.verified)) return;
       const available = d.is_available ?? d.available;

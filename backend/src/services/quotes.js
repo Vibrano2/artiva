@@ -142,6 +142,7 @@ async function inviteIneligibility(jobId, job, artisanId) {
   if (!snap.exists) return 'artisan_not_found';
   const profile = snap.data();
   if (profile.suspended === true) return 'suspended';
+  if (profile.accountPaused === true || profile.account_paused === true) return 'paused';
   if (!isVerified(profile)) return 'not_verified';
   if (!isAvailable(profile)) return 'unavailable';
   if (normalizeTrade(profile.trade) !== normalizeTrade(job.trade || job.trade_needed)) return 'wrong_trade';

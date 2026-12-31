@@ -144,7 +144,8 @@ function portfolioEntries(p) {
     .slice(0, MAX_PORTFOLIO);
 }
 
-function photoUrl(p) {
+function photoUrl(p, uid) {
+  if (uid && p.avatarPath) return `/api/artisans/${uid}/avatar`;
   const url = p.avatar_url || p.avatarUrl || null;
   return typeof url === 'string' && /^https:\/\//.test(url) ? url : null;
 }
@@ -390,6 +391,7 @@ async function reviewViews(ratings, profile) {
       text: scrubContact(r.review || '').slice(0, 2000),
       trade: job.trade || job.trade_needed || profile.trade || '',
       created_at: toIso(r.createdAt),
+      artisan_response: require('./accountExtras').reviewResponseView(r),
     };
   });
 }
@@ -411,7 +413,7 @@ function cardView(uid, p, slug, ratings) {
     slug,
     url: `/artisan/${slug}`,
     name: artisanName(p),
-    photo_url: photoUrl(p),
+    photo_url: photoUrl(p, uid),
     trade: p.trade || '',
     services: (Array.isArray(p.services) ? p.services : (Array.isArray(p.skills) ? p.skills : []))
       .map(String).slice(0, 20),

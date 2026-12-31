@@ -14,6 +14,8 @@ const { AdminAnalyticsService } = require('../services/adminAnalytics');
 const { PromoService } = require('../services/promos');
 const { WalletService } = require('../services/wallet');
 const Catalogue = require('../services/catalogue');
+const ArtisanServices = require('../services/artisanServices');
+const AccountExtras = require('../services/accountExtras');
 const PublicProfiles = require('../services/publicProfiles');
 const { serveUpload } = require('../middleware/upload');
 const { auditAdmin } = require('../services/adminAudit');
@@ -60,7 +62,8 @@ function adminScope(req, res, next) {
   else if (path === '/analytics/export.csv') roles = ['finance'];
   else if (path === '/ops') roles = method === 'GET' ? ['analytics', 'finance'] : ['finance'];
   else if (/^\/(promos|wallet|proforma-queue|proforma|pro-subscriptions)(\/|$)/.test(path)) roles = ['finance'];
-  else if (path.startsWith('/catalogue')) roles = ['catalogue'];
+  else if (path.startsWith('/catalogue') || path.startsWith('/artisan-services')) roles = ['catalogue'];
+  else if (path.startsWith('/trade-change-requests')) roles = ['support'];
   else if (path === '/materials/analytics') roles = method === 'GET' ? ['analytics', 'catalogue', 'finance'] : ['catalogue'];
   else if (/^\/materials\/orders\/[^/]+\/(payouts|cancel)$/.test(path)) roles = ['finance'];
   else if (path.startsWith('/materials')) roles = ['catalogue'];
@@ -372,6 +375,42 @@ router.post('/catalogue', asyncHandler(async (req, res) => {
 router.patch('/catalogue/:id', asyncHandler(async (req, res) => {
   const service = await Catalogue.updateService(req.params.id, req.body || {}, req.user.uid);
   return res.json({ success: true, message: 'Catalogue service updated', data: { service } });
+}));
+
+/** Artisan own services moderation queue (pending admin approval). */
+router.get('/artisan-services', asyncHandler(async (req, res) => {
+  const data = await ArtisanServices.adminQueue({ status: req.query.status });
+  return res.json({ success: true, count: data.services.length, total: data.total, data });
+}));
+
+router.post('/artisan-services/:id/approve', asyncHandler(async (req, res) => {
+  const service = await ArtisanServices.adminReview(req.params.id, req.user.uid, { approve: true });
+  return res.json({ success: true, message: 'Artisan service approved and public.', data: { service } });
+}));
+
+router.post('/artisan-services/:id/reject', asyncHandler(async (req, res) => {
+  const service = await ArtisanServices.adminReview(req.params.id, req.user.uid, {
+    approve: false, reason: req.body?.reason,
+  });
+  return res.json({ success: true, message: 'Artisan service rejected with reason sent to the artisan.', data: { service } });
+}));
+
+/** Trade change requests queue. */
+router.get('/trade-change-requests', asyncHandler(async (req, res) => {
+  const data = await AccountExtras.adminTradeQueue();
+  return res.json({ success: true, count: data.requests.length, total: data.total, data });
+}));
+
+router.post('/trade-change-requests/:id/approve', asyncHandler(async (req, res) => {
+  const request = await AccountExtras.adminReviewTradeRequest(req.params.id, req.user.uid, { approve: true });
+  return res.json({ success: true, message: 'Trade change approved.', data: { request } });
+}));
+
+router.post('/trade-change-requests/:id/reject', asyncHandler(async (req, res) => {
+  const request = await AccountExtras.adminReviewTradeRequest(req.params.id, req.user.uid, {
+    approve: false, reason: req.body?.reason,
+  });
+  return res.json({ success: true, message: 'Trade change rejected with reason sent to the artisan.', data: { request } });
 }));
 
 router.delete('/catalogue/:id', asyncHandler(async (req, res) => {

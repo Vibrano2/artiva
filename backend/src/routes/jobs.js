@@ -569,7 +569,8 @@ router.post('/:id/rebook', requireAuth, asyncHandler(async (req, res) => {
   const verified = Boolean(profile && (profile.isVerified || profile.verified));
   const blockedPair = await Safety.isBlockedPair(req.user.uid, original.artisanId);
   const available = Boolean(profile && (profile.is_available ?? profile.available))
-    && !blockedPair && profile?.suspended !== true;
+    && !blockedPair && profile?.suspended !== true
+    && profile?.accountPaused !== true && profile?.account_paused !== true;
   let slotCheck = { ok: true };
   if (profile && verified && available && scheduledFor) {
     slotCheck = await Scheduling.checkArtisanSlot(

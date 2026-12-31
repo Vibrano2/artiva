@@ -1,11 +1,11 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {View,Text,Alert,Pressable,Linking} from 'react-native';
 import {Stack} from 'expo-router';
-import {C,asList,naira} from '../src/lib/theme';
-import {s,Page,Async,Empty,useApi,FeeNote,Btn,Field,StatusChip} from '../src/components/ui';
-import {TransactionCard} from '../src/components/cards';
-import {api} from '../src/lib/api';
-import {t} from '../src/lib/i18n';
+import {C,asList,naira} from '../../src/lib/theme';
+import {s,Page,Async,Empty,useApi,FeeNote,Btn,Field,StatusChip} from '../../src/components/ui';
+import {TransactionCard} from '../../src/components/cards';
+import {api} from '../../src/lib/api';
+import {t} from '../../src/lib/i18n';
 export default function Wallet(){
   const st=useApi('/api/wallet/me');
   const hist=useApi('/api/wallet/me/history?limit=20');

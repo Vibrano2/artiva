@@ -13,6 +13,7 @@ const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 const { publicArtisan, isListableArtisan, isAdminUser, isAnyAdmin, hasAdminRole, toIso } = require('../utils/helpers');
 const { profileLimiter, resolveLimiter, otpLimiter } = require('../middleware/security');
+const AccountExtras = require('../services/accountExtras');
 const { firstTouchAttribution } = require('../utils/attribution');
 
 const now = () => fb.FieldValue.serverTimestamp();
@@ -298,6 +299,7 @@ router.get('/:uid/reviews', optionalAuth, asyncHandler(async (req, res) => {
     return {
       id: d.id, job_id: r.jobId, rating: Number(r.score), score: Number(r.score),
       review: r.review || '', created_at: toIso(r.createdAt),
+      artisan_response: AccountExtras.reviewResponseView(r),
     };
   });
   return res.json({ success: true, count: reviews.length, data: { reviews, ratings: reviews } });
@@ -357,6 +359,15 @@ router.get('/:uid', optionalAuth, asyncHandler(async (req, res) => {
       view.bank_verified = Boolean(priv.bankDetails.bankVerified);
       view.bank_account_last4 = String(priv.bankDetails.accountNumber || '').slice(-4);
     }
+    // Own/admin only: ID-uploaded flag (never the document path/URL),
+    // pause state and pending trade-change request.
+    Object.assign(view, await AccountExtras.verificationFields(uid, doc.data()));
+    const pause = await AccountExtras.pauseState(uid);
+    view.account_paused = pause.paused; view.paused = pause.paused;
+    view.account_paused_at = pause.paused_at;
+    if (req.user.uid === uid) {
+      view.trade_change_request = (await AccountExtras.myTradeRequests(uid)).pending;
+    }
   }
   return res.json({ success: true, data: { profile: view, ...view } });
 }));
@@ -372,6 +383,9 @@ router.patch('/me', requireAuth, asyncHandler(async (req, res) => {
   if (body.is_available !== undefined || body.available !== undefined) {
     const v = Boolean(body.is_available ?? body.available);
     if (v && snap.data().suspended === true) throw new ApiError(409, 'Suspended artisans cannot set themselves available.', 'ARTISAN_SUSPENDED');
+    if (v && (snap.data().accountPaused === true || snap.data().account_paused === true)) {
+      throw new ApiError(409, 'Your account is paused. Resume it before turning availability on.', 'ACCOUNT_PAUSED');
+    }
     update.is_available = v; update.available = v;
   }
   if (body.tagline !== undefined) update.tagline = String(body.tagline).trim().slice(0, 300);
@@ -502,15 +516,72 @@ router.post('/:uid/id-document', requireAuth, uploadDocument('id-documents'), as
     if (!profileSnap.exists) throw new ApiError(404, 'Artisan profile not found. Register first.');
     await Promise.all([
       fb.db.collection('privateArtisans').doc(uid).set({
-        uid, idDocumentPath: req.uploadPath, id_document_path: req.uploadPath, updatedAt: now(),
+        uid, idDocumentPath: req.uploadPath, id_document_path: req.uploadPath,
+        idUploadedAt: now(), id_uploaded_at: now(), updatedAt: now(),
       }, { merge: true }),
       fb.db.collection('uploads').add({ path: req.uploadPath, uid, kind: 'id-document', createdAt: now() }),
     ]);
-    return res.status(201).json({ success: true, data: { path: req.uploadPath } });
+    return res.status(201).json({ success: true, data: { id_uploaded: true } });
   } catch (err) {
     removeUpload(req.uploadPath);
     throw err;
   }
+}));
+
+/* ---- Account extras: review response, pause, trade change, avatar ---- */
+
+router.post('/me/reviews/:reviewId/response', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
+  const data = await AccountExtras.respondToReview(req.user.uid, req.params.reviewId, req.body || {});
+  return res.json({ success: true, message: 'Response posted. You can edit it for 7 days.', data });
+}));
+
+router.post('/me/pause', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
+  const data = await AccountExtras.setPaused(req.user.uid, { paused: true, reason: req.body?.reason });
+  return res.json({ success: true, message: data.note, data });
+}));
+
+router.post('/me/resume', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
+  const data = await AccountExtras.setPaused(req.user.uid, { paused: false });
+  return res.json({ success: true, message: data.note, data });
+}));
+
+router.get('/me/pause', requireAuth, asyncHandler(async (req, res) => {
+  return res.json({ success: true, data: await AccountExtras.pauseState(req.user.uid) });
+}));
+
+router.post('/me/trade-change-request', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
+  const request = await AccountExtras.requestTradeChange(req.user.uid, req.body || {});
+  return res.status(201).json({
+    success: true,
+    message: 'Trade change requested. Artiva will review it; your current trade stays until approved.',
+    data: { request },
+  });
+}));
+
+router.get('/me/trade-change-requests', requireAuth, asyncHandler(async (req, res) => {
+  return res.json({ success: true, data: await AccountExtras.myTradeRequests(req.user.uid) });
+}));
+
+/** Public-by-consent profile photo, served through this controlled route. */
+router.get('/:uid/avatar', optionalAuth, asyncHandler(async (req, res) => {
+  const avatarPath = await AccountExtras.avatarPathFor(req.params.uid);
+  if (!avatarPath) throw new ApiError(404, 'No profile photo', 'AVATAR_NOT_FOUND');
+  return serveUpload(res, avatarPath, ['avatars']);
+}));
+
+router.post('/me/avatar', requireAuth, uploadImage('avatars'), asyncHandler(async (req, res) => {
+  try {
+    const data = await AccountExtras.storeAvatar(req.user.uid, req.uploadPath);
+    return res.status(201).json({ success: true, message: 'Profile photo updated.', data });
+  } catch (err) {
+    removeUpload(req.uploadPath);
+    throw err;
+  }
+}));
+
+router.delete('/me/avatar', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
+  const data = await AccountExtras.deleteAvatar(req.user.uid);
+  return res.json({ success: true, message: 'Profile photo removed.', data });
 }));
 
 module.exports = router;

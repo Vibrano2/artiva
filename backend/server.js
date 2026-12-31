@@ -70,6 +70,7 @@ app.use('/api/recurring-plans', require('./src/routes/recurring'));
 app.use('/api/wallet', require('./src/routes/wallet'));
 app.use('/api/promos', require('./src/routes/promos'));
 app.use('/api/catalogue', require('./src/routes/catalogue'));
+app.use('/api/artisan-services', require('./src/routes/artisanServices'));
 app.use('/api/public', require('./src/routes/public'));
 app.use('/api/safety', require('./src/routes/safety'));
 app.use('/api/pro', require('./src/routes/pro'));

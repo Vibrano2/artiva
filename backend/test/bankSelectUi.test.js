@@ -36,7 +36,7 @@ test('bank picker selects by name and keeps code as internal value', () => {
   for (const screen of ['src/screens/WalletScreen.jsx', 'src/screens/ArtisanSignupScreen.jsx', 'src/screens/AcademyScreen.jsx']) {
     assert.match(read(screen), /BankAccountFields/, `${screen} must use the bank-by-name fields`);
   }
-  const mobileWallet = read('mobile/app/wallet.tsx');
+  const mobileWallet = read('mobile/app/(tabs)/wallet.tsx');
   assert.match(mobileWallet, /Search bank name/);
   assert.match(mobileWallet, /\{b\.name\}/);
 });
@@ -57,7 +57,7 @@ test('bank form order is account number, account name, bank', () => {
     assert.match(read(screen), /BankAccountFields/, `${screen} must use Nigeria bank fields`);
     assert.match(read(screen), /bankFieldsReady/, `${screen} must gate save on confirmed name`);
   }
-  const mobileWallet = read('mobile/app/wallet.tsx');
+  const mobileWallet = read('mobile/app/(tabs)/wallet.tsx');
   const mNumber = mobileWallet.indexOf('Account number (10 digits)');
   const mName = mobileWallet.indexOf('label="Account name"');
   const mBank = mobileWallet.indexOf('label="Bank"');

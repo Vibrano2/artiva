@@ -28,11 +28,15 @@ export default function Profile(){
     <MenuRow icon="shield-outline" title="Safety centre" onPress={()=>router.push('/safety')}/>
     <MenuRow icon="help-buoy-outline" title="Support" onPress={()=>router.push('/support')}/>
     {isArtisan?<>
-      <MenuRow icon="speedometer-outline" title="Artisan dashboard" onPress={()=>router.push('/artisan-dashboard')}/>
+      <MenuRow icon="speedometer-outline" title="Dashboard" onPress={()=>router.push('/dashboard')}/>
+      <MenuRow icon="briefcase-outline" title="Jobs" onPress={()=>router.push('/jobs')}/>
+      <MenuRow icon="calendar-outline" title="Calendar" onPress={()=>router.push('/calendar')}/>
       <MenuRow icon="construct-outline" title="My services" onPress={()=>router.push('/my-services')}/>
-      <MenuRow icon="document-text-outline" title="Quote inbox" onPress={()=>router.push('/quote-inbox')}/>
+      <MenuRow icon="create-outline" title="Edit artisan profile" onPress={()=>router.push('/artisan-edit')}/>
+      <MenuRow icon="shield-checkmark-outline" title="Verification status" onPress={()=>router.push('/artisan-verification')}/>
+      <MenuRow icon="star-outline" title="My reviews" onPress={()=>router.push('/artisan-reviews')}/>
       <MenuRow icon="school-outline" title="Academy" onPress={()=>router.push('/academy')}/>
-      <MenuRow icon="star-outline" title="Artiva Pro" onPress={()=>router.push('/pro')}/>
+      <MenuRow icon="ribbon-outline" title="Artiva Pro" onPress={()=>router.push('/pro')}/>
     </>:<MenuRow icon="construct-outline" title="Become an artisan" onPress={()=>router.push('/artisan-register')}/>}
     <MenuRow icon="business-outline" title="Organizations" onPress={()=>router.push('/organizations')}/>
     <MenuRow icon="cube-outline" title="Materials" onPress={()=>router.push('/materials')}/>

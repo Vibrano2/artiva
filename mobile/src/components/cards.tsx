@@ -115,6 +115,8 @@ export function ReviewCard({item}:any){
     {pick(item,['comment','review','body','text'])?<Text style={s.sub}>{String(pick(item,['comment','review','body','text']))}</Text>:null}
     <MetaRow icon="calendar-outline" text={fmtDate(item?.created_at||item?.createdAt||item?.date)}/>
     {item?.job_title?<MetaRow icon="briefcase-outline" text={String(item.job_title)}/>:null}
+    {item?.artisan_response?.text?<Text style={[s.sub,{borderLeftWidth:3,borderLeftColor:C.gold,paddingLeft:8}]}>
+      {t('Artisan response')}: {String(item.artisan_response.text)}</Text>:null}
   </Shell>;
 }
 export function DisputeCard({item,onPress}:any){

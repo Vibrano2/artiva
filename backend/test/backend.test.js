@@ -481,7 +481,9 @@ test('uploads: proforma invoice, work photo, ID document are owner-only private 
 
   const idDoc = await upload('/api/artisans/artisan1/id-document', 'tok-artisan');
   assert.equal(idDoc.status, 201);
-  assert.equal(db.get('privateArtisans/artisan1').idDocumentPath, idDoc.json.data.path);
+  assert.equal(idDoc.json.data.id_uploaded, true);
+  assert.equal(idDoc.json.data.path, undefined); // document path never returned
+  assert.match(db.get('privateArtisans/artisan1').idDocumentPath, /^uploads\/id-documents\//);
 
   const patched = await call('PATCH', '/api/artisans/me', { token: 'tok-artisan', body: { is_available: false, tagline: 'Fast' } });
   assert.equal(patched.json.data.profile.is_available, false);

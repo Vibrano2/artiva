@@ -44,10 +44,15 @@ no em dashes in copy.
 | Support tickets + create | `app/support.tsx` | `/api/support/tickets` |
 | Help centre | `app/help.tsx` | `/api/help/articles` |
 | Artisan dashboard: earnings, active jobs, new requests, completed, trust | `app/artisan-dashboard.tsx` | `/api/artisans/me/earnings|trust`, `/api/quotes/inbox`, `/api/jobs` |
-| Create service / catalogue inbox | `app/my-services.tsx` | `/api/catalogue/inbox` (listing create is admin-reviewed) |
+| My services: own services + catalogue inbox | `app/my-services.tsx` | `/api/artisan-services/mine`, `/api/catalogue/inbox` |
+| Create/edit own service (steps) | `app/artisan-service-edit.tsx` | `POST/PATCH /api/artisan-services` (admin approval before public) |
+| Artisan service detail + booking | `app/artisan-service.tsx` | `GET /api/artisan-services/:id`, `POST /:id/book` |
+| Artisan profile edit, avatar, pause, trade change | `app/artisan-edit.tsx` | `/api/artisans/me`, `/me/avatar`, `/me/pause|resume`, `/me/trade-change-request` |
+| Verification status + ID flag | `app/artisan-verification.tsx` | `/api/artisans/:uid` (`id_uploaded`), `POST /:uid/id-document` |
+| My reviews + respond | `app/artisan-reviews.tsx` | `/api/artisans/:uid/reviews`, `POST /me/reviews/:id/response` |
 | Academy | `app/academy.tsx` | `/api/academy` |
 | Artiva Pro | `app/pro.tsx` | `/api/pro/state|checkout` |
-| Settings: language, WhatsApp alerts, security, delete | `app/settings.tsx` | `/api/auth/me/language`, `/api/notifications/preferences` |
+| Settings: language, WhatsApp alerts, avatar, pause, security, delete | `app/settings.tsx` | `/api/auth/me/language`, `/api/notifications/preferences`, `/api/auth/me/avatar`, `/api/auth/me/pause|resume` |
 
 Removed 2026-12-31 (owner decision): admin dashboard and queues from the
 public app, email/Google sign-in from public auth. Backend admin APIs and
@@ -64,3 +69,24 @@ counterparty location, distance/ETA estimate and open-in-maps work now),
 ha/yo/ig strings need native-speaker review.
 
 Batch 4: rich list cards (`src/components/cards.tsx`, formatters `src/lib/cards.ts`) on catalogue, favorites, home/search artisans, bookings, quotes, notifications, reviews, disputes, help, support tickets, academy, materials/suppliers, organizations, recurring, wallet transactions, quote inbox; loading skeletons, offline/server/session-expired retry states, toast and confirmation bottom sheet (`src/components/ui.tsx`). Missing rating/distance/stock shown honestly, never invented.
+
+Batch 5: role-aware tabs. Customer keeps mockup Home/Messages/Post/
+Bookings/Profile; artisan accounts (role from /api/auth/me, one role
+per account, no dual-role switch) get Dashboard/Jobs/Calendar/Wallet/
+Profile, landing on Dashboard. All tab screens stay registered
+(href:null) so deep links survive; wallet moved into the tab group,
+route /wallet unchanged, payouts-paused warning inside. Artisan
+dashboard real counts (new quote requests, active/completed jobs,
+held/released earnings, rating or No reviews yet, profile views,
+verification status, availability toggle PATCH /api/artisans/me).
+Jobs tab (quote inbox + active/completed), Calendar month/week/day
+from scheduled jobs + recurring plans, working hours + blocked dates
+PATCH /api/artisans/me/availability (409 conflicts shown). My
+services: catalogue opt-in + per-service opt-outs + invitations
+accept/decline + portfolio add/delete/viewer (max 12); no artisan
+create/edit service endpoint exists (admin catalogue only), stated
+in-app, fake publish form removed. Edit profile (PATCH artisans/me +
+public/me, trade read-only, pause = availability off, no pause
+endpoint), verification status + ID re-upload (no ID-uploaded flag
+exposed, no selfie provider), reviews + reputation (no
+respond-to-review endpoint). Helpers src/lib/artisan.ts.

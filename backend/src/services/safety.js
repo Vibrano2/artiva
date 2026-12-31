@@ -1128,6 +1128,13 @@ async function assertNotSuspended(uid) {
   if (await isSuspended(uid)) {
     throw new ApiError(403, 'Your account is suspended. Contact Artiva support.', 'ACCOUNT_SUSPENDED');
   }
+  // Self-paused accounts cannot post/book new work until resumed
+  // (docs/ARTISAN_SERVICES.md). Existing jobs are unaffected.
+  const userSnap = await fb.db.collection('users').doc(uid).get().catch(() => null);
+  const u = userSnap && userSnap.exists ? userSnap.data() : {};
+  if (u.accountPaused === true || u.account_paused === true) {
+    throw new ApiError(409, 'Your account is paused. Resume it in Settings before posting or booking.', 'ACCOUNT_PAUSED');
+  }
 }
 
 /* ---------------- Admin safety queue ---------------- */

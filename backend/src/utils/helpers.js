@@ -58,7 +58,8 @@ function publicArtisan(id, d = {}) {
     // images the artisan uploaded to be seen); external URLs pass through.
     work_photos: workPhotoUrls(id, d),
     workPhotos: workPhotoUrls(id, d),
-    avatar_url: d.avatar_url || d.avatarUrl || null,
+    avatar_url: d.avatarPath ? `/api/artisans/${id}/avatar` : (d.avatar_url || d.avatarUrl || null),
+    account_paused: d.accountPaused === true || d.account_paused === true,
     is_available: Boolean(available), available: Boolean(available),
     is_verified: verified, isVerified: verified, verified,
     verification_status: isDemo ? 'demo' : (d.verificationStatus || d.verification_status || (verified ? 'approved' : 'pending')),
@@ -94,6 +95,7 @@ function isDemoArtisan(d = {}) {
 
 function isListableArtisan(d = {}) {
   if (d.suspended === true) return false;
+  if (d.accountPaused === true || d.account_paused === true) return false;
   return Boolean(d.isVerified || d.verified || isDemoArtisan(d));
 }
 

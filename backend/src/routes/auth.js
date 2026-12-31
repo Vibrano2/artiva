@@ -2,7 +2,9 @@ const express = require('express');
 const router = express.Router();
 const fb = require('../config/firebase');
 const { requireAuth, requireRole } = require('../middleware/auth');
-const { otpLimiter, authLimiter } = require('../middleware/security');
+const { otpLimiter, authLimiter, profileLimiter } = require('../middleware/security');
+const AccountExtras = require('../services/accountExtras');
+const { uploadImage, removeUpload } = require('../middleware/upload');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 const AdminUsers = require('../services/adminUsers');
@@ -55,6 +57,18 @@ async function deriveRole(decoded) {
 async function userView(decoded, role) {
   const snap = await fb.db.collection('users').doc(decoded.uid).get();
   const u = snap.exists ? snap.data() : {};
+  // Artisan verification flags + pause/avatar for every role. The ID
+  // document path is never included, only id_uploaded + uploaded_at.
+  let artisanFields = {};
+  if (role === 'artisan') {
+    const profileSnap = await fb.db.collection('artisanProfiles').doc(decoded.uid).get();
+    const profile = profileSnap.exists ? profileSnap.data() : {};
+    artisanFields = {
+      ...(await AccountExtras.verificationFields(decoded.uid, profile)),
+      trade: profile.trade || '',
+      trade_change_request: (await AccountExtras.myTradeRequests(decoded.uid)).pending,
+    };
+  }
   const phone = u.phone || decoded.phone_number || '';
   return {
     uid: decoded.uid,
@@ -67,6 +81,10 @@ async function userView(decoded, role) {
     referral_code: u.referralCode || null,
     location: normalizeUserLocation(u.location),
     language: LanguageService.normalizeLanguage(u.language) || 'en',
+    avatar_url: u.avatarPath ? `/api/artisans/${decoded.uid}/avatar` : null,
+    account_paused: u.accountPaused === true || u.account_paused === true,
+    paused: u.accountPaused === true || u.account_paused === true,
+    ...artisanFields,
   };
 }
 
@@ -274,6 +292,32 @@ router.get('/me', requireAuth, asyncHandler(async (req, res) => {
  * would hand account takeover to anyone who knows an email; we have no mailer
  * configured to deliver it privately, so this is honestly not implemented.
  */
+/** Pause/resume own account (client or artisan). Existing jobs continue. */
+router.post('/me/pause', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
+  const data = await AccountExtras.setPaused(req.user.uid, { paused: true, reason: req.body?.reason });
+  return res.json({ success: true, message: data.note, data });
+}));
+
+router.post('/me/resume', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
+  const data = await AccountExtras.setPaused(req.user.uid, { paused: false });
+  return res.json({ success: true, message: data.note, data });
+}));
+
+router.post('/me/avatar', requireAuth, uploadImage('avatars'), asyncHandler(async (req, res) => {
+  try {
+    const data = await AccountExtras.storeAvatar(req.user.uid, req.uploadPath);
+    return res.status(201).json({ success: true, message: 'Profile photo updated.', data });
+  } catch (err) {
+    removeUpload(req.uploadPath);
+    throw err;
+  }
+}));
+
+router.delete('/me/avatar', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
+  const data = await AccountExtras.deleteAvatar(req.user.uid);
+  return res.json({ success: true, message: 'Profile photo removed.', data });
+}));
+
 router.post('/reset-password', authLimiter, asyncHandler(async () => {
   throw new ApiError(501, 'Password reset is handled by Firebase in the app (sendPasswordResetEmail).', 'NOT_IMPLEMENTED');
 }));

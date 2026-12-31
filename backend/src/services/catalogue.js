@@ -664,6 +664,7 @@ async function ineligibility(jobId, job, service, artisanId, profile = undefined
     data = snap.data();
   }
   if (data.suspended === true) return 'suspended';
+  if (data.accountPaused === true || data.account_paused === true) return 'paused';
   if (!isEligibleProfile(data)) return 'not_verified';
   if (!isAvailable(data)) return 'unavailable';
   if (normalizeTrade(data.trade) !== normalizeTrade(service.trade)) return 'wrong_trade';
@@ -715,6 +716,7 @@ async function inviteForJob(jobId, job, service) {
     // Cheap filters first; slot check only for survivors.
     if (doc.id === job.clientId) continue;
     if (!isEligibleProfile(profile) || !isAvailable(profile)) continue;
+    if (profile.suspended === true || profile.accountPaused === true || profile.account_paused === true) continue;
     if (normalizeTrade(profile.trade) !== normalizeTrade(service.trade)) continue;
     if (profile.catalogueOptIn !== true) continue;
     const optOuts = Array.isArray(profile.catalogueOptOutServiceIds)
