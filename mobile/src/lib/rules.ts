@@ -477,3 +477,130 @@ export function parseLastSeen(raw: string | null | undefined): Record<string, nu
     return out;
   } catch { return {}; }
 }
+
+/* ---------------- Tabs (Batch 3) ----------------
+   Mockup tab bar: Home / Messages / Post / Bookings / Profile.
+   Search is not a tab; it stays reachable from Home and deep links
+   (the search route is registered with href:null, nothing removed). */
+export const TAB_ROUTES = [
+  { name: 'index', title: 'Home', icon: 'home-outline' },
+  { name: 'messages', title: 'Messages', icon: 'chatbubbles-outline' },
+  { name: 'post', title: 'Post', icon: 'add-circle-outline' },
+  { name: 'bookings', title: 'Bookings', icon: 'briefcase-outline' },
+  { name: 'profile', title: 'Profile', icon: 'person-outline' },
+] as const;
+export function badgeLabel(count: any): string | undefined {
+  const n = Math.floor(Number(count));
+  if (!Number.isFinite(n) || n <= 0) return undefined;
+  return n > 99 ? '99+' : String(n);
+}
+
+/* ---------------- Job tracking (Batch 3) ----------------
+   Stepper labels are the mockup's exact five steps. State comes only
+   from real backend fields: job status, tracking_state, progress_status
+   and safety timeline timestamps. Nothing is invented: a step with no
+   real timestamp shows no time, and live location/ETA appear only from
+   fresh, consented coordinates. */
+export const TRACKING_STEPS = ['Booked', 'Artisan En Route', 'Arrived', 'Work Started', 'Completed'] as const;
+
+export interface TrackingStep { label: string; state: 'done' | 'current' | 'todo'; at: string | null }
+export interface TrackingView {
+  steps: TrackingStep[]; currentIndex: number;
+  cancelled: boolean; disputed: boolean;
+}
+
+function isoOrNull(v: any): string | null {
+  if (!v) return null;
+  const ms = new Date(v).getTime();
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+function timelineAt(safety: any, types: string[]): string | null {
+  const events = Array.isArray(safety?.timeline) ? safety.timeline : [];
+  for (const type of types) {
+    const hit = events.find((e: any) => e?.type === type && isoOrNull(e?.at));
+    if (hit) return isoOrNull(hit.at);
+  }
+  return null;
+}
+
+export function trackingView(job: any, safety?: any): TrackingView {
+  const status = String(job?.status || 'open').toLowerCase();
+  const tracking = String(safety?.tracking_state || job?.tracking_state || job?.trackingStatus || 'awaiting_departure').toLowerCase();
+  const progress = String(job?.progress_status || job?.progressStatus || '').toLowerCase();
+  const arrived = tracking === 'arrived' || Boolean(safety?.arrival?.confirmed);
+  const workStarted = ['work_started', 'in_progress', 'work_done'].includes(progress)
+    || status === 'completed' || Boolean(timelineAt(safety, ['work_done']));
+  const completed = status === 'completed';
+  // Highest step actually reached (0-based). Booked is reached once a
+  // job exists; en route/arrived need the artisan's real transitions.
+  let reached = 0;
+  if (tracking === 'en_route' || arrived || workStarted || completed) reached = 1;
+  if (arrived || workStarted || completed) reached = 2;
+  if (workStarted || completed) reached = 3;
+  if (completed) reached = 4;
+  const ats: (string | null)[] = [
+    isoOrNull(job?.created_at || job?.createdAt),
+    timelineAt(safety, ['artisan_en_route']),
+    isoOrNull(safety?.arrival?.arrived_at) || timelineAt(safety, ['arrival_confirmed', 'artisan_arrived']),
+    timelineAt(safety, ['work_done']),
+    isoOrNull(job?.completed_at || job?.completedAt) || timelineAt(safety, ['client_confirmed_completion']),
+  ];
+  const steps = TRACKING_STEPS.map((label, i) => ({
+    label,
+    state: (completed || i < reached ? 'done' : i === reached ? 'current' : 'todo') as TrackingStep['state'],
+    at: i <= reached ? ats[i] : null,
+  }));
+  return {
+    steps, currentIndex: reached,
+    cancelled: ['cancelled', 'refunded'].includes(status),
+    disputed: status === 'disputed' || Boolean(job?.open_dispute_id),
+  };
+}
+
+export interface Coords { lat: number; lng: number }
+export function validCoords(v: any): Coords | null {
+  const lat = Number(v?.lat ?? v?.latitude);
+  const lng = Number(v?.lng ?? v?.longitude ?? v?.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+  if (lat === 0 && lng === 0) return null;
+  return { lat, lng };
+}
+// Destination coordinates only if the job itself carries them (location
+// object with lat/lng). City/area text alone never becomes a pin.
+export function jobDestination(job: any): Coords | null {
+  return validCoords(job?.location) || validCoords(job?.location_details)
+    || validCoords(job?.destination) || null;
+}
+export function haversineKm(a: Coords, b: Coords): number {
+  const R = 6371;
+  const dLat = (b.lat - a.lat) * Math.PI / 180;
+  const dLng = (b.lng - a.lng) * Math.PI / 180;
+  const s = Math.sin(dLat / 2) ** 2
+    + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(s)));
+}
+// Straight-line estimate only, labelled as such in the UI. Urban speed
+// assumption is stated, never presented as a routed ETA.
+export const ETA_ASSUMED_KMH = 25;
+export function etaEstimate(from: any, to: any): { km: number; minutes: number } | null {
+  const a = validCoords(from); const b = validCoords(to);
+  if (!a || !b) return null;
+  const km = haversineKm(a, b);
+  return { km, minutes: Math.max(1, Math.round(km / ETA_ASSUMED_KMH * 60)) };
+}
+export function isFreshLocation(loc: any, now = new Date(), maxAgeMs = 5 * 60 * 1000): boolean {
+  if (!validCoords(loc)) return false;
+  const at = new Date(loc?.at || loc?.recorded_at || '').getTime();
+  if (!Number.isFinite(at)) return false;
+  const expires = new Date(loc?.expires_at || '').getTime();
+  if (Number.isFinite(expires) && expires < now.getTime()) return false;
+  return now.getTime() - at <= maxAgeMs && at <= now.getTime() + 60 * 1000;
+}
+export function formatDistanceKm(km: number): string {
+  if (!Number.isFinite(km)) return '';
+  return km < 1 ? `${Math.max(50, Math.round(km * 1000 / 50) * 50)} m` : `${km.toFixed(1)} km`;
+}
+export function mapsUrl(c: Coords): string {
+  return `https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}`;
+}

@@ -5,14 +5,13 @@ import {C,asList,pick,naira} from '../src/lib/theme';
 import {s,Page,Async,Empty,Btn,Field,useApi,ItemCard,DemoBadge} from '../src/components/ui';
 import {api,enc,resolvePhotoUrl} from '../src/lib/api';
 import {t} from '../src/lib/i18n';
-const STEPS=['Booked','Artisan En Route','Arrived','Work Started','Completed'];
+import {TrackingPanel} from '../src/components/tracking';
 export default function Job(){
   const router=useRouter(); const {id}=useLocalSearchParams<any>();
   const st=useApi(id?`/api/jobs/${enc(id)}`:null); const quotes=useApi(id?`/api/jobs/${enc(id)}/quotes`:null);
   const [rating,setRating]=useState('5'); const [comment,setComment]=useState('');
   const j=st.data?.job||st.data||{}; const qs=asList(quotes.data);
   const act=async(path:string,body={})=>{ try{await api(path,{method:'POST',body});st.reload();quotes.reload();}catch(e:any){Alert.alert(t('Could not complete'),e.message);} };
-  const stepIdx=Math.max(0,STEPS.findIndex(x=>x.toLowerCase().replace(/ /g,'_')===String(j.trackingStatus||j.status||'').toLowerCase()));
   return <Page state={st}><Stack.Screen options={{title:t('Job Details')}}/>
     <Async state={st}><>
       <View style={s.card}><Text style={s.h2}>{String(pick(j,['title','trade'],t('Job')))}</Text>
@@ -28,8 +27,7 @@ export default function Job(){
         </View>
         <Text style={s.sub}>{t('Only you and the artisans on this job can see these photos.')}</Text>
       </>:null}
-      <Text style={s.h2}>{t('Live Job Tracking')}</Text>
-      <View style={s.card}>{STEPS.map((x,i)=><View key={x} style={s.row}><Text style={{color:i<=stepIdx?C.teal:C.muted,fontSize:18}}>{i<=stepIdx?'●':'○'}</Text><Text style={{color:i<=stepIdx?C.ink:C.muted,fontWeight:i===stepIdx?'700':'400'}}>{t(x)}</Text></View>)}</View>
+      <TrackingPanel job={j} jobId={String(id)} onChanged={()=>st.reload()}/>
       <Btn title="Confirm Completion" onPress={()=>act(`/api/jobs/${enc(id)}/complete`)}/>
       <View style={s.row}><View style={{flex:1}}><Btn ghost title="Chat" onPress={()=>router.push({pathname:'/chat',params:{jobId:id}})}/></View>
       <View style={{flex:1}}><Btn ghost title="Pay securely" onPress={()=>router.push({pathname:'/payment',params:{jobId:id,amount:j.budget||j.amount||''}})}/></View></View>

@@ -2,12 +2,12 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, ActivityIndicator } from 'react-native';
 import { useRouter, Stack, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { C } from '../src/lib/theme';
-import { s, Page, Empty, Btn, Field, Chips, DemoBadge } from '../src/components/ui';
-import { useAuth } from '../src/lib/auth';
-import { loadInbox, InboxResult } from '../src/lib/conversations';
-import { Conversation, filterConversations, formatChatListTime } from '../src/lib/rules';
-import { t } from '../src/lib/i18n';
+import { C } from '../../src/lib/theme';
+import { s, Page, Empty, Btn, Field, Chips, DemoBadge } from '../../src/components/ui';
+import { useAuth } from '../../src/lib/auth';
+import { loadInbox, InboxResult } from '../../src/lib/conversations';
+import { Conversation, filterConversations, formatChatListTime } from '../../src/lib/rules';
+import { t } from '../../src/lib/i18n';
 
 // Messages list from GET /api/chat/conversations (server unread), with a
 // derived-inbox fallback until that backend deploys

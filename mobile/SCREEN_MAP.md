@@ -22,12 +22,13 @@ no em dashes in copy.
 | Profile hub (no admin entry) | `app/(tabs)/profile.tsx` | `/api/auth/me` |
 | Artisan profile, reviews, favorite, hire (DEMO badge) | `app/artisan.tsx` | `/api/artisans/:id`, `/reviews`, `/api/favorites/:id` |
 | Artisan registration (details, trade, ID upload, review; pending/unverified) | `app/artisan-register.tsx` | `POST /api/artisans`, `POST /api/artisans/:uid/id-document` |
-| Job detail, tracking stepper, quotes compare/accept (DEMO badge), complete, review, rebook, cancel | `app/job.tsx` | `/api/jobs/:id/*`, `/quotes`, `/quotes/:quoteId/accept` |
+| Job detail, live tracking (5-step stepper, arrival code, share link, live-location honesty, SOS), quotes compare/accept (DEMO badge), complete, review, rebook, cancel | `app/job.tsx`, `src/components/tracking.tsx` | `/api/jobs/:id/*`, `/tracking/start|arrive`, `/api/safety/jobs/:id` (+ share-link, arrival-code, location, sos), `/quotes`, `/quotes/:quoteId/accept` |
 | Quote inbox: view invited job, submit/edit/withdraw sealed quote | `app/quote-inbox.tsx` | `/api/quotes/inbox`, `POST/PATCH/DELETE /api/jobs/:id/quotes[/mine]` |
 | Catalogue fixed-price services | `app/catalogue.tsx` | `/api/catalogue` |
 | Service details, fee breakdown, Book Now / Request Quote | `app/service.tsx` | `/api/catalogue/:slug`, `POST /api/catalogue/:id/book` |
 | Secure payment, promo, processing/success | `app/payment.tsx` | `/api/payments/initialize|verify`, `/api/promos/validate` (Paystack browser checkout) |
-| Messages | `app/messages.tsx` | Derived inbox: `/api/jobs` + per-job `/api/chat/job/:id` (no backend conversations endpoint; unread via per-device last-seen) |
+| Messages (tab, unread badge) | `app/(tabs)/messages.tsx` | `/api/chat/conversations` server unread, derived-inbox fallback until backend deploys |
+| Tab bar | `app/(tabs)/_layout.tsx` | Home / Messages / Post / Bookings / Profile (mockup), yellow active; Search hidden tab (`href:null`), reachable from Home + deep links |
 | Chat | `app/chat.tsx` | `/api/chat/job/:id`, translation status/translate, safety report/block; voice record/play waits for audio module in APK batch |
 | Notifications | `app/notifications.tsx` | Firestore `notifications`; native push needs EAS/FCM config |
 | Dispute raise/details | `app/dispute.tsx` | `/api/disputes`, `/api/disputes/job/:id` |
@@ -56,4 +57,7 @@ and FCM config in the build), wallet payout sending (Paystack starter
 business cannot pay third parties; app warns upfront and requests stay
 pending), quote inbox is invite-only (no open-jobs marketplace endpoint),
 catalogue services carry `is_example` not `is_demo`, voice
-notes/translation adapters, ha/yo/ig strings need native-speaker review.
+notes/translation adapters, live-location sharing turn-on + map view
+need the location/maps native modules in the APK batch (stop-sharing,
+counterparty location, distance/ETA estimate and open-in-maps work now),
+ha/yo/ig strings need native-speaker review.

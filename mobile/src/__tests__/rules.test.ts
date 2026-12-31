@@ -253,3 +253,92 @@ test('last-seen parse is tolerant',()=>{
   assert.deepEqual(parseLastSeen('not json'),{});
   assert.deepEqual(parseLastSeen(null),{});
 });
+
+// Batch 3: tabs + tracking
+import {
+  TAB_ROUTES, badgeLabel, TRACKING_STEPS, trackingView,
+  haversineKm, etaEstimate, isFreshLocation, jobDestination, formatDistanceKm,
+} from '../lib/rules.ts';
+
+test('tab bar matches mockup: Home Messages Post Bookings Profile, no Search tab', () => {
+  assert.deepEqual(TAB_ROUTES.map((r) => r.title),
+    ['Home', 'Messages', 'Post', 'Bookings', 'Profile']);
+  assert.ok(!TAB_ROUTES.some((r) => r.name === 'search'));
+});
+
+test('messages badge caps at 99+ and hides at zero', () => {
+  assert.equal(badgeLabel(0), undefined);
+  assert.equal(badgeLabel(-3), undefined);
+  assert.equal(badgeLabel('x'), undefined);
+  assert.equal(badgeLabel(1), '1');
+  assert.equal(badgeLabel(99), '99');
+  assert.equal(badgeLabel(100), '99+');
+  assert.equal(badgeLabel(5000), '99+');
+});
+
+test('tracking stepper: booked only before artisan moves', () => {
+  const v = trackingView({ status: 'matched', tracking_state: 'awaiting_departure', created_at: '2026-12-31T10:00:00Z' }, {});
+  assert.deepEqual(v.steps.map((s) => s.label), [...TRACKING_STEPS]);
+  assert.equal(v.currentIndex, 0);
+  assert.equal(v.steps[0].state, 'current');
+  assert.equal(v.steps[0].at, '2026-12-31T10:00:00.000Z');
+  assert.equal(v.steps[1].at, null);
+});
+
+test('tracking stepper: en route, arrived, work started from real fields', () => {
+  const enRoute = trackingView({ status: 'matched', tracking_state: 'en_route' }, {});
+  assert.equal(enRoute.currentIndex, 1);
+  const arrived = trackingView(
+    { status: 'in_progress', tracking_state: 'arrived' },
+    { arrival: { confirmed: true, arrived_at: '2026-12-31T12:00:00Z' } },
+  );
+  assert.equal(arrived.currentIndex, 2);
+  assert.equal(arrived.steps[2].at, '2026-12-31T12:00:00.000Z');
+  const working = trackingView(
+    { status: 'in_progress', tracking_state: 'arrived', progress_status: 'work_started' }, {},
+  );
+  assert.equal(working.currentIndex, 3);
+  const done = trackingView(
+    { status: 'completed', completed_at: '2026-12-31T15:00:00Z' }, {},
+  );
+  assert.equal(done.currentIndex, 4);
+  assert.ok(done.steps.every((s) => s.state === 'done'));
+});
+
+test('tracking stepper: cancelled and disputed flagged, no fake progress', () => {
+  const v = trackingView({ status: 'cancelled', tracking_state: 'awaiting_departure' }, {});
+  assert.equal(v.cancelled, true);
+  assert.equal(v.currentIndex, 0);
+  assert.equal(trackingView({ status: 'disputed' }, {}).disputed, true);
+});
+
+test('ETA only from real coordinates, haversine distance', () => {
+  const lagos = { lat: 6.5244, lng: 3.3792 };
+  const ikeja = { lat: 6.6018, lng: 3.3515 };
+  const km = haversineKm(lagos, ikeja);
+  assert.ok(km > 8 && km < 10, `expected ~9km got ${km}`);
+  const eta = etaEstimate(lagos, ikeja);
+  assert.ok(eta && eta.minutes >= 15 && eta.minutes <= 30);
+  assert.equal(etaEstimate(lagos, null), null);
+  assert.equal(etaEstimate({ lat: 0, lng: 0 }, ikeja), null);
+  assert.equal(etaEstimate({ lat: 999, lng: 3 }, ikeja), null);
+  assert.equal(formatDistanceKm(0.42), '400 m');
+  assert.equal(formatDistanceKm(2.34), '2.3 km');
+});
+
+test('destination coords only when job carries them, never from city text', () => {
+  assert.equal(jobDestination({ location: { city: 'Abuja', area: 'Life Camp' } }), null);
+  assert.equal(jobDestination({ location: 'Life Camp, Abuja' }), null);
+  assert.deepEqual(jobDestination({ location: { lat: 9.07, lng: 7.48, city: 'Abuja' } }),
+    { lat: 9.07, lng: 7.48 });
+});
+
+test('live location freshness: stale or expired never shows', () => {
+  const now = new Date('2026-12-31T12:00:00Z');
+  const base = { lat: 9.07, lng: 7.48 };
+  assert.equal(isFreshLocation({ ...base, at: '2026-12-31T11:58:00Z' }, now), true);
+  assert.equal(isFreshLocation({ ...base, at: '2026-12-31T11:40:00Z' }, now), false);
+  assert.equal(isFreshLocation({ ...base, at: '2026-12-31T11:59:00Z', expires_at: '2026-12-31T11:59:30Z' }, now), false);
+  assert.equal(isFreshLocation(null, now), false);
+  assert.equal(isFreshLocation({ ...base }, now), false);
+});
