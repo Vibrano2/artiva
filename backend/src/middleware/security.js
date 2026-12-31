@@ -45,6 +45,11 @@ const userLimiter = (max, code, label) => rateLimit({
 const paymentLimiter = userLimiter(30, 'PAYMENT_RATE_LIMIT_EXCEEDED', 'payment attempts');
 const uploadLimiter = userLimiter(30, 'UPLOAD_RATE_LIMIT_EXCEEDED', 'uploads');
 const chatLimiter = userLimiter(300, 'CHAT_RATE_LIMIT_EXCEEDED', 'messages');
+// Mark-read fires on chat open + poll when new messages land; typing is a
+// heartbeat (mobile sends at most every 5s while composing). Both are
+// participant-checked in the route; these caps only blunt abuse loops.
+const chatReadLimiter = userLimiter(600, 'CHAT_RATE_LIMIT_EXCEEDED', 'chat read receipts');
+const chatTypingLimiter = userLimiter(1200, 'CHAT_RATE_LIMIT_EXCEEDED', 'typing signals');
 const jobCreateLimiter = userLimiter(30, 'JOB_RATE_LIMIT_EXCEEDED', 'job posts');
 const resolveLimiter = userLimiter(10, 'RESOLVE_RATE_LIMIT_EXCEEDED', 'bank account lookups');
 const otpLimiter = limiter(60 * 60 * 1000, 10, 'OTP_RATE_LIMIT_EXCEEDED');
@@ -178,6 +183,6 @@ module.exports = {
   helmetMiddleware,
   corsMiddleware, apiLimiter, otpLimiter, authLimiter, quoteLimiter,
   shareLinkLimiter, sosLimiter, supportGuestLimiter, profileLimiter,
-  unsubscribeLimiter, pushLimiter, paymentLimiter, uploadLimiter, chatLimiter, jobCreateLimiter, resolveLimiter, requestId, requireCronOrAdmin, allowedOrigins,
+  unsubscribeLimiter, pushLimiter, paymentLimiter, uploadLimiter, chatLimiter, chatReadLimiter, chatTypingLimiter, jobCreateLimiter, resolveLimiter, requestId, requireCronOrAdmin, allowedOrigins,
   httpsRedirect, trustProxySetting, limiter,
 };

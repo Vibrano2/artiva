@@ -27,7 +27,8 @@ no em dashes in copy.
 | Catalogue fixed-price services | `app/catalogue.tsx` | `/api/catalogue` |
 | Service details, fee breakdown, Book Now / Request Quote | `app/service.tsx` | `/api/catalogue/:slug`, `POST /api/catalogue/:id/book` |
 | Secure payment, promo, processing/success | `app/payment.tsx` | `/api/payments/initialize|verify`, `/api/promos/validate` (Paystack browser checkout) |
-| Chat | `app/chat.tsx` | `/api/chat/job/:id` (voice/translation backend-gated) |
+| Messages | `app/messages.tsx` | Derived inbox: `/api/jobs` + per-job `/api/chat/job/:id` (no backend conversations endpoint; unread via per-device last-seen) |
+| Chat | `app/chat.tsx` | `/api/chat/job/:id`, translation status/translate, safety report/block; voice record/play waits for audio module in APK batch |
 | Notifications | `app/notifications.tsx` | Firestore `notifications`; native push needs EAS/FCM config |
 | Dispute raise/details | `app/dispute.tsx` | `/api/disputes`, `/api/disputes/job/:id` |
 | Wallet & earnings, transactions, payout-paused warning | `app/wallet.tsx` | `/api/wallet/me`, `/api/wallet/me/withdrawals` |

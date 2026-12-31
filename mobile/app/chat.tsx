@@ -1,22 +1,298 @@
-import React,{useState} from 'react';
-import {View,Text} from 'react-native';
-import {useLocalSearchParams,Stack} from 'expo-router';
-import {C,asList,pick} from '../src/lib/theme';
-import {s,Page,Async,Empty,Btn,Field,useApi} from '../src/components/ui';
-import {api,enc} from '../src/lib/api';
-import {useAuth} from '../src/lib/auth';
-import {t} from '../src/lib/i18n';
-export default function Chat(){
-  const {jobId}=useLocalSearchParams<any>(); const {user}=useAuth(); const [text,setText]=useState(''); const [err,setErr]=useState('');
-  const st=useApi(jobId?`/api/chat/job/${enc(jobId)}`:null);
-  const msgs=asList(st.data?.messages||st.data);
-  const send=async()=>{ try{ await api(`/api/chat/job/${enc(jobId)}`,{method:'POST',body:{text,message:text}}); setText(''); st.reload(); }catch(e:any){setErr(e.message);} };
-  return <Page state={st}><Stack.Screen options={{title:t('Chat & Messaging')}}/>
-    <Async state={st}>{msgs.length?msgs.map((m:any,i:number)=>{const mine=m.senderId===user?.uid||m.fromMe;return <View key={m.id||i} style={[s.card,{alignSelf:mine?'flex-end':'flex-start',backgroundColor:mine?C.teal:'#fff',maxWidth:'85%'}]}><Text style={{color:mine?'#fff':C.ink}}>{String(pick(m,['text','message','body'],''))}</Text></View>;})
-      :<Empty icon="chatbubbles-outline" title="No messages yet" sub="Messages with your artisan appear here."/>}</Async>
-    {err?<Text style={{color:C.danger}}>{err}</Text>:null}
-    <Field value={text} onChangeText={setText} placeholder="Type a message..." multiline/>
-    <Btn title="Send" disabled={!text.trim()} onPress={send}/>
-    <Text style={s.sub}>{t('Voice notes and translation follow backend availability; unavailable features say so honestly instead of faking.')}</Text>
-  </Page>;
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, Pressable, ScrollView, TextInput, Alert, ActivityIndicator, RefreshControl } from 'react-native';
+import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { C, asList, pick } from '../src/lib/theme';
+import { s, Empty, Btn, DemoBadge } from '../src/components/ui';
+import { api, enc } from '../src/lib/api';
+import { useAuth } from '../src/lib/auth';
+import { useI18n, t } from '../src/lib/i18n';
+import { markChatRead } from '../src/lib/conversations';
+import {
+  isMyMessage, messageTimeMs, formatMessageClock, formatVoiceDuration,
+  groupMessagesByDay, containsContactDetails,
+} from '../src/lib/rules';
+
+// Job chat. Backend truth (docs/CHAT_VOICE_TRANSLATION.md): text + voice
+// upload + optional provider translation + typing heartbeat (expiry, no
+// presence/online claim) + server read receipts. Voice record/play needs an audio
+// module that is not in this build yet, so voice is honest-unavailable in
+// the app until the APK batch adds it. Contact details are blocked in
+// quotes, not in matched job chat: the app warns, it does not fake a block.
+export default function Chat() {
+  const { jobId } = useLocalSearchParams<any>();
+  const router = useRouter();
+  const { user } = useAuth();
+  const { lang } = useI18n();
+  const [job, setJob] = useState<any>(null);
+  const [msgs, setMsgs] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [err, setErr] = useState('');
+  const [text, setText] = useState('');
+  const [pending, setPending] = useState<any[]>([]);
+  const [translation, setTranslation] = useState<any>(null);
+  const [translated, setTranslated] = useState<Record<string, string>>({});
+  const [showOriginal, setShowOriginal] = useState<Record<string, boolean>>({});
+  const [counterpartTyping, setCounterpartTyping] = useState(false);
+  const scrollRef = useRef<any>(null);
+  const lastTypingSentRef = useRef(0);
+
+  const load = useCallback(async () => {
+    if (!jobId) return;
+    try {
+      const [jobRes, chatRes] = await Promise.all([
+        api(`/api/jobs/${enc(jobId)}`).catch(() => null),
+        api(`/api/chat/job/${enc(jobId)}?limit=200`),
+      ]);
+      if (jobRes) setJob(jobRes?.job || jobRes?.data?.job || jobRes?.data || jobRes);
+      const list = asList(chatRes?.data?.messages || chatRes?.messages || chatRes);
+      setMsgs(list);
+      setCounterpartTyping(chatRes?.data?.counterpart_typing === true);
+      setErr('');
+      // Real read receipts: mark counterpart messages read on open and
+      // whenever the poll brings new unread ones.
+      if (list.some((m: any) => !isMyMessage(m, user?.uid) && !m.read && !m.deleted)) {
+        markChatRead(String(jobId));
+      }
+    } catch (e: any) { setErr(e.message || t('Could not load')); }
+    setLoading(false);
+  }, [jobId, user?.uid]);
+
+  // Typing heartbeat: at most every 5s while composing (server expiry
+  // 8s), explicit stop when cleared/sent/unmounted. 404 before the chat
+  // backend deploys is ignored, nothing is faked locally.
+  const sendTyping = useCallback((typing: boolean) => {
+    if (!jobId || !user) return;
+    api(`/api/chat/job/${enc(jobId)}/typing`, { method: 'POST', body: { typing } })
+      .catch(() => {});
+  }, [jobId, user?.uid]);
+  useEffect(() => {
+    if (!text.trim()) {
+      if (lastTypingSentRef.current) { sendTyping(false); lastTypingSentRef.current = 0; }
+      return;
+    }
+    const nowMs = Date.now();
+    if (nowMs - lastTypingSentRef.current >= 5000) {
+      lastTypingSentRef.current = nowMs;
+      sendTyping(true);
+    }
+  }, [text, sendTyping]);
+  useEffect(() => () => { if (lastTypingSentRef.current) sendTyping(false); }, [sendTyping]);
+
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const timer = setInterval(load, 20000);
+    return () => clearInterval(timer);
+  }, [load]);
+  useEffect(() => {
+    if (!user) return;
+    api('/api/chat/translation/status')
+      .then((r) => setTranslation(r?.data || r))
+      .catch(() => setTranslation({ configured: false }));
+  }, [user?.uid]);
+
+  const counterpartId = job
+    ? ((job.clientId || job.client_id) === user?.uid
+      ? (job.artisanId || job.artisan_id)
+      : (job.clientId || job.client_id))
+    : null;
+  const recentIds = msgs.slice(-20).map((m) => m.id).filter(Boolean);
+
+  const sendNow = async (item: any) => {
+    setPending((p) => p.map((x) => x.localId === item.localId ? { ...x, state: 'sending' } : x));
+    try {
+      await api(`/api/chat/job/${enc(jobId)}`, {
+        method: 'POST', body: { content: item.text, text: item.text, language: lang },
+      });
+      setPending((p) => p.filter((x) => x.localId !== item.localId));
+      load();
+    } catch (e: any) {
+      setPending((p) => p.map((x) => x.localId === item.localId
+        ? { ...x, state: 'failed', error: e.message } : x));
+    }
+  };
+  const send = () => {
+    const body = text.trim();
+    if (!body) return;
+    const item = { localId: `local-${Date.now()}`, text: body, state: 'sending', created_at: new Date().toISOString() };
+    setPending((p) => [...p, item]);
+    setText('');
+    sendNow(item);
+  };
+
+  const deleteMine = (m: any) => {
+    Alert.alert(t('Delete this message?'), t('It will be removed for both of you.'), [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Delete'), style: 'destructive', onPress: async () => {
+        try { await api(`/api/chat/job/${enc(jobId)}/messages/${enc(m.id)}`, { method: 'DELETE' }); load(); }
+        catch (e: any) { Alert.alert(t('Could not delete'), e.message); }
+      } },
+    ]);
+  };
+
+  const translate = async (m: any) => {
+    if (translated[m.id]) {
+      setShowOriginal((o) => ({ ...o, [m.id]: !o[m.id] }));
+      return;
+    }
+    try {
+      const r = await api(`/api/chat/job/${enc(jobId)}/messages/${enc(m.id)}/translate`, {
+        method: 'POST', body: { target_language: lang },
+      });
+      const tr = r?.data?.translation || r?.translation;
+      if (tr?.text) setTranslated((x) => ({ ...x, [m.id]: tr.text }));
+    } catch (e: any) {
+      Alert.alert(t('Translation unavailable'),
+        e.status === 503 ? t('Translation is not switched on yet. The original message is shown.') : e.message);
+    }
+  };
+
+  const report = () => {
+    if (!counterpartId) return;
+    Alert.alert(t('Report this person?'),
+      t('The Artiva team will review this chat. Reporting does not cancel the job.'), [
+        { text: t('Cancel'), style: 'cancel' },
+        { text: t('Report'), onPress: async () => {
+          try {
+            await api('/api/safety/report', { method: 'POST', body: {
+              reported_id: counterpartId, category: 'other',
+              description: 'Reported from job chat in the mobile app.',
+              job_id: String(jobId), message_ids: recentIds,
+            } });
+            Alert.alert(t('Report sent'), t('The Artiva team will review it.'));
+          } catch (e: any) { Alert.alert(t('Could not report'), e.message); }
+        } },
+      ]);
+  };
+  const block = () => {
+    if (!counterpartId) return;
+    Alert.alert(t('Block this person?'),
+      t('Blocking stops future matching and new chats. This job and this chat stay as they are.'), [
+        { text: t('Cancel'), style: 'cancel' },
+        { text: t('Block'), style: 'destructive', onPress: async () => {
+          try {
+            await api('/api/safety/block', { method: 'POST', body: {
+              user_id: counterpartId, job_id: String(jobId), message_ids: recentIds,
+            } });
+            Alert.alert(t('Blocked'), t('You will not be matched with this person again.'));
+          } catch (e: any) { Alert.alert(t('Could not block'), e.message); }
+        } },
+      ]);
+  };
+
+  const all = [...msgs, ...pending.map((p) => ({ ...p, senderUid: user?.uid, pending: true }))];
+  const groups = groupMessagesByDay(all);
+  const translationReady = translation?.configured === true;
+
+  return <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <Stack.Screen options={{ title: t('Chat & Messaging') }} />
+    {job ? <Pressable style={[s.card, s.row, { margin: 16, marginBottom: 0 }]}
+        onPress={() => router.push({ pathname: '/job', params: { id: jobId } })}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <View style={[s.row, { gap: 8 }]}>
+            <Text style={{ fontWeight: '800', color: C.ink, flexShrink: 1 }} numberOfLines={1}>
+              {String(pick(job, ['title', 'trade'], t('Job')))}
+            </Text>
+            <DemoBadge item={job} />
+          </View>
+          <Text style={s.sub} numberOfLines={1}>
+            {String(job.trade || '')} · {t(String(job.status || 'open'))} · {t('View job')}
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={C.muted} />
+      </Pressable> : null}
+
+    <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={[s.pad, { paddingBottom: 8 }]}
+      refreshControl={<RefreshControl refreshing={false} onRefresh={load} />}
+      onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}>
+      {loading
+        ? <View style={{ padding: 40, alignItems: 'center' }}><ActivityIndicator color={C.teal} size="large" /></View>
+        : err
+          ? <><Empty icon="cloud-offline-outline" title="Could not load" sub={err} /><Btn title="Retry" onPress={load} /></>
+          : groups.length
+            ? groups.map((g) => <View key={g.label} style={{ gap: 8 }}>
+                <View style={{ alignSelf: 'center', backgroundColor: C.tealSoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
+                  <Text style={{ color: C.tealDark, fontWeight: '700', fontSize: 12 }}>{t(g.label)}</Text>
+                </View>
+                {g.items.map((m: any, i: number) => {
+                  const mine = isMyMessage(m, user?.uid);
+                  const body = m.deleted ? t('Message deleted')
+                    : translated[m.id] && !showOriginal[m.id] ? translated[m.id]
+                    : String(pick(m, ['text', 'content', 'message'], ''));
+                  return <View key={m.id || m.localId || i}
+                    style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '85%', gap: 3 }}>
+                    <Pressable onLongPress={mine && !m.pending && !m.deleted ? () => deleteMine(m) : undefined}
+                      style={{ backgroundColor: mine ? C.teal : '#fff', borderRadius: 16, padding: 12,
+                        borderWidth: mine ? 0 : 1, borderColor: C.line, opacity: m.pending && m.state === 'sending' ? 0.65 : 1 }}>
+                      {m.type === 'voice'
+                        ? <View style={[s.row, { gap: 8 }]}>
+                            <Ionicons name="mic-outline" size={20} color={mine ? '#fff' : C.tealDark} />
+                            <Text style={{ color: mine ? '#fff' : C.ink, fontWeight: '700' }}>
+                              {t('Voice note')} · {formatVoiceDuration(m.voice?.duration_seconds)}
+                            </Text>
+                          </View>
+                        : <Text style={{ color: mine ? '#fff' : C.ink, fontStyle: m.deleted ? 'italic' : 'normal' }}>{body}</Text>}
+                      {m.type === 'voice' && !m.deleted
+                        ? <Text style={{ color: mine ? '#E0F2F3' : C.muted, fontSize: 12, marginTop: 4 }}>
+                            {t('Voice playback is not in the app yet.')}
+                          </Text> : null}
+                    </Pressable>
+                    <Text style={{ color: C.muted, fontSize: 11, alignSelf: mine ? 'flex-end' : 'flex-start' }}>
+                      {formatMessageClock(messageTimeMs(m))}
+                      {mine ? ` · ${m.pending ? (m.state === 'failed' ? t('Not sent') : t('Sending')) : m.read ? t('Read') : t('Sent')}` : ''}
+                      {translated[m.id] && !showOriginal[m.id] ? ` · ${t('Machine translation')}` : ''}
+                    </Text>
+                    {m.pending && m.state === 'failed'
+                      ? <Pressable onPress={() => sendNow(m)}>
+                          <Text style={{ color: C.danger, fontWeight: '700', fontSize: 13 }}>
+                            {t('Tap to retry')}{m.error ? `: ${m.error}` : ''}
+                          </Text>
+                        </Pressable> : null}
+                    {!mine && !m.deleted && m.type !== 'voice' && translationReady
+                      ? <Pressable onPress={() => translate(m)}>
+                          <Text style={{ color: C.tealDark, fontWeight: '700', fontSize: 13 }}>
+                            {translated[m.id] ? (showOriginal[m.id] ? t('Show translation') : t('Show original')) : t('Translate')}
+                          </Text>
+                        </Pressable> : null}
+                  </View>;
+                })}
+              </View>)
+            : <Empty icon="chatbubbles-outline" title="No messages yet"
+                sub="Messages about this job appear here. Keep payment inside Artiva escrow." />}
+      <View style={[s.card, { backgroundColor: C.tealSoft, borderColor: C.teal }]}>
+        <Text style={s.sub}>{t('Keep payment inside Artiva. Contact details are blocked in quotes; in this chat, sharing them is your choice and Artiva cannot protect payments made outside escrow.')}</Text>
+        {!translationReady && translation
+          ? <Text style={s.sub}>{t('Translation is not switched on yet. Messages show in the original language.')}</Text> : null}
+        {counterpartId
+          ? <View style={[s.row, { marginTop: 4 }]}>
+              <Pressable onPress={report}><Text style={{ color: C.tealDark, fontWeight: '700' }}>{t('Report')}</Text></Pressable>
+              <Pressable onPress={block}><Text style={{ color: C.danger, fontWeight: '700' }}>{t('Block')}</Text></Pressable>
+            </View> : null}
+      </View>
+    </ScrollView>
+
+    {counterpartTyping
+      ? <Text style={{ color: C.tealDark, fontWeight: '600', paddingHorizontal: 16, paddingTop: 6 }}>
+          {t('typing…')}
+        </Text> : null}
+    {containsContactDetails(text)
+      ? <Text style={{ color: C.amber, fontWeight: '600', paddingHorizontal: 16, paddingTop: 6 }}>
+          {t('This looks like contact details. Payments outside Artiva escrow are not protected.')}
+        </Text> : null}
+    <View style={[s.row, { padding: 12, gap: 8, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: C.line }]}>
+      <Pressable accessibilityLabel={t('Voice note')}
+        onPress={() => Alert.alert(t('Voice notes'),
+          t('Voice notes are ready on the server, but recording is not in the app yet. It comes with the next app build.'))}
+        style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="mic-outline" size={21} color={C.tealDark} />
+      </Pressable>
+      <TextInput value={text} onChangeText={setText} multiline
+        placeholder={t('Type a message...')} placeholderTextColor="#94A3B8"
+        style={[s.input, { flex: 1, maxHeight: 110 }]} />
+      <Pressable disabled={!text.trim()} onPress={send} accessibilityLabel={t('Send')}
+        style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: text.trim() ? C.gold : C.line, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="send" size={19} color={C.ink} />
+      </Pressable>
+    </View>
+  </View>;
 }

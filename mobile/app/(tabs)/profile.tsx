@@ -1,15 +1,18 @@
-import React from 'react';
+import React,{useEffect,useState} from 'react';
 import {View,Text,Image} from 'react-native';
 import {useRouter} from 'expo-router';
 import {pick} from '../../src/lib/theme';
 import {s,Page,Btn,MenuRow} from '../../src/components/ui';
 import {useAuth} from '../../src/lib/auth';
 import {unregisterForPush} from '../../src/lib/push';
+import {loadInbox} from '../../src/lib/conversations';
 import {t} from '../../src/lib/i18n';
 export default function Profile(){
   const router=useRouter(); const A=useAuth(); const p=A.profile||{};
   if(!A.user) return <Page><Text style={[s.h1,{marginTop:24}]}>{t('Profile')}</Text><Text style={s.sub}>{t('Sign in to manage jobs, wallet and settings.')}</Text><Btn title="Log in / Sign up" onPress={()=>router.push('/auth')}/></Page>;
   const isArtisan=p.role==='artisan'||p.isArtisan;
+  const [unread,setUnread]=useState(0);
+  useEffect(()=>{ if(A.user) loadInbox(A.user.uid).then(r=>setUnread(r.totalUnread)).catch(()=>{}); },[A.user?.uid]);
   return <Page>
     <View style={[s.card,{alignItems:'center',marginTop:24}]}>
       {A.user.photoURL?<Image source={{uri:A.user.photoURL}} style={{width:72,height:72,borderRadius:36}}/>:null}
@@ -19,7 +22,7 @@ export default function Profile(){
     <MenuRow icon="wallet-outline" title="Wallet credit" sub="Credits from referrals, refunds and promotions. Tap to view." onPress={()=>router.push('/wallet')}/>
     <MenuRow icon="heart-outline" title="Favorites" onPress={()=>router.push('/favorites')}/>
     <MenuRow icon="notifications-outline" title="Notifications" onPress={()=>router.push('/notifications')}/>
-    <MenuRow icon="chatbubbles-outline" title="Messages" sub="Open a booking to chat" onPress={()=>router.push('/(tabs)/bookings')}/>
+    <MenuRow icon="chatbubbles-outline" title="Messages" sub="Chats for your matched jobs" badge={unread} onPress={()=>router.push('/messages')}/>
     <MenuRow icon="repeat-outline" title="Recurring plans" onPress={()=>router.push('/recurring')}/>
     <MenuRow icon="gift-outline" title="Referrals" onPress={()=>router.push('/referrals')}/>
     <MenuRow icon="shield-outline" title="Safety centre" onPress={()=>router.push('/safety')}/>

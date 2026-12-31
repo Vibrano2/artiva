@@ -322,3 +322,158 @@ export function parsePostJobDraft(raw: string | null | undefined): PostJobDraft 
     };
   } catch { return null; }
 }
+
+// ---- Chat (Batch 2 + chat backend) ----------------------------------------
+// Backend: GET /api/chat/conversations (server unread + preview),
+// POST /api/chat/job/:id/read (real read receipts), typing heartbeat with
+// expiry. Until that backend deploys, the inbox falls back to deriving
+// from GET /api/jobs plus each job's messages, with unread from a
+// per-device last-seen timestamp. Presence/online is not built anywhere,
+// so none is shown.
+
+export function messageTimeMs(m: any): number {
+  const raw = m?.created_at || m?.sentAt || m?.sent_at || m?.createdAt;
+  const ms = raw ? new Date(raw).getTime() : NaN;
+  return Number.isFinite(ms) ? ms : 0;
+}
+export function isMyMessage(m: any, uid: string | null | undefined): boolean {
+  return Boolean(uid) && (m?.senderUid === uid || m?.sender_uid === uid || m?.fromMe === true);
+}
+export function formatVoiceDuration(seconds: any): string {
+  const total = Math.max(0, Math.round(Number(seconds) || 0));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+export function messagePreview(m: any, uid?: string | null): string {
+  if (!m) return '';
+  if (m.deleted) return 'Message deleted';
+  const prefix = uid && isMyMessage(m, uid) ? 'You: ' : '';
+  if (m.type === 'voice') return `${prefix}Voice note · ${formatVoiceDuration(m.voice?.duration_seconds)}`;
+  const text = String(m.text || m.content || m.message || '').trim().replace(/\s+/g, ' ');
+  return prefix + (text.length > 90 ? text.slice(0, 90) + '…' : text);
+}
+export function unreadCount(messages: any[], uid: string, lastSeenMs?: number | null): number {
+  return (messages || []).filter((m) => {
+    if (isMyMessage(m, uid) || m?.deleted) return false;
+    if (lastSeenMs) return messageTimeMs(m) > lastSeenMs;
+    return m?.read !== true;
+  }).length;
+}
+const sameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+export function formatChatListTime(ms: number, now = new Date()): string {
+  if (!ms) return '';
+  const d = new Date(ms);
+  if (sameDay(d, now)) {
+    return d.toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' });
+  }
+  const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
+  if (sameDay(d, yesterday)) return 'Yesterday';
+  if (now.getTime() - ms < 7 * 24 * 3600 * 1000) {
+    return d.toLocaleDateString('en-NG', { weekday: 'short' });
+  }
+  return d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' });
+}
+export function formatMessageClock(ms: number): string {
+  if (!ms) return '';
+  return new Date(ms).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' });
+}
+export function dayLabel(ms: number, now = new Date()): string {
+  if (!ms) return '';
+  const d = new Date(ms);
+  if (sameDay(d, now)) return 'Today';
+  const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
+  if (sameDay(d, yesterday)) return 'Yesterday';
+  return d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+export interface Conversation {
+  jobId: string; job: any; counterpartRole: 'artisan' | 'client';
+  counterpartId: string | null; preview: string; lastMs: number;
+  unread: number; hasMessages: boolean;
+  counterpartName?: string | null; counterpartTyping?: boolean;
+}
+// Map one GET /api/chat/conversations row. Preview gets the "You:" prefix
+// locally from sender_uid; server preview itself is prefix-free.
+export function conversationFromServerRow(row: any, uid: string): Conversation | null {
+  const jobId = row?.job_id || row?.job?.id;
+  if (!jobId || !row?.counterpart) return null;
+  const last = row.last_message || null;
+  const mine = last && last.sender_uid === uid;
+  return {
+    jobId: String(jobId),
+    job: {
+      ...(row.job || {}), id: String(jobId),
+      trade: row.job?.trade || row.counterpart.trade || '',
+      demoArtisan: row.job?.is_demo === true, is_demo: row.job?.is_demo === true,
+    },
+    counterpartRole: row.counterpart.role === 'client' ? 'client' : 'artisan',
+    counterpartId: row.counterpart.uid || null,
+    counterpartName: row.counterpart.name || null,
+    counterpartTyping: row.counterpart_typing === true,
+    preview: last ? `${mine ? 'You: ' : ''}${last.preview || ''}` : '',
+    lastMs: messageTimeMs({ created_at: last?.created_at || row.updated_at }),
+    unread: Math.max(0, Number(row.unread_count) || 0),
+    hasMessages: Boolean(last),
+  };
+}
+export function conversationFromJob(job: any, messages: any[], uid: string, lastSeenMs?: number | null): Conversation | null {
+  const clientId = job?.clientId || job?.client_id || null;
+  const artisanId = job?.artisanId || job?.artisan_id || null;
+  // A chat needs both participants. Jobs with no artisan yet have nobody
+  // to message, so they do not appear in the inbox.
+  if (!clientId || !artisanId) return null;
+  const iAmClient = clientId === uid;
+  if (!iAmClient && artisanId !== uid) return null;
+  const sorted = [...(messages || [])].sort((a, b) => messageTimeMs(a) - messageTimeMs(b));
+  const last = sorted[sorted.length - 1];
+  const jobMs = messageTimeMs({ created_at: job?.updated_at || job?.updatedAt || job?.created_at || job?.createdAt });
+  return {
+    jobId: String(job.id || job.job_id),
+    job,
+    counterpartRole: iAmClient ? 'artisan' : 'client',
+    counterpartId: iAmClient ? artisanId : clientId,
+    preview: last ? messagePreview(last, uid) : '',
+    lastMs: last ? messageTimeMs(last) : jobMs,
+    unread: unreadCount(sorted, uid, lastSeenMs),
+    hasMessages: sorted.length > 0,
+  };
+}
+export function sortConversations(list: Conversation[]): Conversation[] {
+  return [...list].sort((a, b) => b.lastMs - a.lastMs || b.unread - a.unread);
+}
+export function filterConversations(list: Conversation[], query: string, filter: 'all' | 'unread', nameOf?: (c: Conversation) => string): Conversation[] {
+  const q = query.trim().toLowerCase();
+  return list.filter((c) => {
+    if (filter === 'unread' && c.unread === 0) return false;
+    if (!q) return true;
+    const hay = [nameOf?.(c) || '', c.job?.title || '', c.job?.trade || '', c.job?.status || '', c.preview].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+}
+export function groupMessagesByDay(messages: any[], now = new Date()): { label: string; items: any[] }[] {
+  const groups: { label: string; items: any[] }[] = [];
+  for (const m of [...(messages || [])].sort((a, b) => messageTimeMs(a) - messageTimeMs(b))) {
+    const label = dayLabel(messageTimeMs(m), now) || 'Earlier';
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) last.items.push(m);
+    else groups.push({ label, items: [m] });
+  }
+  return groups;
+}
+// Backend rule, mirrored honestly: contact details are blocked in QUOTES,
+// not in job chat after matching. The app warns and keeps payments on
+// Artiva, but does not claim the message was blocked.
+export function containsContactDetails(text: string): boolean {
+  const s = String(text || '');
+  return /(\+?234|0)[789][01]\d{8}/.test(s.replace(/[\s-]/g, ''))
+    || /[^\s@]+@[^\s@]+\.[^\s@]+/.test(s)
+    || /(https?:\/\/|www\.)\S+/i.test(s);
+}
+export function parseLastSeen(raw: string | null | undefined): Record<string, number> {
+  try {
+    const d = raw ? JSON.parse(raw) : null;
+    if (!d || typeof d !== 'object') return {};
+    const out: Record<string, number> = {};
+    for (const [k, v] of Object.entries(d)) if (Number.isFinite(Number(v))) out[k] = Number(v);
+    return out;
+  } catch { return {}; }
+}

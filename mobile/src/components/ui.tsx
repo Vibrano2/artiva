@@ -36,8 +36,8 @@ export function Async({state,children,emptyTitle='Nothing here yet',emptySub}:an
 export function Page({children,state}:any){
   return <ScrollView style={s.screen} contentContainerStyle={s.pad} refreshControl={state?<RefreshControl refreshing={false} onRefresh={state.reload}/>:undefined}>{children}</ScrollView>;
 }
-export function MenuRow({icon,title,sub,onPress}:any){
-  return <Pressable onPress={onPress} style={[s.card,s.row]}><View style={{width:42,height:42,borderRadius:12,backgroundColor:C.tealSoft,alignItems:'center',justifyContent:'center'}}><Ionicons name={icon} size={21} color={C.tealDark}/></View><View style={{flex:1}}><Text style={{fontWeight:'700',color:C.ink}}>{t(title)}</Text>{sub?<Text style={s.sub}>{t(sub)}</Text>:null}</View><Ionicons name="chevron-forward" size={18} color={C.muted}/></Pressable>;
+export function MenuRow({icon,title,sub,onPress,badge}:any){
+  return <Pressable onPress={onPress} style={[s.card,s.row]}><View style={{width:42,height:42,borderRadius:12,backgroundColor:C.tealSoft,alignItems:'center',justifyContent:'center'}}><Ionicons name={icon} size={21} color={C.tealDark}/></View><View style={{flex:1}}><Text style={{fontWeight:'700',color:C.ink}}>{t(title)}</Text>{sub?<Text style={s.sub}>{t(sub)}</Text>:null}</View>{badge>0?<View style={{backgroundColor:C.gold,borderRadius:999,minWidth:24,height:24,paddingHorizontal:7,alignItems:'center',justifyContent:'center'}}><Text style={{color:C.ink,fontWeight:'800',fontSize:12}}>{badge>99?'99+':badge}</Text></View>:null}<Ionicons name="chevron-forward" size={18} color={C.muted}/></Pressable>;
 }
 // DEMO records are for testing only and are never verified artisans.
 export function DemoBadge({item}:any){

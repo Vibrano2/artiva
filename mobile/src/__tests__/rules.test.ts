@@ -158,3 +158,98 @@ test('photo upload error classification: not-live vs auth vs rate limit',()=>{
   assert.equal(classifyPhotoUploadError(500),'failed');
   assert.equal(classifyPhotoUploadError(undefined),'failed');
 });
+
+import {messagePreview,unreadCount,formatChatListTime,formatVoiceDuration,conversationFromJob,conversationFromServerRow,sortConversations,filterConversations,groupMessagesByDay,containsContactDetails,parseLastSeen} from '../lib/rules.ts';
+
+test('chat preview: text, own prefix, voice, deleted, truncation',()=>{
+  assert.equal(messagePreview({text:'  Hello   there '}),'Hello there');
+  assert.equal(messagePreview({text:'Hi',senderUid:'me'},'me'),'You: Hi');
+  assert.equal(messagePreview({type:'voice',voice:{duration_seconds:65}}),'Voice note · 1:05');
+  assert.equal(messagePreview({deleted:true,text:'secret'}),'Message deleted');
+  assert.ok(messagePreview({text:'x'.repeat(120)}).length<=91);
+  assert.equal(formatVoiceDuration(9),'0:09');
+});
+
+test('unread counts incoming only, honours last-seen over read flag',()=>{
+  const msgs=[
+    {senderUid:'them',created_at:'2026-12-31T10:00:00Z',read:false},
+    {senderUid:'them',created_at:'2026-12-31T11:00:00Z',read:false},
+    {senderUid:'me',created_at:'2026-12-31T12:00:00Z',read:false},
+    {senderUid:'them',deleted:true,created_at:'2026-12-31T13:00:00Z',read:false},
+  ];
+  assert.equal(unreadCount(msgs,'me'),2);
+  assert.equal(unreadCount(msgs,'me',new Date('2026-12-31T10:30:00Z').getTime()),1);
+  assert.equal(unreadCount(msgs,'me',new Date('2026-12-31T14:00:00Z').getTime()),0);
+});
+
+test('chat list time: today clock, yesterday, weekday, date',()=>{
+  const now=new Date(2026,11,31,15,0);
+  assert.match(formatChatListTime(new Date(2026,11,31,9,5).getTime(),now),/9:05/);
+  assert.equal(formatChatListTime(new Date(2026,11,30,9,5).getTime(),now),'Yesterday');
+  assert.equal(formatChatListTime(new Date(2026,11,28,9,5).getTime(),now),'Mon');
+  assert.match(formatChatListTime(new Date(2026,10,2,9,5).getTime(),now),/2 Nov/);
+  assert.equal(formatChatListTime(0,now),'');
+});
+
+test('conversation derivation needs both participants and a side',()=>{
+  const job={id:'j1',clientId:'me',artisanId:'art',title:'Fix tap',trade:'Plumbers',status:'accepted',demo_artisan:true};
+  const c=conversationFromJob(job,[{senderUid:'art',text:'On my way',created_at:'2026-12-31T10:00:00Z'}],'me');
+  assert.equal(c?.counterpartRole,'artisan');
+  assert.equal(c?.preview,'On my way');
+  assert.equal(c?.unread,1);
+  assert.equal(conversationFromJob({...job,artisanId:null},[],'me'),null);
+  assert.equal(conversationFromJob(job,[],'stranger'),null);
+  const asArtisan=conversationFromJob(job,[],'art');
+  assert.equal(asArtisan?.counterpartRole,'client');
+  assert.equal(asArtisan?.hasMessages,false);
+});
+
+test('server conversation row mapping: unread, demo, typing, You prefix',()=>{
+  const row={job_id:'j9',job:{id:'j9',title:'Fix tap',trade:'Plumbing',status:'matched',is_demo:true},
+    counterpart:{uid:'art',role:'artisan',name:'Demo Artisan: Plumber',trade:'Plumbing',is_demo:true},
+    last_message:{id:'m1',type:'text',preview:'On my way',sender_uid:'me',sender_role:'client',created_at:'2026-12-31T10:00:00Z'},
+    unread_count:3,counterpart_typing:true,updated_at:'2026-12-31T10:00:00Z'};
+  const c=conversationFromServerRow(row,'me');
+  assert.equal(c?.preview,'You: On my way');
+  assert.equal(c?.unread,3);
+  assert.equal(c?.counterpartName,'Demo Artisan: Plumber');
+  assert.equal(c?.counterpartTyping,true);
+  assert.equal(c?.job.is_demo,true);
+  assert.equal(conversationFromServerRow({job_id:'x'},'me'),null);
+  const noMsg=conversationFromServerRow({...row,last_message:null,unread_count:0},'me');
+  assert.equal(noMsg?.hasMessages,false);
+  assert.equal(noMsg?.preview,'');
+});
+
+test('conversation sorting and filtering',()=>{
+  const mk=(id:string,lastMs:number,unread:number,title:string):any=>({jobId:id,lastMs,unread,preview:'hello',job:{title,trade:'Plumbers',status:'accepted'},counterpartRole:'artisan',counterpartId:'a',hasMessages:true});
+  const list=[mk('old',1000,5,'Old job'),mk('new',3000,0,'Fix tap'),mk('mid',2000,1,'Paint wall')];
+  assert.deepEqual(sortConversations(list).map(c=>c.jobId),['new','mid','old']);
+  assert.deepEqual(filterConversations(list,'','unread').map(c=>c.jobId),['old','mid']);
+  assert.deepEqual(filterConversations(list,'tap','all').map(c=>c.jobId),['new']);
+  assert.deepEqual(filterConversations(list,'plumbers','all').length,3);
+});
+
+test('messages group by day with honest labels',()=>{
+  const now=new Date(2026,11,31,15,0);
+  const groups=groupMessagesByDay([
+    {text:'b',created_at:new Date(2026,11,31,9,0).toISOString()},
+    {text:'a',created_at:new Date(2026,11,30,9,0).toISOString()},
+    {text:'c',created_at:new Date(2026,11,31,10,0).toISOString()},
+  ],now);
+  assert.deepEqual(groups.map(g=>g.label),['Yesterday','Today']);
+  assert.deepEqual(groups[1].items.map((m:any)=>m.text),['b','c']);
+});
+
+test('contact details detection warns, plain text passes',()=>{
+  assert.equal(containsContactDetails('Call me on 0803 123 4567'),true);
+  assert.equal(containsContactDetails('mail me at a@b.com'),true);
+  assert.equal(containsContactDetails('see https://example.com'),true);
+  assert.equal(containsContactDetails('I will arrive at 4pm, budget is fine'),false);
+});
+
+test('last-seen parse is tolerant',()=>{
+  assert.deepEqual(parseLastSeen('{"j1":123,"j2":"x"}'),{j1:123});
+  assert.deepEqual(parseLastSeen('not json'),{});
+  assert.deepEqual(parseLastSeen(null),{});
+});

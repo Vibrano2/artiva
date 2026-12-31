@@ -8,7 +8,7 @@ const {
 } = require('../middleware/upload');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
-const { hasAdminRole, notify, toIso } = require('../utils/helpers');
+const { hasAdminRole, notify, toIso, publicArtisan } = require('../utils/helpers');
 const isAdminUser = (u) => hasAdminRole(u, 'support', 'disputes');
 const { signFilePath, verifyFileLink } = require('../utils/fileLinks');
 const { normalizeLanguage } = require('../services/language');
@@ -87,8 +87,282 @@ function messageView(id, m) {
     deleted,
     deleted_at: toIso(m.deletedAt),
     read: Boolean(m.read),
+    read_at: toIso(m.readAt),
     created_at: toIso(m.createdAt || m.sentAt), sentAt: toIso(m.sentAt || m.createdAt),
   };
+}
+
+/**
+ * Chat summary denormalized on the job doc (chatSummary) so the
+ * conversations inbox is one jobs scan, not one messages query per job:
+ * last message preview/time/sender + per-role unread counters, maintained
+ * on send/delete/mark-read inside a transaction. Legacy jobs without a
+ * summary are computed from messages once and backfilled lazily (on first
+ * send or first inbox load), so counts stay exact for old chats too.
+ */
+const TYPING_TTL_MS = 8000;
+const CONVERSATION_SCAN_CAP = 200;
+
+function previewOf(m) {
+  if (!m) return '';
+  if (isDeleted(m)) return 'Message deleted';
+  if (m.type === 'voice') {
+    const secs = Math.max(0, Math.round(Number(m.voice?.durationSeconds) || 0));
+    return `Voice note · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+  }
+  const text = String(m.content || m.text || '').trim().replace(/\s+/g, ' ');
+  return text.length > 120 ? `${text.slice(0, 120)}…` : text;
+}
+
+function summaryFromLast(lastId, last, unreadClient, unreadArtisan) {
+  return {
+    lastMessageId: lastId || null,
+    lastPreview: last ? previewOf(last) : '',
+    lastType: last ? (last.type === 'voice' ? 'voice' : 'text') : null,
+    lastSenderUid: last?.senderUid || null,
+    lastSenderRole: last?.senderRole || null,
+    lastDeleted: last ? isDeleted(last) : false,
+    lastVoiceDurationSeconds: last?.type === 'voice'
+      ? (last.voice?.durationSeconds ?? null) : null,
+    lastMessageAt: last ? (last.sentAt || last.createdAt || null) : null,
+    unreadClient, unreadArtisan,
+    updatedAt: new Date(),
+  };
+}
+
+async function unreadFor(ref, senderUid) {
+  let query = ref.collection('messages')
+    .where('senderUid', '==', senderUid).where('read', '==', false);
+  if (typeof query.select === 'function') query = query.select('senderUid', 'deleted');
+  const snap = await query.limit(1000).get();
+  // Deleted-before-read messages do not count as unread.
+  return snap.docs.filter((d) => !isDeleted(d.data())).length;
+}
+
+/** Compute (and persist) the summary for a legacy job from its messages. */
+async function backfillSummary(ref, job) {
+  const [lastSnap, unreadClient, unreadArtisan] = await Promise.all([
+    ref.collection('messages').orderBy('sentAt', 'desc').limit(1).get(),
+    job.artisanId ? unreadFor(ref, job.artisanId) : 0,
+    job.clientId ? unreadFor(ref, job.clientId) : 0,
+  ]);
+  const lastDoc = lastSnap.docs[0] || null;
+  const summary = summaryFromLast(
+    lastDoc?.id, lastDoc?.data(), unreadClient, unreadArtisan,
+  );
+  await ref.update({ chatSummary: summary }).catch(() => {});
+  return summary;
+}
+
+async function summaryFor(ref, job) {
+  return job.chatSummary || backfillSummary(ref, job);
+}
+
+/** Maintain the summary after a send, in a transaction so two rapid
+ *  sends cannot lose an unread increment. */
+async function bumpSummaryOnSend(ref, job, messageId, messageData) {
+  const base = job.chatSummary || await backfillSummary(ref, job);
+  await fb.db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return;
+    const current = snap.data().chatSummary || base;
+    const summary = summaryFromLast(
+      messageId, messageData,
+      Number(current.unreadClient) || 0, Number(current.unreadArtisan) || 0,
+    );
+    // The recipient's unread grows; the sender's own counter is untouched.
+    if (messageData.senderRole === 'client') summary.unreadArtisan += 1;
+    else summary.unreadClient += 1;
+    tx.update(ref, { chatSummary: summary });
+  }).catch((err) => Logger.error(`Chat summary update failed: ${err.message}`));
+}
+
+async function adjustSummaryOnDelete(ref, job, messageId, message) {
+  if (!job.chatSummary) return; // legacy: backfill later reads tombstone
+  await fb.db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return;
+    const summary = { ...(snap.data().chatSummary || {}) };
+    if (summary.lastMessageId === messageId) {
+      summary.lastPreview = 'Message deleted';
+      summary.lastDeleted = true;
+    }
+    if (!message.read) {
+      if (message.senderRole === 'client') {
+        summary.unreadArtisan = Math.max(0, (Number(summary.unreadArtisan) || 0) - 1);
+      } else {
+        summary.unreadClient = Math.max(0, (Number(summary.unreadClient) || 0) - 1);
+      }
+    }
+    summary.updatedAt = new Date();
+    tx.update(ref, { chatSummary: summary });
+  }).catch((err) => Logger.error(`Chat summary delete update failed: ${err.message}`));
+}
+
+/** Typing heartbeat: one small doc per participant, fresh = typing.
+ *  Presence/online is deliberately not built (needs an always-on
+ *  heartbeat); stale typing simply reads as not typing. */
+async function counterpartTyping(jobId, counterpartUid) {
+  if (!counterpartUid) return false;
+  const snap = await fb.db.collection('jobs').doc(jobId)
+    .collection('chatPresence').doc(counterpartUid).get().catch(() => null);
+  if (!snap?.exists) return false;
+  const data = snap.data();
+  const at = data.typingAt?.toDate ? data.typingAt.toDate().getTime()
+    : new Date(data.typingAt || 0).getTime();
+  return data.typing === true && Date.now() - at < TYPING_TTL_MS;
+}
+
+async function setTyping(req, res, jobId) {
+  const { job } = await loadParticipantJob(jobId, req.user);
+  if (job.clientId !== req.user.uid && job.artisanId !== req.user.uid) {
+    throw new ApiError(403, 'You are not a participant in this job.', 'PERMISSION_DENIED');
+  }
+  const typing = req.body?.typing !== false;
+  await fb.db.collection('jobs').doc(jobId)
+    .collection('chatPresence').doc(req.user.uid)
+    .set({ typing, typingAt: new Date(), uid: req.user.uid });
+  return res.json({ success: true, data: { typing, expires_in_ms: TYPING_TTL_MS } });
+}
+
+/**
+ * Mark counterpart messages read. Participant only (admins excluded:
+ * reading as support must not flip the participants' receipts),
+ * idempotent, batched. Own messages are never touched.
+ */
+async function markRead(req, res, jobId) {
+  const { ref, job } = await loadParticipantJob(jobId, req.user);
+  const iAmClient = job.clientId === req.user.uid;
+  if (!iAmClient && job.artisanId !== req.user.uid) {
+    throw new ApiError(403, 'You are not a participant in this job.', 'PERMISSION_DENIED');
+  }
+  const counterpartUid = iAmClient ? job.artisanId : job.clientId;
+  let marked = 0;
+  if (counterpartUid) {
+    for (let round = 0; round < 10; round += 1) {
+      const snap = await ref.collection('messages')
+        .where('senderUid', '==', counterpartUid).where('read', '==', false)
+        .limit(500).get();
+      if (snap.empty) break;
+      const batch = fb.db.batch();
+      const readAt = new Date();
+      snap.docs.forEach((d) => batch.update(d.ref, { read: true, readAt }));
+      await batch.commit();
+      marked += snap.docs.length;
+      if (snap.docs.length < 500) break;
+    }
+  }
+  const base = job.chatSummary || await backfillSummary(ref, job);
+  await fb.db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return;
+    const summary = { ...(snap.data().chatSummary || base) };
+    if (iAmClient) summary.unreadClient = 0; else summary.unreadArtisan = 0;
+    summary.updatedAt = new Date();
+    tx.update(ref, { chatSummary: summary });
+  }).catch((err) => Logger.error(`Chat summary mark-read update failed: ${err.message}`));
+  return res.json({
+    success: true,
+    data: { job_id: jobId, marked_read: marked, unread_count: 0, read_at: new Date().toISOString() },
+  });
+}
+
+/**
+ * Conversations inbox: one row per matched job the user participates in,
+ * recent first. Bounded scan of own jobs (client + artisan, cap
+ * CONVERSATION_SCAN_CAP each side); summaries make the common case
+ * query-free per row, legacy rows backfill once. Counterpart privacy:
+ * artisan name/trade come from the public profile; client names are not
+ * exposed anywhere in the job view, so the client side is a role label.
+ * No phone/email/bank/NIN ever leaves here.
+ */
+async function listConversations(req, res) {
+  const uid = req.user.uid;
+  const limit = Math.min(Math.max(Number(req.query.limit) || 30, 1), 50);
+  const offset = Math.max(Number(req.query.offset) || 0, 0);
+  const [asClient, asArtisan] = await Promise.all([
+    fb.db.collection('jobs').where('clientId', '==', uid).limit(CONVERSATION_SCAN_CAP).get(),
+    fb.db.collection('jobs').where('artisanId', '==', uid).limit(CONVERSATION_SCAN_CAP).get(),
+  ]);
+  const truncated = asClient.docs.length >= CONVERSATION_SCAN_CAP
+    || asArtisan.docs.length >= CONVERSATION_SCAN_CAP;
+  const byId = new Map();
+  [...asClient.docs, ...asArtisan.docs].forEach((d) => byId.set(d.id, d));
+  const matched = [...byId.values()].filter((d) => {
+    const j = d.data();
+    return j.clientId && j.artisanId;
+  });
+
+  const rows = await Promise.all(matched.map(async (doc) => {
+    const job = doc.data();
+    const iAmClient = job.clientId === uid;
+    const summary = await summaryFor(doc.ref, job);
+    const lastMs = summary.lastMessageAt
+      ? new Date(toIso(summary.lastMessageAt)).getTime() : 0;
+    const jobMs = new Date(toIso(job.updatedAt || job.createdAt) || 0).getTime() || 0;
+    return {
+      doc, job, iAmClient, summary,
+      sortMs: lastMs || jobMs,
+      unread: iAmClient
+        ? (Number(summary.unreadClient) || 0)
+        : (Number(summary.unreadArtisan) || 0),
+    };
+  }));
+  rows.sort((a, b) => b.sortMs - a.sortMs || b.unread - a.unread);
+  const totalUnread = rows.reduce((sum, r) => sum + r.unread, 0);
+  const page = rows.slice(offset, offset + limit);
+
+  const conversations = await Promise.all(page.map(async (row) => {
+    const { doc, job, iAmClient, summary } = row;
+    const counterpartUid = iAmClient ? job.artisanId : job.clientId;
+    let counterpart = {
+      uid: counterpartUid,
+      role: iAmClient ? 'artisan' : 'client',
+      name: null, trade: job.trade || null, is_demo: job.demoArtisan === true,
+    };
+    if (iAmClient) {
+      const profileSnap = await fb.db.collection('artisanProfiles')
+        .doc(counterpartUid).get().catch(() => null);
+      if (profileSnap?.exists) {
+        const pub = publicArtisan(counterpartUid, profileSnap.data());
+        counterpart = {
+          ...counterpart, name: pub.name, trade: pub.trade || counterpart.trade,
+          is_demo: counterpart.is_demo || pub.is_demo,
+        };
+      }
+    }
+    const isDemo = counterpart.is_demo || job.demoArtisan === true;
+    return {
+      job_id: doc.id,
+      job: {
+        id: doc.id, title: job.title || '', trade: job.trade || '',
+        status: job.status || 'open',
+        demo_artisan: isDemo, is_demo: isDemo,
+      },
+      counterpart: { ...counterpart, is_demo: isDemo },
+      last_message: summary.lastMessageId ? {
+        id: summary.lastMessageId,
+        type: summary.lastType || 'text',
+        preview: summary.lastPreview || '',
+        sender_uid: summary.lastSenderUid,
+        sender_role: summary.lastSenderRole,
+        deleted: summary.lastDeleted === true,
+        voice_duration_seconds: summary.lastVoiceDurationSeconds ?? null,
+        created_at: toIso(summary.lastMessageAt),
+      } : null,
+      unread_count: row.unread,
+      counterpart_typing: await counterpartTyping(doc.id, counterpartUid),
+      updated_at: toIso(summary.lastMessageAt || job.updatedAt || job.createdAt),
+    };
+  }));
+
+  return res.json({
+    success: true, count: rows.length,
+    data: {
+      conversations, total_unread: totalUnread,
+      limit, offset, has_more: offset + page.length < rows.length, truncated,
+    },
+  });
 }
 
 /** Blocking prevents starting a NEW conversation; existing chat unaffected. */
@@ -104,7 +378,8 @@ async function assertCanSend(ref, job, user) {
   return isClient;
 }
 
-async function afterSend(ref, job, jobId, isClient, docRef, notificationText) {
+async function afterSend(ref, job, jobId, isClient, docRef, notificationText, messageData) {
+  if (messageData) await bumpSummaryOnSend(ref, job, docRef.id, messageData);
   // Artisan's first message fulfils "contact" and clears the 4-hour deadline.
   if (!isClient && job.noResponseDeadline) {
     await ref.update({ noResponseDeadline: fb.FieldValue.delete(), artisanFirstContactAt: now(), updatedAt: now() });
@@ -121,7 +396,7 @@ async function afterSend(ref, job, jobId, isClient, docRef, notificationText) {
 }
 
 async function listMessages(req, res, jobId) {
-  await loadParticipantJob(jobId, req.user);
+  const { job } = await loadParticipantJob(jobId, req.user);
   // Bounded history (P2 audit): newest page first from Firestore,
   // returned oldest-first; ?before=<ISO> pages further back.
   const limit = Math.min(Math.max(Number(req.query.limit) || 200, 1), 500);
@@ -136,10 +411,12 @@ async function listMessages(req, res, jobId) {
     jobId, uid: req.user.uid, messages: rows,
   }).catch(() => null);
   const messages = rows.map((row) => messageView(row.id, row.data));
+  const counterpartUid = job.clientId === req.user.uid ? job.artisanId : job.clientId;
   return res.json({
     success: true, count: messages.length,
     data: {
       messages, limit, has_more: messages.length >= limit,
+      counterpart_typing: await counterpartTyping(jobId, counterpartUid),
       ...(preference ? { preference } : {}),
     },
   });
@@ -163,7 +440,7 @@ async function sendMessage(req, res, jobId) {
   };
   const docRef = await ref.collection('messages').add(messageData);
   await afterSend(ref, job, jobId, isClient, docRef,
-    `New message on your job: "${content.slice(0, 50)}${content.length > 50 ? '...' : ''}"`);
+    `New message on your job: "${content.slice(0, 50)}${content.length > 50 ? '...' : ''}"`, messageData);
   const view = messageView(docRef.id, messageData);
   return res.status(201).json({ success: true, data: { message: view, ...view } });
 }
@@ -206,7 +483,7 @@ async function sendVoiceMessage(req, res, jobId) {
     };
     const docRef = await ref.collection('messages').add(messageData);
     await afterSend(ref, job, jobId, isClient, docRef,
-      'New voice note on your job. Open Artiva to listen.');
+      'New voice note on your job. Open Artiva to listen.', messageData);
     const view = messageView(docRef.id, messageData);
     return res.status(201).json({ success: true, data: { message: view, ...view } });
   } catch (err) {
@@ -239,7 +516,7 @@ async function serveVoice(req, res, jobId, messageId) {
  * Only the sender may delete; idempotent for the sender.
  */
 async function deleteMessage(req, res, jobId, messageId) {
-  await loadParticipantJob(jobId, req.user);
+  const { ref: jobRef, job } = await loadParticipantJob(jobId, req.user);
   const { ref, message } = await loadMessage(jobId, messageId);
   if (message.senderUid !== req.user.uid) {
     throw new ApiError(403, 'You can only delete your own messages.', 'PERMISSION_DENIED');
@@ -260,6 +537,7 @@ async function deleteMessage(req, res, jobId, messageId) {
     } : {}),
   };
   await ref.update(update);
+  await adjustSummaryOnDelete(jobRef, job, messageId, message);
   if (voicePath) removeUpload(voicePath);
   const view = messageView(messageId, { ...message, ...update, deletedAt: new Date() });
   return res.json({ success: true, data: { message: view, already_deleted: false } });
@@ -274,6 +552,13 @@ async function translateMessage(req, res, jobId, messageId) {
   });
   return res.json({ success: true, data: { translation: result, message_id: messageId } });
 }
+
+/** Conversations inbox + read receipts + typing (see docs). */
+router.get('/conversations', requireAuth, asyncHandler(listConversations));
+router.post('/job/:jobId/read', requireAuth, require('../middleware/security').chatReadLimiter,
+  asyncHandler((req, res) => markRead(req, res, req.params.jobId)));
+router.post('/job/:jobId/typing', requireAuth, require('../middleware/security').chatTypingLimiter,
+  asyncHandler((req, res) => setTyping(req, res, req.params.jobId)));
 
 /** Frontend contract: /api/chat/job/:jobId with { content }. */
 router.get('/job/:jobId', requireAuth, asyncHandler((req, res) => listMessages(req, res, req.params.jobId)));

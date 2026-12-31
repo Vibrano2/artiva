@@ -135,6 +135,44 @@ Adapter interface (`backend/src/services/translation.js`):
 {text, detectedSourceLanguage|null}` per provider; adding a provider is
 one adapter + a default-language entry.
 
+## Conversations inbox, read receipts, typing
+
+- `GET /api/chat/conversations?limit=30&offset=0` (auth; limit capped
+  50): one row per matched job the caller participates in (client or
+  artisan), recent first. Row: `job_id`, `job {id,title,trade,status,
+  is_demo}`, `counterpart {uid,role,name,trade,is_demo}` (artisan name
+  from the public profile; client names are not exposed in the job view,
+  so the client side is `name: null` + role label, never invented; no
+  phone/email/bank/NIN), `last_message {id,type,preview,sender_uid,
+  sender_role,deleted,voice_duration_seconds,created_at}` or null,
+  `unread_count` (server-side, deleted-before-read excluded),
+  `counterpart_typing`, `updated_at`. Envelope adds `total_unread`
+  (pre-pagination, for badges), `has_more`, `truncated`.
+- Efficiency: a `chatSummary` map on the job doc (last preview/time/
+  sender + per-role unread counters) is maintained transactionally on
+  send/delete/mark-read, so the inbox is a bounded own-jobs scan (cap
+  200 per side, `truncated` flags beyond that) with no per-job message
+  queries. Legacy jobs without a summary are computed from messages and
+  backfilled once, lazily. No new Firestore composite index is needed:
+  equality filters (`clientId`/`artisanId`, `senderUid`+`read`) and the
+  single-field `sentAt` order use automatic indexes.
+- `POST /api/chat/job/:jobId/read` (auth, rate-limited): participant
+  only, admins excluded so support reading never flips receipts. Marks
+  counterpart messages `read: true, readAt` in batches, idempotent,
+  returns `{marked_read, unread_count: 0}`. Message views expose
+  `read` + `read_at`, so Sent/Read receipts are real.
+- `POST /api/chat/job/:jobId/typing` `{typing}` (auth, rate-limited):
+  participant-only heartbeat stored at `jobs/:id/chatPresence/:uid`;
+  `counterpart_typing` on the inbox row and message list is true only
+  while the heartbeat is under 8 seconds old. Presence/online is
+  deliberately not built (it would need an always-on heartbeat); stale
+  typing reads as not typing, nothing is faked.
+- Mobile: inbox uses the conversations endpoint and falls back to the
+  derived inbox only on 404 (backend not deployed yet); chat open/poll
+  calls mark-read when unread counterpart messages are present; typing
+  heartbeat at most every 5s while composing, explicit stop on
+  clear/send/unmount.
+
 ## Frontend
 
 Chat composer mic button (send button when text is typed), recording
