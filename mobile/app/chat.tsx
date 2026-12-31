@@ -233,7 +233,7 @@ export default function Chat() {
                           </View>
                         : <Text style={{ color: mine ? '#fff' : C.ink, fontStyle: m.deleted ? 'italic' : 'normal' }}>{body}</Text>}
                       {m.type === 'voice' && !m.deleted
-                        ? <Text style={{ color: mine ? '#E0F2F3' : C.muted, fontSize: 12, marginTop: 4 }}>
+                        ? <Text style={{ color: mine ? C.tealSoft : C.muted, fontSize: 12, marginTop: 4 }}>
                             {t('Voice playback is not in the app yet.')}
                           </Text> : null}
                     </Pressable>
@@ -287,7 +287,7 @@ export default function Chat() {
         <Ionicons name="mic-outline" size={21} color={C.tealDark} />
       </Pressable>
       <TextInput value={text} onChangeText={setText} multiline
-        placeholder={t('Type a message...')} placeholderTextColor="#94A3B8"
+        placeholder={t('Type a message...')} placeholderTextColor={C.muted}
         style={[s.input, { flex: 1, maxHeight: 110 }]} />
       <Pressable disabled={!text.trim()} onPress={send} accessibilityLabel={t('Send')}
         style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: text.trim() ? C.gold : C.line, alignItems: 'center', justifyContent: 'center' }}>

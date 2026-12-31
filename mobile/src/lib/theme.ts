@@ -1,7 +1,11 @@
+// Mockup palette (owner-uploaded mockups, sampled 2026-12-31): deep teal
+// near-black ground, primary teal, white cards on pale ground, brand
+// yellow #F5B700. No gradients. Semantic red/green are status only.
 export const C = {
-  ink:'#0B1F24', teal:'#0E7C86', tealDark:'#0A5E66', tealSoft:'#E0F2F3',
-  gold:'#F5B700', dark:'#06222B', darker:'#060915', bg:'#F7FAFA', card:'#FFFFFF',
-  muted:'#64748B', line:'#E2E8F0', danger:'#DC2626', green:'#16A34A', amber:'#D97706',
+  ink:'#0B1F2A', teal:'#03737F', tealDark:'#0D6F7A', tealDeep:'#02505A', tealSoft:'#E7F2F3',
+  gold:'#F5B700', goldSoft:'#FFF3D1', dark:'#091F25', darker:'#01222D', bg:'#F2F7F8', card:'#FFFFFF',
+  muted:'#5F6E73', line:'#DCE8EA', danger:'#DC2626', green:'#16A34A', amber:'#B45309',
+  onDark:'#FFFFFF', onDarkMuted:'#B9D2D6', skeleton:'#DCE8EA',
 };
 export const TRADES = ['Electricians','Plumbers','Carpenters','AC technicians','Generator repairers','Borehole repair technicians','Welders','Tilers','PoP','Aluminium fabricators','Mechanics','Home cleaners','Laundry services','Movers','Gardeners','CCTV installers','Barbers','Hairdressers','Makeup artists','Tailors','Tutors','Nurses','Caregivers','Event photographers','Painters'];
 export const naira = (kobo:any) => {

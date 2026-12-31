@@ -7,7 +7,8 @@ API/Firestore read with honest empty states.
 Owner rules in the app: phone-only public sign-in (email/Google/Apple are
 not in the public app; admin and superadmin use email on their separate
 web hosts), no admin screens in the public app, DEMO listings carry a DEMO
-badge and are never shown as verified, brand yellow #F5B700, no gradients,
+badge and are never shown as verified, mockup palette (deep teal #01222D/#091F25,
+primary teal #03737F, white cards on #F2F7F8, brand yellow #F5B700), no gradients,
 no em dashes in copy.
 
 | Area | Screen(s) | Backend |
@@ -61,3 +62,5 @@ notes/translation adapters, live-location sharing turn-on + map view
 need the location/maps native modules in the APK batch (stop-sharing,
 counterparty location, distance/ETA estimate and open-in-maps work now),
 ha/yo/ig strings need native-speaker review.
+
+Batch 4: rich list cards (`src/components/cards.tsx`, formatters `src/lib/cards.ts`) on catalogue, favorites, home/search artisans, bookings, quotes, notifications, reviews, disputes, help, support tickets, academy, materials/suppliers, organizations, recurring, wallet transactions, quote inbox; loading skeletons, offline/server/session-expired retry states, toast and confirmation bottom sheet (`src/components/ui.tsx`). Missing rating/distance/stock shown honestly, never invented.

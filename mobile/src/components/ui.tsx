@@ -1,8 +1,9 @@
 import React,{useCallback,useEffect,useState} from 'react';
-import {View,Text,Pressable,TextInput,ScrollView,ActivityIndicator,StyleSheet,RefreshControl,Image} from 'react-native';
+import {View,Text,Pressable,TextInput,ScrollView,StyleSheet,RefreshControl,Image,Modal} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import {C,pick,naira} from '../lib/theme';
 import {isDemoItem,isVerifiedArtisan} from '../lib/rules';
+import {statusLabel,statusTone,errorKind,Tone} from '../lib/cards';
 import {api} from '../lib/api';
 import {t} from '../lib/i18n';
 export const s=StyleSheet.create({
@@ -15,23 +16,73 @@ export const s=StyleSheet.create({
   input:{backgroundColor:'#fff',borderWidth:1,borderColor:C.line,borderRadius:12,paddingHorizontal:14,paddingVertical:12,fontSize:15,color:C.ink},
   label:{fontWeight:'600',color:C.ink,fontSize:13}, chip:{backgroundColor:C.tealSoft,borderRadius:999,paddingHorizontal:12,paddingVertical:7},
   chipOn:{backgroundColor:C.teal}, row:{flexDirection:'row',alignItems:'center',gap:10},
-  badge:{backgroundColor:'#FEF3C7',borderRadius:8,paddingHorizontal:8,paddingVertical:3,alignSelf:'flex-start'},
+  badge:{backgroundColor:C.tealSoft,borderRadius:8,paddingHorizontal:8,paddingVertical:3,alignSelf:'flex-start'},
 });
 export function Btn({title,onPress,ghost,disabled}:{title:string;onPress?:()=>void;ghost?:boolean;disabled?:boolean}){
   return <Pressable disabled={disabled} onPress={onPress} style={[ghost?s.ghost:s.btn,disabled&&{opacity:.45}]}><Text style={ghost?s.ghostT:s.btnT}>{t(title)}</Text></Pressable>;
 }
-export function Field({label,placeholder,...p}:any){ return <View style={{gap:6}}>{label?<Text style={s.label}>{t(label)}</Text>:null}<TextInput placeholderTextColor="#94A3B8" style={s.input} placeholder={placeholder?t(placeholder):placeholder} {...p}/></View>; }
+export function Field({label,placeholder,...p}:any){ return <View style={{gap:6}}>{label?<Text style={s.label}>{t(label)}</Text>:null}<TextInput placeholderTextColor={C.muted} style={s.input} placeholder={placeholder?t(placeholder):placeholder} {...p}/></View>; }
 export function Empty({icon='search-outline',title,sub}:any){ return <View style={[s.card,{alignItems:'center',paddingVertical:32}]}><Ionicons name={icon} size={40} color={C.teal}/><Text style={s.h2}>{t(title)}</Text>{sub?<Text style={[s.sub,{textAlign:'center'}]}>{t(sub)}</Text>:null}</View>; }
 export function useApi(path:string|null,deps:any[]=[]){
-  const [data,setData]=useState<any>(null); const [err,setErr]=useState<string>(''); const [loading,setLoading]=useState(!!path);
-  const load=useCallback(async()=>{ if(!path)return; setLoading(true); setErr(''); try{setData(await api(path));}catch(e:any){setErr(e.message||'Could not load');} setLoading(false); },[path,...deps]);
+  const [data,setData]=useState<any>(null); const [err,setErr]=useState<string>(''); const [errObj,setErrObj]=useState<any>(null); const [loading,setLoading]=useState(!!path);
+  const load=useCallback(async()=>{ if(!path)return; setLoading(true); setErr(''); try{setData(await api(path));setErrObj(null);}catch(e:any){setErr(e.message||'Could not load');setErrObj(e);} setLoading(false); },[path,...deps]);
   useEffect(()=>{load();},[load]);
-  return {data,err,loading,reload:load,setData};
+  return {data,err,errObj,loading,reload:load,setData};
 }
-export function Async({state,children,emptyTitle='Nothing here yet',emptySub}:any){
-  if(state.loading) return <View style={{padding:40,alignItems:'center'}}><ActivityIndicator color={C.teal} size="large"/></View>;
-  if(state.err) return <View style={s.pad}><Empty icon="cloud-offline-outline" title="Could not load" sub={state.err}/><Btn title="Retry" onPress={state.reload}/></View>;
+export function SkeletonList({rows=4}:{rows?:number}){
+  return <View accessibilityLabel={t('Loading')} style={{gap:12}}>{Array.from({length:rows}).map((_,i)=>
+    <View key={i} style={[s.card,{gap:10}]}>
+      <View style={{height:16,width:'55%',borderRadius:8,backgroundColor:C.skeleton}}/>
+      <View style={{height:12,width:'85%',borderRadius:6,backgroundColor:C.skeleton}}/>
+      <View style={{height:12,width:'40%',borderRadius:6,backgroundColor:C.skeleton}}/>
+    </View>)}</View>;
+}
+export function Async({state,children}:any){
+  if(state.loading && !state.data) return <SkeletonList/>;
+  if(state.err && !state.data){
+    const kind=errorKind(state.errObj||state.err);
+    const title=kind==='session'?'Session expired':kind==='offline'?'You appear to be offline':kind==='server'?'Service unavailable':'Could not load';
+    const sub=kind==='session'?'Sign in again to continue.':kind==='offline'?'Check your connection, then retry.':String(state.err);
+    return <View style={{gap:12}}><Empty icon={kind==='session'?'lock-closed-outline':'cloud-offline-outline'} title={title} sub={sub}/><Btn title="Retry" onPress={state.reload}/></View>;
+  }
   return children;
+}
+const TONE_BG:Record<Tone,string>={teal:C.tealSoft,gold:C.goldSoft,green:'#DCFCE7',red:'#FEE2E2',muted:C.tealSoft};
+const TONE_FG:Record<Tone,string>={teal:C.tealDeep,gold:C.ink,green:'#166534',red:C.danger,muted:C.muted};
+export function StatusChip({status,label}:any){
+  const text=label||statusLabel(status); if(!text) return null;
+  const tone=statusTone(status||label);
+  return <View accessibilityLabel={text} style={{backgroundColor:TONE_BG[tone],borderRadius:999,paddingHorizontal:10,paddingVertical:4,alignSelf:'flex-start'}}>
+    <Text style={{color:TONE_FG[tone],fontSize:11,fontWeight:'800'}}>{t(text)}</Text></View>;
+}
+export function MetaRow({icon,text,strong}:any){
+  if(!text) return null;
+  return <View style={[s.row,{gap:6}]}><Ionicons name={icon} size={15} color={C.teal}/>
+    <Text style={{color:strong?C.tealDeep:C.muted,fontSize:13,fontWeight:strong?'800':'500',flexShrink:1}}>{text}</Text></View>;
+}
+export function Toast({message,visible}:any){
+  if(!visible||!message) return null;
+  return <View accessibilityLiveRegion="polite" style={{position:'absolute',left:16,right:16,bottom:24,backgroundColor:C.darker,borderRadius:14,padding:14,borderLeftWidth:5,borderLeftColor:C.gold}}>
+    <Text style={{color:C.onDark,fontWeight:'700'}}>{t(String(message))}</Text></View>;
+}
+export function useToast(){
+  const [message,setMessage]=useState('');
+  const show=useCallback((m:string)=>{ setMessage(m); setTimeout(()=>setMessage(''),3200); },[]);
+  return {message,show,visible:!!message};
+}
+export function ConfirmSheet({visible,title,body,confirmLabel='Confirm',cancelLabel='Cancel',destructive,onConfirm,onCancel}:any){
+  return <Modal visible={!!visible} transparent animationType="slide" onRequestClose={onCancel}>
+    <Pressable style={{flex:1,backgroundColor:'rgba(1,34,45,0.55)',justifyContent:'flex-end'}} onPress={onCancel}>
+      <Pressable style={{backgroundColor:C.card,borderTopLeftRadius:24,borderTopRightRadius:24,padding:20,gap:12}} onPress={()=>{}}>
+        <View style={{alignSelf:'center',width:44,height:5,borderRadius:3,backgroundColor:C.line}}/>
+        <Text style={s.h2}>{t(title)}</Text>
+        {body?<Text style={s.sub}>{t(body)}</Text>:null}
+        <Pressable accessibilityRole="button" onPress={onConfirm} style={[s.btn,destructive&&{backgroundColor:C.danger}]}>
+          <Text style={s.btnT}>{t(confirmLabel)}</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={onCancel} style={s.ghost}><Text style={s.ghostT}>{t(cancelLabel)}</Text></Pressable>
+      </Pressable>
+    </Pressable>
+  </Modal>;
 }
 export function Page({children,state}:any){
   return <ScrollView style={s.screen} contentContainerStyle={s.pad} refreshControl={state?<RefreshControl refreshing={false} onRefresh={state.reload}/>:undefined}>{children}</ScrollView>;
@@ -54,7 +105,7 @@ export function ItemCard({item,onPress}:any){
   const sub=[trade&&trade!==title?trade:'',rawSub,loc].filter(Boolean).join(' · ');
   const img=pick(item,['photoUrl','photo','imageUrl','image_url','avatarUrl','avatar_url','image'],'');
   const priceKobo=item?.base_price_kobo??item?.priceKobo??item?.price_kobo;
-  return <Pressable onPress={onPress} style={[s.card,s.row]}>{img?<Image source={{uri:String(img)}} style={{width:52,height:52,borderRadius:26}}/>:null}<View style={{flex:1,gap:3}}>
+  return <Pressable accessibilityRole={onPress?'button':undefined} accessibilityLabel={String(title)} onPress={onPress} style={[s.card,s.row]}>{img?<Image source={{uri:String(img)}} style={{width:52,height:52,borderRadius:26}}/>:null}<View style={{flex:1,gap:3}}>
     <View style={[s.row,{gap:8}]}><Text style={{fontWeight:'700',color:C.ink,flexShrink:1}}>{String(title)}</Text><DemoBadge item={item}/>{isVerifiedArtisan(item)?<Ionicons name="checkmark-circle" size={16} color={C.teal}/>:null}</View>
     {sub?<Text style={s.sub} numberOfLines={2}>{String(sub)}</Text>:null}
     {priceKobo!=null&&Number(priceKobo)>0?<Text style={{fontWeight:'800',color:C.tealDark}}>{naira(priceKobo)}</Text>:null}

@@ -3,7 +3,8 @@ import {View,Text,Image,Alert} from 'react-native';
 import {useRouter,useLocalSearchParams,Stack} from 'expo-router';
 import {Ionicons} from '@expo/vector-icons';
 import {C,asList,pick,naira} from '../src/lib/theme';
-import {s,Page,Async,Empty,Btn,useApi,ItemCard,DemoBadge} from '../src/components/ui';
+import {s,Page,Async,Empty,Btn,useApi,DemoBadge} from '../src/components/ui';
+import {ServiceCard,ReviewCard} from '../src/components/cards';
 import {isDemoItem,isVerifiedArtisan} from '../src/lib/rules';
 import {api,enc} from '../src/lib/api';
 import {t} from '../src/lib/i18n';
@@ -24,9 +25,9 @@ export default function Artisan(){
       <View style={s.row}><View style={{flex:1}}><Btn ghost title={fav?'♥ Favorited':'♡ Favorite'} onPress={async()=>{try{await api(`/api/favorites/${enc(id)}`,{method:fav?'DELETE':'POST',body:{}});setFav(!fav);}catch(e:any){Alert.alert(t('Sign in needed'),e.message);}}}/></View>
       <View style={{flex:1}}><Btn title="Hire / Request quote" onPress={()=>router.push('/(tabs)/post')}/></View></View>
       <Text style={s.h2}>{t('Services')}</Text>
-      {asList(a.services).length?asList(a.services).map((x:any,i:number)=><ItemCard key={i} item={typeof x==='string'?{title:x}:x} onPress={x&&typeof x==='object'&&(x.slug||x.id)?()=>router.push({pathname:'/service',params:{id:x.slug||x.id}}):undefined}/>):<Empty title="No listed services" sub="Post a job to request a quote."/>}
+      {asList(a.services).length?asList(a.services).map((x:any,i:number)=><ServiceCard key={i} item={typeof x==='string'?{title:x}:x} onPress={x&&typeof x==='object'&&(x.slug||x.id)?()=>router.push({pathname:'/service',params:{id:x.slug||x.id}}):undefined}/>):<Empty title="No listed services" sub="Post a job to request a quote."/>}
       <Text style={s.h2}>{t('Reviews & Ratings')}</Text>
-      {reviews.length?reviews.map((r:any,i:number)=><ItemCard key={i} item={r}/>):<Empty icon="star-outline" title="No reviews yet"/>}
+      {reviews.length?reviews.map((r:any,i:number)=><ReviewCard key={i} item={r}/>):<Empty icon="star-outline" title="No reviews yet"/>}
     </></Async>
   </Page>;
 }

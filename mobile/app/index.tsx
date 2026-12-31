@@ -24,4 +24,4 @@ export default function Splash(){
     <Text style={st.load}>{t('Loading your creative workspace...')}</Text>
   </View>;
 }
-const st=StyleSheet.create({wrap:{flex:1,backgroundColor:C.darker,alignItems:'center',justifyContent:'center',gap:14},tag:{color:'#fff',fontSize:18},load:{color:'#94A3B8',fontSize:13,marginTop:24}});
+const st=StyleSheet.create({wrap:{flex:1,backgroundColor:C.darker,alignItems:'center',justifyContent:'center',gap:14},tag:{color:'#fff',fontSize:18},load:{color:C.onDarkMuted,fontSize:13,marginTop:24}});

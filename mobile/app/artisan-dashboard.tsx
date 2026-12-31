@@ -24,10 +24,10 @@ export default function Dash(){
   const activeJobs=myJobs.filter((j:any)=>!['completed','cancelled','disputed'].includes(String(j.status||'').toLowerCase())).length;
   return <Page state={st}><Stack.Screen options={{title:t('Artisan Dashboard')}}/>
     <View style={{backgroundColor:C.teal,borderRadius:18,padding:20,gap:4}}>
-      <Text style={{color:'#CCFBF1'}}>{t('Total Earnings')}</Text>
+      <Text style={{color:C.onDarkMuted}}>{t('Total Earnings')}</Text>
       <Text style={{color:'#fff',fontSize:30,fontWeight:'800'}}>{naira(e.total_earned?.kobo??pick(e,['totalKobo','totalEarningsKobo'],'0'))}</Text>
-      <Text style={{color:'#CCFBF1'}}>{t('Real earnings only, from released escrow.')}</Text>
-      <Text style={{color:'#CCFBF1'}}>{t('This month')}: {naira(e.earned_this_month?.kobo??0)}</Text>
+      <Text style={{color:C.onDarkMuted}}>{t('Real earnings only, from released escrow.')}</Text>
+      <Text style={{color:C.onDarkMuted}}>{t('This month')}: {naira(e.earned_this_month?.kobo??0)}</Text>
     </View>
     <View style={s.row}>
       <Stat label="Active jobs" value={jobs.loading?'…':String(activeJobs)}/>

@@ -166,7 +166,7 @@ export default function Post(){
         <Text style={{fontSize:11,fontWeight:i===step?'800':'600',color:i===step?C.ink:C.muted,textAlign:'center'}}>{t(label)}</Text>
       </View>)}
     </View>
-    {draftRestored&&step===0?<View style={[s.card,{backgroundColor:'#FEF3C7',borderColor:C.gold}]}>
+    {draftRestored&&step===0?<View style={[s.card,{backgroundColor:C.goldSoft,borderColor:C.gold}]}>
       <Text style={{fontWeight:'700',color:C.ink}}>{t('Draft restored from this phone.')}</Text>
       <Pressable onPress={discardDraft}><Text style={{color:C.tealDark,fontWeight:'700'}}>{t('Discard draft and start again')}</Text></Pressable>
     </View>:null}
@@ -276,7 +276,7 @@ export default function Post(){
           {t('Uploading photos')} {uploadState.done}/{uploadState.total}...
         </Text>
       </View>:null}
-      {draft.photos.length&&photoFailure?<View style={[s.card,{backgroundColor:'#FEF3C7',borderColor:C.gold}]}>
+      {draft.photos.length&&photoFailure?<View style={[s.card,{backgroundColor:C.goldSoft,borderColor:C.gold}]}>
         <Text style={{fontWeight:'800',color:C.ink}}>
           {photoFailure.kind==='not_live'
             ? t('Photo upload is not live yet')

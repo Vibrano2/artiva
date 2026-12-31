@@ -7,7 +7,7 @@ import {TRADES} from '../src/lib/theme';
 import {api} from '../src/lib/api';
 export default function MyServices(){
   const [trade,setTrade]=useState('Plumbers'); const [title,setTitle]=useState(''); const [price,setPrice]=useState(''); const [desc,setDesc]=useState('');
-  return <ListScreen title="My Services" path="/api/catalogue/inbox" empty="No service requests yet">
+  return <ListScreen title="My Services" kind="service" path="/api/catalogue/inbox" empty="No service requests yet">
     <Chips options={TRADES} value={trade} onChange={setTrade}/>
     <Field label="Service title" value={title} onChangeText={setTitle} placeholder="e.g. Leaking pipe repair"/>
     <Field label="Fixed price (₦)" value={price} onChangeText={setPrice} keyboardType="numeric" placeholder="5000"/>

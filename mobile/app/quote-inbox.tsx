@@ -3,7 +3,7 @@ import {View,Text,Alert,Pressable} from 'react-native';
 import {Stack,useRouter} from 'expo-router';
 import {Ionicons} from '@expo/vector-icons';
 import {C,asList,naira,pick} from '../src/lib/theme';
-import {s,Page,Async,Empty,Btn,Field,useApi,DemoBadge} from '../src/components/ui';
+import {s,Page,Async,Empty,Btn,Field,useApi,DemoBadge,StatusChip,MetaRow,ConfirmSheet} from '../src/components/ui';
 import {api,enc} from '../src/lib/api';
 import {quoteBounds,validateQuote} from '../src/lib/rules';
 import {useAuth} from '../src/lib/auth';
@@ -20,7 +20,7 @@ function QuoteCard({inv,reload}:{inv:any;reload:()=>void}){
   const [duration,setDuration]=useState(mine?.estimated_duration_minutes?String(mine.estimated_duration_minutes):'');
   const [earliest,setEarliest]=useState(mine?.earliest_availability?String(mine.earliest_availability).slice(0,16):'');
   const [busy,setBusy]=useState(false);
-  const [err,setErr]=useState('');
+  const [err,setErr]=useState(''); const [confirmWithdraw,setConfirmWithdraw]=useState(false);
   const bounds=quoteBounds(job.budget);
   const roundOpen=inv.quote_status==='open'&&inv.status!=='expired'&&inv.status!=='closed';
   const loc=job.location&&typeof job.location==='object'?[job.location.area,job.location.city].filter(Boolean).join(', '):String(job.location||'');
@@ -54,7 +54,9 @@ function QuoteCard({inv,reload}:{inv:any;reload:()=>void}){
       <Text style={[s.h2,{flex:1}]}>{String(pick(job,['title','trade'],t('Job')))}</Text>
       <DemoBadge item={job}/>
     </View>
-    <Text style={s.sub}>{String(job.trade||'')}{loc?` · ${loc}`:''}</Text>
+    <MetaRow icon="construct-outline" text={String(job.trade||'')}/>
+    <MetaRow icon="location-outline" text={loc}/>
+    <StatusChip status={inv.quote_status||inv.status}/>
     {job.description?<Text style={s.sub}>{String(job.description)}</Text>:null}
     <Text style={{fontWeight:'700',color:C.ink}}>{t('Target budget')}: ₦{Number(job.budget||0).toLocaleString('en-NG')}</Text>
     {inv.quote_deadline?<Text style={s.sub}>{t('Quotes close')}: {new Date(inv.quote_deadline).toLocaleString()}</Text>:null}
@@ -70,7 +72,7 @@ function QuoteCard({inv,reload}:{inv:any;reload:()=>void}){
         <Field label="Earliest availability (optional, YYYY-MM-DDTHH:MM)" value={earliest} onChangeText={setEarliest} placeholder="2027-01-05T09:00" autoCapitalize="none"/>
         {err?<Text style={{color:C.danger}}>{err}</Text>:null}
         <Btn disabled={busy} title={busy?'Sending...':mine?'Update quote':'Send sealed quote'} onPress={submit}/>
-        {mine?<Btn ghost disabled={busy} title="Withdraw quote" onPress={withdraw}/>:null}
+        {mine?<><Btn ghost disabled={busy} title="Withdraw quote" onPress={()=>setConfirmWithdraw(true)}/><ConfirmSheet visible={confirmWithdraw} title="Withdraw your quote?" body="You can send a new quote while the round is still open." confirmLabel="Withdraw quote" destructive onCancel={()=>setConfirmWithdraw(false)} onConfirm={()=>{setConfirmWithdraw(false);withdraw();}}/></>:null}
       </View>:null}
     </>}
   </View>;

@@ -3,6 +3,7 @@ import {View,Text,Alert,Pressable} from 'react-native';
 import {Stack,useRouter} from 'expo-router';
 import {Ionicons} from '@expo/vector-icons';
 import {s,Page,Async,Empty,Btn,Field,Chips,useApi} from '../src/components/ui';
+import {OrgCard} from '../src/components/cards';
 import {api,enc} from '../src/lib/api';
 import {C} from '../src/lib/theme';
 
@@ -75,13 +76,7 @@ export default function Organizations(){
     </View>
     <Text style={s.h2}>My organisations</Text>
     <Async state={st}>
-      {orgs.length?orgs.map((o:any)=><Pressable key={o.id} onPress={()=>router.push({pathname:'/organization',params:{id:o.id}})} style={[s.card,s.row]}>
-        <View style={{flex:1,gap:2}}>
-          <Text style={{fontWeight:'700',color:C.ink}}>{o.name}</Text>
-          <Text style={s.sub}>{[o.type,o.city,o.my_role?`you are ${o.my_role}`:''].filter(Boolean).join(' • ')}</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={C.muted}/>
-      </Pressable>):<Empty title="No organizations yet" sub="Create one above, or accept an invite link from your team."/>}
+      {orgs.length?orgs.map((o:any)=><OrgCard key={o.id} item={o} onPress={()=>router.push({pathname:'/organization',params:{id:o.id}})}/>):<Empty title="No organizations yet" sub="Create one above, or accept an invite link from your team."/>}
     </Async>
   </Page>;
 }

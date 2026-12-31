@@ -1,7 +1,7 @@
 import React,{useState} from 'react';
 import {View,Text,Alert} from 'react-native';
 import {Stack} from 'expo-router';
-import {s,Page,Async,Empty,Btn,Field,Chips,useApi} from '../src/components/ui';
+import {s,Page,Async,Empty,Btn,Field,Chips,useApi,StatusChip,MetaRow} from '../src/components/ui';
 import {api,enc} from '../src/lib/api';
 import {C,TRADES} from '../src/lib/theme';
 
@@ -19,7 +19,9 @@ function PlanCard({x,run,busy}:any){
   const act=(action:string,title:string,msg:string)=>confirm(title,msg,
     ()=>run(action+x.id,()=>api(`/api/recurring-plans/${enc(x.id)}/${action}`,{method:'POST',body:{}})));
   return <View style={s.card}>
-    <Text style={{fontWeight:'700',color:C.ink}}>{x.title||`${x.trade||'Recurring'} visit`}</Text>
+    <View style={[s.row,{justifyContent:'space-between'}]}><Text style={{fontWeight:'700',color:C.ink,flex:1}}>{x.title||`${x.trade||'Recurring'} visit`}</Text><StatusChip status={x.status}/></View>
+    <MetaRow icon="repeat-outline" text={[x.cadence,x.time_local].filter(Boolean).join(' · ')}/>
+    <MetaRow icon="cash-outline" strong text={`${money(x.budget)} / visit + ₦500 fee`}/>
     <Text style={s.sub}>{[x.trade,x.cadence,x.status,`from ${x.start_date||''}`,x.end_date?`to ${x.end_date}`:'open-ended',x.time_local,`${money(x.budget)} / visit + ₦500 fee`].filter(Boolean).join(' • ')}</Text>
     <Text style={s.sub}>{FEES}</Text>
     {x.description?<Text style={s.sub}>{x.description}</Text>:null}

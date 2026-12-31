@@ -2,7 +2,8 @@ import React,{useState} from 'react';
 import {Text,Alert} from 'react-native';
 import {useLocalSearchParams,Stack} from 'expo-router';
 import {asList} from '../src/lib/theme';
-import {s,Page,Async,Empty,Btn,Field,Chips,useApi,ItemCard} from '../src/components/ui';
+import {s,Page,Async,Empty,Btn,Field,Chips,useApi} from '../src/components/ui';
+import {DisputeCard} from '../src/components/cards';
 import {api,enc} from '../src/lib/api';
 import {t} from '../src/lib/i18n';
 export default function Dispute(){
@@ -15,6 +16,6 @@ export default function Dispute(){
     <Field label="What happened?" value={detail} onChangeText={setDetail} multiline placeholder="Describe the issue"/>
     <Btn title="Submit Dispute" disabled={!detail} onPress={submit}/>
     <Text style={s.h2}>{t('Dispute Details')}</Text>
-    <Async state={st}>{list.length?list.map((d:any,i:number)=><ItemCard key={d.id||i} item={d}/>):<Empty title="No dispute on this job"/>}</Async>
+    <Async state={st}>{list.length?list.map((d:any,i:number)=><DisputeCard key={d.id||i} item={d}/>):<Empty title="No dispute on this job"/>}</Async>
   </Page>;
 }

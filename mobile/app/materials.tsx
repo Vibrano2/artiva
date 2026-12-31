@@ -2,9 +2,11 @@ import React,{useState} from 'react';
 import {View,Text,Alert,Pressable,Linking} from 'react-native';
 import {Stack,useRouter} from 'expo-router';
 import {Ionicons} from '@expo/vector-icons';
-import {s,Page,Async,Empty,Btn,Field,Chips,useApi} from '../src/components/ui';
+import {s,Page,Async,Empty,Btn,Field,Chips,useApi,StatusChip} from '../src/components/ui';
+import {MaterialCard,SupplierCard} from '../src/components/cards';
 import {api,enc} from '../src/lib/api';
 import {C,naira} from '../src/lib/theme';
+import {t} from '../src/lib/i18n';
 
 type Run=(key:string,fn:()=>Promise<any>)=>void;
 function confirm(title:string,msg:string,fn:()=>void){
@@ -31,7 +33,7 @@ function OrderCard({x,run,busy}:any){
       }));
   };
   return <View style={s.card}>
-    <Text style={{fontWeight:'700',color:C.ink}}>{`Materials order • ${x.status}`}</Text>
+    <View style={[s.row,{justifyContent:'space-between'}]}><Text style={{fontWeight:'700',color:C.ink}}>{t('Materials order')}</Text><StatusChip status={x.status}/></View>
     <Text style={s.sub}>{[(x.lines||[]).map((l:any)=>`${l.name} × ${l.quantity}`).join(', '),money(x.total),x.delivery_address].filter(Boolean).join(' • ')}</Text>
     <Text style={s.sub}>{`Subtotal ${money(x.subtotal)} • Delivery ${money(x.delivery_fee)} • Artisan markup ${money(x.markup)}`}</Text>
     <Text style={s.sub}>{FEES}</Text>
@@ -90,20 +92,11 @@ export default function Materials(){
       <Btn ghost title="Search" onPress={()=>setAppliedSearch(search.trim())}/>
       <Chips options={['all','in_stock','low_stock','out_of_stock']} value={stock} onChange={setStock}/>
       <Async state={items}>
-        {itemList.length?itemList.map((x:any)=><Pressable key={x.id} onPress={()=>router.push({pathname:'/material-order',params:{id:x.id}})} style={[s.card,s.row]}>
-          <View style={{flex:1,gap:2}}>
-            <Text style={{fontWeight:'700',color:C.ink}}>{x.name}</Text>
-            <Text style={s.sub}>{[x.category,x.trade,`${money(x.price)} / ${x.unit||'unit'}`,x.stock_status,x.supplier_name,x.supplier_city].filter(Boolean).join(' • ')}</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={C.muted}/>
-        </Pressable>):<Empty title="No materials found" sub={appliedSearch||stock!=='all'?'No active items match this search/filter.':'Active supplier items appear here.'}/>}
+        {itemList.length?itemList.map((x:any)=><MaterialCard key={x.id} item={x} onPress={()=>router.push({pathname:'/material-order',params:{id:x.id}})}/>):<Empty title="No materials found" sub={appliedSearch||stock!=='all'?'No active items match this search/filter.':'Active supplier items appear here.'}/>}
       </Async>
     </>:tab==='Suppliers'?<Async state={suppliers}>
       <Text style={s.sub}>Active suppliers only. Contact details are private to Artiva admin, who contacts the supplier manually after payment.</Text>
-      {supplierList.length?supplierList.map((x:any)=><View key={x.id} style={s.card}>
-        <Text style={{fontWeight:'700',color:C.ink}}>{x.name}</Text>
-        <Text style={s.sub}>{[x.city,(x.areas||[]).join(', ')].filter(Boolean).join(' • ')||'Areas not listed'}</Text>
-      </View>):<Empty title="No suppliers listed yet" sub="Active suppliers appear here."/>}
+      {supplierList.length?supplierList.map((x:any)=><SupplierCard key={x.id} item={x}/>):<Empty title="No suppliers listed yet" sub="Active suppliers appear here."/>}
     </Async>:<Async state={orders}>
       {orderList.length?orderList.map((x:any)=><OrderCard key={x.id} x={x} run={run} busy={busy}/>)
         :<Empty title="No materials orders" sub="Orders you built as the artisan, or must approve as the client, appear here."/>}

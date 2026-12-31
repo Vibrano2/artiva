@@ -5,7 +5,9 @@ import {collection,query,where,onSnapshot} from 'firebase/firestore';
 import {db} from '../src/lib/firebase';
 import {useAuth} from '../src/lib/auth';
 import {getPushState,registerForPush,sendTestPush,unregisterForPush,PushState} from '../src/lib/push';
-import {s,Page,Empty,ItemCard,Btn} from '../src/components/ui';
+import {s,Page,Empty,Btn} from '../src/components/ui';
+import {NotificationCard} from '../src/components/cards';
+import {C} from '../src/lib/theme';
 import {t} from '../src/lib/i18n';
 export default function Notifs(){
   const {user}=useAuth(); const [list,setList]=useState<any[]>([]); const [err,setErr]=useState('');
@@ -37,8 +39,8 @@ export default function Notifs(){
         {state?.thisDevice?<Btn ghost title="Turn off push on this device" disabled={busy} onPress={()=>act(unregisterForPush)}/>:null}
       </>:null}
     </View>
-    {err?<Text style={{color:'#DC2626'}}>{err}</Text>:null}
-    {!user?<Empty title="Sign in to see notifications"/>:list.length?list.map((n:any)=><ItemCard key={n.id} item={n}/>)
+    {err?<Text style={{color:C.danger}}>{err}</Text>:null}
+    {!user?<Empty title="Sign in to see notifications"/>:list.length?[...list].sort((a:any,b:any)=>String(b.createdAt||b.created_at||'').localeCompare(String(a.createdAt||a.created_at||''))).map((n:any)=><NotificationCard key={n.id} item={n}/>)
       :<Empty icon="notifications-outline" title="No notifications" sub="Quote, payment and job updates appear here."/>}
   </Page>;
 }
