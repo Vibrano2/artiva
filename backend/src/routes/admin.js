@@ -102,7 +102,7 @@ router.delete('/admins/:uid', asyncHandler(async (req, res) => {
 /** Verification queue: shape per adminService (data.artisans[].verification). */
 router.get('/verification-queue', asyncHandler(async (req, res) => {
   const limit = Math.min(Math.max(Number(req.query.limit) || 100, 1), 100);
-  const snap = await fb.db.collection('artisanProfiles').get();
+  const snap = await fb.db.collection('artisanProfiles').limit(1000).get(); // bounded scan (P2 audit)
   const pending = snap.docs
     .filter((d) => !(d.data().isVerified || d.data().verified) && (d.data().verificationStatus || 'pending') !== 'rejected')
     .slice(0, limit);

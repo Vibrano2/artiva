@@ -17,12 +17,12 @@ const Notifications = require('../src/services/notifications');
 const Organizations = require('../src/services/organizations');
 
 const USERS = {
-  'tok-owner': { uid: 'owner1', email: 'owner@example.com' },
-  'tok-admin': { uid: 'orgadmin1', email: 'orgadmin@example.com' },
-  'tok-member': { uid: 'member1', email: 'member@example.com' },
-  'tok-viewer': { uid: 'viewer1', email: 'viewer@example.com' },
-  'tok-outsider': { uid: 'outsider1', email: 'outsider@example.com' },
-  'tok-new': { uid: 'newuser1', email: 'new@example.com', phone_number: '+2348077777777' },
+  'tok-owner': { uid: 'owner1', email: 'owner@example.com', email_verified: true },
+  'tok-admin': { uid: 'orgadmin1', email: 'orgadmin@example.com', email_verified: true },
+  'tok-member': { uid: 'member1', email: 'member@example.com', email_verified: true },
+  'tok-viewer': { uid: 'viewer1', email: 'viewer@example.com', email_verified: true },
+  'tok-outsider': { uid: 'outsider1', email: 'outsider@example.com', email_verified: true },
+  'tok-new': { uid: 'newuser1', email: 'new@example.com', email_verified: true, phone_number: '+2348077777777' },
   'tok-pool': { uid: 'aPool' },
   'tok-star': { uid: 'aStar' },
 };

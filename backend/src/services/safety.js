@@ -1307,6 +1307,11 @@ async function adminSuspendUser(adminUid, uid, body = {}) {
       is_available: false, available: false, suspended: true, updatedAt: now(),
     }).catch(() => {});
   }
+  // Best-effort: kill refresh tokens so the next sign-in is fresh; the
+  // central requireAuth suspension gate covers the live ID token window.
+  if (typeof fb.auth?.revokeRefreshTokens === 'function') {
+    await fb.auth.revokeRefreshTokens(target).catch(() => {});
+  }
   await auditSafety(adminUid, 'user_suspended', 'user', target, reason);
   Logger.warn(`User ${target} suspended by admin ${adminUid}`);
   return { uid: target, suspended: true };

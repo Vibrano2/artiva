@@ -47,6 +47,22 @@ class FakeDb {
 
   collection(name) { return new FakeCollection(this, name); }
 
+  collectionGroup(name) {
+    const db = this;
+    return {
+      async get() {
+        const docs = [];
+        for (const [path, data] of db.store.entries()) {
+          const parts = path.split('/');
+          if (parts.length >= 2 && parts[parts.length - 2] === name) {
+            docs.push({ id: parts[parts.length - 1], data: () => ({ ...data }) });
+          }
+        }
+        return { docs, empty: docs.length === 0, forEach: (fn) => docs.forEach(fn) };
+      },
+    };
+  }
+
   async runTransaction(fn) {
     // Serialize transactions like Firestore contention retries do, so
     // concurrency tests cannot both read the same pre-claim state.

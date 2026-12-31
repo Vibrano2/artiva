@@ -4,7 +4,7 @@ const { requireAuth } = require('../middleware/auth');
 const { WalletService } = require('../services/wallet');
 const { EscrowService } = require('../services/escrow');
 const { ApiError, asyncHandler } = require('../utils/errors');
-const { paymentLimiter } = require('../middleware/security');
+const { paymentLimiter, resolveLimiter, otpLimiter } = require('../middleware/security');
 const fb = require('../config/firebase');
 
 /** Own wallet: derived balance (available/reserved), lots, expiry. */
@@ -42,8 +42,16 @@ router.post('/checkout-preview', requireAuth, asyncHandler(async (req, res) => {
 
 
 /** Register verified withdrawal bank account (Paystack resolved). */
-router.post('/me/bank-account', requireAuth, asyncHandler(async (req, res) => {
-  const bank = await WalletService.registerBank(req.user.uid, req.body.bank_details || req.body);
+router.post('/me/bank-account/otp', requireAuth, otpLimiter, asyncHandler(async (req, res) => {
+  const { requestBankChangeOtp } = require('../services/bankStepUp');
+  const data = await requestBankChangeOtp(req.user);
+  return res.json({ success: true, message: 'Code sent to your phone', data });
+}));
+
+router.post('/me/bank-account', requireAuth, resolveLimiter, asyncHandler(async (req, res) => {
+  const bank = await WalletService.registerBank(
+    req.user.uid, req.body.bank_details || req.body, req.user,
+  );
   return res.json({ success: true, message: 'Bank account verified', data: { bank } });
 }));
 
@@ -52,7 +60,7 @@ router.post('/me/bank-account', requireAuth, asyncHandler(async (req, res) => {
  * Promo/admin credit is spend-only. Admin finance approves; test mode
  * approval sends no real transfer. Body: { amount_kobo, idempotency_key? }
  */
-router.post('/me/withdrawals', requireAuth, asyncHandler(async (req, res) => {
+router.post('/me/withdrawals', requireAuth, paymentLimiter, asyncHandler(async (req, res) => {
   let amountKobo = req.body.amount_kobo ?? req.body.amountKobo;
   if (amountKobo === undefined || amountKobo === null) {
     const naira = Number(req.body.amount_naira ?? req.body.amountNaira);

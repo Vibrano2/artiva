@@ -12,7 +12,7 @@ const Scheduling = require('../services/scheduling');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 const { publicArtisan, isListableArtisan, isAdminUser, isAnyAdmin, hasAdminRole, toIso } = require('../utils/helpers');
-const { profileLimiter } = require('../middleware/security');
+const { profileLimiter, resolveLimiter, otpLimiter } = require('../middleware/security');
 const { firstTouchAttribution } = require('../utils/attribution');
 
 const now = () => fb.FieldValue.serverTimestamp();
@@ -24,7 +24,7 @@ function parseBankDetails(raw) {
   const accountName = String(raw.account_name || raw.accountName || '').trim();
   if (!accountNumber && !bankCode && !accountName) return null;
   if (!/^\d{10}$/.test(accountNumber)) throw new ApiError(400, 'bank_details.account_number must be 10 digits');
-  if (!bankCode) throw new ApiError(400, 'bank_details.bank_code is required');
+  if (!bankCode) throw new ApiError(400, 'Select your bank');
   return { accountNumber, bankCode, accountName };
 }
 
@@ -73,7 +73,19 @@ router.post('/', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
   const location = rawLocation && typeof rawLocation === 'object'
     ? { city: String(rawLocation.city || '').trim().slice(0, 80), area: String(rawLocation.area || '').trim().slice(0, 80) || null }
     : rawLocation;
-  const bank = await prepareBank(parseBankDetails(body.bank_details || body.bankDetails));
+  const parsedBank = parseBankDetails(body.bank_details || body.bankDetails);
+  if (parsedBank) {
+    const privSnap = await fb.db.collection('privateArtisans').doc(uid).get();
+    const { assertBankStepUp } = require('../services/bankStepUp');
+    await assertBankStepUp({
+      user: req.user,
+      existing: privSnap.exists ? privSnap.data().bankDetails : null,
+      accountNumber: parsedBank.accountNumber, bankCode: parsedBank.bankCode,
+      otpCode: body.otp_code || body.otpCode
+        || body.bank_details?.otp_code || body.bankDetails?.otpCode,
+    });
+  }
+  const bank = await prepareBank(parsedBank);
 
   const locationCity = location && typeof location === 'object'
     ? location.city
@@ -154,7 +166,11 @@ router.post('/', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
     fb.db.collection('users').doc(uid).set({
       first_name: firstName, last_name: lastName,
       role: isAnyAdmin(req.user) ? 'admin' : 'artisan',
-      phone: req.user.phone_number || String(body.phone || '') || null,
+      // users.phone is an identity field: only the OTP-verified token
+      // phone may stamp it. A body/pilot contact phone stays in
+      // privateArtisans only and never overwrites a verified phone.
+      phone: req.user.phone_number
+        || (userSnap.exists ? userSnap.data().phone : null) || null,
       ...(attribution ? { attribution } : {}),
       updatedAt: now(),
     }, { merge: true }),
@@ -181,7 +197,12 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
   const { trade, available, location, tier, sort } = req.query;
   const Trust = require('../services/trust');
   const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
-  const snap = await fb.db.collection('artisanProfiles').get();
+  const offset = Math.min(Math.max(Number(req.query.offset) || 0, 0), 10000);
+  // Bounded scan (P2 audit): never read the whole collection. Trade /
+  // location / tier filtering is normalised in code, so the scan cap is
+  // generous; truncated=true tells clients more may exist beyond it.
+  const SCAN_CAP = 1000;
+  const snap = await fb.db.collection('artisanProfiles').limit(SCAN_CAP).get();
   const admin = hasAdminRole(req.user, 'support');
   let list = snap.docs.map((d) => ({ id: d.id, data: d.data() }));
   if (!admin) list = list.filter(({ data }) => isListableArtisan(data));
@@ -219,10 +240,17 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
   const favoriteSet = req.user
     ? new Set(await FavoritesService.favoriteIds(req.user.uid).catch(() => []))
     : new Set();
-  const artisans = list.slice(0, limit).map(({ id, data }) => ({
+  const artisans = list.slice(offset, offset + limit).map(({ id, data }) => ({
     ...publicArtisan(id, data), is_favorite: favoriteSet.has(id),
   }));
-  return res.json({ success: true, count: artisans.length, data: { artisans } });
+  return res.json({
+    success: true, count: artisans.length,
+    data: {
+      artisans, offset, limit,
+      has_more: offset + artisans.length < list.length,
+      truncated: snap.docs.length >= SCAN_CAP,
+    },
+  });
 }));
 
 /** Own earnings summary, derived from real payment/proforma/dispute records. */
@@ -406,10 +434,25 @@ router.patch('/:uid/availability', requireAuth, asyncHandler(async (req, res) =>
 }));
 
 /** Register payout bank account: name resolved via Paystack, never faked. */
-router.post('/bank-account', requireAuth, asyncHandler(async (req, res) => {
+router.post('/bank-account/otp', requireAuth, otpLimiter, asyncHandler(async (req, res) => {
+  const { requestBankChangeOtp } = require('../services/bankStepUp');
+  const data = await requestBankChangeOtp(req.user);
+  return res.json({ success: true, message: 'Code sent to your phone', data });
+}));
+
+router.post('/bank-account', requireAuth, resolveLimiter, asyncHandler(async (req, res) => {
   const uid = req.user.uid;
   const bank = parseBankDetails(req.body.bank_details || req.body);
-  if (!bank) throw new ApiError(400, 'account_number and bank_code are required');
+  if (!bank) throw new ApiError(400, 'Account number and bank are required');
+  const privSnap = await fb.db.collection('privateArtisans').doc(uid).get();
+  const { assertBankStepUp } = require('../services/bankStepUp');
+  await assertBankStepUp({
+    user: req.user,
+    existing: privSnap.exists ? privSnap.data().bankDetails : null,
+    accountNumber: bank.accountNumber, bankCode: bank.bankCode,
+    otpCode: req.body.otp_code || req.body.otpCode
+      || req.body.bank_details?.otp_code || req.body.bankDetails?.otpCode,
+  });
   if (!PaystackService.hasKey()) {
     throw new ApiError(503, 'Bank verification is not configured on this server (PAYSTACK_SECRET_KEY missing).', 'PAYSTACK_NOT_CONFIGURED');
   }

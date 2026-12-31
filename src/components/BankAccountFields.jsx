@@ -17,6 +17,7 @@ export function BankAccountFields({
   value,
   onChange,
   labels,
+  onSendOtp = null,
   inputClassName = 'input-field',
   labelClassName = 'field-label',
 }) {
@@ -24,7 +25,7 @@ export function BankAccountFields({
   const [resolveError, setResolveError] = useState('');
   const [retryCount, setRetryCount] = useState(0);
   const attemptedRef = useRef('');
-  const { accountNumber = '', bankCode = '', accountName = '', confirmed = false } = value || {};
+  const { accountNumber = '', bankCode = '', accountName = '', confirmed = false, otpCode = '' } = value || {};
 
   useEffect(() => {
     if (!/^\d{10}$/.test(accountNumber) || !bankCode || accountName) return undefined;
@@ -38,7 +39,7 @@ export function BankAccountFields({
       .then((account) => {
         if (cancelled) return;
         if (!account?.account_name) throw new Error(labels.nameError);
-        onChange({ accountNumber, bankCode, accountName: account.account_name, confirmed: false });
+        onChange({ accountNumber, bankCode, accountName: account.account_name, confirmed: false, otpCode });
       })
       .catch((err) => {
         if (!cancelled) setResolveError(err?.message || labels.nameError);
@@ -65,7 +66,7 @@ export function BankAccountFields({
           value={accountNumber}
           onChange={(e) => onChange({
             accountNumber: e.target.value.replace(/\D/g, '').slice(0, 10),
-            bankCode, accountName: '', confirmed: false,
+            bankCode, accountName: '', confirmed: false, otpCode,
           })}
           className={inputClassName}
         />
@@ -93,7 +94,7 @@ export function BankAccountFields({
             <input
               type="checkbox"
               checked={confirmed}
-              onChange={(e) => onChange({ accountNumber, bankCode, accountName, confirmed: e.target.checked })}
+              onChange={(e) => onChange({ accountNumber, bankCode, accountName, confirmed: e.target.checked, otpCode })}
               className="mt-0.5"
             />
             <span><CheckCircle2 className="inline w-4 h-4 mr-1 text-emerald-600" />{labels.confirmName}</span>
@@ -104,12 +105,35 @@ export function BankAccountFields({
         id={`${idPrefix}-bank`}
         banks={banks}
         value={bankCode}
-        onChange={(code) => onChange({ accountNumber, bankCode: code, accountName: '', confirmed: false })}
+        onChange={(code) => onChange({ accountNumber, bankCode: code, accountName: '', confirmed: false, otpCode })}
         label={labels.bank}
         searchPlaceholder={labels.searchBank}
         chooseLabel={labels.chooseBank}
         inputClassName={inputClassName}
       />
+      {onSendOtp && labels.otpCode && (
+        <div>
+          <label className={labelClassName} htmlFor={`${idPrefix}-otp-code`}>{labels.otpCode}</label>
+          <div className="flex gap-2">
+            <input
+              id={`${idPrefix}-otp-code`}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={otpCode}
+              onChange={(e) => onChange({
+                accountNumber, bankCode, accountName, confirmed,
+                otpCode: e.target.value.replace(/\D/g, '').slice(0, 6),
+              })}
+              className={inputClassName}
+            />
+            <button type="button" onClick={onSendOtp} className="btn-secondary whitespace-nowrap">
+              {labels.otpSend}
+            </button>
+          </div>
+          <p className="text-[11px] text-slate-500 mt-1">{labels.otpHint}</p>
+        </div>
+      )}
     </div>
   );
 }

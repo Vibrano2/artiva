@@ -50,7 +50,7 @@ export function WalletScreen() {
   const [fundAmount, setFundAmount] = useState('');
   const [fundEmail, setFundEmail] = useState('');
   const [fundBusy, setFundBusy] = useState(false);
-  const [bankForm, setBankForm] = useState({ accountNumber: '', bankCode: '', accountName: '', confirmed: false });
+  const [bankForm, setBankForm] = useState({ accountNumber: '', bankCode: '', accountName: '', confirmed: false, otpCode: '' });
   const [banks, setBanks] = useState([]);
   const [busy, setBusy] = useState(false);
   const [editingBank, setEditingBank] = useState(false);
@@ -100,7 +100,7 @@ export function WalletScreen() {
       await ApiService.registerWalletBank(bankForm);
       showToast(t('dashboard.withdrawBank'), 'success');
       setEditingBank(false);
-      setBankForm({ accountNumber: '', bankCode: '', accountName: '', confirmed: false });
+      setBankForm({ accountNumber: '', bankCode: '', accountName: '', confirmed: false, otpCode: '' });
       await load(1);
     } catch (err) {
       showToast(err?.message || t('dashboard.walletLoadError'), 'error');
@@ -383,6 +383,14 @@ export function WalletScreen() {
                     banks={banks}
                     value={bankForm}
                     onChange={setBankForm}
+                    onSendOtp={async () => {
+                      try {
+                        await ApiService.requestWalletBankOtp();
+                        showToast(t('dashboard.withdrawBankOtpSend'), 'success');
+                      } catch (err) {
+                        showToast(err?.message || t('dashboard.walletLoadError'), 'error');
+                      }
+                    }}
                     labels={{
                       accountNumber: t('dashboard.withdrawBankAccountNumber'),
                       accountName: t('dashboard.withdrawAccountName'),
@@ -395,6 +403,9 @@ export function WalletScreen() {
                       confirmName: t('dashboard.withdrawConfirmName'),
                       nameError: t('dashboard.withdrawNameError'),
                       retry: t('dashboard.withdrawRetry'),
+                      otpCode: t('dashboard.withdrawBankOtpCode'),
+                      otpHint: t('dashboard.withdrawBankOtpHint'),
+                      otpSend: t('dashboard.withdrawBankOtpSend'),
                     }}
                   />
                   <button type="button" disabled={busy || !bankFieldsReady(bankForm)} onClick={saveBank} className="btn-primary w-full disabled:opacity-50">

@@ -532,8 +532,18 @@ const DisputeService = {
     const { decision } = d;
     let execution = { ...d.execution };
     const recordStep = async (patch) => {
-      execution = { ...execution, ...patch };
-      await ref.update({ execution, updatedAt: now() });
+      await fb.db.runTransaction(async (tx) => {
+        const snap = await tx.get(ref);
+        const current = snap.exists ? (snap.data().execution || {}) : {};
+        execution = {
+          ...current, ...patch,
+          // Done flags are monotonic: a racing webhook/decide can
+          // never regress a completed money step.
+          clientRefundDone: Boolean(current.clientRefundDone || patch.clientRefundDone),
+          artisanTransferDone: Boolean(current.artisanTransferDone || patch.artisanTransferDone),
+        };
+        tx.update(ref, { execution, updatedAt: now() });
+      });
     };
 
     try {
@@ -719,14 +729,34 @@ const DisputeService = {
   async applyTransferOutcome(id, success, transfer = {}) {
     const { ref, dispute } = await loadDispute(id).catch(() => ({ ref: null, dispute: null }));
     if (!ref) return { dispute_status: 'not_found' };
-    const execution = {
-      ...(dispute.execution || {}),
-      artisanTransferDone: success,
-      artisanTransferPending: false,
-      transfer: { status: transfer.status || (success ? 'success' : 'failed'), transfer_code: transfer.transfer_code || null },
-    };
-    await ref.update({ execution, updatedAt: now() });
-    return { dispute_status: dispute.status, artisan_transfer_done: success };
+    let execution = null;
+    let status = dispute.status;
+    await fb.db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return;
+      const fresh = snap.data();
+      status = fresh.status;
+      const current = fresh.execution || {};
+      // Reversal after a resolved dispute: record recovery, never
+      // regress done flags or silently reopen settled escrow.
+      const reversedAfterDone = !success && current.artisanTransferDone === true;
+      execution = {
+        ...current,
+        artisanTransferDone: Boolean(current.artisanTransferDone || success),
+        artisanTransferPending: false,
+        ...(reversedAfterDone ? { transferReversedAfterDone: true } : {}),
+        transfer: { status: transfer.status || (success ? 'success' : 'failed'), transfer_code: transfer.transfer_code || null },
+      };
+      tx.update(ref, { execution, updatedAt: now() });
+      if (reversedAfterDone) {
+        tx.set(fb.db.collection('paymentReconciliations').doc(`dispute_${id}`), {
+          kind: 'dispute_transfer_reversed', disputeId: id,
+          jobId: fresh.jobId || null, status: 'finance_review',
+          createdAt: now(), updatedAt: now(),
+        }, { merge: true });
+      }
+    });
+    return { dispute_status: status, artisan_transfer_done: Boolean(execution?.artisanTransferDone) };
   },
 
   /** Evidence file path for an index, after participant/admin check (or signed link). */

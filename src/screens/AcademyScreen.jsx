@@ -29,7 +29,7 @@ export function AcademyScreen() {
   const [answers, setAnswers] = useState({});
   const [busy, setBusy] = useState('');
   const [banks, setBanks] = useState([]);
-  const [bankForm, setBankForm] = useState({ accountNumber: '', bankCode: '', accountName: '', confirmed: false });
+  const [bankForm, setBankForm] = useState({ accountNumber: '', bankCode: '', accountName: '', confirmed: false, otpCode: '' });
 
   const load = useCallback(async () => {
     try {
@@ -98,11 +98,11 @@ export function AcademyScreen() {
       return;
     }
     const result = await run('bank', () => ApiService.registerBankAccount(
-      bankForm.accountNumber, bankForm.bankCode,
+      bankForm.accountNumber, bankForm.bankCode, bankForm.otpCode,
     ));
     if (result) {
       showToast(result.message || 'Bank account registered.', 'success');
-      setBankForm({ accountNumber: '', bankCode: '', accountName: '', confirmed: false });
+      setBankForm({ accountNumber: '', bankCode: '', accountName: '', confirmed: false, otpCode: '' });
       await load();
     }
   };
@@ -161,6 +161,10 @@ export function AcademyScreen() {
               banks={banks}
               value={bankForm}
               onChange={setBankForm}
+              onSendOtp={async () => {
+                const result = await run('bank-otp', () => ApiService.requestBankOtp());
+                if (result) showToast(t('dashboard.withdrawBankOtpSend'), 'success');
+              }}
               inputClassName={inputClass}
               labelClassName={labelClass}
               labels={{
@@ -175,6 +179,9 @@ export function AcademyScreen() {
                 confirmName: t('dashboard.withdrawConfirmName'),
                 nameError: t('dashboard.withdrawNameError'),
                 retry: t('dashboard.withdrawRetry'),
+                otpCode: t('dashboard.withdrawBankOtpCode'),
+                otpHint: t('dashboard.withdrawBankOtpHint'),
+                otpSend: t('dashboard.withdrawBankOtpSend'),
               }}
             />
             {banks.length === 0 && (

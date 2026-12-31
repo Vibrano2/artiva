@@ -72,7 +72,7 @@ const MatchingService = {
     const jobLocation = locationText(job.location_details || job.location).toLowerCase();
 
     // Trade vocabularies differ across stored profiles, so filter normalised in code.
-    const snap = await fb.db.collection('artisanProfiles').get();
+    const snap = await fb.db.collection('artisanProfiles').limit(1000).get(); // bounded scan (P2 audit)
 
     const scheduledFor = Scheduling.toDate(job.scheduledFor || job.scheduled_for);
     // Blocked pairs (either direction) never match again.

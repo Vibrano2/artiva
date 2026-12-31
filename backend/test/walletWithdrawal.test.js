@@ -39,7 +39,7 @@ test('withdrawal requires verified bank and cannot exceed withdrawable', async (
     WalletService.requestWithdrawal('client1', { amountKobo: 100000 }),
     (err) => err.code === 'BANK_REQUIRED',
   );
-  const bank = await WalletService.registerBank('client1', { account_number: '0123456789', bank_code: '001' });
+  const bank = await WalletService.registerBank('client1', { account_number: '0123456789', bank_code: '001' }, { uid: 'client1', auth_time: Math.floor(Date.now() / 1000) });
   assert.equal(bank.account_number_last4, '6789');
   assert.equal(bank.bank_verified, true);
   await assert.rejects(

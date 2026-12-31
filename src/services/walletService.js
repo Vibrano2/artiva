@@ -47,12 +47,20 @@ export const WalletService = {
     return response.data || null;
   },
 
-  async registerWalletBank({ accountNumber, bankCode } = {}) {
+  async registerWalletBank({ accountNumber, bankCode, otpCode } = {}) {
     const response = await fetchWithAuth('/api/wallet/me/bank-account', {
       method: 'POST',
-      body: JSON.stringify({ account_number: accountNumber, bank_code: bankCode }),
+      body: JSON.stringify({
+        account_number: accountNumber, bank_code: bankCode,
+        ...(otpCode ? { otp_code: otpCode } : {}),
+      }),
     });
     return response.data?.bank || null;
+  },
+
+  async requestWalletBankOtp() {
+    const response = await fetchWithAuth('/api/wallet/me/bank-account/otp', { method: 'POST' });
+    return response.data || null;
   },
 
   async initializeWalletDeposit({ amountKobo, idempotencyKey, email } = {}) {

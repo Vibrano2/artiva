@@ -60,10 +60,49 @@ async function requireAdminAuthority(req) {
   }
 }
 
+/**
+ * Central suspension gate (P2 audit): a suspended account may read, and
+ * may still use safety/support/dispute-defence routes, but every other
+ * mutation is blocked here instead of relying on per-route checks that
+ * chat/payments/wallet/org/materials never had. Admin routes use
+ * requireRole/requireAdminAuthority, not requireAuth, so a suspended
+ * admin keeps console access unless separately revoked.
+ */
+const SUSPENSION_EXEMPT_PREFIXES = [
+  '/api/safety', '/api/support', '/api/help', '/api/disputes',
+  '/api/guarantee', '/api/auth/phone', '/api/auth/me/language',
+  '/api/auth/me/location', '/api/notifications/preferences',
+  '/api/notifications/consent', '/api/notifications/unsubscribe',
+];
+function suspensionExempt(req) {
+  if (!['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method)) return true;
+  const path = String(req.originalUrl || req.path || '').split('?')[0];
+  if (SUSPENSION_EXEMPT_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))) return true;
+  // Cancelling own job is always allowed (stops further harm/exposure).
+  if (/^\/api\/jobs\/[^/]+\/cancel$/.test(path)) return true;
+  return false;
+}
+async function assertNotSuspendedCentral(req) {
+  if (suspensionExempt(req)) return;
+  let snap;
+  try {
+    snap = await fb.db.collection('users').doc(req.user.uid).get();
+  } catch (err) {
+    // Fail closed on mutations when suspension state cannot be read.
+    const e = new ApiError(503, 'Account status could not be verified. Please try again shortly.', 'ACCOUNT_STATUS_UNAVAILABLE');
+    e.cause = err;
+    throw e;
+  }
+  if (snap.exists && snap.data().suspended === true) {
+    throw new ApiError(403, 'Your account is suspended. Contact Artiva support.', 'ACCOUNT_SUSPENDED');
+  }
+}
+
 async function requireAuth(req, res, next) {
   try {
     req.user = await verifyBearer(req);
     req.auth = { uid: req.user.uid, token: req.user };
+    await assertNotSuspendedCentral(req);
     // Participant-bypass checks on ordinary routes (jobs, chat, disputes,
     // payments...) read req.user admin fields, so a token carrying admin
     // claims must be re-resolved against the current adminUsers record:
@@ -152,4 +191,5 @@ async function optionalAuth(req, res, next) {
 module.exports = {
   requireAuth, requireAdmin, requireRole, optionalAuth, verifyBearer,
   currentAdminAuthority, applyAdminAuthority,
+  suspensionExempt, assertNotSuspendedCentral,
 };

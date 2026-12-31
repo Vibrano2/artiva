@@ -267,7 +267,12 @@ async function grantCredit({
     await fb.db.runTransaction(async (tx) => {
       const [lotSnap, accountSnap] = await Promise.all([tx.get(lotRef), tx.get(accountRef)]);
       if (lotSnap.exists) {
-        result = { lot: { id: lotId, ...lotSnap.data() }, alreadyCredited: true };
+        const existingLot = lotSnap.data();
+        if (existingLot.uid !== uid || Number(existingLot.originalKobo) !== amount
+          || existingLot.source !== source) {
+          throw new ApiError(409, 'This idempotency key was used for a different credit.', 'CREDIT_CONFLICT');
+        }
+        result = { lot: { id: lotId, ...existingLot }, alreadyCredited: true };
         return;
       }
       const account = accountSnap.exists ? accountSnap.data() : {};
@@ -545,11 +550,18 @@ async function loadBank(uid) {
 }
 
 /** Register withdrawal bank: name resolved via Paystack, never faked. */
-async function registerBank(uid, raw) {
+async function registerBank(uid, raw, user = null) {
   const accountNumber = String(raw?.account_number || raw?.accountNumber || '').trim();
   const bankCode = String(raw?.bank_code || raw?.bankCode || '').trim();
   if (!/^\d{10}$/.test(accountNumber)) throw new ApiError(400, 'account_number must be 10 digits', 'INVALID_BANK');
-  if (!bankCode) throw new ApiError(400, 'bank_code is required', 'INVALID_BANK');
+  if (!bankCode) throw new ApiError(400, 'Select your bank', 'INVALID_BANK');
+  // Step-up before any Paystack call or write (P2 audit).
+  const existingBank = await loadBank(uid);
+  const { assertBankStepUp } = require('./bankStepUp');
+  await assertBankStepUp({
+    user, existing: existingBank, accountNumber, bankCode,
+    otpCode: raw?.otp_code || raw?.otpCode,
+  });
   const { PaystackService } = require('./paystack');
   if (!PaystackService.hasKey()) {
     throw new ApiError(503, 'Bank verification is not configured on this server.', 'PAYSTACK_NOT_CONFIGURED');
@@ -568,7 +580,13 @@ async function registerBank(uid, raw) {
     bankVerified: true, recipientCode: recipient.recipient_code,
   };
   await fb.db.collection('privateWalletBank').doc(uid).set(
-    { uid, bankDetails: bank, updatedAt: now() }, { merge: true },
+    {
+      uid, bankDetails: bank, updatedAt: now(),
+      bankChangedAt: now(),
+      previousBankLast4: existingBank?.accountNumber
+        ? String(existingBank.accountNumber).slice(-4) : null,
+    },
+    { merge: true },
   );
   return bankView(bank);
 }
@@ -634,7 +652,14 @@ async function requestWithdrawal(uid, { amountKobo, idempotencyKey = null } = {}
     let view = null;
     await fb.db.runTransaction(async (tx) => {
       const [existingSnap, accountSnap] = await Promise.all([tx.get(ref), tx.get(accountRef)]);
-      if (existingSnap.exists) { view = withdrawalView(withdrawalId, existingSnap.data()); return; }
+      if (existingSnap.exists) {
+        const w = existingSnap.data();
+        if (w.uid !== uid || Number(w.amountKobo) !== amount) {
+          throw new ApiError(409, 'This idempotency key was used for a different withdrawal.', 'WITHDRAWAL_CONFLICT');
+        }
+        view = { ...withdrawalView(withdrawalId, w), already_requested: true };
+        return;
+      }
       const allocations = [];
       let left = amount;
       for (const candidate of spendable) {
@@ -793,7 +818,12 @@ async function decideWithdrawal(withdrawalId, { approve, actorUid, reason = null
           transferReference: reference, reason: reason || 'Withdrawal paid',
         });
       }
-      await ref.update({ status: 'transfer_pending', transferReference: reference, testMode: false, updatedAt: now() });
+      await fb.db.runTransaction(async (tx) => {
+        const cur = await tx.get(ref);
+        if (cur.exists && cur.data().status === 'pending_approval') {
+          tx.update(ref, { status: 'transfer_pending', transferReference: reference, testMode: false, updatedAt: now() });
+        }
+      });
       const fresh = await ref.get();
       return withdrawalView(withdrawalId, fresh.data());
     } catch (err) {
@@ -804,7 +834,12 @@ async function decideWithdrawal(withdrawalId, { approve, actorUid, reason = null
           reason: `Transfer failed: ${err.message}. Credit returned to wallet.`,
         });
       }
-      await ref.update({ status: 'transfer_pending', transferReference: reference, testMode: false, updatedAt: now() });
+      await fb.db.runTransaction(async (tx) => {
+        const cur = await tx.get(ref);
+        if (cur.exists && cur.data().status === 'pending_approval') {
+          tx.update(ref, { status: 'transfer_pending', transferReference: reference, testMode: false, updatedAt: now() });
+        }
+      });
       const fresh = await ref.get();
       return withdrawalView(withdrawalId, fresh.data());
     }
@@ -819,6 +854,18 @@ async function handleWithdrawalTransferEvent(event) {
   const snap = await fb.db.collection('walletWithdrawals').doc(withdrawalId).get();
   if (!snap.exists) return { handled: true, processed: false };
   const w = snap.data();
+  if (event.event === 'transfer.reversed' && w.status === 'paid') {
+    // Reversal after success: re-credit exactly once (idempotency key),
+    // never silently keep the debit.
+    await grantCredit({
+      uid: w.uid, amountKobo: Number(w.amountKobo),
+      reason: 'Withdrawal transfer reversed, credit returned',
+      source: 'refund', refType: 'wallet_withdrawal', refId: withdrawalId,
+      expiryDays: 0, idempotencyKey: `withdrawal_reversal_${withdrawalId}`,
+    });
+    await fb.db.collection('walletWithdrawals').doc(withdrawalId).update({ status: 'reversal_recredited', updatedAt: now() });
+    return { handled: true, processed: true, status: 'reversal_recredited' };
+  }
   if (!['transfer_pending', 'pending_approval'].includes(w.status)) {
     return { handled: true, processed: true, status: w.status };
   }
@@ -962,6 +1009,24 @@ async function initializeDeposit(uid, { amountKobo, email, idempotencyKey = null
     if (d.status === 'success') return { ...depositView(reference, d), already_credited: true };
     if (d.authorizationUrl) return depositView(reference, d);
   }
+  // Claim the pending record BEFORE Paystack so a fast webhook always
+  // finds it and a failed write can never strand a paid charge.
+  await fb.db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (snap.exists) {
+      const d = snap.data();
+      if (d.uid !== uid || Number(d.amountKobo) !== amount) {
+        throw new ApiError(409, 'This idempotency key was used for a different deposit.', 'DEPOSIT_CONFLICT');
+      }
+      return;
+    }
+    tx.set(ref, {
+      uid, amountKobo: amount, status: 'pending', receiptEmail,
+      testMode: !PaystackService.isLiveMode(),
+      authorizationUrl: null, accessCode: null,
+      createdAt: now(), updatedAt: now(), creditedAt: null,
+    });
+  });
   const frontend = (process.env.FRONTEND_URL || 'https://myartiva.app').replace(/\/$/, '');
   const init = await PaystackService.initializePayment({
     email: receiptEmail,
@@ -970,14 +1035,21 @@ async function initializeDeposit(uid, { amountKobo, email, idempotencyKey = null
     metadata: { type: 'wallet_deposit', uid },
     callbackUrl: `${frontend}/wallet?wallet_deposit=${encodeURIComponent(reference)}`,
   });
-  const record = {
-    uid, amountKobo: amount, status: 'pending', receiptEmail,
-    testMode: !PaystackService.isLiveMode(),
-    authorizationUrl: init.authorization_url || null,
-    accessCode: init.access_code || null,
-    createdAt: now(), updatedAt: now(), creditedAt: null,
-  };
-  await ref.set(record, { merge: true });
+  let record = null;
+  await fb.db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const current = snap.exists ? snap.data() : {};
+    if (current.status === 'success') { record = current; return; }
+    record = {
+      ...current,
+      uid, amountKobo: amount, status: 'pending', receiptEmail,
+      testMode: !PaystackService.isLiveMode(),
+      authorizationUrl: init.authorization_url || null,
+      accessCode: init.access_code || null,
+      updatedAt: now(), creditedAt: current.creditedAt || null,
+    };
+    tx.set(ref, record, { merge: true });
+  });
   return depositView(reference, record);
 }
 

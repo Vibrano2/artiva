@@ -122,8 +122,14 @@ async function afterSend(ref, job, jobId, isClient, docRef, notificationText) {
 
 async function listMessages(req, res, jobId) {
   await loadParticipantJob(jobId, req.user);
-  const snap = await fb.db.collection('jobs').doc(jobId).collection('messages').orderBy('sentAt', 'asc').get();
-  const rows = snap.docs.map((d) => ({ id: d.id, data: d.data() }));
+  // Bounded history (P2 audit): newest page first from Firestore,
+  // returned oldest-first; ?before=<ISO> pages further back.
+  const limit = Math.min(Math.max(Number(req.query.limit) || 200, 1), 500);
+  let query = fb.db.collection('jobs').doc(jobId).collection('messages');
+  const before = req.query.before ? new Date(String(req.query.before)) : null;
+  if (before && !Number.isNaN(before.getTime())) query = query.where('sentAt', '<', before);
+  const snap = await query.orderBy('sentAt', 'desc').limit(limit).get();
+  const rows = snap.docs.map((d) => ({ id: d.id, data: d.data() })).reverse();
   // Best-effort auto-translation into the viewer's preferred language when
   // enabled + a provider is configured (cached per message; capped).
   const preference = await Translation.autoTranslateMessages({
@@ -132,7 +138,10 @@ async function listMessages(req, res, jobId) {
   const messages = rows.map((row) => messageView(row.id, row.data));
   return res.json({
     success: true, count: messages.length,
-    data: { messages, ...(preference ? { preference } : {}) },
+    data: {
+      messages, limit, has_more: messages.length >= limit,
+      ...(preference ? { preference } : {}),
+    },
   });
 }
 

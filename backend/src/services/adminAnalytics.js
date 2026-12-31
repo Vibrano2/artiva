@@ -1273,7 +1273,7 @@ async function retryOps(adminUid, body = {}) {
     const { EscrowService } = require('./escrow');
     return type === 'release'
       ? EscrowService.releaseEscrowPayout(jobId, { uid: adminUid, isAdmin: true })
-      : EscrowService.refundPayment(jobId, 'admin_ops_retry');
+      : EscrowService.refundPayment(jobId, 'admin_ops_retry', adminUid);
   }
   if (type === 'dispute') {
     const disputeId = String(body.dispute_id || body.disputeId || '').trim();

@@ -159,11 +159,13 @@ router.get('/', requireAuth, asyncHandler(async (req, res) => {
   const uid = req.user.uid;
   let docs;
   if (isAdminUser(req.user)) {
-    docs = (await fb.db.collection('jobs').get()).docs;
+    // Bounded scan (P2 audit): newest first, capped; filters apply
+    // within the cap and truncated flags a fuller history exists.
+    docs = (await fb.db.collection('jobs').orderBy('createdAt', 'desc').limit(1000).get()).docs;
   } else {
     const [asClient, asArtisan] = await Promise.all([
-      fb.db.collection('jobs').where('clientId', '==', uid).get(),
-      fb.db.collection('jobs').where('artisanId', '==', uid).get(),
+      fb.db.collection('jobs').where('clientId', '==', uid).limit(1000).get(),
+      fb.db.collection('jobs').where('artisanId', '==', uid).limit(1000).get(),
     ]);
     const byId = new Map();
     [...asClient.docs, ...asArtisan.docs].forEach((d) => byId.set(d.id, d));
@@ -178,7 +180,10 @@ router.get('/', requireAuth, asyncHandler(async (req, res) => {
   const offset = Math.max(Number(req.query.offset) || 0, 0);
   const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
   const page = jobs.slice(offset, offset + limit);
-  return res.json({ success: true, count: jobs.length, data: { jobs: page } });
+  return res.json({
+    success: true, count: jobs.length,
+    data: { jobs: page, offset, limit, has_more: offset + page.length < jobs.length, truncated: docs.length >= 1000 },
+  });
 }));
 
 router.get('/:id', requireAuth, asyncHandler(async (req, res) => {

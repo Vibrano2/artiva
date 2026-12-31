@@ -138,6 +138,10 @@ const PaystackService = {
     await fb.db.runTransaction(async (tx) => {
       const snap = await tx.get(claimRef);
       const claim = snap.exists ? snap.data() : null;
+      if (claim && (claim.reference !== reference
+        || (claim.amountKobo || null) !== amount)) {
+        throw new ApiError(409, 'This refund claim was used for a different refund.', 'REFUND_CLAIM_CONFLICT');
+      }
       if (claim && claim.status === 'sent') { action = { alreadySent: true, claim }; return; }
       if (claim && claim.status === 'ambiguous') { action = { reconcile: true, claim }; return; }
       if (claim && claim.status === 'claimed') {

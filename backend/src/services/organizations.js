@@ -449,11 +449,13 @@ async function acceptInvite(token, user) {
     await ref.update({ status: 'expired', updatedAt: nowTs() });
     throw new ApiError(410, 'This invite has expired. Ask the organisation to send a new one.', 'INVITE_EXPIRED');
   }
-  const userSnap = await fb.db.collection('users').doc(user.uid).get();
-  const record = userSnap.exists ? userSnap.data() : {};
-  const myEmail = normalizeEmail(record.email || user.email);
-  const myPhoneRaw = record.phone || user.phone_number || user.phone;
-  const myPhone = myPhoneRaw ? normalizePhone(myPhoneRaw) : null;
+  // Only token-verified contacts count: users/{uid}.phone can be written
+  // from a request body (manual pilot artisan registration), so trusting
+  // it would let anyone spoof the invited phone and accept the invite.
+  // Firebase sets phone_number only after OTP verification, and email
+  // only counts when email_verified is true.
+  const myEmail = user.email_verified === true ? normalizeEmail(user.email) : null;
+  const myPhone = user.phone_number ? normalizePhone(user.phone_number) : null;
   const matches = (invite.email && myEmail === invite.email)
     || (invite.phone && myPhone === invite.phone);
   if (!matches) {
@@ -474,8 +476,18 @@ async function acceptInvite(token, user) {
     perJobLimitKobo: null, monthlyLimitKobo: null,
     invitedBy: invite.invitedBy, joinedAt: nowTs(), createdAt: nowTs(), updatedAt: nowTs(),
   };
-  await fb.db.collection('orgMembers').doc(memberIdFor(invite.orgId, user.uid)).set(member);
-  await ref.update({ status: 'accepted', acceptedBy: user.uid, updatedAt: nowTs() });
+  // Transactional claim (secondary idempotency race): concurrent accepts
+  // cannot both create membership from one invite.
+  const memberRef = fb.db.collection('orgMembers').doc(memberIdFor(invite.orgId, user.uid));
+  await fb.db.runTransaction(async (tx) => {
+    const [inviteSnap, memberSnap] = await Promise.all([tx.get(ref), tx.get(memberRef)]);
+    const fresh = inviteSnap.exists ? inviteSnap.data() : null;
+    if (!fresh || fresh.status !== 'pending') {
+      throw new ApiError(409, `This invite is ${fresh?.status || 'gone'} and cannot be accepted.`, 'INVITE_NOT_PENDING');
+    }
+    if (!memberSnap.exists) tx.set(memberRef, member);
+    tx.update(ref, { status: 'accepted', acceptedBy: user.uid, updatedAt: nowTs() });
+  });
   await audit(invite.orgId, user.uid, 'invite_accepted', { details: { inviteId: id, role: invite.role } });
   const { org } = await loadOrg(invite.orgId);
   await notifyMembers(invite.orgId, [invite.invitedBy, org.ownerId], {

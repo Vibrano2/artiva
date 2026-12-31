@@ -378,11 +378,70 @@ async function initializeCheckout(artisanId, { email } = {}) {
  * payment doc). Renewing early stacks from the current period end;
  * paying inside grace keeps the cycle; paying after expiry starts now.
  */
+
+/** Auto-refund a paid superseded Pro checkout; audit + notify. */
+async function reconcileStrandedProPayment(reference, payment, paidKobo, paystackTx) {
+  const payRef = fb.db.collection('proPayments').doc(reference);
+  const reconRef = fb.db.collection('paymentReconciliations').doc(reference);
+  await reconRef.set({
+    reference, artisanId: payment.artisanId || null,
+    kind: 'stranded_pro_checkout', amountKobo: paidKobo,
+    paystackTransactionId: paystackTx?.id || null,
+    status: 'refund_pending', createdAt: nowTs(), updatedAt: nowTs(),
+  }, { merge: true });
+  let refundResult;
+  try {
+    refundResult = await PaystackService.refundOnce({
+      claimKey: `pro_stranded_refund_${reference}`,
+      reference,
+      amountInKobo: paidKobo,
+      merchantNote: `Artiva auto-refund of superseded Pro checkout ${reference}`,
+    });
+  } catch (refundErr) {
+    await reconRef.update({
+      status: refundErr.code === 'REFUND_AMBIGUOUS' ? 'refund_ambiguous' : 'refund_failed',
+      error: refundErr.message, updatedAt: nowTs(),
+    }).catch(() => {});
+    await payRef.update({ status: 'refund_pending', updatedAt: nowTs() }).catch(() => {});
+    Logger.error(`Stranded Pro checkout ${reference} refund not confirmed: ${refundErr.message}`);
+    return {
+      payment: { ...payment, status: 'refund_pending' },
+      subscription: await loadSubscription(payment.artisanId),
+      alreadyApplied: false, reconciled: false, reconciliationPending: true,
+    };
+  }
+  await Promise.all([
+    payRef.update({
+      status: 'refunded', refundReason: 'superseded_checkout_auto_refund',
+      refundKobo: paidKobo, paystackTransactionId: paystackTx?.id || null,
+      refundedAt: nowTs(), updatedAt: nowTs(),
+    }),
+    reconRef.update({
+      status: 'refunded', refundId: refundResult.refundId || null, updatedAt: nowTs(),
+    }),
+  ]);
+  await audit(payment.artisanId, 'system', 'stranded_payment_refunded', null, {
+    reference, amount_kobo: paidKobo,
+  }).catch(() => {});
+  await NotificationService.notifyUser({
+    uid: payment.artisanId, event: 'refund_issued', dedupeState: reference,
+    amount: paidKobo / 100,
+    message: 'A duplicate/superseded Artiva Pro payment was automatically refunded to your card.',
+  }).catch(() => {});
+  Logger.info(`Stranded Pro checkout ${reference} auto-refunded ${paidKobo}k`);
+  return {
+    payment: { ...payment, status: 'refunded' },
+    subscription: await loadSubscription(payment.artisanId),
+    alreadyApplied: false, reconciled: true,
+  };
+}
+
 async function applyPayment(reference, paystackTx, at = new Date()) {
   const payRef = fb.db.collection('proPayments').doc(reference);
   let result = null;
   let transitioned = false;
 
+  try {
   await fb.db.runTransaction(async (tx) => {
     const paySnap = await tx.get(payRef);
     if (!paySnap.exists) throw new ApiError(404, 'Pro payment reference not found', 'PRO_PAYMENT_NOT_FOUND');
@@ -439,6 +498,20 @@ async function applyPayment(reference, paystackTx, at = new Date()) {
     transitioned = true;
     result = { payment: { ...payment, status: 'paid' }, subscription: sub, alreadyApplied: false };
   });
+  } catch (err) {
+    // Paid but superseded/failed checkout (P2 audit): the artisan's
+    // money must never sit stranded. Auto-refund via the idempotent
+    // refund claim, exactly like stranded escrow checkouts. Amount
+    // mismatch / already-paid rethrow (replay protection).
+    if (err.code !== 'PRO_PAYMENT_NOT_PAYABLE') throw err;
+    const freshSnap = await payRef.get();
+    const fresh = freshSnap.exists ? freshSnap.data() : null;
+    const paidKobo = Math.round(Number(paystackTx.amount));
+    if (!fresh || !['superseded', 'failed'].includes(fresh.status)
+      || !Number.isFinite(paidKobo) || paidKobo !== Number(fresh.amountKobo)
+      || (paystackTx.currency && paystackTx.currency !== 'NGN')) throw err;
+    return reconcileStrandedProPayment(reference, fresh, paidKobo, paystackTx);
+  }
 
   if (transitioned) {
     await audit(result.subscription.artisanId, 'system', 'payment_applied', null, {
@@ -642,7 +715,7 @@ async function findByPaystackIdentifiers(data) {
  * { handled, ... }; unhandled events are acked by the caller.
  * Replay dedupe: identical raw bodies are processed once.
  */
-async function handleWebhookEvent(event, rawBody) {
+async function processWebhookEvent(event, rawBody) {
   const type = event?.event;
   const data = event?.data || {};
   const proTypes = ['subscription.create', 'subscription.disable', 'subscription.not_renew',
@@ -651,19 +724,6 @@ async function handleWebhookEvent(event, rawBody) {
     && (String(data.reference || '').startsWith('artiva_pro_')
       || data.metadata?.type === 'artiva_pro');
   if (!isProCharge && !proTypes.includes(type)) return { handled: false };
-
-  if (rawBody) {
-    const hash = crypto.createHash('sha256').update(rawBody).digest('hex');
-    const ref = fb.db.collection('proWebhookEvents').doc(hash);
-    let claimed = false;
-    await fb.db.runTransaction(async (tx) => {
-      const existing = await tx.get(ref);
-      if (existing.exists) return;
-      tx.set(ref, { event: type, reference: data.reference || null, createdAt: nowTs() });
-      claimed = true;
-    });
-    if (!claimed) return { handled: true, deduped: true };
-  }
 
   if (isProCharge) {
     const reference = data.reference;
@@ -757,6 +817,50 @@ async function handleWebhookEvent(event, rawBody) {
   }
 
   return { handled: true, processed: false, reason: 'ignored' };
+}
+
+
+/**
+ * Replay dedupe wrapper: the claim is kept only when processing
+ * succeeds. On throw or processed:false the claim is released so
+ * Paystack's retry reprocesses instead of being deduped into a loss
+ * (P2 audit: webhook failures were acked and never retried).
+ */
+async function handleWebhookEvent(event, rawBody) {
+  const type = event?.event;
+  const data = event?.data || {};
+  const proTypes = ['subscription.create', 'subscription.disable', 'subscription.not_renew',
+    'invoice.payment_failed', 'invoice.update'];
+  const isProCharge = type === 'charge.success'
+    && (String(data.reference || '').startsWith('artiva_pro_')
+      || data.metadata?.type === 'artiva_pro');
+  if (!isProCharge && !proTypes.includes(type)) return { handled: false };
+  if (!rawBody) return processWebhookEvent(event, rawBody);
+  const hash = crypto.createHash('sha256').update(rawBody).digest('hex');
+  const ref = fb.db.collection('proWebhookEvents').doc(hash);
+  let claimed = false;
+  await fb.db.runTransaction(async (tx) => {
+    const existing = await tx.get(ref);
+    if (existing.exists && existing.data().status === 'processed') return;
+    tx.set(ref, {
+      event: type, reference: data.reference || null,
+      status: 'processing', createdAt: nowTs(),
+    }, { merge: true });
+    claimed = true;
+  });
+  if (!claimed) return { handled: true, deduped: true, processed: true };
+  try {
+    const result = await processWebhookEvent(event, rawBody);
+    if (result.handled && result.processed === false) {
+      await ref.delete().catch(() => {});
+      return result;
+    }
+    await ref.update({ status: 'processed', processedAt: nowTs() }).catch(() => {});
+    return result;
+  } catch (err) {
+    await ref.delete().catch(() => {});
+    throw err;
+  }
 }
 
 /* ---------------- Cron sweep ---------------- */

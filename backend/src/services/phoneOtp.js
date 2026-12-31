@@ -49,6 +49,10 @@ const RESEND_COOLDOWN_MS = 60 * 1000;
 const SEND_WINDOW_MS = 60 * 60 * 1000;
 const MAX_SENDS_PER_WINDOW = 3;
 const PURPOSE = 'phone_auth';
+const PURPOSES = ['phone_auth', 'bank_change'];
+function normalizePurpose(purpose) {
+  return PURPOSES.includes(purpose) ? purpose : PURPOSE;
+}
 
 // Injectable clock / Robase calls for tests (mocked, never live).
 let nowMs = () => Date.now();
@@ -88,20 +92,20 @@ function encryptionKey() {
   return crypto.createHash('sha256').update(`artiva-robase-otp:${pepper()}`).digest();
 }
 
-function encryptOtpId(phone, otpId) {
+function encryptOtpId(phone, otpId, purpose = PURPOSE) {
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', encryptionKey(), iv);
-  cipher.setAAD(Buffer.from(`${phoneHashOf(phone)}:${PURPOSE}`));
+  cipher.setAAD(Buffer.from(`${phoneHashOf(phone)}:${normalizePurpose(purpose)}`));
   const ciphertext = Buffer.concat([cipher.update(String(otpId), 'utf8'), cipher.final()]);
   return Buffer.concat([iv, cipher.getAuthTag(), ciphertext]).toString('base64');
 }
 
-function decryptOtpId(phone, encoded) {
+function decryptOtpId(phone, encoded, purpose = PURPOSE) {
   const raw = Buffer.from(String(encoded || ''), 'base64');
   if (raw.length < 29) return null;
   try {
     const decipher = crypto.createDecipheriv('aes-256-gcm', encryptionKey(), raw.subarray(0, 12));
-    decipher.setAAD(Buffer.from(`${phoneHashOf(phone)}:${PURPOSE}`));
+    decipher.setAAD(Buffer.from(`${phoneHashOf(phone)}:${normalizePurpose(purpose)}`));
     decipher.setAuthTag(raw.subarray(12, 28));
     return Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString('utf8');
   } catch {
@@ -118,7 +122,13 @@ function requireConfigured() {
   }
 }
 
-const otpRef = (phone) => fb.db.collection('phoneOtps').doc(phoneHashOf(phone));
+// One active OTP per phone PER PURPOSE: a login code can never double
+// as a bank-change code (and vice versa). phone_auth keeps the legacy
+// doc id; other purposes suffix it. The send rate limit stays shared
+// per phone across purposes (rateLimitRef), so purposes cannot be
+// rotated to drain SMS balance.
+const otpRef = (phone, purpose = PURPOSE) => fb.db.collection('phoneOtps')
+  .doc(normalizePurpose(purpose) === PURPOSE ? phoneHashOf(phone) : `${phoneHashOf(phone)}_${normalizePurpose(purpose)}`);
 const rateLimitRef = (phone) => fb.db.collection('phoneOtpRateLimits').doc(phoneHashOf(phone));
 
 /**
@@ -128,7 +138,8 @@ const rateLimitRef = (phone) => fb.db.collection('phoneOtpRateLimits').doc(phone
  * Resolves {phone}; the caller answers enumeration-safe copy and must
  * not reveal whether the number has an account.
  */
-async function requestOtp(phoneRaw) {
+async function requestOtp(phoneRaw, purposeRaw = PURPOSE) {
+  const purpose = normalizePurpose(purposeRaw);
   const phone = normalizePhoneNG(phoneRaw);
   if (!phone) {
     throw new ApiError(400, 'Please enter a valid Nigerian mobile phone number (e.g. 0803 123 4567).', 'INVALID_PHONE');
@@ -136,7 +147,7 @@ async function requestOtp(phoneRaw) {
   requireConfigured();
 
   const now = nowMs();
-  const ref = otpRef(phone);
+  const ref = otpRef(phone, purpose);
   const limitRef = rateLimitRef(phone);
   const phoneHash = phoneHashOf(phone);
 
@@ -147,8 +158,11 @@ async function requestOtp(phoneRaw) {
   // backend instances. Blocked outcomes are returned, not thrown,
   // inside the transaction so blocked-attempt stats commit.
   const slot = await fb.db.runTransaction(async (tx) => {
-    const [snap, limitSnap] = await Promise.all([tx.get(ref), tx.get(limitRef)]);
+    const [snap, limitSnap, legacySnap] = await Promise.all([
+      tx.get(ref), tx.get(limitRef), tx.get(otpRef(phone, PURPOSE)),
+    ]);
     const existing = snap.exists ? snap.data() : null;
+    const legacyDoc = legacySnap.exists ? legacySnap.data() : null;
     const limit = limitSnap.exists ? limitSnap.data() : null;
 
     let timestamps = Array.isArray(limit?.requestTimestamps)
@@ -159,8 +173,10 @@ async function requestOtp(phoneRaw) {
       // Legacy migration: pre-existing docs only kept a fixed-window
       // count. Count those sends at their last send time (the latest
       // possible instant) so upgrading can never grant extra sends.
-      const legacyCount = Math.max(0, Number(existing?.sendCount) || 0);
-      const legacyAt = Number(existing?.lastSentAt) || 0;
+      const legacyCount = Math.max(0, Number(existing?.sendCount) || 0,
+        Number(legacyDoc?.sendCount) || 0);
+      const legacyAt = Math.max(Number(existing?.lastSentAt) || 0,
+        Number(legacyDoc?.lastSentAt) || 0);
       timestamps = legacyAt ? Array(legacyCount).fill(legacyAt) : [];
       totalRequests = legacyCount;
     }
@@ -207,7 +223,7 @@ async function requestOtp(phoneRaw) {
     });
     const claimed = {
       phoneHash,
-      purpose: PURPOSE,
+      purpose,
       otpIdEnc: null,
       otpIdHash: null,
       expiresAt: 0,
@@ -257,7 +273,7 @@ async function requestOtp(phoneRaw) {
     const doc = snap.data();
     if (doc.sendCount !== slot.sendCount || doc.lastSentAt !== slot.lastSentAt) return;
     tx.update(ref, {
-      otpIdEnc: encryptOtpId(phone, sent.otpId),
+      otpIdEnc: encryptOtpId(phone, sent.otpId, purpose),
       otpIdHash: otpIdHashOf(sent.otpId),
       expiresAt: sent.expiresAtMs || now + CODE_TTL_MS,
     });
@@ -273,7 +289,8 @@ async function requestOtp(phoneRaw) {
  * unconfigured. Failures are generic: missing doc, wrong code and
  * malformed input are indistinguishable to the caller.
  */
-async function verifyOtp(phoneRaw, codeRaw) {
+async function verifyOtp(phoneRaw, codeRaw, purposeRaw = PURPOSE) {
+  const purpose = normalizePurpose(purposeRaw);
   const phone = normalizePhoneNG(phoneRaw);
   const code = String(codeRaw ?? '').trim();
   requireConfigured();
@@ -282,7 +299,7 @@ async function verifyOtp(phoneRaw, codeRaw) {
   }
 
   const now = nowMs();
-  const ref = otpRef(phone);
+  const ref = otpRef(phone, purpose);
   // Claim one attempt transactionally before calling Robase, so
   // parallel guesses each burn an attempt. Outcome, not throw, so the
   // claim commits either way.
@@ -290,7 +307,7 @@ async function verifyOtp(phoneRaw, codeRaw) {
     const snap = await tx.get(ref);
     if (!snap.exists) return { outcome: 'invalid' };
     const doc = snap.data();
-    if (!doc.otpIdEnc || !doc.expiresAt || now > doc.expiresAt || doc.purpose !== PURPOSE) {
+    if (!doc.otpIdEnc || !doc.expiresAt || now > doc.expiresAt || doc.purpose !== purpose) {
       tx.delete(ref);
       return { outcome: 'expired' };
     }
@@ -298,7 +315,7 @@ async function verifyOtp(phoneRaw, codeRaw) {
       tx.delete(ref);
       return { outcome: 'locked' };
     }
-    const otpId = decryptOtpId(phone, doc.otpIdEnc);
+    const otpId = decryptOtpId(phone, doc.otpIdEnc, purpose);
     if (!otpId || otpIdHashOf(otpId) !== doc.otpIdHash) {
       tx.delete(ref);
       return { outcome: 'expired' };

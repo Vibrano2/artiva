@@ -795,6 +795,9 @@ const EscrowService = {
     if (job.clientId !== actor.uid && !actor.isAdmin) {
       throw new ApiError(403, 'Only the client who booked the job (or an admin) can release escrow.', 'PERMISSION_DENIED');
     }
+    if (actor.isAdmin && actor.uid && job.artisanId === actor.uid) {
+      throw new ApiError(403, 'You cannot release escrow for your own job as an admin.', 'SELF_APPROVAL_BLOCKED');
+    }
     if (!job.paymentReference) throw new ApiError(400, 'No payment found for this job.', 'NO_PAYMENT');
     const payRef = fb.db.collection('payments').doc(job.paymentReference);
     const paySnap0 = await payRef.get();
@@ -805,7 +808,7 @@ const EscrowService = {
     await fb.db.runTransaction(async (tx) => {
       const [jSnap, pSnap] = await Promise.all([tx.get(jobRef), tx.get(payRef)]);
       const j = jSnap.data(); const p = pSnap.data();
-      if (j.openDisputeId) {
+      if (j.openDisputeId || j.chargebackFrozen === true) {
         throw new ApiError(409, 'Funds are frozen by an open dispute; only an admin dispute decision can move them.', 'DISPUTE_FROZEN');
       }
       if (p.escrowStatus === 'RELEASED') { claim = { alreadyReleased: true, payment: p }; return; }
@@ -953,11 +956,14 @@ const EscrowService = {
    * the wallet (idempotent, done first so a cash failure can retry safely),
    * promo portion extinguished.
    */
-  async refundPayment(jobId, reason = 'client_request') {
+  async refundPayment(jobId, reason = 'client_request', actorUid = null) {
     const jobRef = fb.db.collection('jobs').doc(jobId);
     const jobSnap = await jobRef.get();
     if (!jobSnap.exists) throw new ApiError(404, 'Job not found', 'JOB_NOT_FOUND');
     const job = jobSnap.data();
+    if (actorUid && (job.clientId === actorUid || job.artisanId === actorUid)) {
+      throw new ApiError(403, 'You cannot refund your own job as an admin.', 'SELF_APPROVAL_BLOCKED');
+    }
     if (!job.paymentReference) throw new ApiError(400, 'No payment reference associated with this job.', 'NO_PAYMENT');
     const payRef = fb.db.collection('payments').doc(job.paymentReference);
     const paySnap0 = await payRef.get();
@@ -978,7 +984,7 @@ const EscrowService = {
     await fb.db.runTransaction(async (tx) => {
       const [pSnap, jSnap] = await Promise.all([tx.get(payRef), tx.get(jobRef)]);
       const p = pSnap.data();
-      if (jSnap.data()?.openDisputeId) {
+      if (jSnap.data()?.openDisputeId || jSnap.data()?.chargebackFrozen === true) {
         throw new ApiError(409, 'Funds are frozen by an open dispute; only an admin dispute decision can move them.', 'DISPUTE_FROZEN');
       }
       if (p.escrowStatus === 'REFUNDED' || p.status === 'refunded') { claim = { alreadyRefunded: true }; return; }
@@ -987,6 +993,11 @@ const EscrowService = {
       }
       if (p.disbursementInFlight) {
         throw new ApiError(409, 'A supplier disbursement is in flight for this job; refund is blocked until it settles.', 'DISBURSEMENT_IN_FLIGHT');
+      }
+      const freshDisbursedKobo = typeof p.proformaDisbursedTotal === 'number'
+        ? Math.round(p.proformaDisbursedTotal * 100) : Math.round(disbursed * 100);
+      if (freshDisbursedKobo !== Math.round(disbursed * 100)) {
+        throw new ApiError(409, 'Disbursement state changed during refund; please retry.', 'REFUND_STATE_CHANGED');
       }
       if (disbursed > 0) {
         throw new ApiError(409, 'Supplier proforma funds have already been disbursed; a full refund is no longer possible.', 'ALREADY_DISBURSED');

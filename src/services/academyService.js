@@ -38,12 +38,20 @@ export const AcademyService = {
   },
 
   /** Register payout bank account (existing artisan endpoint, name-checked server-side). */
-  async registerBankAccount(accountNumber, bankCode) {
+  async registerBankAccount(accountNumber, bankCode, otpCode) {
     const response = await fetchWithAuth('/api/artisans/bank-account', {
       method: 'POST',
-      body: JSON.stringify({ account_number: accountNumber, bank_code: bankCode }),
+      body: JSON.stringify({
+        account_number: accountNumber, bank_code: bankCode,
+        ...(otpCode ? { otp_code: otpCode } : {}),
+      }),
     });
     return { message: response.message, ...(response.data || {}) };
+  },
+
+  async requestBankOtp() {
+    const response = await fetchWithAuth('/api/artisans/bank-account/otp', { method: 'POST' });
+    return response.data || null;
   },
 
   /* Admin academy manager + stats. */

@@ -51,7 +51,7 @@ router.post('/resolve-account', requireAuth, resolveLimiter, asyncHandler(async 
   const accountNumber = String(req.body.account_number || req.body.accountNumber || '').trim();
   const bankCode = String(req.body.bank_code || req.body.bankCode || '').trim();
   if (!/^\d{10}$/.test(accountNumber)) throw new ApiError(400, 'account_number must be 10 digits');
-  if (!bankCode) throw new ApiError(400, 'bank_code is required');
+  if (!bankCode) throw new ApiError(400, 'Select your bank');
   // Account-name resolve for the Nigeria bank form (account number,
   // account name, bank): any signed-in user adding a withdrawal or
   // payout bank may resolve, rate-limited above (10/hr). Saving a bank
@@ -120,9 +120,37 @@ router.post('/release', requireAuth, asyncHandler(async (req, res) => {
 router.post('/refund', requireRole('finance'), asyncHandler(async (req, res) => {
   const jobId = req.body.job_id || req.body.jobId;
   if (!jobId) throw new ApiError(400, 'job_id is required');
-  const result = await EscrowService.refundPayment(jobId, req.body.reason || 'admin_discretion');
+  const result = await EscrowService.refundPayment(jobId, req.body.reason || 'admin_discretion', req.user.uid);
   return res.json({ success: true, data: result, ...result });
 }));
+
+
+/**
+ * Webhook failure semantics (P2 audit): retryable processing failures
+ * return 500 so Paystack retries; only definitive rejections ack 200.
+ * Previously every failure acked 200 and the event was lost.
+ */
+const DEFINITIVE_WEBHOOK_CODES = new Set([
+  'AMOUNT_MISMATCH', 'CURRENCY_MISMATCH', 'REFERENCE_MISMATCH',
+  'PAYMENT_NOT_SUCCESSFUL', 'PRO_PAYMENT_NOT_PAYABLE', 'PAYMENT_NOT_PAYABLE',
+  'JOB_NOT_PAYABLE', 'UNKNOWN_TRANSFER_REFERENCE',
+]);
+function webhookFailure(res, event, err) {
+  const retryable = !DEFINITIVE_WEBHOOK_CODES.has(err.code);
+  Logger.error(`Webhook ${event?.event} not applied (${retryable ? 'retryable' : 'definitive'}): ${err.message}`);
+  return res.status(retryable ? 500 : 200).json({
+    received: true, processed: false, retryable, error: err.code || 'PROCESSING_ERROR',
+  });
+}
+function webhookResult(res, result) {
+  // processed:false for a matchable-later reason (record not written
+  // yet / artisan not matched) is retryable; unknown references ack.
+  const retryable = result.processed === false
+    && !['UNKNOWN_TRANSFER_REFERENCE', 'ignored'].includes(result.reason || result.error);
+  return res.status(retryable ? 500 : 200).json({
+    received: true, processed: result.processed !== false, retryable, ...result,
+  });
+}
 
 /** Webhook signature is ALWAYS verified (fail closed without the secret). */
 router.post('/webhook', asyncHandler(async (req, res) => {
@@ -139,17 +167,20 @@ router.post('/webhook', asyncHandler(async (req, res) => {
     try {
       const { WalletService } = require('../services/wallet');
       const walletResult = await WalletService.handleWithdrawalTransferEvent(event);
-      if (walletResult.handled) {
-        return res.status(200).json({ received: true, processed: walletResult.processed !== false, ...walletResult });
-      }
+      if (walletResult.handled) return webhookResult(res, walletResult);
       const result = await EscrowService.handleTransferEvent(event);
-      return res.status(200).json({
-        received: true, processed: result.processed !== false, ...result,
-      });
+      return webhookResult(res, result);
     } catch (err) {
-      Logger.error(`Webhook ${event.event} not applied: ${err.message}`);
-      return res.status(200).json({ received: true, processed: false, error: err.code || 'PROCESSING_ERROR' });
+      return webhookFailure(res, event, err);
     }
+  }
+  // Chargeback / refund lifecycle: freeze + record, never ignore.
+  try {
+    const { handleLifecycleEvent } = require('../services/paystackLifecycle');
+    const lifecycleResult = await handleLifecycleEvent(event);
+    if (lifecycleResult.handled) return webhookResult(res, lifecycleResult);
+  } catch (err) {
+    return webhookFailure(res, event, err);
   }
   // Artiva Pro events share this canonical Paystack webhook: Pro charges
   // (artiva_pro_* references / metadata) and subscription lifecycle events
@@ -157,48 +188,33 @@ router.post('/webhook', asyncHandler(async (req, res) => {
   const ArtivaPro = require('../services/artivaPro');
   try {
     const proResult = await ArtivaPro.handleWebhookEvent(event, rawBody);
-    if (proResult.handled) {
-      return res.status(200).json({
-        received: true, processed: proResult.processed !== false, ...proResult,
-      });
-    }
+    if (proResult.handled) return webhookResult(res, proResult);
   } catch (err) {
-    Logger.error(`Webhook ${event?.event} (Pro) not applied: ${err.message}`);
-    return res.status(200).json({ received: true, processed: false, error: err.code || 'PROCESSING_ERROR' });
+    return webhookFailure(res, event, err);
   }
   // Materials orders share this webhook: materials_* references fund the
   // separate materials escrow, never the job escrow.
   const Materials = require('../services/materials');
   try {
     const materialsResult = await Materials.handleWebhookEvent(event);
-    if (materialsResult.handled) {
-      return res.status(200).json({
-        received: true, processed: materialsResult.processed !== false, ...materialsResult,
-      });
-    }
+    if (materialsResult.handled) return webhookResult(res, materialsResult);
   } catch (err) {
-    Logger.error(`Webhook ${event?.event} (materials) not applied: ${err.message}`);
-    return res.status(200).json({ received: true, processed: false, error: err.code || 'PROCESSING_ERROR' });
+    return webhookFailure(res, event, err);
   }
   // Wallet deposits share this webhook: wallet_deposit_* references
   // credit the wallet exactly once, never a job escrow.
   try {
     const { WalletService } = require('../services/wallet');
     const depositResult = await WalletService.handleDepositWebhookEvent(event);
-    if (depositResult.handled) {
-      return res.status(200).json({ received: true, processed: depositResult.processed !== false, ...depositResult });
-    }
+    if (depositResult.handled) return webhookResult(res, depositResult);
   } catch (err) {
-    Logger.error(`Webhook ${event?.event} (wallet deposit) not applied: ${err.message}`);
-    return res.status(200).json({ received: true, processed: false, error: err.code || 'PROCESSING_ERROR' });
+    return webhookFailure(res, event, err);
   }
   if (event?.event === 'charge.success' && event.data?.reference) {
     try {
       await EscrowService.markPaymentPaid(event.data.reference, event.data);
     } catch (err) {
-      // Ack so Paystack stops retrying; the payment was NOT marked paid.
-      Logger.error(`Webhook charge.success not applied for ${event.data.reference}: ${err.message}`);
-      return res.status(200).json({ received: true, processed: false, error: err.code || 'PROCESSING_ERROR' });
+      return webhookFailure(res, event, err);
     }
   }
   return res.status(200).json({ received: true, processed: true });

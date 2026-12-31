@@ -18,8 +18,8 @@ const { ProformaService } = require('../src/services/proforma');
 const USERS = {
   'tok-client': { uid: 'client1', email: 'client@example.com' },
   'tok-client2': { uid: 'client2', email: 'other@example.com' },
-  'tok-artisan': { uid: 'artisan1', phone_number: '+2348000000001' },
-  'tok-artisan2': { uid: 'artisan2', phone_number: '+2348000000002' },
+  'tok-artisan': { uid: 'artisan1', phone_number: '+2348000000001', auth_time: Math.floor(Date.now() / 1000) },
+  'tok-artisan2': { uid: 'artisan2', phone_number: '+2348000000002', auth_time: Math.floor(Date.now() / 1000) },
   'tok-admin': { uid: 'admin1', email: 'admin@example.com' },
   'tok-new': { uid: 'newuser1', phone_number: '+2348000000009' },
 };
