@@ -6,6 +6,7 @@ import {s,Page,Async,Empty,Btn,Field,Chips,useApi} from '../src/components/ui';
 import {OrgCard} from '../src/components/cards';
 import {api,enc} from '../src/lib/api';
 import {C} from '../src/lib/theme';
+import {t} from '../src/lib/i18n';
 
 export default function Organizations(){
   const router=useRouter(); const st=useApi('/api/organizations/mine');
@@ -16,33 +17,33 @@ export default function Organizations(){
   const inviteToken=()=>{ const t=invite.trim(); const m=t.match(/org-invite\/([a-f0-9]{64})/i)||t.match(/^([a-f0-9]{64})$/i); return m?m[1]:''; };
   const previewInvite=async()=>{
     const token=inviteToken();
-    if(!token) return Alert.alert('Invalid invite','Paste the full invite link (or its 64-character token).');
+    if(!token) return Alert.alert(t('Invalid invite'),t('Paste the full invite link (or its 64-character token).'));
     setBusy(true);
     try{ const r=await api(`/api/organizations/invites/${enc(token)}`,{auth:false}); setPreview(r.data?.invite||null); }
-    catch(e:any){ setPreview(null); Alert.alert('Invite not found',e.message||'This invite link is invalid.'); }
+    catch(e:any){ setPreview(null); Alert.alert(t('Invite not found'),e.message||t('This invite link is invalid.')); }
     setBusy(false);
   };
   const acceptInvite=()=>{
     const token=inviteToken();
-    if(!token) return Alert.alert('Invalid invite','Paste the full invite link (or its 64-character token).');
-    Alert.alert('Accept invite?',`Join ${preview?.organisation_name||'this organisation'} as ${preview?.role||'member'}? Your account email/phone must match the invited contact.`,
-      [{text:'Cancel',style:'cancel'},{text:'Accept',onPress:async()=>{
+    if(!token) return Alert.alert(t('Invalid invite'),t('Paste the full invite link (or its 64-character token).'));
+    Alert.alert(t('Accept invite?'),`Join ${preview?.organisation_name||t('this organisation')} as ${preview?.role||'member'}? Your account email/phone must match the invited contact.`,
+      [{text:t('Cancel'),style:'cancel'},{text:'Accept',onPress:async()=>{
         setBusy(true);
         try{
           const r=await api(`/api/organizations/invites/${enc(token)}/accept`,{method:'POST',body:{}});
           const org=r.data?.organisation||r.data?.organization;
           setInvite(''); setPreview(null); await st.reload();
-          Alert.alert('Done',r.message||'Invite accepted.');
+          Alert.alert(t('Done'),r.message||t('Invite accepted.'));
           if(org?.id) router.push({pathname:'/organization',params:{id:org.id}});
-        }catch(e:any){ Alert.alert(e?.status===403?'Invite contact mismatch':'Could not accept',e.message||'Request failed.'); }
+        }catch(e:any){ Alert.alert(t('Invite contact mismatch'),e.message||t('Request failed.')); }
         setBusy(false);
       }}]);
   };
   const d=st.data?.data??st.data??{};
   const orgs=d.organisations||d.organizations||[];
   const create=async()=>{
-    if(!name.trim()||!city.trim()) return Alert.alert('Missing details','Organisation name and city are required.');
-    if(!email.trim()&&!phone.trim()) return Alert.alert('Missing contact','A contact email or phone is required.');
+    if(!name.trim()||!city.trim()) return Alert.alert(t('Missing details'),t('Organisation name and city are required.'));
+    if(!email.trim()&&!phone.trim()) return Alert.alert(t('Missing contact'),t('A contact email or phone is required.'));
     setBusy(true);
     try{
       const r=await api('/api/organizations',{method:'POST',body:{name:name.trim(),type,contact_email:email.trim()||undefined,contact_phone:phone.trim()||undefined,city:city.trim()}});
@@ -50,14 +51,14 @@ export default function Organizations(){
       setName(''); setEmail(''); setPhone(''); setCity('');
       await st.reload();
       if(org?.id) router.push({pathname:'/organization',params:{id:org.id}});
-      else Alert.alert('Organisation created',r.message||'You are the owner.');
-    }catch(e:any){ Alert.alert('Could not create',e.message||'Request failed.'); }
+      else Alert.alert(t('Organisation created'),r.message||t('You are the owner.'));
+    }catch(e:any){ Alert.alert(t('Could not create'),e.message||t('Request failed.')); }
     setBusy(false);
   };
   return <Page state={st}><Stack.Screen options={{title:'Organizations'}}/>
     <View style={s.card}>
-      <Text style={s.h2}>Create organisation</Text>
-      <Text style={s.sub}>For estates, agencies and companies booking artisans for their properties. You become the owner.</Text>
+      <Text style={s.h2}>{t('Create organisation')}</Text>
+      <Text style={s.sub}>{t('For estates, agencies and companies booking artisans for their properties. You become the owner.')}</Text>
       <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. Lekki Phase 1 Estate"/>
       <Chips options={['estate','agency','company']} value={type} onChange={setType}/>
       <Field label="Contact email" value={email} onChangeText={setEmail} placeholder="ops@example.com" autoCapitalize="none" keyboardType="email-address"/>
@@ -67,14 +68,14 @@ export default function Organizations(){
       <Text style={s.sub}>Job fees: the client pays the job value plus a ₦500 platform fee; artisan commission is 10% of the job value (7% on Artiva Pro), deducted from the artisan payout.</Text>
     </View>
     <View style={s.card}>
-      <Text style={s.h2}>Accept an invite</Text>
-      <Text style={s.sub}>Paste the invite link your team shared. It only works for the invited email/phone, signed in on that account.</Text>
+      <Text style={s.h2}>{t('Accept an invite')}</Text>
+      <Text style={s.sub}>{t('Paste the invite link your team shared. It only works for the invited email/phone, signed in on that account.')}</Text>
       <Field label="Invite link" value={invite} onChangeText={(t:string)=>{setInvite(t);setPreview(null);}} placeholder="https://…/org-invite/…" autoCapitalize="none"/>
       {preview?<Text style={s.sub}>{`${preview.organisation_name||'Organisation'} • role ${preview.role} • ${preview.expired?'expired':preview.status}${preview.expires_at?` • expires ${String(preview.expires_at).slice(0,10)}`:''}`}</Text>:null}
       <Btn ghost title="Preview invite" disabled={busy||!invite.trim()} onPress={previewInvite}/>
       <Btn title="Accept invite" disabled={busy||!invite.trim()||preview?.expired||(preview&&preview.status!=='pending')} onPress={acceptInvite}/>
     </View>
-    <Text style={s.h2}>My organisations</Text>
+    <Text style={s.h2}>{t('My organisations')}</Text>
     <Async state={st}>
       {orgs.length?orgs.map((o:any)=><OrgCard key={o.id} item={o} onPress={()=>router.push({pathname:'/organization',params:{id:o.id}})}/>):<Empty title="No organizations yet" sub="Create one above, or accept an invite link from your team."/>}
     </Async>

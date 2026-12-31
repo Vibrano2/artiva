@@ -15,7 +15,7 @@ export function ListScreen({title,path,empty,emptySub,href,children,kind}:any){
   return <Page state={st}><Stack.Screen options={{title:t(title)}}/>
     {children}
     <Async state={st}>{list.length?list.map((x:any,i:number)=><Card key={x.id||x.uid||x.code||x.slug||i} item={x} onPress={href?()=>router.push({pathname:href,params:{id:x.id||x.uid||x.slug}}):undefined}/>)
-      :<Empty title={empty||'Nothing here yet'} sub={emptySub}/>}</Async>
+      :<Empty title={empty||t('Nothing here yet')} sub={emptySub}/>}</Async>
   </Page>;
 }
 export function DetailScreen({title,path,children}:any){

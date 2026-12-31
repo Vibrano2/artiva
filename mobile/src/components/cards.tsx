@@ -131,7 +131,7 @@ export function DisputeCard({item,onPress}:any){
   </Shell>;
 }
 export function TicketCard({item,onPress}:any){
-  const title=pick(item,['subject','title'],'Support ticket');
+  const title=pick(item,['subject','title'],t('Support ticket'));
   return <Shell item={item} onPress={onPress} label={String(title)}>
     <Head title={title} item={item} right={<StatusChip status={item?.status}/>}/>
     {item?.reference?<MetaRow icon="pricetag-outline" text={String(item.reference)}/>:null}
@@ -140,7 +140,7 @@ export function TicketCard({item,onPress}:any){
   </Shell>;
 }
 export function HelpCard({item,onPress}:any){
-  const title=pick(item,['title','question'],'Help article');
+  const title=pick(item,['title','question'],t('Help article'));
   return <Shell item={item} onPress={onPress} label={String(title)}>
     <Head title={title} item={item} right={onPress?<Ionicons name="chevron-forward" size={18} color={C.muted}/>:null}/>
     <MetaRow icon="folder-outline" text={pick(item,['category'],'')}/>
@@ -212,7 +212,7 @@ export function TransactionCard({item}:any){
 }
 export function JobInboxCard({item,children}:any){
   const job=item?.job||item;
-  const title=pick(job,['title','trade'],'Job request');
+  const title=pick(job,['title','trade'],t('Job request'));
   const budget=priceKoboOf(job);
   return <Shell item={job} label={String(title)}>
     <Head title={title} item={job} right={<StatusChip status={item?.status||job?.status}/>}/>

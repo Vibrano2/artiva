@@ -448,8 +448,12 @@ async function notifyExternalPhone({
 
 async function getPreferences(uid) {
   const recipient = await resolveRecipient(uid);
+  const userSnap = await fb.db.collection('users').doc(uid).get();
   return {
     language: recipient.language,
+    // Device push preference (mobile + web). Default on; only an explicit
+    // false stops push. In-app notifications are never affected.
+    pushOptIn: !(userSnap.exists && userSnap.data().pushOptIn === false),
     whatsappOptIn: recipient.whatsappOptIn,
     whatsappJobAlertsEligible: recipient.isArtisan,
     whatsappConfigured: isConfigured(),
@@ -457,7 +461,13 @@ async function getPreferences(uid) {
   };
 }
 
-async function setPreferences(uid, whatsappOptIn) {
+async function setPreferences(uid, whatsappOptIn, pushOptIn) {
+  if (typeof pushOptIn === 'boolean') {
+    await fb.db.collection('users').doc(uid).set({
+      pushOptIn, pushOptInUpdatedAt: now(), updatedAt: now(),
+    }, { merge: true });
+    if (typeof whatsappOptIn !== 'boolean') return getPreferences(uid);
+  }
   const recipient = await resolveRecipient(uid);
   if (!recipient.isArtisan) {
     // Clients never get WhatsApp job alerts: enabling is rejected, and any

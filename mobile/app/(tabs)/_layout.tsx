@@ -6,6 +6,7 @@ import { C } from '../../src/lib/theme';
 import { t } from '../../src/lib/i18n';
 import { useAuth } from '../../src/lib/auth';
 import { loadInbox } from '../../src/lib/conversations';
+import { syncBadge } from '../../src/lib/push';
 import { badgeLabel } from '../../src/lib/rules';
 import { roleOf, visibleTabNames, CUSTOMER_TAB_ROUTES, ARTISAN_TAB_ROUTES } from '../../src/lib/artisan';
 
@@ -27,8 +28,8 @@ export default function TabsLayout() {
   const visible = new Set(visibleTabNames(role));
 
   const refreshBadge = useCallback(() => {
-    if (!user) { setUnread(0); return; }
-    loadInbox(user.uid).then((r) => setUnread(r.totalUnread)).catch(() => {});
+    if (!user) { setUnread(0); syncBadge(0); return; }
+    loadInbox(user.uid).then((r) => { setUnread(r.totalUnread); syncBadge(r.totalUnread); }).catch(() => {});
   }, [user?.uid]);
   useFocusEffect(refreshBadge);
   useEffect(() => { refreshBadge(); }, [pathname, refreshBadge]);

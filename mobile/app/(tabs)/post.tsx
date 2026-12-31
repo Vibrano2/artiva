@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {Ionicons} from '@expo/vector-icons';
 import {C,TRADES,naira} from '../../src/lib/theme';
 import {s,Page,Btn,Field,Chips} from '../../src/components/ui';
+import {NativeDateButton,NativeTimeButton} from '../../src/components/date-field';
 import {api,apiUpload,ApiError} from '../../src/lib/api';
 import {useAuth} from '../../src/lib/auth';
 import {t} from '../../src/lib/i18n';
@@ -210,11 +211,13 @@ export default function Post(){
             <Text style={{color:draft.scheduledDate===d?'#fff':C.tealDark,fontWeight:'600'}}>{dayLabel(d)}</Text>
           </Pressable>)}
         </View>
+        <NativeDateButton value={draft.scheduledDate} onChange={(d:string)=>set({scheduledDate:d})}/>
         <Field label="Or type a date (YYYY-MM-DD)" value={draft.scheduledDate}
           onChangeText={(v:string)=>set({scheduledDate:v.trim()})} placeholder="2027-01-15"/>
         <Text style={s.label}>{t('Time (Africa/Lagos)')}</Text>
         <OptionRow options={TIMES.map(x=>[x,x])} value={draft.scheduledTime}
           onChange={(v:string)=>set({scheduledTime:v})}/>
+        <NativeTimeButton value={draft.scheduledTime} onChange={(v:string)=>set({scheduledTime:v})}/>
         <Text style={s.label}>{t('Estimated duration')}</Text>
         <OptionRow options={DURATIONS} value={draft.durationMinutes}
           onChange={(v:number)=>set({durationMinutes:v})}/>

@@ -51,6 +51,7 @@ app.post('/paystackWebhook', (req, res, next) => {
   paymentRoutes(req, res, next);
 });
 
+app.use('/api/app', require('./src/routes/app'));
 app.use('/api/auth', require('./src/routes/auth'));
 app.use('/api/artisans', require('./src/routes/artisans'));
 app.use('/api/jobs', require('./src/routes/jobs'));

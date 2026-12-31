@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Alert, Linking, Share, Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import * as Location from 'expo-location';
+import { JobMap } from './job-map';
 import { C, pick } from '../lib/theme';
 import { s, Btn, Field, DemoBadge, useApi } from './ui';
 import { api, enc, API } from '../lib/api';
@@ -17,8 +19,10 @@ import {
 // the client only once escrow is HELD (backend decides, code is null
 // otherwise). Live location shows only fresh, consented coordinates;
 // distance/ETA are straight-line estimates from real coordinates and
-// labelled as such. No map module in this batch: static panel plus an
-// open-in-maps link when coordinates exist (maps module = APK batch).
+// labelled as such. Map (react-native-maps) shows only real coordinates.
+// Sharing ON (Batch 6): consent first, foreground permission only (no
+// background location), throttled pings while this screen is open on an
+// active job, stopped on unmount / job end / Stop button.
 function fmtWhen(iso: string | null): string {
   if (!iso) return '';
   const d = new Date(iso);
@@ -37,6 +41,9 @@ export function TrackingPanel({ job, jobId, onChanged }: { job: any; jobId: stri
   const [busy, setBusy] = useState('');
   const [codeInput, setCodeInput] = useState('');
   const [shareUrl, setShareUrl] = useState('');
+  const [sharing, setSharing] = useState(false);
+  const watchRef = useRef<any>(null);
+  const lastPingRef = useRef(0);
 
   const sd = safety.data?.data || safety.data || {};
   const role = sd.role || (user && job?.clientId === user.uid ? 'client'
@@ -66,6 +73,62 @@ export function TrackingPanel({ job, jobId, onChanged }: { job: any; jobId: stri
       return null;
     } finally { setBusy(''); }
   };
+
+  const stopWatch = () => {
+    try { watchRef.current?.remove(); } catch { /* already gone */ }
+    watchRef.current = null;
+  };
+  const startWatch = async () => {
+    stopWatch();
+    watchRef.current = await Location.watchPositionAsync(
+      { accuracy: Location.Accuracy.Balanced, timeInterval: 20000, distanceInterval: 25 },
+      (pos) => {
+        const nowMs = Date.now();
+        if (nowMs - lastPingRef.current < 20000) return;
+        lastPingRef.current = nowMs;
+        api(`/api/safety/jobs/${enc(jobId)}/location/ping`, {
+          method: 'POST',
+          body: { location: { lat: pos.coords.latitude, lng: pos.coords.longitude } },
+        }).then(() => safety.reload()).catch(() => {});
+      },
+    );
+  };
+  const turnSharingOn = () => {
+    Alert.alert(t('Share your location for this job?'),
+      t('Only the other person on this job sees it, only while the job is active. It stops when you tap Stop, leave this screen, or the job ends. Artiva never tracks you in the background.'),
+      [
+        { text: t('Not now'), style: 'cancel' },
+        { text: t('Share location'), onPress: async () => {
+          const perm = await Location.requestForegroundPermissionsAsync();
+          if (!perm.granted) {
+            Alert.alert(t('Location permission'),
+              t('Location permission is off for Artiva. You can allow it in your phone settings. The job continues without live location.'));
+            return;
+          }
+          const res = await run('locon', () => api(`/api/safety/jobs/${enc(jobId)}/location/sharing`,
+            { method: 'POST', body: { sharing: true } }));
+          if (res) { setSharing(true); startWatch().catch(() => {}); }
+        } },
+      ]);
+  };
+  const turnSharingOff = async () => {
+    stopWatch(); setSharing(false);
+    await run('locoff', () => api(`/api/safety/jobs/${enc(jobId)}/location/sharing`,
+      { method: 'POST', body: { sharing: false } }), 'Location sharing stopped.');
+  };
+  // Resume the watch if sharing was already on; stop everything when the
+  // job ends or the screen unmounts (server window also expires it).
+  const mySharing = sharing || loc.my_sharing === true;
+  useEffect(() => {
+    if (mySharing && active && !watchRef.current) {
+      Location.getForegroundPermissionsAsync()
+        .then((p) => { if (p.granted) startWatch().catch(() => {}); })
+        .catch(() => {});
+    }
+    if (!active) stopWatch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mySharing, active]);
+  useEffect(() => () => stopWatch(), []);
 
   return (
     <View style={{ gap: 12 }}>
@@ -184,6 +247,8 @@ export function TrackingPanel({ job, jobId, onChanged }: { job: any; jobId: stri
               <Text style={s.sub}>{t('Distance is not shown because the job address has no map coordinates.')}</Text>
             )}
             {eta ? <Text style={s.sub}>{t('Straight-line estimate, not a routed journey time.')}</Text> : null}
+            <JobMap counterparty={counterLoc} destination={dest}
+              counterpartyLabel={role === 'client' ? t('Your artisan') : t('Client')} />
             <Btn ghost title="Open in maps"
               onPress={() => { const c = validCoords(counterLoc); if (c) Linking.openURL(mapsUrl(c)).catch(() => {}); }} />
           </>
@@ -195,14 +260,15 @@ export function TrackingPanel({ job, jobId, onChanged }: { job: any; jobId: stri
           </Text>
         )}
         <Text style={s.sub}>
-          {loc.my_sharing
+          {mySharing
             ? t('You are sharing your location for this job. It expires after the job ends.')
-            : t('You are not sharing your location. Turning it on needs location permission in the app build.')}
+            : t('You are not sharing your location. Sharing is your choice, only during this job.')}
         </Text>
-        {loc.my_sharing ? (
-          <Btn ghost title="Stop sharing my location" disabled={busy === 'locoff'}
-            onPress={() => run('locoff', () => api(`/api/safety/jobs/${enc(jobId)}/location/sharing`, { method: 'POST', body: { sharing: false } }), 'Location sharing stopped.')} />
-        ) : null}
+        {active && role ? (mySharing ? (
+          <Btn ghost title="Stop sharing my location" disabled={busy === 'locoff'} onPress={turnSharingOff} />
+        ) : (
+          <Btn title="Share my location" disabled={busy === 'locon'} onPress={turnSharingOn} />
+        )) : null}
       </View>
 
       {/* Share job status with a trusted person. */}

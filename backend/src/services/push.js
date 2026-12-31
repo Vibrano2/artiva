@@ -410,6 +410,18 @@ async function sendPushToUser(uid, { title, body, url = '/', event = null, jobId
  * means replays never double-push). Never throws.
  */
 async function notifyPush({ uid, event, message, jobId = null }) {
+  // User device-push preference: explicit opt-out stops web + native push.
+  // In-app notifications are created before this mirror and stay untouched.
+  try {
+    const userSnap = await fb.db.collection('users').doc(uid).get();
+    if (userSnap.exists && userSnap.data().pushOptIn === false) {
+      return {
+        status: 'skipped-opted-out', sent: 0, failed: 0, removed: 0,
+        web: { status: 'skipped-opted-out', sent: 0, failed: 0, removed: 0 },
+        expo: { status: 'skipped-opted-out', sent: 0, failed: 0, removed: 0 },
+      };
+    }
+  } catch { /* preference read failure never blocks a job alert */ }
   if (!PUSH_EVENTS.has(event)) {
     return {
       status: 'in-app-only', sent: 0, failed: 0, removed: 0,

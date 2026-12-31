@@ -25,7 +25,7 @@ export function Field({label,placeholder,...p}:any){ return <View style={{gap:6}
 export function Empty({icon='search-outline',title,sub}:any){ return <View style={[s.card,{alignItems:'center',paddingVertical:32}]}><Ionicons name={icon} size={40} color={C.teal}/><Text style={s.h2}>{t(title)}</Text>{sub?<Text style={[s.sub,{textAlign:'center'}]}>{t(sub)}</Text>:null}</View>; }
 export function useApi(path:string|null,deps:any[]=[]){
   const [data,setData]=useState<any>(null); const [err,setErr]=useState<string>(''); const [errObj,setErrObj]=useState<any>(null); const [loading,setLoading]=useState(!!path);
-  const load=useCallback(async()=>{ if(!path)return; setLoading(true); setErr(''); try{setData(await api(path));setErrObj(null);}catch(e:any){setErr(e.message||'Could not load');setErrObj(e);} setLoading(false); },[path,...deps]);
+  const load=useCallback(async()=>{ if(!path)return; setLoading(true); setErr(''); try{setData(await api(path));setErrObj(null);}catch(e:any){setErr(e.message||t('Could not load'));setErrObj(e);} setLoading(false); },[path,...deps]);
   useEffect(()=>{load();},[load]);
   return {data,err,errObj,loading,reload:load,setData};
 }
@@ -62,7 +62,7 @@ export function MetaRow({icon,text,strong}:any){
 }
 export function Toast({message,visible}:any){
   if(!visible||!message) return null;
-  return <View accessibilityLiveRegion="polite" style={{position:'absolute',left:16,right:16,bottom:24,backgroundColor:C.darker,borderRadius:14,padding:14,borderLeftWidth:5,borderLeftColor:C.gold}}>
+  return <View accessibilityLiveRegion="polite" style={{position:'absolute',zIndex:99,elevation:9,left:16,right:16,bottom:24,backgroundColor:C.darker,borderRadius:14,padding:14,borderLeftWidth:5,borderLeftColor:C.gold}}>
     <Text style={{color:C.onDark,fontWeight:'700'}}>{t(String(message))}</Text></View>;
 }
 export function useToast(){

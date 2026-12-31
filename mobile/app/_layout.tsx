@@ -1,22 +1,30 @@
-import React,{useEffect,useRef} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
+import {View} from 'react-native';
 import {Stack,useRouter} from 'expo-router';
 import {StatusBar} from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
 import {AuthProvider,useAuth} from '../src/lib/auth';
 import {registerForPushIfPermitted} from '../src/lib/push';
+import {pushRoute} from '../src/lib/native';
 import {I18nProvider} from '../src/lib/i18n';
+import {Toast} from '../src/components/ui';
+import {AppGateScreen} from '../src/components/app-gate';
 import {C} from '../src/lib/theme';
 
 /**
  * After sign-in, silently re-register this device for Expo push when
- * notification permission was already granted (never prompts here; the
- * prompt lives on the Notifications screen). Also routes a tapped push
- * to the in-app notifications list. Sign-out unregistration happens in
- * the profile logout handler, while the auth token is still valid.
+ * notification permission was already granted and the build carries an
+ * EAS projectId (never prompts here; the explanation + prompt live on
+ * the Notifications screen). A tapped push deep-links to the job, chat,
+ * wallet or messages from its backend payload ({event, jobId, url});
+ * unknown payloads land on the notifications list. A push received in
+ * the foreground also shows an in-app toast. Sign-out unregistration
+ * happens in the profile logout handler, while the token is still valid.
  */
 function PushRegistrar(){
   const {user}=useAuth(); const router=useRouter();
   const registeredFor=useRef<string|null>(null);
+  const [toast,setToast]=useState('');
   useEffect(()=>{
     if(!user){ registeredFor.current=null; return; }
     if(registeredFor.current===user.uid) return;
@@ -24,20 +32,32 @@ function PushRegistrar(){
     registerForPushIfPermitted();
   },[user]);
   useEffect(()=>{
-    const sub=Notifications.addNotificationResponseReceivedListener(()=>router.push('/notifications'));
-    return ()=>sub.remove();
+    const sub=Notifications.addNotificationResponseReceivedListener((response)=>{
+      const route=pushRoute(response?.notification?.request?.content?.data);
+      router.push(route as any);
+    });
+    const fg=Notifications.addNotificationReceivedListener((notification)=>{
+      const c=notification?.request?.content;
+      const msg=[c?.title,c?.body].filter(Boolean).join(': ');
+      if(msg){ setToast(msg); setTimeout(()=>setToast(''),4000); }
+    });
+    // Cold start from a tapped push.
+    Notifications.getLastNotificationResponseAsync().then((response)=>{
+      if(response) router.push(pushRoute(response.notification.request.content.data) as any);
+    }).catch(()=>{});
+    return ()=>{ sub.remove(); fg.remove(); };
   },[router]);
-  return null;
+  return <Toast message={toast} visible={!!toast}/>;
 }
 
 export default function Layout(){
   // I18nProvider inside AuthProvider: a language switch remounts the screen
   // tree (so plain t() re-renders everywhere) without resetting auth state.
   // PushRegistrar stays outside it so a switch never re-registers push.
-  return <AuthProvider><StatusBar style="dark"/><PushRegistrar/><I18nProvider><Stack screenOptions={{headerStyle:{backgroundColor:'#fff'},headerTintColor:C.ink,headerTitleStyle:{fontWeight:'700'},contentStyle:{backgroundColor:C.bg}}}>
+  return <AuthProvider><StatusBar style="dark"/><View style={{flex:1}}><PushRegistrar/><I18nProvider><AppGateScreen><Stack screenOptions={{headerStyle:{backgroundColor:'#fff'},headerTintColor:C.ink,headerTitleStyle:{fontWeight:'700'},contentStyle:{backgroundColor:C.bg}}}>
     <Stack.Screen name="index" options={{headerShown:false}}/>
     <Stack.Screen name="onboarding" options={{headerShown:false}}/>
     <Stack.Screen name="auth" options={{headerShown:false}}/>
     <Stack.Screen name="(tabs)" options={{headerShown:false}}/>
-  </Stack></I18nProvider></AuthProvider>;
+  </Stack></AppGateScreen></I18nProvider></View></AuthProvider>;
 }

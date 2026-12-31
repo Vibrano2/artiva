@@ -8,6 +8,7 @@ import { api, enc } from '../src/lib/api';
 import { useAuth } from '../src/lib/auth';
 import { useI18n, t } from '../src/lib/i18n';
 import { markChatRead } from '../src/lib/conversations';
+import { VoiceNotePlayer, VoiceComposer } from '../src/components/voice';
 import {
   isMyMessage, messageTimeMs, formatMessageClock, formatVoiceDuration,
   groupMessagesByDay, containsContactDetails,
@@ -15,9 +16,8 @@ import {
 
 // Job chat. Backend truth (docs/CHAT_VOICE_TRANSLATION.md): text + voice
 // upload + optional provider translation + typing heartbeat (expiry, no
-// presence/online claim) + server read receipts. Voice record/play needs an audio
-// module that is not in this build yet, so voice is honest-unavailable in
-// the app until the APK batch adds it. Contact details are blocked in
+// presence/online claim) + server read receipts. Voice record/play is
+// expo-audio (Batch 6). Contact details are blocked in
 // quotes, not in matched job chat: the app warns, it does not fake a block.
 export default function Chat() {
   const { jobId } = useLocalSearchParams<any>();
@@ -34,6 +34,7 @@ export default function Chat() {
   const [translated, setTranslated] = useState<Record<string, string>>({});
   const [showOriginal, setShowOriginal] = useState<Record<string, boolean>>({});
   const [counterpartTyping, setCounterpartTyping] = useState(false);
+  const [voiceActive, setVoiceActive] = useState(false);
   const scrollRef = useRef<any>(null);
   const lastTypingSentRef = useRef(0);
 
@@ -224,18 +225,9 @@ export default function Chat() {
                     <Pressable onLongPress={mine && !m.pending && !m.deleted ? () => deleteMine(m) : undefined}
                       style={{ backgroundColor: mine ? C.teal : '#fff', borderRadius: 16, padding: 12,
                         borderWidth: mine ? 0 : 1, borderColor: C.line, opacity: m.pending && m.state === 'sending' ? 0.65 : 1 }}>
-                      {m.type === 'voice'
-                        ? <View style={[s.row, { gap: 8 }]}>
-                            <Ionicons name="mic-outline" size={20} color={mine ? '#fff' : C.tealDark} />
-                            <Text style={{ color: mine ? '#fff' : C.ink, fontWeight: '700' }}>
-                              {t('Voice note')} · {formatVoiceDuration(m.voice?.duration_seconds)}
-                            </Text>
-                          </View>
-                        : <Text style={{ color: mine ? '#fff' : C.ink, fontStyle: m.deleted ? 'italic' : 'normal' }}>{body}</Text>}
                       {m.type === 'voice' && !m.deleted
-                        ? <Text style={{ color: mine ? C.tealSoft : C.muted, fontSize: 12, marginTop: 4 }}>
-                            {t('Voice playback is not in the app yet.')}
-                          </Text> : null}
+                        ? <VoiceNotePlayer message={m} mine={mine} />
+                        : <Text style={{ color: mine ? '#fff' : C.ink, fontStyle: m.deleted ? 'italic' : 'normal' }}>{body}</Text>}
                     </Pressable>
                     <Text style={{ color: C.muted, fontSize: 11, alignSelf: mine ? 'flex-end' : 'flex-start' }}>
                       {formatMessageClock(messageTimeMs(m))}
@@ -280,19 +272,16 @@ export default function Chat() {
           {t('This looks like contact details. Payments outside Artiva escrow are not protected.')}
         </Text> : null}
     <View style={[s.row, { padding: 12, gap: 8, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: C.line }]}>
-      <Pressable accessibilityLabel={t('Voice note')}
-        onPress={() => Alert.alert(t('Voice notes'),
-          t('Voice notes are ready on the server, but recording is not in the app yet. It comes with the next app build.'))}
-        style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="mic-outline" size={21} color={C.tealDark} />
-      </Pressable>
-      <TextInput value={text} onChangeText={setText} multiline
-        placeholder={t('Type a message...')} placeholderTextColor={C.muted}
-        style={[s.input, { flex: 1, maxHeight: 110 }]} />
-      <Pressable disabled={!text.trim()} onPress={send} accessibilityLabel={t('Send')}
-        style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: text.trim() ? C.gold : C.line, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name="send" size={19} color={C.ink} />
-      </Pressable>
+      <VoiceComposer jobId={String(jobId)} lang={lang} onSent={load} onPhaseChange={setVoiceActive} />
+      {!voiceActive ? <>
+        <TextInput value={text} onChangeText={setText} multiline
+          placeholder={t('Type a message...')} placeholderTextColor={C.muted}
+          style={[s.input, { flex: 1, maxHeight: 110 }]} />
+        <Pressable disabled={!text.trim()} onPress={send} accessibilityLabel={t('Send')}
+          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: text.trim() ? C.gold : C.line, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="send" size={19} color={C.ink} />
+        </Pressable>
+      </> : null}
     </View>
   </View>;
 }

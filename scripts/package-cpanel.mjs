@@ -4,7 +4,8 @@
  *
  * Copies:
  *   backend/  -> <out>/backend   (incl. package-lock.json and .env.example;
- *                                 excl. node_modules, uploads contents, .env*,
+ *                                 excl. node_modules, uploads contents, .env*, .htaccess (placeholder
+ *                                 Passenger block; live one is server-owned),
  *                                 service-account keys, *.pem/*.key, logs)
  *   dist/     -> <out>/frontend  (only if a frontend build exists)
  *
@@ -105,7 +106,8 @@ Next steps (manual, see DEPLOY.md):
   1. Zip the staged backend/ and frontend/ folders (or upload them as-is).
   2. Backend zip  -> extract into the cPanel Node.js app root, create .env
      from .env.example (real values only on the server), run NPM Install,
-     restart the app.
+     restart the app. Keep the live .htaccess (Passenger block): the
+     package deliberately contains none.
   3. Frontend zip -> extract into the frontend document root (public_html
      or subdomain root), keeping .htaccess.
   4. Confirm uploads/ exists in the app root, is writable by the app user,

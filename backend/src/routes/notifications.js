@@ -8,17 +8,18 @@ const { unsubscribeLimiter, pushLimiter } = require('../middleware/security');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 
-/** Own WhatsApp alert preference only (auth; uid comes from the token). */
+/** Own alert preferences: WhatsApp (artisan) + device push (auth; uid from token). */
 router.get('/preferences', requireAuth, asyncHandler(async (req, res) => {
   const prefs = await NotificationService.getPreferences(req.user.uid);
   return res.json({ success: true, data: prefs });
 }));
 
 router.patch('/preferences', requireAuth, asyncHandler(async (req, res) => {
-  if (typeof req.body?.whatsappOptIn !== 'boolean') {
-    throw new ApiError(400, 'whatsappOptIn must be a boolean');
+  const { whatsappOptIn, pushOptIn } = req.body || {};
+  if (typeof whatsappOptIn !== 'boolean' && typeof pushOptIn !== 'boolean') {
+    throw new ApiError(400, 'whatsappOptIn or pushOptIn must be a boolean');
   }
-  const prefs = await NotificationService.setPreferences(req.user.uid, req.body.whatsappOptIn);
+  const prefs = await NotificationService.setPreferences(req.user.uid, whatsappOptIn, pushOptIn);
   return res.json({ success: true, data: prefs });
 }));
 

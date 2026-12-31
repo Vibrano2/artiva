@@ -3,6 +3,10 @@
  *
  * `backend/` is the single source of truth. `deploy_cpanel/` is generated
  * output (gitignored, never committed): `npm run package:cpanel` stages it
+ * The committed backend/.htaccess is a placeholder Passenger block
+ * (/home/username/api) and is NEVER staged: extracting it over the live
+ * app root overwrites the real Passenger config and 503s the API
+ * (deploy incident 2026-12-31). The live .htaccess stays server-owned.
  * from `backend/` and then verifies the staged copy matches the source.
  */
 import { createHash } from 'node:crypto';
@@ -15,6 +19,7 @@ export const EXCLUDED_DIRS = new Set(['node_modules', 'uploads', '.git']);
 export function backendFilter(src) {
   const base = path.basename(src);
   if (EXCLUDED_DIRS.has(base)) return false;
+  if (base === '.htaccess') return false; // placeholder Passenger block, server-owned live
   if (base === '.env' || (base.startsWith('.env.') && base !== '.env.example')) return false;
   if (base === 'serviceAccountKey.json' || /serviceAccount.*\.json$/i.test(base)) return false;
   if (/-firebase-adminsdk-.*\.json$/.test(base)) return false;
@@ -75,7 +80,7 @@ export function verifyStagedBackend(backendDir, stagedBackendDir) {
     }
   }
   // Excluded paths must not have leaked into the staging at all.
-  for (const rel of ['.env', 'node_modules']) {
+  for (const rel of ['.env', 'node_modules', '.htaccess']) {
     if (existsSync(path.join(stagedBackendDir, rel))) {
       problems.push(`excluded path staged: ${rel}`);
     }

@@ -5,22 +5,23 @@ import {s,Page,Empty,Btn,Field,Chips,useApi} from '../src/components/ui';
 import {api,enc} from '../src/lib/api';
 import {useAuth} from '../src/lib/auth';
 import {C,naira} from '../src/lib/theme';
+import {t} from '../src/lib/i18n';
 const FEES='Job fees: client pays job value + ₦500 platform fee; artisan commission 10% of job value (7% on Artiva Pro), deducted from the artisan payout.';
 
 type Run=(key:string,fn:()=>Promise<any>,after?:()=>void)=>void;
 function fail(e:any){
-  if(e?.status===403) Alert.alert('Not allowed',`${e.message}\n\nYour organisation role may not permit this. Owners/admins manage team, properties, pool and approvals.`);
-  else Alert.alert('Could not complete',e?.message||'Request failed. Nothing was changed.');
+  if(e?.status===403) Alert.alert(t('Not allowed'),`${e.message}\n\nYour organisation role may not permit this. Owners/admins manage team, properties, pool and approvals.`);
+  else Alert.alert(t('Could not complete'),e?.message||t('Request failed. Nothing was changed.'));
 }
 function confirm(title:string,msg:string,fn:()=>void){
-  Alert.alert(title,msg,[{text:'Cancel',style:'cancel'},{text:'Confirm',style:'destructive',onPress:fn}]);
+  Alert.alert(title,msg,[{text:t('Cancel'),style:'cancel'},{text:t('Confirm'),style:'destructive',onPress:fn}]);
 }
 function Btns({children}:any){
   return <View style={{flexDirection:'row',gap:8}}>{React.Children.map(children,(c:any)=>c?<View style={{flex:1}}>{c}</View>:null)}</View>;
 }
 function Section({title,st,children}:any){
   return <><Text style={s.h2}>{title}</Text>
-    {st.loading?<Text style={s.sub}>Loading…</Text>
+    {st.loading?<Text style={s.sub}>{t('Loading…')}</Text>
     :st.err?<View style={s.card}><Text style={s.sub}>{st.err}</Text><Btn ghost title="Retry" onPress={st.reload}/></View>
     :children}</>;
 }
@@ -33,8 +34,8 @@ function ApprovalCard({x,id,run,busy}:any){
     {x.status==='pending'?<>
       <Field label="Decision reason (optional)" value={reason} onChangeText={setReason} placeholder="Why approve or reject?"/>
       <Btns>
-        <Btn title="Approve" disabled={!!busy} onPress={()=>confirm('Approve booking?','The booker can then complete the booking. No job exists until they do; you cannot approve your own request.',()=>run('approve'+x.id,()=>api(`/api/organizations/${enc(id)}/approvals/${enc(x.id)}/approve`,{method:'POST',body:{reason:reason.trim()}})))}/>
-        <Btn ghost title="Reject" disabled={!!busy} onPress={()=>confirm('Reject booking?','No job will be created.',()=>run('reject'+x.id,()=>api(`/api/organizations/${enc(id)}/approvals/${enc(x.id)}/reject`,{method:'POST',body:{reason:reason.trim()}})))}/>
+        <Btn title="Approve" disabled={!!busy} onPress={()=>confirm(t('Approve booking?'),t('The booker can then complete the booking. No job exists until they do; you cannot approve your own request.'),()=>run('approve'+x.id,()=>api(`/api/organizations/${enc(id)}/approvals/${enc(x.id)}/approve`,{method:'POST',body:{reason:reason.trim()}})))}/>
+        <Btn ghost title="Reject" disabled={!!busy} onPress={()=>confirm(t('Reject booking?'),t('No job will be created.'),()=>run('reject'+x.id,()=>api(`/api/organizations/${enc(id)}/approvals/${enc(x.id)}/reject`,{method:'POST',body:{reason:reason.trim()}})))}/>
       </Btns>
     </>:null}
   </View>;
@@ -49,19 +50,19 @@ function MemberCard({m,id,myRole,myUid,run,busy,onLeft}:any){
   const save=()=>{
     const pj=limitKobo(perJob); const mo=limitKobo(monthly);
     if((pj!==null&&(!Number.isFinite(pj)||pj<0))||(mo!==null&&(!Number.isFinite(mo)||mo<0)))
-      return Alert.alert('Invalid limit','Spend limits must be zero or more in naira, or blank for no limit.');
+      return Alert.alert(t('Invalid limit'),t('Spend limits must be zero or more in naira, or blank for no limit.'));
     const body:any={per_job_limit_kobo:pj,monthly_limit_kobo:mo};
     if(role!==m.role) body.role=role;
-    confirm('Update team member?',`Role ${role}; per-job limit ${pj===null?'none':naira(pj)}; monthly limit ${mo===null?'none':naira(mo)}. Bookings over a limit need owner/admin approval.`,
+    confirm(t('Update team member?'),`Role ${role}; per-job limit ${pj===null?'none':naira(pj)}; monthly limit ${mo===null?'none':naira(mo)}. Bookings over a limit need owner/admin approval.`,
       ()=>run('member'+m.uid,()=>api(`/api/organizations/${enc(id)}/members/${enc(m.uid)}`,{method:'PATCH',body})));
   };
   return <View style={s.card}>
     <Text style={{fontWeight:'700',color:C.ink}}>{m.name||m.email||m.uid}{isSelf?' (you)':''}</Text>
     <Text style={s.sub}>{[m.role,m.email,m.phone,
-      m.per_job_limit_kobo!=null?`per-job limit ${naira(m.per_job_limit_kobo)}`:'no per-job limit',
-      m.monthly_limit_kobo!=null?`monthly limit ${naira(m.monthly_limit_kobo)}`:'no monthly limit'].filter(Boolean).join(' • ')}</Text>
+      m.per_job_limit_kobo!=null?`per-job limit ${naira(m.per_job_limit_kobo)}`:t('no per-job limit'),
+      m.monthly_limit_kobo!=null?`monthly limit ${naira(m.monthly_limit_kobo)}`:t('no monthly limit')].filter(Boolean).join(' • ')}</Text>
     {manage&&m.role!=='owner'?<>
-      <Text style={s.label}>Role (only the owner can make admins; nobody changes their own role)</Text>
+      <Text style={s.label}>{t('Role (only the owner can make admins; nobody changes their own role)')}</Text>
       <Chips options={['admin','member','viewer']} value={role} onChange={setRole}/>
       <Field label="Per-job spend limit ₦ (blank = no limit)" value={perJob} onChangeText={setPerJob} keyboardType="numeric" placeholder="No limit"/>
       <Field label="Monthly spend limit ₦ (blank = no limit)" value={monthly} onChangeText={setMonthly} keyboardType="numeric" placeholder="No limit"/>
@@ -74,12 +75,12 @@ function MemberCard({m,id,myRole,myUid,run,busy,onLeft}:any){
     </>:null}
     <Btns>
       {myRole==='owner'&&!isSelf?<Btn ghost title="Transfer ownership" disabled={!!busy}
-        onPress={()=>confirm('Transfer ownership?',`${m.name||m.email||'This member'} becomes owner; you become an admin. Only the owner can transfer.`,
+        onPress={()=>confirm(t('Transfer ownership?'),`${m.name||m.email||t('This member')} becomes owner; you become an admin. Only the owner can transfer.`,
           ()=>run('transfer'+m.uid,()=>api(`/api/organizations/${enc(id)}/transfer-ownership`,{method:'POST',body:{new_owner_uid:m.uid}})))}/>:null}
       {manage&&!isSelf&&m.role!=='owner'?<Btn ghost title="Remove member" disabled={!!busy}
-        onPress={()=>confirm('Remove member?','They lose access to this organisation immediately.',()=>run('removemember'+m.uid,()=>api(`/api/organizations/${enc(id)}/members/${enc(m.uid)}`,{method:'DELETE'})))}/>:null}
+        onPress={()=>confirm(t('Remove member?'),t('They lose access to this organisation immediately.'),()=>run('removemember'+m.uid,()=>api(`/api/organizations/${enc(id)}/members/${enc(m.uid)}`,{method:'DELETE'})))}/>:null}
       {isSelf&&m.role!=='owner'?<Btn ghost title="Leave organisation" disabled={!!busy}
-        onPress={()=>confirm('Leave organisation?','You lose access immediately. The owner cannot leave without transferring ownership first.',
+        onPress={()=>confirm(t('Leave organisation?'),t('You lose access immediately. The owner cannot leave without transferring ownership first.'),
           ()=>run('leave',()=>api(`/api/organizations/${enc(id)}/members/${enc(m.uid)}`,{method:'DELETE'}),onLeft))}/>:null}
     </Btns>
   </View>;
@@ -91,9 +92,9 @@ function PropertyCard({pr,id,run,busy}:any){
   const [units,setUnits]=useState(pr.units_count!=null?String(pr.units_count):'');
   const [notes,setNotes]=useState(pr.notes||''); const [access,setAccess]=useState(pr.access_instructions||'');
   const save=()=>{
-    if(!name.trim()||!address.trim()||!city.trim()) return Alert.alert('Missing details','Property name, address and city are required.');
+    if(!name.trim()||!address.trim()||!city.trim()) return Alert.alert(t('Missing details'),t('Property name, address and city are required.'));
     const u=units.trim()?Number(units):null;
-    if(u!==null&&(!Number.isInteger(u)||u<0)) return Alert.alert('Invalid units','Units must be a whole number, or blank.');
+    if(u!==null&&(!Number.isInteger(u)||u<0)) return Alert.alert(t('Invalid units'),t('Units must be a whole number, or blank.'));
     run('editprop'+pr.id,()=>api(`/api/organizations/${enc(id)}/properties/${enc(pr.id)}`,{method:'PATCH',body:{
       name:name.trim(),address:address.trim(),city:city.trim(),area:area.trim(),units_count:u,
       notes:notes.trim(),access_instructions:access.trim(),
@@ -115,8 +116,8 @@ function PropertyCard({pr,id,run,busy}:any){
       <Btn title="Save property" disabled={!!busy} onPress={save}/>
     </>:null}
     <Btns>
-      <Btn ghost title={editing?'Cancel edit':'Edit property'} disabled={!!busy} onPress={()=>setEditing(!editing)}/>
-      {pr.status!=='archived'?<Btn ghost title="Archive property" disabled={!!busy} onPress={()=>confirm('Archive property?','Existing jobs and statements keep their history.',()=>run('archive'+pr.id,()=>api(`/api/organizations/${enc(id)}/properties/${enc(pr.id)}`,{method:'DELETE'})))}/>
+      <Btn ghost title={editing?t('Cancel edit'):t('Edit property')} disabled={!!busy} onPress={()=>setEditing(!editing)}/>
+      {pr.status!=='archived'?<Btn ghost title="Archive property" disabled={!!busy} onPress={()=>confirm(t('Archive property?'),t('Existing jobs and statements keep their history.'),()=>run('archive'+pr.id,()=>api(`/api/organizations/${enc(id)}/properties/${enc(pr.id)}`,{method:'DELETE'})))}/>
         :<Btn ghost title="Restore property" disabled={!!busy} onPress={()=>run('restore'+pr.id,()=>api(`/api/organizations/${enc(id)}/properties/${enc(pr.id)}`,{method:'PATCH',body:{status:'active'}}))}/>}
     </Btns>
   </View>;
@@ -139,7 +140,7 @@ export default function Organization(){
   const [busy,setBusy]=useState('');
   const reloadAll=()=>{org.reload();team.reload();props.reload();approvals.reload();pool.reload();statement.reload();jobs.reload();analytics.reload();audit.reload();};
   const run:Run=async(key,fn,after)=>{ if(busy)return; setBusy(key);
-    try{ const r=await fn(); Alert.alert('Done',r?.message||'Saved.'); after?.(); reloadAll(); }
+    try{ const r=await fn(); Alert.alert(t('Done'),r?.message||t('Saved.')); after?.(); reloadAll(); }
     catch(e:any){ fail(e); } setBusy(''); };
 
   const [invEmail,setInvEmail]=useState(''); const [invPhone,setInvPhone]=useState(''); const [invRole,setInvRole]=useState('member');
@@ -165,8 +166,8 @@ export default function Organization(){
   useEffect(()=>{ if(o.id){ setSetName(o.name||''); setSetType(o.type||'estate');
     setSetEmail(o.contact_email||''); setSetPhone(o.contact_phone||''); setSetCity(o.city||''); } },[o.id,o.updated_at]);
   const saveSettings=()=>{
-    if(!setName.trim()||!setCity.trim()) return Alert.alert('Missing details','Organisation name and city are required.');
-    if(!setEmail.trim()&&!setPhone.trim()) return Alert.alert('Missing contact','A contact email or phone is required.');
+    if(!setName.trim()||!setCity.trim()) return Alert.alert(t('Missing details'),t('Organisation name and city are required.'));
+    if(!setEmail.trim()&&!setPhone.trim()) return Alert.alert(t('Missing contact'),t('A contact email or phone is required.'));
     run('orgsettings',()=>api(`/api/organizations/${enc(id)}`,{method:'PATCH',body:{
       name:setName.trim(),type:setType,contact_email:setEmail.trim()||null,
       contact_phone:setPhone.trim()||null,city:setCity.trim(),
@@ -174,18 +175,18 @@ export default function Organization(){
   };
 
   const invite=async()=>{ if(busy)return;
-    if(!invEmail.trim()&&!invPhone.trim()) return Alert.alert('Missing contact','Invite by email or phone.');
+    if(!invEmail.trim()&&!invPhone.trim()) return Alert.alert(t('Missing contact'),t('Invite by email or phone.'));
     setBusy('invite');
     try{
       const r=await api(`/api/organizations/${enc(id)}/invites`,{method:'POST',body:{email:invEmail.trim()||undefined,phone:invPhone.trim()||undefined,role:invRole}});
       setInviteLink(r.data?.invite_link||''); setInvEmail(''); setInvPhone('');
-      Alert.alert('Invite created','Artiva has not emailed or texted it. Share the invite link below with your teammate.');
+      Alert.alert(t('Invite created'),t('Artiva has not emailed or texted it. Share the invite link below with your teammate.'));
       team.reload();
     }catch(e:any){ fail(e); } setBusy(''); };
   const addProperty=()=>{
-    if(!propName.trim()||!propAddress.trim()||!propCity.trim()) return Alert.alert('Missing details','Property name, address and city are required. The address stays private to your organisation.');
+    if(!propName.trim()||!propAddress.trim()||!propCity.trim()) return Alert.alert(t('Missing details'),t('Property name, address and city are required. The address stays private to your organisation.'));
     const units=propUnits.trim()?Number(propUnits):undefined;
-    if(units!==undefined&&(!Number.isInteger(units)||units<0)) return Alert.alert('Invalid units','Units must be a whole number.');
+    if(units!==undefined&&(!Number.isInteger(units)||units<0)) return Alert.alert(t('Invalid units'),t('Units must be a whole number.'));
     run('addprop',()=>api(`/api/organizations/${enc(id)}/properties`,{method:'POST',body:{name:propName.trim(),address:propAddress.trim(),city:propCity.trim(),area:propArea.trim()||undefined,units_count:units,notes:propNotes.trim()||undefined,access_instructions:propAccess.trim()||undefined}}),
       ()=>{setPropName('');setPropAddress('');setPropCity('');setPropArea('');setPropUnits('');setPropNotes('');setPropAccess('');});
   };
@@ -198,14 +199,14 @@ export default function Organization(){
         <Text style={s.sub}>{FEES}</Text>
       </View>
       {['owner','admin'].includes(myRole)?<View style={s.card}>
-        <Text style={{fontWeight:'700',color:C.ink}}>Organisation settings (owner/admin)</Text>
+        <Text style={{fontWeight:'700',color:C.ink}}>{t('Organisation settings (owner/admin)')}</Text>
         <Field label="Name" value={setName} onChangeText={setSetName} placeholder="Organisation name"/>
         <Chips options={['estate','agency','company']} value={setType} onChange={setSetType}/>
         <Field label="Contact email" value={setEmail} onChangeText={setSetEmail} placeholder="ops@example.com" autoCapitalize="none" keyboardType="email-address"/>
         <Field label="Contact phone" value={setPhone} onChangeText={setSetPhone} placeholder="0803…" keyboardType="phone-pad"/>
         <Field label="City" value={setCity} onChangeText={setSetCity} placeholder="Lagos"/>
         <Btn title="Save settings" disabled={!!busy} onPress={saveSettings}/>
-      </View>:<Text style={s.sub}>Only owners/admins can edit organisation settings.</Text>}
+      </View>:<Text style={s.sub}>{t('Only owners/admins can edit organisation settings.')}</Text>}
     </Section>
 
     <Section title="Team" st={team}>
@@ -214,14 +215,14 @@ export default function Organization(){
       {invites.map((inv:any)=><View key={inv.id} style={s.card}>
         <Text style={{fontWeight:'700',color:C.ink}}>{inv.email||inv.phone||'Invite'}</Text>
         <Text style={s.sub}>{`Pending invite • ${inv.role}${inv.expires_at?` • expires ${String(inv.expires_at).slice(0,10)}`:''}`}</Text>
-        <Btns><Btn ghost title="Revoke invite" disabled={!!busy} onPress={()=>confirm('Revoke invite?','The invite link stops working.',()=>run('revoke'+inv.id,()=>api(`/api/organizations/${enc(id)}/invites/${enc(inv.id)}`,{method:'DELETE'})))}/></Btns>
+        <Btns><Btn ghost title="Revoke invite" disabled={!!busy} onPress={()=>confirm(t('Revoke invite?'),t('The invite link stops working.'),()=>run('revoke'+inv.id,()=>api(`/api/organizations/${enc(id)}/invites/${enc(inv.id)}`,{method:'DELETE'})))}/></Btns>
       </View>)}
       <View style={s.card}>
-        <Text style={{fontWeight:'700',color:C.ink}}>Invite member</Text>
+        <Text style={{fontWeight:'700',color:C.ink}}>{t('Invite member')}</Text>
         <Field label="Email" value={invEmail} onChangeText={setInvEmail} placeholder="teammate@example.com" autoCapitalize="none" keyboardType="email-address"/>
         <Field label="Phone (if no email)" value={invPhone} onChangeText={setInvPhone} placeholder="0803…" keyboardType="phone-pad"/>
         <Chips options={['member','admin','viewer']} value={invRole} onChange={setInvRole}/>
-        <Text style={s.sub}>Only the owner can invite an admin. Ownership is transferred, never invited.</Text>
+        <Text style={s.sub}>{t('Only the owner can invite an admin. Ownership is transferred, never invited.')}</Text>
         <Btn title="Create invite" disabled={!!busy} onPress={invite}/>
         {inviteLink?<Text selectable style={s.sub}>{`Share this link yourself (not emailed): ${inviteLink}`}</Text>:null}
       </View>
@@ -231,7 +232,7 @@ export default function Organization(){
       {properties.length?properties.map((pr:any)=><PropertyCard key={pr.id} pr={pr} id={id} run={run} busy={busy}/>)
         :<Empty title="No properties yet" sub="Add your first property below."/>}
       <View style={s.card}>
-        <Text style={{fontWeight:'700',color:C.ink}}>Add property</Text>
+        <Text style={{fontWeight:'700',color:C.ink}}>{t('Add property')}</Text>
         <Field label="Name" value={propName} onChangeText={setPropName} placeholder="e.g. Block A"/>
         <Field label="Address (private to your organisation)" value={propAddress} onChangeText={setPropAddress} placeholder="Street address"/>
         <Field label="City" value={propCity} onChangeText={setPropCity} placeholder="Lagos"/>
@@ -252,7 +253,7 @@ export default function Organization(){
       {poolList.length?poolList.map((a:any)=><View key={a.id||a.uid} style={s.card}>
         <Text style={{fontWeight:'700',color:C.ink}}>{a.name||'Artisan'}</Text>
         <Text style={s.sub}>{[a.trade,a.is_verified?'verified':''].filter(Boolean).join(' • ')}</Text>
-        <Btns><Btn ghost title="Remove from pool" disabled={!!busy} onPress={()=>confirm('Remove from pool?','They stop being invited/ranked first for organisation jobs.',()=>run('poolrm'+(a.id||a.uid),()=>api(`/api/organizations/${enc(id)}/pool/${enc(a.id||a.uid)}`,{method:'DELETE'})))}/></Btns>
+        <Btns><Btn ghost title="Remove from pool" disabled={!!busy} onPress={()=>confirm(t('Remove from pool?'),t('They stop being invited/ranked first for organisation jobs.'),()=>run('poolrm'+(a.id||a.uid),()=>api(`/api/organizations/${enc(id)}/pool/${enc(a.id||a.uid)}`,{method:'DELETE'})))}/></Btns>
       </View>):<Empty title="Pool is empty" sub="Add verified artisans by their artisan ID; they are ranked first for organisation jobs when eligible."/>}
       <View style={s.card}>
         <Field label="Artisan ID" value={poolId} onChangeText={setPoolId} placeholder="Verified artisan's ID" autoCapitalize="none"/>

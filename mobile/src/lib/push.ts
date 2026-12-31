@@ -3,6 +3,8 @@ import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
 import { api } from './api';
+import { badgeCount } from './native';
+import { t } from './i18n';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -55,17 +57,21 @@ const SETUP_NEEDED =
  * so sign-out / "turn off" can DELETE exactly this device.
  */
 export async function registerForPush(): Promise<PushResult> {
+  // Token registration only when the build carries an EAS projectId.
+  // Without it (and the FCM config behind it) a token request cannot
+  // succeed, so say so honestly instead of prompting then failing.
+  if (!projectId()) return { ok: false, message: t(SETUP_NEEDED) };
   try {
     await ensureChannel();
     const perm = await Notifications.requestPermissionsAsync();
     if (perm.status !== 'granted') {
-      return { ok: false, message: 'Notification permission not granted on this device. You can allow it in your phone settings.' };
+      return { ok: false, message: t('Notification permission not granted on this device. You can allow it in your phone settings.') };
     }
     let token: string;
     try {
       token = await fetchExpoToken();
     } catch {
-      return { ok: false, message: SETUP_NEEDED };
+      return { ok: false, message: t(SETUP_NEEDED) };
     }
     await api('/api/notifications/push/expo-token', {
       method: 'POST', body: { token, platform: Platform.OS },
@@ -80,10 +86,10 @@ export async function registerForPush(): Promise<PushResult> {
       ok: true,
       message: devices
         ? `Device registered for push (${devices} device${devices === 1 ? '' : 's'} on your account). Job, payment and message alerts will arrive here.`
-        : 'Device registered for push. Job, payment and message alerts will arrive here.',
+        : t('Device registered for push. Job, payment and message alerts will arrive here.'),
     };
   } catch (e: any) {
-    return { ok: false, message: e?.message || 'Could not register this device for push.' };
+    return { ok: false, message: e?.message || t('Could not register this device for push.') };
   }
 }
 
@@ -94,6 +100,7 @@ export async function registerForPush(): Promise<PushResult> {
  * swallowed: the Notifications screen surfaces the honest state.
  */
 export async function registerForPushIfPermitted(): Promise<void> {
+  if (!projectId()) return;
   try {
     const perm = await Notifications.getPermissionsAsync();
     if (perm.status !== 'granted') return;
@@ -117,7 +124,7 @@ export async function unregisterForPush(): Promise<PushResult> {
     if (!token) {
       try { token = await fetchExpoToken(); } catch { token = null; }
     }
-    if (!token) return { ok: true, message: 'This device was not registered for push.' };
+    if (!token) return { ok: true, message: t('This device was not registered for push.') };
     const d = await api('/api/notifications/push/expo-token', {
       method: 'DELETE', body: { token },
     });
@@ -125,11 +132,11 @@ export async function unregisterForPush(): Promise<PushResult> {
     return {
       ok: true,
       message: d?.data?.removed
-        ? 'Push turned off on this device. In-app notifications still work.'
-        : 'This device was not registered on your account.',
+        ? t('Push turned off on this device. In-app notifications still work.')
+        : t('This device was not registered on your account.'),
     };
   } catch (e: any) {
-    return { ok: false, message: e?.message || 'Could not turn off push on this device.' };
+    return { ok: false, message: e?.message || t('Could not turn off push on this device.') };
   }
 }
 
@@ -155,13 +162,18 @@ export async function sendTestPush(): Promise<PushResult> {
     const d = await api('/api/notifications/push/expo-test', { method: 'POST', body: {} });
     const r = d?.data || {};
     if (r.status === 'no-subscriptions') {
-      return { ok: false, message: 'No registered device yet. Tap Enable device notifications first.' };
+      return { ok: false, message: t('No registered device yet. Tap Enable device notifications first.') };
     }
     if (!r.sent) {
-      return { ok: false, message: 'The test push could not be delivered. Check this device is registered, then try again.' };
+      return { ok: false, message: t('The test push could not be delivered. Check this device is registered, then try again.') };
     }
     return { ok: true, message: `Test notification sent to ${r.sent} registered device${r.sent === 1 ? '' : 's'}.` };
   } catch (e: any) {
-    return { ok: false, message: e?.message || 'Test push failed.' };
+    return { ok: false, message: e?.message || t('Test push failed.') };
   }
+}
+
+/** Sync the OS app-icon badge with the real unread count. Best-effort. */
+export async function syncBadge(unread: number): Promise<void> {
+  try { await Notifications.setBadgeCountAsync(badgeCount(unread)); } catch { /* unsupported */ }
 }

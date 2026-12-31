@@ -5,7 +5,8 @@ import {collection,query,where,onSnapshot} from 'firebase/firestore';
 import {db} from '../src/lib/firebase';
 import {useAuth} from '../src/lib/auth';
 import {getPushState,registerForPush,sendTestPush,unregisterForPush,PushState} from '../src/lib/push';
-import {s,Page,Empty,Btn} from '../src/components/ui';
+import {s,Page,Empty,Btn,Chips} from '../src/components/ui';
+import {api} from '../src/lib/api';
 import {NotificationCard} from '../src/components/cards';
 import {C} from '../src/lib/theme';
 import {t} from '../src/lib/i18n';
@@ -13,12 +14,16 @@ export default function Notifs(){
   const {user}=useAuth(); const [list,setList]=useState<any[]>([]); const [err,setErr]=useState('');
   const [push,setPush]=useState(''); const [busy,setBusy]=useState(false);
   const [state,setState]=useState<PushState|null>(null);
+  const [pushPref,setPushPref]=useState('On');
   useEffect(()=>{ if(!db||!user) return;
     const q=query(collection(db,'notifications'),where('userId','==',user.uid));
     return onSnapshot(q,(snap)=>setList(snap.docs.map(d=>({id:d.id,...d.data()}))),(e)=>setErr(e.message));
   },[user]);
   const refreshState=useCallback(async()=>{ if(user) setState(await getPushState()); },[user]);
   useEffect(()=>{ refreshState(); },[refreshState]);
+  useEffect(()=>{ if(!user) return;
+    api('/api/notifications/preferences').then((r)=>setPushPref(r?.data?.pushOptIn===false?'Off':'On')).catch(()=>{});
+  },[user]);
   const act=async(fn:()=>Promise<{ok:boolean;message:string}>)=>{
     setBusy(true); const r=await fn(); setPush(r.message); setBusy(false); refreshState();
   };
@@ -31,12 +36,21 @@ export default function Notifs(){
   return <Page><Stack.Screen options={{title:t('Notifications')}}/>
     <View style={s.card}>
       <Text style={s.h2}>{t('Device notifications')}</Text>
+      <Text style={s.sub}>{t('Artiva sends device notifications only for your jobs: quotes, matches, payment held or released, messages and arrival updates. No marketing pushes. You can turn them off here or in your phone settings; in-app notifications always work.')}</Text>
       <Text style={s.sub}>{statusLine}</Text>
+      {state&&!state.projectConfigured?<Text style={s.sub}>{t('This build is not connected to the push service yet, so device notifications cannot register. In-app notifications below work now.')}</Text>:null}
       {push?<Text style={s.sub}>{push}</Text>:null}
       {user?<>
         <Btn title={busy?'Working…':'Enable device notifications'} disabled={busy} onPress={()=>act(registerForPush)}/>
         <Btn ghost title="Send test notification" disabled={busy} onPress={()=>act(sendTestPush)}/>
         {state?.thisDevice?<Btn ghost title="Turn off push on this device" disabled={busy} onPress={()=>act(unregisterForPush)}/>:null}
+        <Text style={s.label}>{t('Job alerts on this account')}</Text>
+        <Chips options={['On','Off']} value={pushPref} onChange={async(v:string)=>{
+          setPushPref(v);
+          try{ await api('/api/notifications/preferences',{method:'PATCH',body:{pushOptIn:v==='On'}}); }
+          catch(e:any){ setPushPref(v==='On'?'Off':'On'); setPush(e?.message||t('Could not save')); }
+        }}/>
+        <Text style={s.sub}>{t('Off stops device and browser push for job alerts. In-app notifications still arrive.')}</Text>
       </>:null}
     </View>
     {err?<Text style={{color:C.danger}}>{err}</Text>:null}

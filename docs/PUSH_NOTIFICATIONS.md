@@ -122,3 +122,43 @@ delete, batch send + `DeviceNotRegistered` pruning, unconfigured-web
 still sends Expo, failure never throws, honest expo-test. Senders are
 injected (`_setSenderForTests` / `_setExpoSenderForTests`); no real push
 is ever sent in tests.
+
+## Native app push setup (owner steps, one time)
+
+The app registers an Expo push token **only when the build carries an EAS
+projectId**; until then the Notifications screen honestly says device
+notifications cannot register and in-app notifications work. To switch
+native push on:
+
+1. Create the EAS project for the app (`eas init` in `mobile/`, or create
+   the project at expo.dev and copy its project ID into
+   `mobile/app.json` under `expo.extra.eas.projectId`). No secret involved.
+2. In the Firebase console (project `thematic-grin-482015-a3`), add an
+   **Android app** with package name `app.myartiva.mobile`, download
+   `google-services.json`, and place it at `mobile/google-services.json`
+   (gitignored, never committed). Add `"googleServicesFile":
+   "./google-services.json"` under `expo.android` in `mobile/app.json`.
+3. In Firebase Project settings > Service accounts, generate a private
+   key JSON for **FCM V1** and upload it to the EAS project credentials
+   (expo.dev > project > Credentials > Android > FCM V1 service account
+   key). Never commit it or paste it in chat.
+4. Rebuild the app (test APK / EAS build). On the phone: sign in, open
+   Notifications, tap **Enable device notifications**, allow permission,
+   then **Send test notification**. A real push must arrive and tapping it
+   must open the linked job/chat.
+5. Optional: set `EXPO_ACCESS_TOKEN` in the server `.env` (Expo push
+   security) once the EAS project exists.
+
+iOS additionally needs an APNs key in EAS credentials and a paid Apple
+developer account; Android works without it.
+
+## Preferences and app gate
+
+- `GET/PATCH /api/notifications/preferences` also carries `pushOptIn`
+  (default on). Explicit `false` stops web + native push mirroring;
+  in-app notifications are unaffected. The app toggle is on the
+  Notifications screen.
+- `GET /api/app/config` (public, fail-open) drives the mobile
+  force-update / maintenance screens from server env: `APP_MIN_VERSION`,
+  `APP_LATEST_VERSION`, `APP_MAINTENANCE`, `APP_MAINTENANCE_MESSAGE`,
+  `APP_ANDROID_STORE_URL`, `APP_IOS_STORE_URL`. Unset = no gate.

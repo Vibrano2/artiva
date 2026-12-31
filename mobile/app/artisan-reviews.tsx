@@ -56,11 +56,11 @@ export default function ArtisanReviews() {
         ? reviews.map((r: any, i: number) => (
           <View key={r.id || i} style={{ gap: 6 }}>
             <ReviewCard item={r} />
-            <Field label={r.artisan_response ? 'Edit your response (7 days from first reply)' : 'Respond to this review'}
+            <Field label={r.artisan_response ? t('Edit your response (7 days from first reply)') : t('Respond to this review')}
               value={drafts[r.id] ?? r.artisan_response?.text ?? ''}
               onChangeText={(v: string) => setDrafts((d) => ({ ...d, [r.id]: v }))}
               multiline placeholder="Thank the client. No phone numbers, emails or links." />
-            <Btn ghost title={r.artisan_response ? 'Save response' : 'Post response'}
+            <Btn ghost title={r.artisan_response ? t('Save response') : t('Post response')}
               disabled={busy === r.id} onPress={() => reply(r)} />
           </View>))
         : <Empty icon="star-outline" title="No reviews yet" sub="Reviews from completed jobs will appear here." />}
