@@ -54,7 +54,19 @@ export function verifyStagedBackend(backendDir, stagedBackendDir) {
     if (!staged.includes(rel)) problems.push(`missing from staging: ${rel}`);
   }
   for (const rel of staged) {
+    // BUILD-INFO.json is a generated stamp written by package-cpanel.mjs
+    // after verification; it is the only allowed non-backend file.
+    if (rel === 'BUILD-INFO.json') continue;
     if (!expected.includes(rel)) problems.push(`unexpected in staging: ${rel}`);
+  }
+  const buildInfoPath = path.join(stagedBackendDir, 'BUILD-INFO.json');
+  if (existsSync(buildInfoPath)) {
+    try {
+      const info = JSON.parse(readFileSync(buildInfoPath, 'utf8'));
+      if (!info.gitSha) problems.push('BUILD-INFO.json missing gitSha');
+    } catch {
+      problems.push('BUILD-INFO.json is not valid JSON');
+    }
   }
   for (const rel of expected) {
     if (!staged.includes(rel)) continue;
