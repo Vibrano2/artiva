@@ -1,9 +1,9 @@
 import React,{useState} from 'react';
-import {View,Text,Alert} from 'react-native';
+import {View,Text,Alert,Image} from 'react-native';
 import {useRouter,useLocalSearchParams,Stack} from 'expo-router';
 import {C,asList,pick,naira} from '../src/lib/theme';
 import {s,Page,Async,Empty,Btn,Field,useApi,ItemCard,DemoBadge} from '../src/components/ui';
-import {api,enc} from '../src/lib/api';
+import {api,enc,resolvePhotoUrl} from '../src/lib/api';
 import {t} from '../src/lib/i18n';
 const STEPS=['Booked','Artisan En Route','Arrived','Work Started','Completed'];
 export default function Job(){
@@ -19,6 +19,15 @@ export default function Job(){
       <Text style={s.sub}>{String(pick(j,['description','status'],''))}</Text>
       {j.budget?<Text style={{fontWeight:'700'}}>{t('Budget')} {naira(j.budget)}</Text>:null}
       <View style={s.badge}><Text style={{color:C.amber,fontWeight:'700'}}>{t(String(j.status||'open'))}</Text></View></View>
+      {Array.isArray(j.photos)&&j.photos.length?<>
+        <Text style={s.h2}>{t('Job photos')}</Text>
+        <View style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>
+          {j.photos.map((photo:any,i:number)=>{ const uri=resolvePhotoUrl(photo);
+            return uri?<Image key={i} source={{uri}}
+              style={{width:104,height:104,borderRadius:12,backgroundColor:C.tealSoft}}/>:null; })}
+        </View>
+        <Text style={s.sub}>{t('Only you and the artisans on this job can see these photos.')}</Text>
+      </>:null}
       <Text style={s.h2}>{t('Live Job Tracking')}</Text>
       <View style={s.card}>{STEPS.map((x,i)=><View key={x} style={s.row}><Text style={{color:i<=stepIdx?C.teal:C.muted,fontSize:18}}>{i<=stepIdx?'●':'○'}</Text><Text style={{color:i<=stepIdx?C.ink:C.muted,fontWeight:i===stepIdx?'700':'400'}}>{t(x)}</Text></View>)}</View>
       <Btn title="Confirm Completion" onPress={()=>act(`/api/jobs/${enc(id)}/complete`)}/>

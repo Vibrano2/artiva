@@ -35,3 +35,11 @@ export function apiUpload(path: string, file: { uri: string; name: string; type:
   return request(path, { method: 'POST', body: form, form: true });
 }
 export const enc = encodeURIComponent;
+// Job photos arrive as https URLs (legacy) or signed relative API paths
+// (/api/jobs/:id/photos/:index?exp=...). Image tags need absolute URLs.
+export function resolvePhotoUrl(photo: any): string | null {
+  if (typeof photo !== 'string' || !photo) return null;
+  if (photo.startsWith('https://') || photo.startsWith('http://')) return photo;
+  if (photo.startsWith('/')) return API + photo;
+  return null;
+}

@@ -16,6 +16,10 @@ const Organizations = require('../services/organizations');
 const { WalletService } = require('../services/wallet');
 const { PromoService } = require('../services/promos');
 const { sanitizeAttribution } = require('../utils/attribution');
+const JobPhotos = require('../services/jobPhotos');
+const { uploadImage, removeUpload, serveUpload } = require('../middleware/upload');
+const { verifyFileLink } = require('../utils/fileLinks');
+const crypto = require('crypto');
 
 const now = () => fb.FieldValue.serverTimestamp();
 const matchIdFor = (jobId, artisanId) => `${jobId}_${artisanId}`;
@@ -57,6 +61,23 @@ async function storeMatches(jobId, job, matches) {
   return stored;
 }
 
+/**
+ * Upload one job photo before creating the job (upload-then-create).
+ * Returns a photo_id to pass in photo_ids[] on POST /api/jobs within 24h.
+ * Private storage, magic-byte checked, metadata stripped, rate limited by
+ * the shared upload limiter. See docs/JOB_PHOTOS.md.
+ */
+router.post('/photos', requireAuth, uploadImage('job-photos'), asyncHandler(async (req, res) => {
+  try {
+    await Safety.assertNotSuspended(req.user.uid);
+    const data = await JobPhotos.registerPendingPhoto(req.user.uid, req.uploadPath);
+    return res.status(201).json({ success: true, data });
+  } catch (err) {
+    removeUpload(req.uploadPath);
+    throw err;
+  }
+}));
+
 router.post('/', requireAuth, require('../middleware/security').jobCreateLimiter, asyncHandler(async (req, res) => {
   await Safety.assertNotSuspended(req.user.uid);
   const body = req.body || {};
@@ -71,6 +92,11 @@ router.post('/', requireAuth, require('../middleware/security').jobCreateLimiter
   const quoteReq = Quotes.parseQuoteRequest(body, schedule);
   const photos = (Array.isArray(body.photos) ? body.photos : [])
     .filter((p) => typeof p === 'string' && p.startsWith('https://')).slice(0, 10);
+  // Uploaded job photos (POST /api/jobs/photos first). Validated now so a
+  // foreign/expired id fails before any job or approval is created; the
+  // claim itself is atomic with job creation below.
+  const photoIds = JobPhotos.parsePhotoIds(body, photos.length);
+  if (photoIds.length) await JobPhotos.validatePhotoIds(req.user.uid, photoIds);
   // Org booking (optional): property address becomes the job location;
   // over-limit bookings create an approval request and NO job (202).
   const amountKobo = Math.round(budget * 100);
@@ -81,7 +107,9 @@ router.post('/', requireAuth, require('../middleware/security').jobCreateLimiter
     return res.status(202).json({
       success: true,
       message: 'This booking is over your organisation spend limit, so it needs owner/admin approval first. No job has been created yet.',
-      data: { approval_required: true, approval: orgContext.approval },
+      // No job yet, so photos stay pending (24h) and can be attached when
+      // the approved booking is completed with the same photo_ids.
+      data: { approval_required: true, approval: orgContext.approval, photo_ids: photoIds },
     });
   }
   const jobLocation = orgContext ? orgContext.location : location;
@@ -122,7 +150,16 @@ router.post('/', requireAuth, require('../middleware/security').jobCreateLimiter
     attribution: sanitizeAttribution(body),
     createdAt: now(), updatedAt: now(),
   };
-  const docRef = await fb.db.collection('jobs').add(newJob);
+  // With photos, job creation + photo claim are one transaction so a
+  // photo can never attach twice or to another client's job.
+  const docRef = photoIds.length
+    ? await JobPhotos.createJobWithPhotos(
+      req.user.uid, `job_${crypto.randomBytes(10).toString('hex')}`, newJob, photoIds,
+    )
+    : await fb.db.collection('jobs').add(newJob);
+  if (photoIds.length) {
+    newJob.photoUploads = (await docRef.get()).data().photoUploads;
+  }
   await Organizations.markApprovalConsumed(orgContext, docRef.id);
   await analytics('job_posted', req.user.uid, { jobId: docRef.id, trade, mode: quoteReq.mode });
   Logger.info(`Job created: ${docRef.id} by client ${req.user.uid} (${trade}, mode ${quoteReq.mode})`);
@@ -191,6 +228,44 @@ router.get('/:id', requireAuth, asyncHandler(async (req, res) => {
   await assertCanViewJob(job, req.user);
   const view = jobView(req.params.id, job);
   return res.json({ success: true, data: { job: view, ...view } });
+}));
+
+/**
+ * One uploaded job photo: 5-minute signed link (minted in jobView for
+ * image tags, which send no Authorization header), or Bearer auth for the
+ * client, assigned artisan, org member, admin, or an artisan currently
+ * invited to quote / accept this job. Nobody else, no public listing.
+ */
+router.get('/:id/photos/:index', asyncHandler(async (req, res, next) => {
+  const serve = async () => {
+    const { job } = await loadJob(req.params.id);
+    const entries = JobPhotos.jobPhotoEntries(job);
+    const entry = entries[Number(req.params.index)];
+    if (!entry) throw new ApiError(404, 'Photo not found', 'PHOTO_NOT_FOUND');
+    return serveUpload(res, entry.path, ['job-photos']);
+  };
+  if (verifyFileLink(req)) return serve();
+  return requireAuth(req, res, async (err) => {
+    if (err) return next(err);
+    try {
+      const { job } = await loadJob(req.params.id);
+      try {
+        await assertCanViewJob(job, req.user);
+      } catch (viewErr) {
+        // Invited artisans (quote/catalogue round) may see the photos of
+        // the job they are pricing, matching their invite visibility.
+        const [quoteInvite, catalogueInvite] = await Promise.all([
+          fb.db.collection('quoteInvites').doc(`${req.params.id}_${req.user.uid}`).get(),
+          fb.db.collection('catalogueInvites').doc(`${req.params.id}_${req.user.uid}`).get(),
+        ]);
+        const invited = [quoteInvite, catalogueInvite].some(
+          (s) => s.exists && ['invited', 'quoted'].includes(s.data().status),
+        );
+        if (!invited) throw viewErr;
+      }
+      return await serve();
+    } catch (e) { return next(e); }
+  });
 }));
 
 /** Run matching and store match records. Client owner or admin. */
@@ -550,6 +625,8 @@ router.post('/:id/rebook', requireAuth, asyncHandler(async (req, res) => {
     budget, job_value: budget,
     locked_job_value: matched ? budget : null,
     photos,
+    // Same client, same photos: carry the uploaded-photo references over.
+    photoUploads: JobPhotos.jobPhotoEntries(original),
     status: matched ? 'matched' : 'open',
     mode: 'match', quoteStatus: null, quoteDeadline: null, quote_deadline: null,
     quoteInviteLimit: null, quoteExtended: false, acceptedQuoteId: null,

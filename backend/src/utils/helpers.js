@@ -118,7 +118,17 @@ function jobView(id, j = {}) {
     location, location_details: location,
     urgency: j.urgency || '', budget, job_value: budget,
     locked_job_value: j.locked_job_value != null ? Number(j.locked_job_value) : null,
-    photos: Array.isArray(j.photos) ? j.photos : [],
+    // Legacy https photos pass through; uploaded job photos are private
+    // files, exposed only as fresh 5-minute signed links (index = position
+    // in photoUploads). Stored paths never leave the server.
+    photos: [
+      ...(Array.isArray(j.photos) ? j.photos.filter((p) => typeof p === 'string' && p.startsWith('https://')) : []),
+      ...(Array.isArray(j.photoUploads) ? j.photoUploads : [])
+        .map((e, index) => (e && /^uploads\/job-photos\/[a-f0-9]{16,}\.(?:jpg|png|webp)$/.test(String(e.path || ''))
+          ? signFilePath(`/api/jobs/${id}/photos/${index}`) : null))
+        .filter(Boolean),
+    ],
+    photo_ids: (Array.isArray(j.photoUploads) ? j.photoUploads : []).map((e) => e?.photo_id).filter(Boolean),
     status: j.status || 'open',
     escrow_status: j.escrowStatus || j.escrow_status || 'unfunded',
     escrowStatus: j.escrowStatus || j.escrow_status || 'unfunded',
