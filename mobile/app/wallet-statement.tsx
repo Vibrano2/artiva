@@ -92,8 +92,8 @@ export default function WalletStatement() {
         {[['Wallet credit', w.available_kobo], ['Withdrawable', w.withdrawable_kobo],
           ['Spend-only', w.spend_only_kobo]].map(([label, v]: any) =>
           <View key={label} style={[s.card, { flex: 1, gap: 2 }]}>
-            <Text style={{ color: C.amber, fontSize: 11, fontWeight: '800' }}>{t(label)}</Text>
-            <Text style={{ fontSize: 17, fontWeight: '800', color: C.ink }}>
+            <Text style={{ color: C.amber, fontSize: 11, fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800' }}>{t(label)}</Text>
+            <Text style={{ fontSize: 17, fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>
               {v != null ? naira(v) : t('Unavailable')}</Text>
           </View>)}
       </View>
@@ -119,7 +119,7 @@ export default function WalletStatement() {
         ? <Field label="Month (YYYY-MM)" value={month} onChangeText={setMonth}
             autoCapitalize="none" placeholder="2027-01" /> : null}
       <View style={[s.card, { gap: 4 }]}>
-        <Text style={{ fontWeight: '800', color: C.ink }}>{t('Totals from the rows listed below')}</Text>
+        <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{t('Totals from the rows listed below')}</Text>
         <Text style={s.sub}>{t('Money in')}: {naira(totals.credit)} - {t('Money out')}: {naira(totals.debit)} - {totals.count} {t('rows')}</Text>
         <Text style={s.sub}>{t('Older rows beyond the loaded history are not included in these totals.')}</Text>
       </View>
@@ -140,7 +140,7 @@ export default function WalletStatement() {
 
     <Section title="Withdraw" sub="Choose an account, review, then submit.">
       <View style={[s.card, { backgroundColor: C.goldSoft, gap: 4 }]}>
-        <Text style={{ fontWeight: '800', color: C.ink }}>{t('Payouts are currently paused')}</Text>
+        <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{t('Payouts are currently paused')}</Text>
         <Text style={{ color: C.ink }}>{t('Bank payouts cannot be sent yet while our payment account is being upgraded. You can still request a withdrawal and it will stay pending, but no money will reach your bank until payouts resume. Your balance stays safe in your wallet.')}</Text>
       </View>
 
@@ -199,7 +199,7 @@ export default function WalletStatement() {
             onPress={() => router.push({ pathname: '/wallet-detail',
               params: { type: 'withdrawal', id: x.id } } as any)}
             style={[s.card, s.row, { justifyContent: 'space-between' }]}>
-            <Text style={{ fontWeight: '800', color: C.ink }}>{naira(x.amount_kobo)}</Text>
+            <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{naira(x.amount_kobo)}</Text>
             <StatusChip status={x.status} />
           </Pressable>)
           : <Empty icon="wallet-outline" title="No withdrawals yet"

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Artiva",
     "slug": "artiva",
-    "version": "1.0.1",
+    "version": "1.0.8",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "artiva",
@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#01222D"
+      "backgroundColor": "#0C0E1A"
     },
     "ios": {
       "supportsTablet": true,
@@ -24,10 +24,10 @@
       "package": "app.myartiva.mobile",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#01222D"
+        "backgroundColor": "#0C0E1A"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 2,
+      "versionCode": 9,
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.ACCESS_FINE_LOCATION",
@@ -42,7 +42,7 @@
         "expo-notifications",
         {
           "icon": "./assets/icon.png",
-          "color": "#03737F",
+          "color": "#147A84",
           "defaultChannel": "default"
         }
       ],
@@ -63,7 +63,8 @@
           "enableBackgroundRecording": false
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "./plugins/without-fcm-until-configured"
     ],
     "extra": {
       "apiUrl": "https://api.myartiva.app"

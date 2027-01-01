@@ -37,15 +37,26 @@ export function normalizePhoneNG(raw: string): string | null {
   return '+234' + national;
 }
 
-// OTP send limit: max 3 codes per phone per rolling 60 minutes. The API
-// returns 429 with retry_after seconds; surface it honestly.
-export function otpRetryMessage(retryAfterSeconds: any): string {
-  const secs = Number(retryAfterSeconds);
-  if (!Number.isFinite(secs) || secs <= 0) {
-    return 'Too many codes requested for this number. Please wait and try again.';
-  }
-  const mins = Math.max(1, Math.ceil(secs / 60));
-  return `Too many codes requested for this number. Try again in about ${mins} minute${mins === 1 ? '' : 's'}.`;
+// Sign-up full name is compulsory (owner rule): at least two words and
+// at least 3 characters once spaces are collapsed, each word at least
+// 2 letters, e.g. "Adaeze Okafor".
+export function cleanFullName(raw: string): string {
+  return String(raw || '').trim().replace(/\s+/g, ' ');
+}
+export function isValidFullName(raw: string): boolean {
+  const clean = cleanFullName(raw);
+  const words = clean.split(' ').filter(Boolean);
+  return clean.length >= 3 && words.length >= 2 && words.every((w) => w.replace(/[^A-Za-zÀ-ÖØ-öø-ÿ]/gu, '').length >= 2);
+}
+export function splitFullName(raw: string): { first_name: string; last_name: string } {
+  const [first, ...rest] = cleanFullName(raw).split(' ');
+  return { first_name: first || '', last_name: rest.join(' ') };
+}
+
+// Rate-limit copy stays generic on purpose: never reveal the limit, count
+// or window to the user. Backend enforcement is unchanged.
+export function otpRetryMessage(_retryAfterSeconds?: any): string {
+  return 'Too many requests. Please try again later.';
 }
 
 // Quote bounds mirror the backend: at least ₦500 and 10% of the target

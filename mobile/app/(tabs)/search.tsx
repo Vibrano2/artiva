@@ -35,7 +35,7 @@ export default function Search(){
     <Text style={s.h2}>{t('Filters')}</Text>
     <Chips options={['All','Available now']} value={available} onChange={setAvailable}/>
     <Chips options={['All','Verified only']} value={verified} onChange={setVerified}/>
-    <Text style={s.sub}>{t('Verified only hides DEMO listings. DEMO listings are for testing and are never verified artisans.')}</Text>
+    <Text style={s.sub}>{t('Verified only shows artisans who passed Artiva identity checks.')}</Text>
     <Text style={s.h2}>{t('Sort by')}</Text>
     <Chips options={Object.keys(SORTS)} value={sort} onChange={setSort}/>
     <Text style={s.sub}>{t('Budget sorts by listed hourly rate. Artisans with no listed rate come last, never as free.')}</Text>

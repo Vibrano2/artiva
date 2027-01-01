@@ -41,7 +41,7 @@ export function AppGateScreen({ children }: { children: React.ReactNode }) {
         <Ionicons name={state === 'maintenance' ? 'construct-outline' : 'arrow-up-circle-outline'}
           size={38} color={C.gold} />
       </View>
-      <Text style={{ color: C.onDark, fontSize: 24, fontWeight: '800', textAlign: 'center' }}>
+      <Text style={{ color: C.onDark, fontSize: 24, fontFamily: 'Outfit-ExtraBold', fontWeight: '800', textAlign: 'center' }}>
         {state === 'maintenance' ? t('Artiva is briefly down') : t('Update Artiva to continue')}
       </Text>
       <Text style={{ color: C.onDarkMuted, fontSize: 15, lineHeight: 22, textAlign: 'center' }}>

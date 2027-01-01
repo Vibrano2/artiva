@@ -166,7 +166,7 @@ export default function ArtisanEdit() {
         {profile.trade_change_request
           ? <Text style={s.sub}>{t('Trade change to')} {profile.trade_change_request.requested_trade} {t('is waiting for Artiva approval.')}</Text>
           : <Text style={s.sub}>{t('Trade changes need Artiva approval. Your current trade stays until approved.')}</Text>}
-        {paused ? <Text style={{ color: C.danger, fontWeight: '700' }}>{t('Account paused. You are hidden from new jobs and bookings.')}</Text> : null}
+        {paused ? <Text style={{ color: C.danger, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{t('Account paused. You are hidden from new jobs and bookings.')}</Text> : null}
       </View>
       {form ? <>
         <Field label="First name" value={form.first_name} onChangeText={set('first_name')} />

@@ -38,7 +38,7 @@ export default function ReviewDetail() {
       </View>
       {r.artisan_response?.text
         ? <View style={[s.card, { gap: 6 }]}>
-            <Text style={{ fontWeight: '800', color: C.ink }}>{t('Artisan response')}</Text>
+            <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{t('Artisan response')}</Text>
             <Text style={s.sub}>{String(r.artisan_response.text)}</Text>
           </View> : null}
       <View style={[s.card, { gap: 10 }]}>

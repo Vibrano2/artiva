@@ -30,16 +30,16 @@ export default function WalletDetail() {
     <Async state={st}>
       <View style={{ backgroundColor: C.dark, borderRadius: 24, padding: 22, gap: 8,
         borderLeftWidth: 6, borderLeftColor: C.gold }}>
-        <Text style={{ color: C.gold, fontWeight: '700' }}>
+        <Text style={{ color: C.gold, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>
           {t(isWithdrawal ? 'Withdrawal' : 'Transaction')}
         </Text>
-        <Text style={{ color: '#fff', fontSize: 34, fontWeight: '800' }}>
+        <Text style={{ color: '#fff', fontSize: 34, fontFamily: 'Outfit-ExtraBold', fontWeight: '800' }}>
           {d.amount_kobo != null ? naira(d.amount_kobo) : '—'}
         </Text>
         {d.status ? <StatusChip status={d.status} /> : null}
       </View>
       {isWithdrawal ? <View style={[s.card, { backgroundColor: C.goldSoft, gap: 4 }]}>
-        <Text style={{ fontWeight: '800', color: C.ink }}>{t('Payouts are currently paused')}</Text>
+        <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{t('Payouts are currently paused')}</Text>
         <Text style={{ color: C.ink }}>
           {t('Bank payouts cannot be sent yet while our payment account is being upgraded. Approved withdrawals stay pending and no money reaches your bank until payouts resume.')}
         </Text>
@@ -48,7 +48,7 @@ export default function WalletDetail() {
         {rows.filter(([, v]) => v != null && v !== '').map(([label, v]) =>
           <View key={label} style={[s.row, { justifyContent: 'space-between', gap: 12 }]}>
             <Text style={s.sub}>{t(label)}</Text>
-            <Text style={{ fontWeight: '700', color: C.ink, flex: 1, textAlign: 'right' }}>{String(v)}</Text>
+            <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink, flex: 1, textAlign: 'right' }}>{String(v)}</Text>
           </View>)}
       </View>
       {d.job_id ? <Btn ghost title="Open job"

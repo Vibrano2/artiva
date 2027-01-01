@@ -4,8 +4,8 @@ import {useRouter} from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {Ionicons} from '@expo/vector-icons';
-import {C,TRADES,naira,asList} from '../../src/lib/theme';
-import {s,Page,Btn,Field,Chips,useApi} from '../../src/components/ui';
+import {C,F,TRADES,naira,asList} from '../../src/lib/theme';
+import {s,Page,Btn,Field,Chips,useApi,HeroPanel} from '../../src/components/ui';
 import {NativeDateButton,NativeTimeButton} from '../../src/components/date-field';
 import {api,apiUpload,ApiError} from '../../src/lib/api';
 import {useAuth} from '../../src/lib/auth';
@@ -25,15 +25,15 @@ const DEADLINES:[number,string][]=[[6,'6 hours'],[12,'12 hours'],[24,'24 hours']
 function OptionRow({options,value,onChange}:any){
   return <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
     {options.map(([v,label]:any)=><Pressable key={String(v)} onPress={()=>onChange(v)}
-      style={[s.chip,value===v&&s.chipOn]}>
-      <Text style={{color:value===v?'#fff':C.tealDark,fontWeight:'600'}}>{t(label)}</Text>
+      style={[s.chip,{borderWidth:1,borderColor:value===v?C.teal:C.line},value===v&&s.chipOn]}>
+      <Text style={{color:value===v?'#fff':C.tealDark,fontFamily:'PlusJakartaSans-SemiBold',fontWeight:'600'}}>{t(label)}</Text>
     </Pressable>)}
   </View>;
 }
 function SummaryRow({label,value}:any){
   return <View style={[s.row,{justifyContent:'space-between',alignItems:'flex-start'}]}>
     <Text style={[s.sub,{flex:1}]}>{t(label)}</Text>
-    <Text style={{fontWeight:'700',color:C.ink,flex:2,textAlign:'right'}}>{value}</Text>
+    <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink,flex:2,textAlign:'right'}}>{value}</Text>
   </View>;
 }
 
@@ -157,24 +157,32 @@ export default function Post(){
   };
 
   return <Page>
-    <Text style={[s.h1,{marginTop:24}]}>{t('Post a Job')}</Text>
-    <Text style={s.sub}>{t('Describe the work. Quotes stay sealed until you compare them.')}</Text>
-    <View style={[s.row,{justifyContent:'center',gap:14}]}>
-      {STEPS.map((label,i)=><View key={label} style={{alignItems:'center',gap:4,flex:1}}>
-        <View style={{width:30,height:30,borderRadius:15,alignItems:'center',justifyContent:'center',
-          backgroundColor:i<step?C.gold:i===step?C.teal:C.line}}>
-          {i<step?<Ionicons name="checkmark" size={16} color={C.ink}/>
-            :<Text style={{color:i===step?'#fff':C.muted,fontWeight:'800'}}>{i+1}</Text>}
+    <View style={{marginTop:8}}>
+      <HeroPanel title="Post a Job"
+        sub="Describe the work. Quotes stay sealed until you compare them.">
+        <View style={[s.row,{justifyContent:'center',gap:8,marginTop:8}]}>
+          {STEPS.map((label,i)=><View key={label} style={{alignItems:'center',gap:6,flex:1}}>
+            <View style={[s.row,{gap:0,width:'100%',justifyContent:'center'}]}>
+              <View style={{flex:1,height:3,borderRadius:2,backgroundColor:i===0?'transparent':i<=step?C.gold:C.darkSurface}}/>
+              <View style={{width:34,height:34,borderRadius:17,alignItems:'center',justifyContent:'center',
+                backgroundColor:i<step?C.gold:i===step?'#fff':C.darkSurface,
+                borderWidth:i===step?3:0,borderColor:C.gold}}>
+                {i<step?<Ionicons name="checkmark" size={17} color={C.ink}/>
+                  :<Text style={{color:i===step?C.tealDeep:C.onDarkMuted,fontFamily:F.extra,fontWeight:'800'}}>{i+1}</Text>}
+              </View>
+              <View style={{flex:1,height:3,borderRadius:2,backgroundColor:i===STEPS.length-1?'transparent':i<step?C.gold:C.darkSurface}}/>
+            </View>
+            <Text style={{fontSize:11,fontFamily:i===step?F.extra:F.semi,fontWeight:i===step?'800':'600',color:i===step?'#fff':C.onDarkMuted,textAlign:'center'}}>{t(label)}</Text>
+          </View>)}
         </View>
-        <Text style={{fontSize:11,fontWeight:i===step?'800':'600',color:i===step?C.ink:C.muted,textAlign:'center'}}>{t(label)}</Text>
-      </View>)}
+      </HeroPanel>
     </View>
     {draftRestored&&step===0?<View style={[s.card,{backgroundColor:C.goldSoft,borderColor:C.gold}]}>
-      <Text style={{fontWeight:'700',color:C.ink}}>{t('Draft restored from this phone.')}</Text>
-      <Pressable onPress={discardDraft}><Text style={{color:C.tealDark,fontWeight:'700'}}>{t('Discard draft and start again')}</Text></Pressable>
+      <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{t('Draft restored from this phone.')}</Text>
+      <Pressable onPress={discardDraft}><Text style={{color:C.tealDark,fontFamily:'PlusJakartaSans-Bold',fontWeight:'700'}}>{t('Discard draft and start again')}</Text></Pressable>
     </View>:null}
 
-    {step===0?<>
+    {step===0?<View style={[s.card,{gap:12,borderTopWidth:6,borderTopColor:C.gold}]}>
       <Text style={s.label}>{t('Trade')}</Text>
       <Chips options={TRADES} value={draft.trade} onChange={(v:string)=>set({trade:v})}/>
       <Field label="Title" value={draft.title} onChangeText={(v:string)=>set({title:v})}
@@ -195,9 +203,9 @@ export default function Post(){
       <Btn ghost title="Add photos" onPress={pickPhotos}/>
       <Text style={s.sub}>{t('Up to 10 JPG, PNG or WebP photos, 5MB each. Photos upload when you submit, and only the artisans on this job can see them.')}</Text>
       <Btn ghost title="AI job helper" onPress={()=>router.push('/job-helper')}/>
-    </>:null}
+    </View>:null}
 
-    {step===1?<>
+    {step===1?<View style={[s.card,{gap:12,borderTopWidth:6,borderTopColor:C.teal}]}>
       {addressList.length?<>
         <Text style={s.label}>{t('Use a saved address')}</Text>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
@@ -205,7 +213,7 @@ export default function Post(){
             accessibilityRole="button" accessibilityLabel={`${t('Use saved address')} ${a.label}`}
             onPress={()=>set({city:a.city||'',area:a.area||'',address:a.address||''})}
             style={[s.chip,draft.city===a.city&&draft.area===a.area&&draft.address===a.address&&s.chipOn]}>
-            <Text style={{color:draft.city===a.city&&draft.area===a.area&&draft.address===a.address?'#fff':C.tealDark,fontWeight:'600'}}>
+            <Text style={{color:draft.city===a.city&&draft.area===a.area&&draft.address===a.address?'#fff':C.tealDark,fontFamily:'PlusJakartaSans-SemiBold',fontWeight:'600'}}>
               {a.label}{a.is_default?` · ${t('Default')}`:''}: {a.area}, {a.city}
             </Text>
           </Pressable>)}
@@ -224,7 +232,7 @@ export default function Post(){
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
           {dateChips.map(d=><Pressable key={d} onPress={()=>set({scheduledDate:d})}
             style={[s.chip,draft.scheduledDate===d&&s.chipOn]}>
-            <Text style={{color:draft.scheduledDate===d?'#fff':C.tealDark,fontWeight:'600'}}>{dayLabel(d)}</Text>
+            <Text style={{color:draft.scheduledDate===d?'#fff':C.tealDark,fontFamily:'PlusJakartaSans-SemiBold',fontWeight:'600'}}>{dayLabel(d)}</Text>
           </Pressable>)}
         </View>
         <NativeDateButton value={draft.scheduledDate} onChange={(d:string)=>set({scheduledDate:d})}/>
@@ -252,8 +260,8 @@ export default function Post(){
       <Field label={draft.mode==='quotes'?'Target budget (₦)':'Estimated job value (₦)'}
         value={draft.budget} onChangeText={(v:string)=>set({budget:v.replace(/[^0-9.]/g,'')})}
         keyboardType="numeric" placeholder="20000"/>
-      {fees?<View style={[s.card,{backgroundColor:C.tealSoft,borderColor:C.teal}]}>
-        <Text style={{fontWeight:'800',color:C.tealDark}}>{t('Fees, upfront')}</Text>
+      {fees?<View style={[s.card,{backgroundColor:C.tealSoft,borderColor:C.teal,borderTopWidth:6,borderTopColor:C.gold}]}>
+        <Text style={{fontFamily:'PlusJakartaSans-ExtraBold',fontWeight:'800',color:C.tealDark}}>{t('Fees, upfront')}</Text>
         <SummaryRow label={draft.mode==='quotes'?'Target budget':'Job budget'} value={naira(fees.budgetKobo)}/>
         <SummaryRow label="Platform fee" value={naira(fees.platformFeeKobo)}/>
         <SummaryRow label="Guarantee levy (1%, capped at ₦50,000)" value={naira(fees.levyKobo)}/>
@@ -263,15 +271,15 @@ export default function Post(){
       <Pressable onPress={()=>router.push('/recurring')} style={[s.card,s.row]}>
         <Ionicons name="repeat" size={20} color={C.tealDark}/>
         <View style={{flex:1}}>
-          <Text style={{fontWeight:'700',color:C.ink}}>{t('Need this regularly?')}</Text>
+          <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{t('Need this regularly?')}</Text>
           <Text style={s.sub}>{t('Set up a recurring plan instead. It is separate from this one-off job.')}</Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color={C.muted}/>
       </Pressable>
-    </>:null}
+    </View>:null}
 
-    {step===2?<>
-      <View style={[s.card,{gap:10}]}>
+    {step===2?<View style={{gap:12}}>
+      <View style={[s.card,{gap:10,borderTopWidth:6,borderTopColor:C.gold}]}>
         <SummaryRow label="Trade" value={t(draft.trade)}/>
         <SummaryRow label="Title" value={draft.title}/>
         <SummaryRow label="Description" value={draft.description}/>
@@ -291,12 +299,12 @@ export default function Post(){
         <SummaryRow label="Photos" value={String(draft.photos.length)}/>
       </View>
       {draft.photos.length&&uploadState?<View style={[s.card,{backgroundColor:C.tealSoft,borderColor:C.teal}]}>
-        <Text style={{fontWeight:'800',color:C.tealDark}}>
+        <Text style={{fontFamily:'PlusJakartaSans-ExtraBold',fontWeight:'800',color:C.tealDark}}>
           {t('Uploading photos')} {uploadState.done}/{uploadState.total}...
         </Text>
       </View>:null}
       {draft.photos.length&&photoFailure?<View style={[s.card,{backgroundColor:C.goldSoft,borderColor:C.gold}]}>
-        <Text style={{fontWeight:'800',color:C.ink}}>
+        <Text style={{fontFamily:'PlusJakartaSans-ExtraBold',fontWeight:'800',color:C.ink}}>
           {photoFailure.kind==='not_live'
             ? t('Photo upload is not live yet')
             : `${t('Photo')} ${photoFailure.index+1} ${t('could not upload')}`}
@@ -315,15 +323,15 @@ export default function Post(){
         </View>
         <Pressable onPress={()=>setPhotoAck(!photoAck)} style={[s.row,{alignItems:'flex-start'}]}>
           <Ionicons name={photoAck?'checkbox':'square-outline'} size={22} color={photoAck?C.teal:C.muted}/>
-          <Text style={{flex:1,color:C.ink,fontWeight:'600'}}>{t('Post this job without the selected photos')}</Text>
+          <Text style={{flex:1,color:C.ink,fontFamily:'PlusJakartaSans-SemiBold',fontWeight:'600'}}>{t('Post this job without the selected photos')}</Text>
         </Pressable>
       </View>:null}
       {!user?<Text style={s.sub}>{t('You will sign in with your phone number before this job is posted. Your draft stays saved on this phone.')}</Text>:null}
-    </>:null}
+    </View>:null}
 
-    {err?<Text style={{color:C.danger,fontWeight:'600'}}>{err}</Text>:null}
-    {step<2?<Btn title="Continue" onPress={next}/>
-      :<Btn disabled={busy} title={uploadState?`${t('Uploading photos')} ${uploadState.done}/${uploadState.total}`:busy?'Posting...':'Submit Request'} onPress={()=>submit()}/>}
+    {err?<Text style={{color:C.danger,fontFamily:'PlusJakartaSans-SemiBold',fontWeight:'600'}}>{err}</Text>:null}
+    {step<2?<Btn variant="yellow" title="Continue" onPress={next}/>
+      :<Btn variant="yellow" disabled={busy} title={uploadState?`${t('Uploading photos')} ${uploadState.done}/${uploadState.total}`:busy?'Posting...':'Submit Request'} onPress={()=>submit()}/>}
     {step>0?<Btn ghost title="Back" onPress={back}/>:null}
   </Page>;
 }

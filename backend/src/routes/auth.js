@@ -227,9 +227,15 @@ router.post('/phone/verify-otp', otpLimiter, asyncHandler(async (req, res) => {
 // (env-gated; no-op until TURNSTILE_SECRET_KEY is set, see item 5).
 router.post('/register/client', authLimiter, verifyTurnstile(), asyncHandler(async (req, res) => {
   const decoded = await verifyBodyOrHeaderToken(req);
-  const firstName = String(req.body.first_name || req.body.firstName || '').trim();
-  const lastName = String(req.body.last_name || req.body.lastName || '').trim();
-  if (!firstName) throw new ApiError(400, 'first_name is required');
+  // Sign-up name is compulsory (owner rule). Accept first/last or a
+  // single full-name field; combined name must be at least 3 characters.
+  const fullName = String(req.body.full_name || req.body.fullName || req.body.name || '').trim().replace(/\s+/g, ' ');
+  const [fullFirst, ...fullRest] = fullName.split(' ');
+  const firstName = String(req.body.first_name || req.body.firstName || fullFirst || '').trim();
+  const lastName = String(req.body.last_name || req.body.lastName || fullRest.join(' ') || '').trim();
+  if (!firstName || `${firstName} ${lastName}`.trim().length < 3) {
+    throw new ApiError(400, 'Full name is required', 'NAME_REQUIRED');
+  }
   const existingRole = await deriveRole(decoded);
   const role = existingRole && existingRole !== 'client' ? existingRole : 'client'; // never downgrade artisan/admin
   // First-touch UTM: stored once, never overwritten by a later signup call.
@@ -240,8 +246,16 @@ router.post('/register/client', authLimiter, verifyTurnstile(), asyncHandler(asy
   // Optional user-selected location; omitted means none is stamped, and a
   // repeat signup call without one never erases a saved location.
   const location = normalizeUserLocation(req.body.location);
+  // A returning user's saved name is never overwritten by the sign-in
+  // form; the entered name only fills an empty name.
+  const existingUser = existingSnap.exists ? existingSnap.data() : {};
+  const savedFirst = String(existingUser.first_name || existingUser.firstName || '').trim();
+  const savedLast = String(existingUser.last_name || existingUser.lastName || '').trim();
   await fb.db.collection('users').doc(decoded.uid).set({
-    uid: decoded.uid, first_name: firstName, last_name: lastName, role,
+    uid: decoded.uid,
+    first_name: savedFirst || firstName,
+    last_name: savedFirst ? savedLast : lastName,
+    role,
     phone: decoded.phone_number || null, email: decoded.email || null, updatedAt: now(),
     ...(location ? { location } : {}),
     ...(attribution ? { attribution } : {}),

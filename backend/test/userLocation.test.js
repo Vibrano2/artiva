@@ -106,3 +106,28 @@ test('posting a job without a location is rejected, not defaulted', async () => 
   assert.equal(ok.status, 201, JSON.stringify(ok.json));
   assert.equal(ok.json.data.job.location.city, 'Lagos');
 });
+
+test('register/client requires a name of at least 3 characters', async () => {
+  seed();
+  const missing = await call('POST', '/api/auth/register/client', 'tok-new', {});
+  assert.equal(missing.status, 400);
+  assert.equal(missing.json.code, 'NAME_REQUIRED');
+  const short = await call('POST', '/api/auth/register/client', 'tok-new', { first_name: 'Al' });
+  assert.equal(short.status, 400);
+  assert.equal(short.json.code, 'NAME_REQUIRED');
+  const full = await call('POST', '/api/auth/register/client', 'tok-new', { full_name: 'Adaeze Okafor' });
+  assert.equal(full.status, 201, JSON.stringify(full.json));
+  assert.equal(db.get('users/newclient').first_name, 'Adaeze');
+  assert.equal(db.get('users/newclient').last_name, 'Okafor');
+});
+
+test('register/client never overwrites a returning user saved name', async () => {
+  seed();
+  db.seed('users/client1', { uid: 'client1', role: 'client', first_name: 'Ada', last_name: 'Bello' });
+  const res = await call('POST', '/api/auth/register/client', 'tok-client', {
+    first_name: 'Different', last_name: 'Person',
+  });
+  assert.equal(res.status, 200, JSON.stringify(res.json));
+  assert.equal(db.get('users/client1').first_name, 'Ada');
+  assert.equal(db.get('users/client1').last_name, 'Bello');
+});

@@ -54,7 +54,7 @@ export default function MediaViewer() {
               alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="play" size={38} color={C.ink} />
           </Pressable>
-          <Text style={{ color: C.onDark, fontWeight: '800', fontSize: 18 }}>{title}</Text>
+          <Text style={{ color: C.onDark, fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', fontSize: 18 }}>{title}</Text>
           <Text style={{ color: C.onDarkMuted, textAlign: 'center', paddingHorizontal: 20, lineHeight: 20 }}>
             {t('Video plays in your device player. Tap play to open the real file.')}
           </Text>
@@ -79,7 +79,7 @@ export default function MediaViewer() {
             style={{ width, height: Math.max(320, height - 220) }} />
         </ScrollView>
         <View style={{ padding: 16, gap: 8 }}>
-          <Text style={{ color: C.onDark, fontWeight: '800', fontSize: 16 }}>{title}</Text>
+          <Text style={{ color: C.onDark, fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', fontSize: 16 }}>{title}</Text>
           {caption ? <Text style={{ color: C.onDarkMuted, lineHeight: 20 }}>{caption}</Text> : null}
           <Text style={{ color: C.onDarkMuted, fontSize: 12 }}>
             {t('Pinch to zoom where supported.')}

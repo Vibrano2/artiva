@@ -27,7 +27,7 @@ export default function Referrals(){
     <Async state={st}><View style={{gap:12}}>
       <View style={[s.card,{backgroundColor:C.darker,borderColor:C.darker,gap:8}]}>
         <Ionicons name="gift-outline" size={30} color={C.gold}/>
-        <Text style={{color:'#fff',fontSize:20,fontWeight:'800'}}>
+        <Text style={{color:'#fff',fontSize:20,fontFamily:'Outfit-ExtraBold',fontWeight:'800'}}>
           {reward.configured
             ? `${t('Earn')} ${naira(reward.kobo)} ${t('wallet credit')}`
             : t('Referrals are tracked')}
@@ -38,7 +38,7 @@ export default function Referrals(){
             : t('No reward amount is currently offered. Invites are still tracked here.')}
         </Text>
         {r.referral_code?<Text selectable accessibilityLabel={t('Your referral code')}
-          style={{color:C.gold,fontSize:22,fontWeight:'900',letterSpacing:1}}>{String(r.referral_code)}</Text>:null}
+          style={{color:C.gold,fontSize:22,fontFamily:'Outfit-ExtraBold',fontWeight:'900',letterSpacing:1}}>{String(r.referral_code)}</Text>:null}
         {r.share_link?<Text selectable style={{color:C.onDarkMuted}}>{String(r.share_link)}</Text>:null}
         <Btn title="Share invite" onPress={share}/>
       </View>
@@ -54,15 +54,15 @@ export default function Referrals(){
       {invites.length?invites.map((i:any,idx:number)=>
         <View key={idx} style={[s.card,{gap:4}]}>
           <View style={[s.row,{justifyContent:'space-between'}]}>
-            <Text style={{fontWeight:'800',color:C.ink}}>{t(i.status==='qualified'?'First job completed':'Signed up')}</Text>
+            <Text style={{fontFamily:'PlusJakartaSans-ExtraBold',fontWeight:'800',color:C.ink}}>{t(i.status==='qualified'?'First job completed':'Signed up')}</Text>
             <StatusChip status={i.reward_status}/>
           </View>
           <Text style={s.sub}>{[i.signed_up_at?String(i.signed_up_at).slice(0,10):'',i.qualified_at?`${t('Qualified')} ${String(i.qualified_at).slice(0,10)}`:''].filter(Boolean).join(' · ')}</Text>
-          {Number(i.reward_kobo)>0?<Text style={{fontWeight:'800',color:C.tealDeep}}>{naira(i.reward_kobo)}</Text>:null}
+          {Number(i.reward_kobo)>0?<Text style={{fontFamily:'PlusJakartaSans-ExtraBold',fontWeight:'800',color:C.tealDeep}}>{naira(i.reward_kobo)}</Text>:null}
         </View>)
         :<Empty icon="people-outline" title="No invites yet" sub="Share your code. When a friend finishes their first paid job, it shows here."/>}
       <View style={[s.card,{gap:6}]}>
-        <Text style={{fontWeight:'800',color:C.ink}}>{t('Promotions')}</Text>
+        <Text style={{fontFamily:'PlusJakartaSans-ExtraBold',fontWeight:'800',color:C.ink}}>{t('Promotions')}</Text>
         <Text style={s.sub}>{t('Promo codes are checked at checkout before you pay. The discount is shown in the breakdown, and a code that does not apply is rejected with the reason. Nothing is charged for checking a code.')}</Text>
         <Text style={s.sub}>{t('Wallet credit from referrals, refunds and promotions is spent at checkout. Promo credit is spend-only and cannot be withdrawn as cash.')}</Text>
       </View>

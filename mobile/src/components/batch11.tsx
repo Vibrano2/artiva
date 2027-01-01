@@ -58,7 +58,7 @@ export function TopupsList({ jobId }: any) {
     <Async state={st}>{list.map((x: any) =>
       <View key={x.reference} style={[s.card, { gap: 4 }]}>
         <View style={[s.row, { justifyContent: 'space-between' }]}>
-          <Text style={{ fontWeight: '800', color: C.ink }}>{naira(x.amount_kobo)}</Text>
+          <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{naira(x.amount_kobo)}</Text>
           <StatusChip status={x.escrow_status || x.status} />
         </View>
         <Text style={s.sub}>{t('Separate held top-up for additional work. The original held payment is unchanged.')}</Text>

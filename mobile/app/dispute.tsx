@@ -14,13 +14,13 @@ import { fmtDateTime } from '../src/lib/cards';
 // the respond/withdraw actions. Money stays frozen while open; the
 // decision and amounts shown are the server record, never local math.
 export default function Dispute() {
-  const { jobId } = useLocalSearchParams<any>();
+  const params = useLocalSearchParams<any>(); const [jobInput,setJobInput]=useState(''); const jobId = params.jobId || jobInput.trim() || undefined;
   const [reason, setReason] = useState('Incomplete work');
   const [detail, setDetail] = useState('');
   const [response, setResponse] = useState('');
   const [busy, setBusy] = useState(false);
   const [evidencePaths, setEvidencePaths] = useState<string[]>([]);
-  const st = useApi(jobId ? `/api/disputes/job/${enc(jobId)}` : null);
+  const st = useApi(jobId ? `/api/disputes/job/${enc(jobId)}` : null,[jobId]);
   const list = asList(st.data?.data?.disputes || st.data);
   const d = list[0] || null;
   const open = d && !['resolved', 'rejected', 'withdrawn', 'closed'].includes(String(d.status || ''));
@@ -71,6 +71,7 @@ export default function Dispute() {
   return <Page state={st}><Stack.Screen options={{ title: t('Dispute') }} />
     {!d ? <>
       <Text style={s.h2}>{t('Raise a Dispute')}</Text>
+      {!params.jobId?<Field label="Job ID" value={jobInput} onChangeText={setJobInput} placeholder="Job ID from Bookings"/>:null}
       <Text style={s.sub}>{t('Payment stays held while Artiva reviews. Tell us what happened and add evidence photos from the job screen if you have them.')}</Text>
       <Chips options={['Incomplete work', 'Poor quality', 'Artisan did not show', 'Price disagreement', 'Other']}
         value={reason} onChange={setReason} />
@@ -78,14 +79,14 @@ export default function Dispute() {
         placeholder="Describe the issue" />
       <Btn ghost title={evidencePaths.length ? `Evidence attached (${evidencePaths.length}/5)` : 'Attach evidence photo'}
         disabled={busy} onPress={addEvidence} />
-      <Btn title="Submit Dispute" disabled={busy || detail.trim().length < 10} onPress={submit} />
+      <Btn title="Submit Dispute" disabled={busy || !jobId || detail.trim().length < 10} onPress={submit} />
     </> : null}
     <Text style={s.h2}>{t('Dispute Details')}</Text>
     <Async state={st}>
       {d ? <View style={{ gap: 12 }}>
         <View style={[s.card, { gap: 8 }]}>
           <View style={[s.row, { justifyContent: 'space-between' }]}>
-            <Text style={{ fontWeight: '800', color: C.ink, flexShrink: 1 }}>
+            <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink, flexShrink: 1 }}>
               {t(String(d.reason_category || 'Dispute').replace(/_/g, ' '))}
             </Text>
             <StatusChip status={d.status} />
@@ -93,15 +94,15 @@ export default function Dispute() {
           <Text style={s.sub}>{String(d.description || '')}</Text>
           <Text style={s.sub}>{t('Opened')} {fmtDateTime(d.created_at)}</Text>
           {open
-            ? <Text style={{ color: C.amber, fontWeight: '700' }}>
+            ? <Text style={{ color: C.amber, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>
                 {t('Payment is held and cannot be released or refunded until this dispute is decided.')}
               </Text> : null}
         </View>
 
         {d.decision ? <View style={{ backgroundColor: C.teal, borderRadius: 18, padding: 18, gap: 6,
           borderLeftWidth: 6, borderLeftColor: C.gold }}>
-          <Text style={{ color: C.gold, fontWeight: '900' }}>{t('Resolution')}</Text>
-          <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>
+          <Text style={{ color: C.gold, fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '900' }}>{t('Resolution')}</Text>
+          <Text style={{ color: '#fff', fontSize: 16, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>
             {t(String(d.decision.outcome || d.decision.type || 'Decided').replace(/_/g, ' '))}
           </Text>
           {d.decision.reason
@@ -115,7 +116,7 @@ export default function Dispute() {
           {timeline.length ? timeline.map((x: any, i: number) => <View key={i} style={[s.row, { gap: 10, alignItems: 'flex-start' }]}>
             <Ionicons name="ellipse" size={10} color={C.gold} style={{ marginTop: 5 }} />
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ fontWeight: '700', color: C.ink }}>{String(x.label)}</Text>
+              <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink }}>{String(x.label)}</Text>
               {x.body ? <Text style={s.sub}>{String(x.body)}</Text> : null}
               {x.at ? <Text style={s.sub}>{fmtDateTime(x.at)}</Text> : null}
             </View>

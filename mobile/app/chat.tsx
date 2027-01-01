@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, TextInput, Alert, ActivityIndicator, RefreshControl } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { C, asList, pick } from '../src/lib/theme';
-import { s, Empty, Btn, DemoBadge } from '../src/components/ui';
+import { C, F, asList, pick } from '../src/lib/theme';
+import { s, Empty, Btn, PremiumCard } from '../src/components/ui';
 import { api, enc } from '../src/lib/api';
 import { useAuth } from '../src/lib/auth';
 import { useI18n, t } from '../src/lib/i18n';
@@ -224,20 +224,24 @@ export default function Chat() {
 
   return <View style={{ flex: 1, backgroundColor: C.bg }}>
     <Stack.Screen options={{ title: t('Chat & Messaging') }} />
-    {job ? <Pressable style={[s.card, s.row, { margin: 16, marginBottom: 0 }]}
+    {job ? <Pressable accessibilityRole="button" accessibilityLabel={t('View job')}
+        style={{ margin: 16, marginBottom: 0, backgroundColor: C.dark, borderRadius: 24, padding: 18, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' }}
         onPress={() => router.push({ pathname: '/job', params: { id: jobId } })}>
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ position: 'absolute', right: -34, top: -34, width: 110, height: 110, borderRadius: 55, backgroundColor: C.darkSurface }} />
+        <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="briefcase-outline" size={22} color={C.ink} />
+        </View>
+        <View style={{ flex: 1, gap: 3 }}>
           <View style={[s.row, { gap: 8 }]}>
-            <Text style={{ fontWeight: '800', color: C.ink, flexShrink: 1 }} numberOfLines={1}>
+            <Text style={{ fontFamily: F.headingBold, fontWeight: '700', fontSize: 17, color: '#fff', flexShrink: 1 }} numberOfLines={1}>
               {String(pick(job, ['title', 'trade'], t('Job')))}
             </Text>
-            <DemoBadge item={job} />
           </View>
-          <Text style={s.sub} numberOfLines={1}>
+          <Text style={{ fontFamily: F.body, color: C.onDarkMuted, fontSize: 13 }} numberOfLines={1}>
             {String(job.trade || '')} · {t(String(job.status || 'open'))} · {t('View job')}
           </Text>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={C.muted} />
+        <Ionicons name="chevron-forward" size={18} color={C.gold} />
       </Pressable> : null}
 
     <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={[s.pad, { paddingBottom: 8 }]}
@@ -249,8 +253,8 @@ export default function Chat() {
           ? <><Empty icon="cloud-offline-outline" title="Could not load" sub={err} /><Btn title="Retry" onPress={load} /></>
           : groups.length
             ? groups.map((g) => <View key={g.label} style={{ gap: 8 }}>
-                <View style={{ alignSelf: 'center', backgroundColor: C.tealSoft, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 }}>
-                  <Text style={{ color: C.tealDark, fontWeight: '700', fontSize: 12 }}>{t(g.label)}</Text>
+                <View style={{ alignSelf: 'center', backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 5 }}>
+                  <Text style={{ color: C.tealDark, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', fontSize: 12 }}>{t(g.label)}</Text>
                 </View>
                 {g.items.map((m: any, i: number) => {
                   const mine = isMyMessage(m, user?.uid);
@@ -260,7 +264,9 @@ export default function Chat() {
                   return <View key={m.id || m.localId || i}
                     style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '85%', gap: 3 }}>
                     <Pressable onLongPress={mine && !m.pending && !m.deleted ? () => deleteMine(m) : undefined}
-                      style={{ backgroundColor: mine ? C.teal : '#fff', borderRadius: 16, padding: 12,
+                      style={{ backgroundColor: mine ? C.teal : '#fff', borderRadius: 18,
+                        borderBottomRightRadius: mine ? 6 : 18, borderBottomLeftRadius: mine ? 18 : 6,
+                        paddingVertical: 11, paddingHorizontal: 14,
                         borderWidth: mine ? 0 : 1, borderColor: C.line, opacity: m.pending && m.state === 'sending' ? 0.65 : 1 }}>
                       {m.type === 'voice' && !m.deleted
                         ? <VoiceNotePlayer message={m} mine={mine} />
@@ -275,13 +281,13 @@ export default function Chat() {
                     </Text>
                     {m.pending && m.state === 'failed'
                       ? <Pressable onPress={() => sendNow(m)}>
-                          <Text style={{ color: C.danger, fontWeight: '700', fontSize: 13 }}>
+                          <Text style={{ color: C.danger, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', fontSize: 13 }}>
                             {t('Tap to retry')}{m.error ? `: ${m.error}` : ''}
                           </Text>
                         </Pressable> : null}
                     {!mine && !m.deleted && m.type !== 'voice' && translationReady
                       ? <Pressable onPress={() => translate(m)}>
-                          <Text style={{ color: C.tealDark, fontWeight: '700', fontSize: 13 }}>
+                          <Text style={{ color: C.tealDark, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', fontSize: 13 }}>
                             {translated[m.id] ? (showOriginal[m.id] ? t('Show translation') : t('Show original')) : t('Translate')}
                           </Text>
                         </Pressable> : null}
@@ -290,34 +296,34 @@ export default function Chat() {
               </View>)
             : <Empty icon="chatbubbles-outline" title="No messages yet"
                 sub="Messages about this job appear here. Keep payment inside Artiva escrow." />}
-      <View style={[s.card, { backgroundColor: C.tealSoft, borderColor: C.teal }]}>
+      <PremiumCard accent="yellow" style={{ gap: 8 }}>
         <Text style={s.sub}>{t('Keep payment inside Artiva. Contact details are blocked in quotes; in this chat, sharing them is your choice and Artiva cannot protect payments made outside escrow.')}</Text>
         {!translationReady && translation
           ? <Text style={s.sub}>{t('Translation is not switched on yet. Messages show in the original language.')}</Text> : null}
         {counterpartId
-          ? <View style={[s.row, { marginTop: 4 }]}>
-              <Pressable onPress={report}><Text style={{ color: C.tealDark, fontWeight: '700' }}>{t('Report')}</Text></Pressable>
-              <Pressable onPress={block}><Text style={{ color: C.danger, fontWeight: '700' }}>{t('Block')}</Text></Pressable>
+          ? <View style={[s.row, { marginTop: 4, flexWrap: 'wrap', gap: 8 }]}>
+              <Pressable onPress={report}><Text style={{ color: C.tealDark, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{t('Report')}</Text></Pressable>
+              <Pressable onPress={block}><Text style={{ color: C.danger, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{t('Block')}</Text></Pressable>
               <Pressable onPress={() => setShowShared(!showShared)}>
-                <Text style={{ color: C.tealDark, fontWeight: '700' }}>{t('Shared media')}</Text>
+                <Text style={{ color: C.tealDark, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{t('Shared media')}</Text>
               </Pressable>
               <Pressable onPress={() => router.push('/blocked')}>
-                <Text style={{ color: C.tealDark, fontWeight: '700' }}>{t('Blocked users')}</Text>
+                <Text style={{ color: C.tealDark, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{t('Blocked users')}</Text>
               </Pressable>
             </View> : null}
         {showShared ? <SharedMediaPanel jobId={String(jobId)} /> : null}
-      </View>
+      </PremiumCard>
     </ScrollView>
 
     {counterpartTyping
-      ? <Text style={{ color: C.tealDark, fontWeight: '600', paddingHorizontal: 16, paddingTop: 6 }}>
+      ? <Text style={{ color: C.tealDark, fontFamily: 'PlusJakartaSans-SemiBold', fontWeight: '600', paddingHorizontal: 16, paddingTop: 6 }}>
           {t('typing…')}
         </Text> : null}
     {containsContactDetails(text)
-      ? <Text style={{ color: C.amber, fontWeight: '600', paddingHorizontal: 16, paddingTop: 6 }}>
+      ? <Text style={{ color: C.amber, fontFamily: 'PlusJakartaSans-SemiBold', fontWeight: '600', paddingHorizontal: 16, paddingTop: 6 }}>
           {t('This looks like contact details. Payments outside Artiva escrow are not protected.')}
         </Text> : null}
-    <View style={[s.row, { padding: 12, gap: 8, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: C.line }]}>
+    <View style={[s.row, { padding: 12, gap: 8, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: C.line, borderTopLeftRadius: 24, borderTopRightRadius: 24, shadowColor: C.tealDeep, shadowOpacity: 0.10, shadowRadius: 14, shadowOffset: { width: 0, height: -4 }, elevation: 6 }]}>
       <VoiceComposer jobId={String(jobId)} lang={lang} onSent={load} onPhaseChange={setVoiceActive} />
       {!voiceActive ? <Pressable disabled={attaching} onPress={attach} accessibilityLabel={t('Attach photo')}
         style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}>
@@ -330,7 +336,7 @@ export default function Chat() {
       {!voiceActive ? <>
         <TextInput value={text} onChangeText={setText} multiline
           placeholder={t('Type a message...')} placeholderTextColor={C.muted}
-          style={[s.input, { flex: 1, maxHeight: 110 }]} />
+          style={[s.input, { flex: 1, maxHeight: 110, borderRadius: 22, backgroundColor: C.bg, paddingHorizontal: 16 }]} />
         <Pressable disabled={!text.trim()} onPress={send} accessibilityLabel={t('Send')}
           style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: text.trim() ? C.gold : C.line, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="send" size={19} color={C.ink} />

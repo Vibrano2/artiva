@@ -107,7 +107,7 @@ export default function Settings(){
     <Text style={s.sub}>{t('Saved addresses are private. An artisan only sees the address for a job you book with them.')}</Text>
     {addresses.length?addresses.map((a:any)=><View key={a.id} style={[s.card,{gap:8}]}>
       <View style={[s.row,{justifyContent:'space-between'}]}>
-        <Text style={{fontWeight:'800',color:C.ink}}>{String(a.label)}</Text>
+        <Text style={{fontFamily:'PlusJakartaSans-ExtraBold',fontWeight:'800',color:C.ink}}>{String(a.label)}</Text>
         {a.is_default?<StatusChip status="default" label={t('Default')}/>:null}
       </View>
       <Text style={s.sub}>{[a.address,a.area,a.city].filter(Boolean).join(', ')}</Text>

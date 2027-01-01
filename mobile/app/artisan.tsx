@@ -1,7 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {View,Text,Image,Alert,Share} from 'react-native';
 import {useRouter,useLocalSearchParams,Stack} from 'expo-router';
-import {Ionicons} from '@expo/vector-icons';
 import {C,asList,pick,naira} from '../src/lib/theme';
 import {s,Page,Async,Empty,Btn,useApi,DemoBadge,Field,Chips} from '../src/components/ui';
 import {ServiceCard,ReviewCard} from '../src/components/cards';
@@ -26,16 +25,16 @@ export default function Artisan(){
   const share=async()=>{
     const name=String(pick(a,['name','displayName','fullName'],'Artisan'));
     const trade=String(pick(a,['trade','category'],''));
-    try{ await Share.share({title:name,message:`${name}${trade?` (${trade})`:''} on Artiva${isDemoItem(a)?` (${t('DEMO listing for testing')})`:''}: artiva://artisan?id=${encodeURIComponent(String(id))}`}); }catch{}
+    try{ await Share.share({title:name,message:`${name}${trade?` (${trade})`:''} on Artiva${isDemoItem(a)?` (${t('DEMO')})`:''}: artiva://artisan?id=${encodeURIComponent(String(id))}`}); }catch{}
   };
   return <Page state={st}><Stack.Screen options={{title:t('Artisan Profile')}}/>
     <Async state={st}><>
       <View style={[s.card,{alignItems:'center'}]}>
         {pick(a,['photoUrl','photo','avatarUrl','avatar_url'])?<Image source={{uri:String(pick(a,['photoUrl','photo','avatarUrl','avatar_url']))}} style={{width:84,height:84,borderRadius:42}}/>:null}
-        <Text style={s.h1}>{String(pick(a,['name','displayName','fullName'],t('Artisan')))}</Text><DemoBadge item={a}/>{isDemoItem(a)?<Text style={{color:C.amber,fontWeight:'600'}}>{t('Demo listing for testing. Not a verified artisan.')}</Text>:null}
+        <Text style={s.h1}>{String(pick(a,['name','displayName','fullName'],t('Artisan')))}</Text><DemoBadge item={a}/>
         <Text style={s.sub}>{String(pick(a,['trade','category'],'') )}{isVerifiedArtisan(a)?' · '+t('Verified'):''}</Text>
-        {Number(a.reputation_score)>0?<Text style={{color:C.gold,fontWeight:'700'}}>★ {Number(a.reputation_score).toFixed(1)} ({a.completed_jobs||0} {t('jobs done')})</Text>:<Text style={s.sub}>{t('No ratings yet')}</Text>}
-        {Number(a.hourly_rate)>0?<Text style={{fontWeight:'800',color:C.tealDark}}>{naira(Math.round(Number(a.hourly_rate)*100))} / {t('hour')}</Text>:null}
+        {Number(a.reputation_score)>0?<Text style={{color:C.gold,fontFamily:'PlusJakartaSans-Bold',fontWeight:'700'}}>★ {Number(a.reputation_score).toFixed(1)} ({a.completed_jobs||0} {t('jobs done')})</Text>:<Text style={s.sub}>{t('No ratings yet')}</Text>}
+        {Number(a.hourly_rate)>0?<Text style={{fontFamily:'PlusJakartaSans-ExtraBold',fontWeight:'800',color:C.tealDark}}>{naira(Math.round(Number(a.hourly_rate)*100))} / {t('hour')}</Text>:null}
         {a.bio||a.tagline?<Text style={s.sub}>{String(a.bio||a.tagline)}</Text>:null}
       </View>
       <View style={s.row}><View style={{flex:1}}><Btn ghost title={isFav?'♥ Favorited':'♡ Favorite'} onPress={async()=>{
@@ -70,7 +69,7 @@ export default function Artisan(){
       {asList(a.portfolio_projects).length?<>
         <Text style={s.h2}>{t('Portfolio projects')}</Text>
         {asList(a.portfolio_projects).map((pr:any)=><View key={pr.id} style={[s.card,{gap:6}]}>
-          <Text style={{fontWeight:'800',color:C.ink}}>{String(pr.title)}</Text>
+          <Text style={{fontFamily:'PlusJakartaSans-ExtraBold',fontWeight:'800',color:C.ink}}>{String(pr.title)}</Text>
           {pr.description?<Text style={s.sub}>{String(pr.description)}</Text>:null}
           <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
             {asList(pr.photos).map((ph:any,i:number)=>{const uri=resolvePhotoUrl(ph.url);

@@ -3,7 +3,7 @@ import { View, Text, Pressable, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { C, pick, naira, asList } from '../lib/theme';
-import { s, DemoBadge, StatusChip, MetaRow, Empty } from './ui';
+import { s, StatusChip, MetaRow, Empty } from './ui';
 import { ArtisanCard, ServiceCard } from './cards';
 import { api, resolvePhotoUrl } from '../lib/api';
 import { validCoords } from '../lib/rules';
@@ -140,10 +140,9 @@ export function CategoryTile({ item, onPress }: any) {
           <Ionicons name={categoryIcon(String(name)) as any} size={21} color={C.tealDark} />
         </View>}
     <View style={{ gap: 2 }}>
-      <Text style={{ fontWeight: '800', color: C.ink }}>{String(name)}</Text>
+      <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{String(name)}</Text>
       {count != null && Number.isFinite(Number(count))
         ? <Text style={s.sub}>{Number(count)} {t('listed')}</Text> : null}
-      <DemoBadge item={item} />
     </View>
   </Pressable>;
 }
@@ -200,16 +199,15 @@ export function PaymentRow({ item, onPress, selected }: any) {
     accessibilityLabel={`${t('Payment')} ${String(title)}`}
     style={[s.card, { gap: 6 }, selected && { borderColor: C.teal, borderWidth: 2 }]}>
     <View style={[s.row, { justifyContent: 'space-between', alignItems: 'flex-start' }]}>
-      <Text style={{ fontWeight: '800', color: C.ink, flex: 1 }}>
+      <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink, flex: 1 }}>
         {String(title).replace(/_/g, ' ')}
       </Text>
       {amount != null
-        ? <Text style={{ fontWeight: '900', color: C.tealDeep }}>{naira(amount)}</Text>
+        ? <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '900', color: C.tealDeep }}>{naira(amount)}</Text>
         : <Text style={s.sub}>{t('Amount not shown')}</Text>}
     </View>
     <View style={[s.row, { flexWrap: 'wrap', gap: 8 }]}>
       {paymentStatus(item) ? <StatusChip status={paymentStatus(item)} /> : null}
-      <DemoBadge item={item} />
     </View>
     <MetaRow icon="card-outline" text={method ? String(method).replace(/_/g, ' ') : ''} />
     <MetaRow icon="receipt-outline" text={ref ? `${t('Reference')} ${ref}` : ''} />
@@ -225,7 +223,7 @@ export function DetailRows({ rows }: { rows: [string, any][] }) {
     {shown.map(([label, v]) => <View key={label}
       style={[s.row, { justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }]}>
       <Text style={s.sub}>{t(label)}</Text>
-      <Text style={{ fontWeight: '700', color: C.ink, flex: 1, textAlign: 'right' }}>{String(v)}</Text>
+      <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink, flex: 1, textAlign: 'right' }}>{String(v)}</Text>
     </View>)}
   </View>;
 }

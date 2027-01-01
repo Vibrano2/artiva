@@ -3,7 +3,7 @@ import {View,Text,Alert,Pressable} from 'react-native';
 import {Stack,useRouter} from 'expo-router';
 import {Ionicons} from '@expo/vector-icons';
 import {C,asList,naira,pick} from '../src/lib/theme';
-import {s,Page,Async,Empty,Btn,Field,useApi,DemoBadge,StatusChip,MetaRow,ConfirmSheet} from '../src/components/ui';
+import {s,Page,Async,Empty,Btn,Field,useApi,StatusChip,MetaRow,ConfirmSheet} from '../src/components/ui';
 import {api,enc} from '../src/lib/api';
 import {quoteBounds,validateQuote,parseLineItemsText,lineItemsProblem,lineItemsTotalKobo} from '../src/lib/rules';
 import {LineItemsList} from '../src/components/batch8';
@@ -57,16 +57,15 @@ function QuoteCard({inv,reload}:{inv:any;reload:()=>void}){
   return <View style={s.card}>
     <View style={[s.row,{justifyContent:'space-between'}]}>
       <Text style={[s.h2,{flex:1}]}>{String(pick(job,['title','trade'],t('Job')))}</Text>
-      <DemoBadge item={job}/>
     </View>
     <MetaRow icon="construct-outline" text={String(job.trade||'')}/>
     <MetaRow icon="location-outline" text={loc}/>
     <StatusChip status={inv.quote_status||inv.status}/>
     {job.description?<Text style={s.sub}>{String(job.description)}</Text>:null}
-    <Text style={{fontWeight:'700',color:C.ink}}>{t('Target budget')}: ₦{Number(job.budget||0).toLocaleString('en-NG')}</Text>
+    <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{t('Target budget')}: ₦{Number(job.budget||0).toLocaleString('en-NG')}</Text>
     {inv.quote_deadline?<Text style={s.sub}>{t('Quotes close')}: {new Date(inv.quote_deadline).toLocaleString()}</Text>:null}
-    <View style={s.badge}><Text style={{color:C.amber,fontWeight:'700'}}>{t(String(mine?'quoted':inv.status||'invited'))}</Text></View>
-    {mine?<Text style={{fontWeight:'700',color:C.tealDark}}>{t('Your quote')}: {naira(mine.price_kobo??Number(mine.price||0)*100)}</Text>:null}
+    <View style={s.badge}><Text style={{color:C.amber,fontFamily:'PlusJakartaSans-Bold',fontWeight:'700'}}>{t(String(mine?'quoted':inv.status||'invited'))}</Text></View>
+    {mine?<Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.tealDark}}>{t('Your quote')}: {naira(mine.price_kobo??Number(mine.price||0)*100)}</Text>:null}
     {mine?<LineItemsList items={mine.line_items}/>:null}
     {(mine?.revision_requests||[]).map((r:any,i:number)=><Text key={i} style={[s.sub,{borderLeftWidth:3,borderLeftColor:C.gold,paddingLeft:8}]}>{t('Client asked for a revision')}: {String(r.note)}</Text>)}
     {Number(mine?.revision_count)>1?<Text style={s.sub}>{t('Your earlier prices stay on record:')} {(mine.revisions||[]).map((r:any)=>naira(r.price_kobo)).join(' → ')}</Text>:null}

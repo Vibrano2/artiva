@@ -8,7 +8,7 @@ import { t } from '../src/lib/i18n';
 
 // Loyalty points, rewards and promotions from GET
 // /api/all-pages/loyalty. Points are derived by the server from real
-// completed paid jobs and qualified referrals; demo jobs never earn.
+// completed paid jobs and qualified referrals.
 // Redemption is not open and points have no cash value, so rewards
 // and promotions are shown honestly as not live until the server
 // offers them. Nothing here invents points, rewards or offers.
@@ -28,7 +28,7 @@ export default function Loyalty() {
 
   return <Page state={me}>
     <Stack.Screen options={{ title: t('Loyalty and rewards') }} />
-    <Hero eyebrow="Loyalty" title="Points and rewards"
+    <Hero eyebrow="Loyalty" title="Loyalty points"
       sub="Points recognise completed paid jobs and qualified referrals. They have no cash value and cannot be withdrawn." />
     <Chips options={['Points', 'Rewards', 'Promotions']} value={tab} onChange={setTab} />
 
@@ -37,7 +37,7 @@ export default function Loyalty() {
       {tab === 'Points' ? <>
         <View style={[s.card, { borderTopWidth: 6, borderTopColor: C.gold, alignItems: 'center', gap: 4 }]}>
           <Text style={s.sub}>{t('Your points')}</Text>
-          <Text style={{ fontSize: 44, fontWeight: '800', color: C.tealDark }}>
+          <Text style={{ fontSize: 44, fontFamily: 'Outfit-ExtraBold', fontWeight: '800', color: C.tealDark }}>
             {d.points != null ? Number(d.points).toLocaleString('en-NG') : t('Unavailable')}</Text>
           {d.tier_label || d.tier ? <StatusChip status={d.tier}
             label={`${t('Tier')}: ${d.tier_label || d.tier}`} /> : null}
@@ -52,14 +52,13 @@ export default function Loyalty() {
         ]} />
         {d.rules?.description ? <Section title="How points are earned">
           <Text style={s.sub}>{String(d.rules.description)}</Text>
-          <Text style={s.sub}>{t('Demo jobs never earn points.')}</Text>
         </Section> : null}
         {Array.isArray(d.tiers) && d.tiers.length ? <Section title="Tiers">
           {d.tiers.map((tier: any) => <View key={tier.key}
             style={[s.card, s.row, { justifyContent: 'space-between',
               borderColor: tier.key === d.tier ? C.gold : C.line,
               backgroundColor: tier.key === d.tier ? C.goldSoft : C.card }]}>
-            <Text style={{ fontWeight: '800', color: C.ink }}>{String(tier.label)}</Text>
+            <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{String(tier.label)}</Text>
             <Text style={s.sub}>{Number(tier.min_points).toLocaleString('en-NG')}+ {t('points')}</Text>
           </View>)}
         </Section> : null}
@@ -67,7 +66,7 @@ export default function Loyalty() {
           {history.length ? history.map((h: any) =>
             <RecordCard key={h.id} item={{ ...h, created_at: h.earned_at }}
               titleKeys={['title', 'trade', 'type']}
-              right={h.points != null ? <Text style={{ fontWeight: '800', color: C.green }}>
+              right={h.points != null ? <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.green }}>
                 +{Number(h.points).toLocaleString('en-NG')}</Text> : undefined}
               onPress={h.job_id ? () => router.push({ pathname: '/job', params: { id: h.job_id } } as any) : undefined} />)
             : <Empty icon="star-outline" title="No points yet"
@@ -82,8 +81,8 @@ export default function Loyalty() {
           : 'Redemption is not open yet. Points are being recorded, and any rewards programme will be announced before redemption opens. Nothing is promised today.'}>
         {rewards.length ? rewards.map((r: any) => <View key={r.id} style={[s.card, { gap: 6 }]}>
           <View style={[s.row, { justifyContent: 'space-between', gap: 10 }]}>
-            <Text style={{ fontWeight: '800', color: C.ink, flex: 1 }}>{String(r.title || r.name || t('Reward'))}</Text>
-            {r.points_cost != null ? <Text style={{ fontWeight: '800', color: C.amber }}>
+            <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink, flex: 1 }}>{String(r.title || r.name || t('Reward'))}</Text>
+            {r.points_cost != null ? <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.amber }}>
               {Number(r.points_cost).toLocaleString('en-NG')} {t('points')}</Text> : null}
           </View>
           {r.description ? <Text style={s.sub}>{String(r.description)}</Text> : null}
@@ -100,7 +99,7 @@ export default function Loyalty() {
           <View style={[s.card, { borderTopWidth: 6, borderTopColor: C.gold, gap: 6 }]}>
             <Text style={s.h2}>{String(promo.title || promo.name || t('Promotion'))}</Text>
             {promo.description ? <Text style={s.sub}>{String(promo.description)}</Text> : null}
-            {promo.code ? <Text selectable style={{ fontWeight: '800', color: C.tealDark, fontSize: 18 }}>
+            {promo.code ? <Text selectable style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.tealDark, fontSize: 18 }}>
               {String(promo.code)}</Text> : null}
             {promo.status ? <StatusChip status={promo.status} /> : null}
           </View>

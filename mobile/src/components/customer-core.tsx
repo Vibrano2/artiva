@@ -19,7 +19,7 @@ import { VariationTopup, TopupsList } from './batch11';
 
 export function PayoutPausedNote() {
   return <View style={{ backgroundColor: C.goldSoft, borderRadius: 12, padding: 12, gap: 4 }}>
-    <Text style={{ color: C.ink, fontWeight: '800' }}>{t('Payouts are currently paused')}</Text>
+    <Text style={{ color: C.ink, fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800' }}>{t('Payouts are currently paused')}</Text>
     <Text style={{ color: C.ink }}>{t('Bank payouts cannot be sent yet while our payment account is being upgraded. Money held in escrow stays held and safe until payouts resume.')}</Text>
   </View>;
 }
@@ -94,8 +94,8 @@ export function QuoteCompareSection({ job, jobId, quotes, isOwner, onChanged }: 
   return <View style={{ gap: 10 }}>
     <Text style={s.h2}>{t('Compare quotes')}</Text>
     {snapshot ? <View style={[s.card, { borderLeftWidth: 5, borderLeftColor: C.gold, gap: 6 }]}>
-      <Text style={{ fontWeight: '800', color: C.ink }}>{t('Accepted quote (kept as agreed)')}</Text>
-      <Text style={{ fontWeight: '900', color: C.tealDeep, fontSize: 18 }}>{naira(snapshot.price_kobo)}</Text>
+      <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{t('Accepted quote (kept as agreed)')}</Text>
+      <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '900', color: C.tealDeep, fontSize: 18 }}>{naira(snapshot.price_kobo)}</Text>
       {snapshot.message ? <Text style={s.sub}>{String(snapshot.message)}</Text> : null}
       <LineItemsList items={snapshot.line_items} />
       <Text style={s.sub}>{t('Later additional work is recorded separately and never overwrites this quote.')}</Text>
@@ -224,8 +224,8 @@ export function VariationsSection({ job, jobId, uid, onChanged }: any) {
     <Async state={st}>{list.length ? list.map((v: any) =>
       <View key={v.id} style={[s.card, { gap: 8 }]}>
         <View style={[s.row, { justifyContent: 'space-between' }]}>
-          <Text style={{ fontWeight: '800', color: C.ink, flex: 1 }}>{String(v.title)}</Text>
-          <Text style={{ fontWeight: '900', color: C.tealDeep }}>{naira(v.amount_kobo)}</Text>
+          <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink, flex: 1 }}>{String(v.title)}</Text>
+          <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '900', color: C.tealDeep }}>{naira(v.amount_kobo)}</Text>
         </View>
         <Text style={s.sub}>{String(v.description)}</Text>
         <StatusChip status={v.status} />
@@ -297,7 +297,7 @@ export function CompletionSection({ job, jobId, uid, onChanged }: any) {
     <Text style={s.h2}>{t('Completion')}</Text>
     <PayoutPausedNote />
     {job?.incomplete_report ? <View style={[s.card, { borderLeftWidth: 5, borderLeftColor: C.danger, gap: 6 }]}>
-      <Text style={{ fontWeight: '800', color: C.ink }}>{t('Reported incomplete')}</Text>
+      <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{t('Reported incomplete')}</Text>
       <Text style={s.sub}>{t(String(job.incomplete_report.reason || '').replace(/_/g, ' '))}
         {job.incomplete_report.detail ? `: ${job.incomplete_report.detail}` : ''}</Text>
       <Text style={s.sub}>{t('Payment stays held in escrow while you agree the next step, or open a dispute.')}</Text>
@@ -308,8 +308,8 @@ export function CompletionSection({ job, jobId, uid, onChanged }: any) {
         ? t('Create a PIN and give it to the artisan only when you are satisfied the work is complete. Entering it releases the held payment.')
         : t('A completion PIN can be created after payment is held in escrow.')}</Text>
       {pin ? <View style={{ backgroundColor: C.darker, borderRadius: 14, padding: 16, alignItems: 'center', gap: 4 }}>
-        <Text style={{ color: C.gold, fontWeight: '800', fontSize: 12 }}>{t('YOUR COMPLETION PIN')}</Text>
-        <Text selectable style={{ color: '#fff', fontWeight: '900', fontSize: 34, letterSpacing: 6 }}>{pin}</Text>
+        <Text style={{ color: C.gold, fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', fontSize: 12 }}>{t('YOUR COMPLETION PIN')}</Text>
+        <Text selectable style={{ color: '#fff', fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '900', fontSize: 34, letterSpacing: 6 }}>{pin}</Text>
         <Text style={{ color: C.onDarkMuted, textAlign: 'center' }}>{t('Shown once. It expires in 24 hours. Creating a new PIN cancels this one.')}</Text>
       </View> : null}
       <Btn disabled={busy || !held} title={pin ? 'Create a new PIN' : 'Create completion PIN'} onPress={async () => {

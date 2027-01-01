@@ -38,7 +38,7 @@ export default function ArtisanRegister(){
       <Ionicons name="hourglass-outline" size={44} color={C.teal}/>
       <Text style={s.h2}>{t('Profile submitted for verification')}</Text>
       <Text style={[s.sub,{textAlign:'center'}]}>{t('Your artisan profile is pending and unverified. You will not receive jobs until Artiva approves your profile. We may call your phone to check your details.')}</Text>
-      <View style={s.badge}><Text style={{color:C.amber,fontWeight:'700'}}>{t('Status')}: {t(String(pick(existing||{},['verification_status','verificationStatus'],'pending')))}</Text></View>
+      <View style={s.badge}><Text style={{color:C.amber,fontFamily:'PlusJakartaSans-Bold',fontWeight:'700'}}>{t('Status')}: {t(String(pick(existing||{},['verification_status','verificationStatus'],'pending')))}</Text></View>
     </View>
     <Btn ghost title="Back to profile" onPress={()=>router.push('/(tabs)/profile')}/>
   </Page>;
@@ -87,7 +87,7 @@ export default function ArtisanRegister(){
     <View style={[s.row,{justifyContent:'center',gap:14}]}>
       {STEPS.map((label,i)=><View key={label} style={{alignItems:'center',gap:4}}>
         <View style={{width:30,height:30,borderRadius:15,alignItems:'center',justifyContent:'center',backgroundColor:i<=step?C.teal:C.line}}>
-          <Text style={{color:i<=step?'#fff':C.muted,fontWeight:'800'}}>{i+1}</Text></View>
+          <Text style={{color:i<=step?'#fff':C.muted,fontFamily:'PlusJakartaSans-ExtraBold',fontWeight:'800'}}>{i+1}</Text></View>
       </View>)}
     </View>
     <Text style={s.h1}>{t(STEPS[step])}</Text>
@@ -130,7 +130,7 @@ export default function ArtisanRegister(){
       <Text style={s.sub}>{t('Phone number')}: {A.user.phoneNumber||''}</Text>
       <Text style={s.sub}>{t('Location')}: {[area,city].filter(Boolean).join(', ')}</Text>
       <Text style={s.sub}>{t('ID document')}: {idFile?t('Ready to upload'):t('Not selected')}</Text>
-      <Text style={[s.sub,{color:C.amber,fontWeight:'600'}]}>{t('After you submit, your profile stays pending and unverified until Artiva approves it. No jobs until approval.')}</Text>
+      <Text style={[s.sub,{color:C.amber,fontFamily:'PlusJakartaSans-SemiBold',fontWeight:'600'}]}>{t('After you submit, your profile stays pending and unverified until Artiva approves it. No jobs until approval.')}</Text>
     </View>:null}
 
     {step<3?<Btn title="Next" onPress={next}/>

@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, Pressable } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { C, TRADES } from '../src/lib/theme';
-import { s, Page, Async, Btn, Field, MenuRow, Chips } from '../src/components/ui';
+import {BrandIcon} from '../src/components/brand-icons';
+import { C, F, TRADES } from '../src/lib/theme';
+import { s, Page, Async, Btn, Field, MenuRow, Chips, HeroPanel, SectionHead } from '../src/components/ui';
 import {
   useAllPages, unwrap, listOf, PeopleSection, CategoryTile,
-  SectionTitle, useRecentSearches, NotLive,
+  useRecentSearches, NotLive,
 } from '../src/components/all-pages-customer';
 import { useAuth } from '../src/lib/auth';
 import { t } from '../src/lib/i18n';
@@ -65,33 +65,43 @@ export default function Explore() {
 
   return <Page state={st}>
     <Stack.Screen options={{ title: t('Explore') }} />
-    <Text style={s.h1}>{t('Explore')}</Text>
-    <Text style={s.sub}>{t('Browse every trade, then hire with payment held safely until the job is done.')}</Text>
-    <Field value={q} onChangeText={setQ} returnKeyType="search"
-      onSubmitEditing={() => search(q)}
-      placeholder="Search a trade or service, e.g. Plumber" />
-    {q.trim() ? <Btn title="Search" onPress={() => search(q)} /> : null}
+    <View style={{ marginTop: 8 }}>
+      <HeroPanel logo title="Explore every trade"
+        sub="Browse every trade, then hire with payment held safely until the job is done."
+        style={{ paddingBottom: 46 }} />
+    </View>
+    <View style={{ marginTop: -26, marginHorizontal: 8, backgroundColor: C.card, borderRadius: 20, borderWidth: 1, borderColor: C.line, padding: 14, gap: 10, shadowColor: C.tealDeep, shadowOpacity: 0.12, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 4 }}>
+      <Field value={q} onChangeText={setQ} returnKeyType="search"
+        onSubmitEditing={() => search(q)}
+        placeholder="Search a trade or service, e.g. Plumber" />
+      {q.trim() ? <Btn variant="yellow" title="Search" onPress={() => search(q)} /> : null}
+    </View>
 
     {suggestions.length ? <View style={{ gap: 8 }}>
-      <SectionTitle title="Suggestions" />
+      <SectionHead title="Suggestions" />
       <Chips options={suggestions} value="" onChange={(v: string) => { setQ(v); search(v); }} />
     </View> : null}
 
     {recent.length ? <View style={{ gap: 8 }}>
       <View style={[s.row, { justifyContent: 'space-between' }]}>
-        <Text style={s.h2}>{t('Recent searches')}</Text>
+        <View style={[s.row, { gap: 8 }]}>
+          <Text style={s.h2}>{t('Recent searches')}</Text>
+          <View style={{ backgroundColor: C.gold, borderRadius: 999, minWidth: 24, height: 24, paddingHorizontal: 7, alignItems: 'center', justifyContent: 'center' }}>
+            <Text style={{ color: C.ink, fontFamily: F.extra, fontWeight: '800', fontSize: 12 }}>{recent.length}</Text>
+          </View>
+        </View>
         <Pressable onPress={clear} accessibilityRole="button" accessibilityLabel={t('Clear recent searches')}
           style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}>
-          <Text style={{ color: C.tealDark, fontWeight: '700' }}>{t('Clear')}</Text>
+          <Text style={{ color: C.tealDark, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{t('Clear')}</Text>
         </Pressable>
       </View>
       <Text style={s.sub}>{t('Saved on this device only.')}</Text>
       {recent.map((term) => <Pressable key={term} onPress={() => search(term)}
         accessibilityRole="button" accessibilityLabel={term}
         style={[s.card, s.row, { minHeight: 52 }]}>
-        <Ionicons name="time-outline" size={18} color={C.teal} />
-        <Text style={{ fontWeight: '700', color: C.ink, flex: 1 }}>{term}</Text>
-        <Ionicons name="arrow-up-outline" size={16} color={C.muted} />
+        <BrandIcon name="time-outline" size={18} color={C.teal} />
+        <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink, flex: 1 }}>{term}</Text>
+        <BrandIcon name="arrow-up-outline" size={16} color={C.muted} />
       </Pressable>)}
     </View> : null}
 
@@ -103,7 +113,7 @@ export default function Explore() {
       {st.notLive ? <NotLive title="Explore is not live yet"
         sub="Categories below are the trades Artiva covers. Listings will appear here once the server endpoint is live." /> : null}
 
-      <SectionTitle title="All categories"
+      <SectionHead title="All categories"
         sub="Tap a category to see subcategories, artisans and fixed price services." />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {categories.map((c: any, i: number) =>

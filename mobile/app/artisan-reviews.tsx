@@ -43,7 +43,7 @@ export default function ArtisanReviews() {
     <Stack.Screen options={{ title: t('My reviews') }} />
     <View style={{ backgroundColor: C.teal, borderRadius: 18, padding: 20, gap: 4, borderLeftWidth: 6, borderLeftColor: C.gold }}>
       <Text style={{ color: C.onDarkMuted }}>{t('Reputation')}</Text>
-      <Text style={{ color: '#fff', fontSize: 28, fontWeight: '800' }}>
+      <Text style={{ color: '#fff', fontSize: 28, fontFamily: 'Outfit-ExtraBold', fontWeight: '800' }}>
         {rev.loading ? '…' : rating.average != null ? `${starsText(rating.average)} ${rating.average}` : t('No reviews yet')}
       </Text>
       <Text style={{ color: C.onDarkMuted }}>
@@ -66,7 +66,7 @@ export default function ArtisanReviews() {
         : <Empty icon="star-outline" title="No reviews yet" sub="Reviews from completed jobs will appear here." />}
     </Async>
     <View style={s.card}>
-      <Text style={{ fontWeight: '700', color: C.ink }}>{t('Responding to reviews')}</Text>
+      <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink }}>{t('Responding to reviews')}</Text>
       <Text style={s.sub}>{t('You can respond once to each review and edit for 7 days. If a review is unfair or wrong, open it and report it for the Artiva team to check.')}</Text>
     </View>
     <MenuRow icon="help-buoy-outline" title="Support" onPress={() => router.push('/support')} />

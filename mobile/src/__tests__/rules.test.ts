@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert';
-import {isDemoItem,isVerifiedArtisan,isPublicAuthMethod,normalizePhoneNG,otpRetryMessage,quoteBounds,validateQuote,clientTotalKobo,sortQuotes,jobEditState,escrowHeld,parseLineItemsText,lineItemsTotalKobo,lineItemsProblem} from '../lib/rules.ts';
+import {isDemoItem,isVerifiedArtisan,isPublicAuthMethod,normalizePhoneNG,otpRetryMessage,isValidFullName,splitFullName,quoteBounds,validateQuote,clientTotalKobo,sortQuotes,jobEditState,escrowHeld,parseLineItemsText,lineItemsTotalKobo,lineItemsProblem} from '../lib/rules.ts';
 
 test('public auth is phone only',()=>{
   assert.equal(isPublicAuthMethod('phone'),true);
@@ -29,10 +29,10 @@ test('Nigerian phone normalization',()=>{
   assert.equal(normalizePhoneNG(''),null);
 });
 
-test('OTP retry message surfaces retry_after',()=>{
-  assert.match(otpRetryMessage(1800),/30 minutes/);
-  assert.match(otpRetryMessage(45),/1 minute\./);
-  assert.match(otpRetryMessage(undefined),/wait/);
+test('OTP retry message is generic and reveals no limit',()=>{
+  for (const v of [1800,45,undefined]) {
+    assert.equal(otpRetryMessage(v),'Too many requests. Please try again later.');
+  }
 });
 
 test('quote bounds mirror backend 10% to 300%, minimum ₦500',()=>{
@@ -368,4 +368,15 @@ test('batch8: quote line items parse and must sum to price',()=>{
   assert.match(lineItemsProblem('Labour | 9000',10000)||'',/add up/);
   assert.equal(lineItemsProblem('',10000),null);
   assert.match(parseLineItemsText('Labour | x | 7000').error||'',/Quantity/);
+});
+
+test('sign-up full name is compulsory: two words, min 3 characters',()=>{
+  assert.equal(isValidFullName('Adaeze Okafor'),true);
+  assert.equal(isValidFullName('  Adaeze   Okafor  '),true);
+  assert.equal(isValidFullName('Adaeze'),false);
+  assert.equal(isValidFullName(''),false);
+  assert.equal(isValidFullName('   '),false);
+  assert.equal(isValidFullName('A B'),false);
+  assert.equal(isValidFullName('Al Bo'),true);
+  assert.deepEqual(splitFullName('Adaeze Chiamaka Okafor'),{first_name:'Adaeze',last_name:'Chiamaka Okafor'});
 });

@@ -70,7 +70,7 @@ export default function CalendarDetail() {
       style={{ flex: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 12,
         backgroundColor: isSel ? C.teal : isOff ? C.goldSoft : 'transparent',
         borderWidth: key === today ? 2 : 0, borderColor: C.gold }}>
-      <Text style={{ fontWeight: '700', color: isSel ? '#fff' : C.ink }}>{Number(key.slice(8))}</Text>
+      <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: isSel ? '#fff' : C.ink }}>{Number(key.slice(8))}</Text>
       {has ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: isSel ? C.gold : C.teal }} /> : null}
     </Pressable>;
   };
@@ -78,7 +78,7 @@ export default function CalendarDetail() {
     <Pressable accessibilityRole="button" style={s.card}
       onPress={() => setOpenEvent(openEvent?.id === e.id ? null : e)}>
       <View style={[s.row, { justifyContent: 'space-between' }]}>
-        <Text style={{ fontWeight: '700', color: C.ink, flex: 1 }}>{e.title}</Text>
+        <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink, flex: 1 }}>{e.title}</Text>
         <StatusChip status={e.status} />
       </View>
       <Text style={s.sub}>{[e.kind === 'recurring' ? t('Recurring visit') : t('Job'), e.date, e.time]
@@ -129,7 +129,7 @@ export default function CalendarDetail() {
           <Ionicons name="chevron-forward" size={22} color={C.teal} /></Pressable>
       </View>
       <View style={{ flexDirection: 'row' }}>{DAY_NAMES.map((d) =>
-        <Text key={d} style={{ flex: 1, textAlign: 'center', color: C.muted, fontWeight: '700', fontSize: 12 }}>{t(d)}</Text>)}</View>
+        <Text key={d} style={{ flex: 1, textAlign: 'center', color: C.muted, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', fontSize: 12 }}>{t(d)}</Text>)}</View>
       {monthGrid(cy, cm).map((row, i) =>
         <View key={i} style={{ flexDirection: 'row' }}>{row.map((k, j) =>
           <React.Fragment key={j}>{dayCell(k)}</React.Fragment>)}</View>)}
@@ -169,7 +169,7 @@ export default function CalendarDetail() {
       <Gate state={conflicts}>
         {conflictList.length ? conflictList.map((c: any, i: number) =>
           <View key={c.id || i} style={[s.card, { gap: 8, borderColor: C.gold }]}>
-            <Text style={{ fontWeight: '800', color: C.ink }}>
+            <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>
               {String(c.title || c.message || t('Overlapping bookings'))}</Text>
             {c.description || c.detail ? <Text style={s.sub}>{String(c.description || c.detail)}</Text> : null}
             {(Array.isArray(c.jobs) ? c.jobs : []).map((jb: any, k: number) =>

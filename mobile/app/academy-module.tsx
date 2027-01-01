@@ -31,9 +31,9 @@ export default function AcademyModule() {
     <Async state={st}>
       <View style={{ backgroundColor: C.teal, borderRadius: 18, padding: 20, gap: 6,
         borderLeftWidth: 6, borderLeftColor: C.gold }}>
-        <Text style={{ color: '#fff', fontSize: 22, fontWeight: '800' }}>{String(mod.title || mod.name || '')}</Text>
+        <Text style={{ color: '#fff', fontSize: 22, fontFamily: 'Outfit-ExtraBold', fontWeight: '800' }}>{String(mod.title || mod.name || '')}</Text>
         {mod.description ? <Text style={{ color: C.onDarkMuted }}>{String(mod.description)}</Text> : null}
-        <Text style={{ color: C.gold, fontWeight: '800' }}>
+        <Text style={{ color: C.gold, fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800' }}>
           {mod.progress?.lessons_completed ?? doneIds.length}/{mod.progress?.lessons_total ?? lessons.length} {t('lessons complete')}
           {mod.progress?.passed ? ` · ${t('Passed')}` : ''}
         </Text>
@@ -45,7 +45,7 @@ export default function AcademyModule() {
           <View style={[s.row, { gap: 10 }]}>
             <Ionicons name={done ? 'checkmark-circle' : 'book-outline'} size={24}
               color={done ? C.teal : C.muted} />
-            <Text style={{ fontWeight: '800', color: C.ink, flex: 1 }}>{String(l.title || `${t('Lesson')} ${i + 1}`)}</Text>
+            <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink, flex: 1 }}>{String(l.title || `${t('Lesson')} ${i + 1}`)}</Text>
             {done ? <StatusChip status="completed" label={t('Done')} /> : null}
           </View>
           {l.body || l.content

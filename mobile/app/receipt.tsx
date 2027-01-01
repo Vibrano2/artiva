@@ -68,7 +68,7 @@ export default function Receipt() {
           <Row label="Refund to wallet" money={r.refund_wallet} />
           {r.dates?.released_at ? <Text style={s.sub}>{t('Released')} {fmtDateTime(r.dates.released_at)}</Text> : null}
           {r.dates?.refunded_at ? <Text style={s.sub}>{t('Refunded')} {fmtDateTime(r.dates.refunded_at)}</Text> : null}
-          {r.disputed ? <Text style={{ color: C.danger, fontWeight: '700' }}>
+          {r.disputed ? <Text style={{ color: C.danger, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>
             {t('A dispute is open on this job. Funds stay frozen until the decision.')}</Text> : null}
           <Text style={s.sub}>{t('Bank payouts are currently paused while our payment account is being upgraded. Released money may stay pending until payouts resume.')}</Text>
         </View>

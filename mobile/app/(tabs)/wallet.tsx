@@ -2,7 +2,8 @@ import React,{useEffect,useRef,useState} from 'react';
 import {View,Text,Alert,Pressable,Linking} from 'react-native';
 import {Stack,router} from 'expo-router';
 import {C,asList,naira} from '../../src/lib/theme';
-import {s,Page,Async,Empty,useApi,FeeNote,Btn,Field,StatusChip} from '../../src/components/ui';
+import {Ionicons} from '@expo/vector-icons';
+import {s,Page,Async,Empty,useApi,FeeNote,Btn,Field,StatusChip,HeroPanel,StatPill,PremiumCard,SectionHead} from '../../src/components/ui';
 import {TransactionCard} from '../../src/components/cards';
 import {api} from '../../src/lib/api';
 import {t} from '../../src/lib/i18n';
@@ -32,52 +33,65 @@ export default function Wallet(){
   const fund=async()=>{const n=Number(fundAmount);if(!Number.isFinite(n)||n<100){Alert.alert(t('Fund wallet'),t('Minimum deposit is NGN 100.'));return;}setBusy(true);try{const r=await api('/api/wallet/me/deposits',{method:'POST',body:{amount_kobo:Math.round(n*100),idempotency_key:`${Date.now()}-${Math.round(n*100)}`}});const url=(r?.data?.deposit||r?.deposit||{}).authorization_url;if(url)await Linking.openURL(url);else Alert.alert(t('Fund wallet'),t('Checkout could not be started.'));}catch(e:any){Alert.alert(t('Fund wallet'),e.message||t('Could not start deposit'));}setBusy(false);};
   const withdraw=async()=>{const n=Number(amount);if(!Number.isFinite(n)||n<=0)return;setBusy(true);try{await api('/api/wallet/me/withdrawals',{method:'POST',body:{amount_kobo:Math.round(n*100),idempotency_key:`${Date.now()}-${Math.round(n*100)}`}});setAmount('');Alert.alert(t('Withdraw'),t('Withdrawal pending approval'));st.reload();hist.reload();}catch(e:any){Alert.alert(t('Withdraw'),e.message||t('Could not request withdrawal'));}setBusy(false);};
   return <Page state={st}><Stack.Screen options={{title:t('Wallet credit')}}/>
-    <View style={{backgroundColor:C.dark,borderRadius:24,padding:22,gap:8,borderLeftWidth:6,borderLeftColor:C.gold}}>
-      <Text style={{color:C.gold,fontWeight:'700'}}>{t('Wallet credit')}</Text>
-      <Text style={{color:'#fff',fontSize:36,fontWeight:'800'}}>{st.loading?'…':st.err?'—':naira(w.available_kobo??0)}</Text>
-      <View style={{flexDirection:'row',gap:10}}>
-        <View style={{flex:1,backgroundColor:'rgba(255,255,255,0.12)',borderRadius:14,padding:12}}>
-          <Text style={{color:C.gold,fontSize:11,fontWeight:'700'}}>{t('Withdrawable credit')}</Text>
-          <Text style={{color:'#fff',fontSize:18,fontWeight:'800'}}>{naira(w.withdrawable_kobo??0)}</Text>
+    <View style={{marginTop:8}}>
+      <HeroPanel eyebrow="Wallet credit"
+        title={st.loading?'…':st.err?'—':naira(w.available_kobo??0)}
+        sub="Refund, referral and guarantee credit can be withdrawn after admin approval. Promo credit is spend-only."
+        style={{paddingBottom:42}}>
+        <View style={[s.row,{gap:10,flexWrap:'wrap'}]}>
+          <StatPill icon="cash-outline" label="Withdrawable credit" value={naira(w.withdrawable_kobo??0)} tone="yellow"/>
+          <StatPill icon="pricetag-outline" label="Spend-only credit" value={naira(w.spend_only_kobo??0)}/>
         </View>
-        <View style={{flex:1,backgroundColor:'rgba(255,255,255,0.12)',borderRadius:14,padding:12}}>
-          <Text style={{color:C.gold,fontSize:11,fontWeight:'700'}}>{t('Spend-only credit')}</Text>
-          <Text style={{color:'#fff',fontSize:18,fontWeight:'800'}}>{naira(w.spend_only_kobo??0)}</Text>
+      </HeroPanel>
+    </View>
+    <PremiumCard accent="yellow" style={{marginTop:-22,marginHorizontal:8,gap:12}}>
+      <View style={[s.row,{gap:10}]}>
+        <View style={{width:42,height:42,borderRadius:13,backgroundColor:C.goldSoft,alignItems:'center',justifyContent:'center'}}>
+          <Ionicons name="add-circle-outline" size={22} color={C.tealDeep}/>
+        </View>
+        <View style={{flex:1}}>
+          <Text style={s.h2}>{t('Fund wallet')}</Text>
+          <Text style={s.sub}>{t('Add money to spend on jobs inside Artiva.')}</Text>
         </View>
       </View>
-      <Text style={{color:C.onDarkMuted}}>{t('Refund, referral and guarantee credit can be withdrawn after admin approval. Promo credit is spend-only.')}</Text>
-    </View>
-    <View style={[s.card,{gap:10,borderTopWidth:6,borderTopColor:C.gold}]}>
-      <Text style={s.h2}>{t('Fund wallet')}</Text>
-      <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{[1000,5000,10000,20000,50000].map((n)=><Pressable key={n} onPress={()=>setFundAmount(String(n))} style={{paddingHorizontal:12,paddingVertical:10,borderRadius:999,borderWidth:1,borderColor:fundAmount===String(n)?C.gold:C.line,backgroundColor:fundAmount===String(n)?C.gold:C.tealSoft}}><Text style={{fontWeight:'800',color:C.ink}}>NGN {n.toLocaleString()}</Text></Pressable>)}</View>
+      <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{[1000,5000,10000,20000,50000].map((n)=><Pressable key={n} onPress={()=>setFundAmount(String(n))} style={{paddingHorizontal:12,paddingVertical:10,borderRadius:999,borderWidth:1,borderColor:fundAmount===String(n)?C.gold:C.line,backgroundColor:fundAmount===String(n)?C.gold:C.tealSoft}}><Text style={{fontFamily:'PlusJakartaSans-ExtraBold',fontWeight:'800',color:C.ink}}>NGN {n.toLocaleString()}</Text></Pressable>)}</View>
       <Field label="Amount to add (NGN)" value={fundAmount} onChangeText={setFundAmount} keyboardType="decimal-pad" placeholder="0"/>
-      <Btn title="Add money" disabled={busy} onPress={fund}/>
-    </View>
-    <View style={[s.card,{gap:10}]}>
-      <Text style={s.h2}>{t('Withdraw')}</Text>
+      <Btn variant="yellow" title="Add money" disabled={busy} onPress={fund}/>
+    </PremiumCard>
+    <PremiumCard accent="teal" style={{gap:12}}>
+      <View style={[s.row,{gap:10}]}>
+        <View style={{width:42,height:42,borderRadius:13,backgroundColor:C.tealSoft,alignItems:'center',justifyContent:'center'}}>
+          <Ionicons name="business-outline" size={22} color={C.tealDark}/>
+        </View>
+        <View style={{flex:1}}>
+          <Text style={s.h2}>{t('Withdraw')}</Text>
+          <Text style={s.sub}>{t('To your verified bank account, after approval.')}</Text>
+        </View>
+      </View>
       <View style={{backgroundColor:C.goldSoft,borderRadius:12,padding:12}}>
-        <Text style={{color:C.ink,fontWeight:'700'}}>{t('Payouts are currently paused')}</Text>
+        <Text style={{color:C.ink,fontFamily:'PlusJakartaSans-Bold',fontWeight:'700'}}>{t('Payouts are currently paused')}</Text>
         <Text style={{color:C.ink}}>{t('Bank payouts cannot be sent yet while our payment account is being upgraded. You can still request a withdrawal and it will stay pending, but no money will reach your bank until payouts resume. Your balance stays safe in your wallet.')}</Text>
       </View>
       <Text style={s.sub}>{t('Refund, referral and guarantee credit can be withdrawn after admin approval. Promo credit is spend-only.')}</Text>
       {bank?.bank_verified?<>
-        <Text style={{fontWeight:'700',color:C.ink}}>{bank.account_name||''}{bank.bank_name?` · ${bank.bank_name}`:''} ••••{bank.account_number_last4}</Text>
+        <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{bank.account_name||''}{bank.bank_name?` · ${bank.bank_name}`:''} ••••{bank.account_number_last4}</Text>
         <Field label="Amount to withdraw (NGN)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0"/>
-        <Btn title="Request withdrawal" disabled={busy||!(w.withdrawable_kobo>0)} onPress={withdraw}/>
+        <Btn variant="yellow" title="Request withdrawal" disabled={busy||!(w.withdrawable_kobo>0)} onPress={withdraw}/>
       </>:<>
         <Field label="Account number (10 digits)" value={accountNumber} onChangeText={(v:string)=>{setAccountNumber(v.replace(/\D/g,'').slice(0,10));setAccountName('');setBankConfirmed(false);}} keyboardType="number-pad" maxLength={10}/>
         <Field label="Account name" value={accountName} editable={false} placeholder={checkingName?t('Checking account name...'):t('Fills in after you choose your bank')}/>
         <Text style={s.sub}>{checkingName?t('Checking account name...'):t('Enter account number, then choose your bank. Your account name fills in automatically.')}</Text>
-        {nameError?<><Text style={{color:C.danger,fontSize:12}}>{nameError}</Text><Pressable onPress={()=>{resolveAttempt.current='';setNameError('');setAccountName('');setResolveRetry((n:number)=>n+1);}}><Text style={{color:C.teal,fontWeight:'800'}}>Try again</Text></Pressable></>:null}
-        {accountName?<Pressable onPress={()=>setBankConfirmed((v:boolean)=>!v)} style={{flexDirection:'row',gap:8,alignItems:'center'}}><View style={{width:22,height:22,borderRadius:6,borderWidth:2,borderColor:C.teal,backgroundColor:bankConfirmed?C.teal:'#fff',alignItems:'center',justifyContent:'center'}}>{bankConfirmed?<Text style={{color:'#fff',fontWeight:'900'}}>✓</Text>:null}</View><Text style={{fontWeight:'700',color:C.ink}}>This account name is correct</Text></Pressable>:null}
+        {nameError?<><Text style={{color:C.danger,fontSize:12}}>{nameError}</Text><Pressable onPress={()=>{resolveAttempt.current='';setNameError('');setAccountName('');setResolveRetry((n:number)=>n+1);}}><Text style={{color:C.teal,fontFamily:'PlusJakartaSans-ExtraBold',fontWeight:'800'}}>Try again</Text></Pressable></>:null}
+        {accountName?<Pressable onPress={()=>setBankConfirmed((v:boolean)=>!v)} style={{flexDirection:'row',gap:8,alignItems:'center'}}><View style={{width:22,height:22,borderRadius:6,borderWidth:2,borderColor:C.teal,backgroundColor:bankConfirmed?C.teal:'#fff',alignItems:'center',justifyContent:'center'}}>{bankConfirmed?<Text style={{color:'#fff',fontFamily:'PlusJakartaSans-ExtraBold',fontWeight:'900'}}>✓</Text>:null}</View><Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>This account name is correct</Text></Pressable>:null}
         <Field label="Bank" placeholder="Search bank name" value={bankQuery} onChangeText={setBankQuery}/>
-        {banks.map((b:any)=><Pressable key={b.code} onPress={()=>{setBankCode(String(b.code));setAccountName('');setBankConfirmed(false);}} style={{padding:12,borderRadius:12,borderWidth:1,borderColor:String(bankCode)===String(b.code)?C.gold:C.line,backgroundColor:String(bankCode)===String(b.code)?C.goldSoft:'#fff'}}><Text style={{fontWeight:'700',color:C.ink}}>{b.name}</Text></Pressable>)}
-        <Btn title="Verify and save bank" disabled={busy||!bankReady} onPress={saveBank}/>
+        {banks.map((b:any)=><Pressable key={b.code} onPress={()=>{setBankCode(String(b.code));setAccountName('');setBankConfirmed(false);}} style={{padding:12,borderRadius:12,borderWidth:1,borderColor:String(bankCode)===String(b.code)?C.gold:C.line,backgroundColor:String(bankCode)===String(b.code)?C.goldSoft:'#fff'}}><Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{b.name}</Text></Pressable>)}
+        <Btn variant="yellow" title="Verify and save bank" disabled={busy||!bankReady} onPress={saveBank}/>
       </>}
       {(w.withdrawals||[]).map((x:any)=><Pressable key={x.id} accessibilityRole="button" onPress={()=>router.push({pathname:'/wallet-detail',params:{type:'withdrawal',id:x.id}} as any)} style={[s.row,{justifyContent:'space-between'}]}><Text style={s.sub}>{naira(x.amount_kobo)}</Text><StatusChip status={x.status}/></Pressable>)}
-    </View>
+    </PremiumCard>
     <FeeNote/>
-    <Text style={s.h2}>{t('Recent Transactions')}</Text>
+    <SectionHead title="Recent Transactions"
+      sub={hist.loading?t('Loading transactions...'):tx.length===1?t('1 transaction'):tx.length+' '+t('transactions')}/>
     <Async state={hist}>{tx.length?tx.map((row:any,i:number)=><Pressable key={row.id||i} accessibilityRole="button" onPress={()=>row.id&&router.push({pathname:'/wallet-detail',params:{type:'transaction',id:row.id}} as any)}><TransactionCard item={row}/></Pressable>):<Empty icon="wallet-outline" title="No transactions yet"/>}</Async>
   </Page>;
 }

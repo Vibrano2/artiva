@@ -98,7 +98,7 @@ export default function PaymentHistory() {
             onPress={() => setSelectedId(String(x.id || x.reference || ''))} />)
           : <Empty icon="receipt-outline" title={emptyForTab[tab][0]} sub={emptyForTab[tab][1]} />}
         {tab === 'Pending' && pending.length ? <View style={[s.card, { backgroundColor: C.goldSoft }]}>
-          <Text style={{ fontWeight: '800', color: C.ink }}>{t('Pending means not finished')}</Text>
+          <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{t('Pending means not finished')}</Text>
           <Text style={{ color: C.ink, lineHeight: 20 }}>
             {t('A pending payment is either waiting for provider confirmation or held safely for an open job. Do not pay again for the same job until its status settles.')}
           </Text>
@@ -112,8 +112,8 @@ export default function PaymentHistory() {
         <SectionTitle title="Payment detail" />
         <View style={{ backgroundColor: C.dark, borderRadius: 24, padding: 22, gap: 8,
           borderLeftWidth: 6, borderLeftColor: C.gold }}>
-          <Text style={{ color: C.gold, fontWeight: '700' }}>{t('Amount')}</Text>
-          <Text style={{ color: C.onDark, fontSize: 32, fontWeight: '800' }}>
+          <Text style={{ color: C.gold, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{t('Amount')}</Text>
+          <Text style={{ color: C.onDark, fontSize: 32, fontFamily: 'Outfit-ExtraBold', fontWeight: '800' }}>
             {paymentAmountKobo(selected) != null ? naira(paymentAmountKobo(selected)) : t('Not shown')}
           </Text>
           {paymentStatus(selected) ? <StatusChip status={paymentStatus(selected)} /> : null}
@@ -156,7 +156,7 @@ export default function PaymentHistory() {
       {tab === 'Protection' ? <View style={{ gap: 10 }}>
         <SectionTitle title="Payment protection" />
         <View style={[s.card, { backgroundColor: C.tealSoft, borderColor: C.teal, gap: 8 }]}>
-          <Text style={{ fontWeight: '800', color: C.tealDark }}>{t('Held until the job is done')}</Text>
+          <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.tealDark }}>{t('Held until the job is done')}</Text>
           <Text style={s.sub}>
             {protection.summary || t('Your payment is held safely and released to the artisan only after completion, or after a dispute decision.')}
           </Text>

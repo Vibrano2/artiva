@@ -62,7 +62,7 @@ export default function ArtisanVerification() {
         <Text style={[s.sub, { textAlign: 'center' }]}>{t(copy.body)}</Text>
       </View>
       <View style={s.card}>
-        <Text style={{ fontWeight: '700', color: C.ink }}>{t('ID document')}</Text>
+        <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink }}>{t('ID document')}</Text>
         <Text style={s.sub}>{profile.id_uploaded === true
           ? t('Your ID is on file with Artiva. It stays private and is never shown to clients.')
           : profile.id_uploaded === false

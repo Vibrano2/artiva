@@ -119,11 +119,11 @@ export default function MyServices() {
         {ownServices.length ? ownServices.map((svc: any) => (
           <View key={svc.id} style={s.card}>
             <View style={[s.row, { justifyContent: 'space-between' }]}>
-              <Text style={{ fontWeight: '700', color: C.ink, flex: 1 }}>{svc.title}</Text>
+              <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink, flex: 1 }}>{svc.title}</Text>
               <StatusChip status={svc.status} />
             </View>
             <Text style={s.sub}>{[svc.trade, (svc.cities_served || []).join(', ')].filter(Boolean).join(' · ')}</Text>
-            <Text style={{ fontWeight: '800', color: C.tealDark }}>{naira(svc.base_price_kobo)}</Text>
+            <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.tealDark }}>{naira(svc.base_price_kobo)}</Text>
             {svc.status === 'rejected' && svc.rejection_reason
               ? <Text style={{ color: C.danger }}>{t('Not approved')}: {svc.rejection_reason}</Text> : null}
             {svc.status === 'pending_review'
@@ -149,11 +149,11 @@ export default function MyServices() {
       {invitations.length ? invitations.map((inv: any, i: number) => (
         <View key={inv.id || i} style={s.card}>
           <View style={[s.row, { justifyContent: 'space-between' }]}>
-            <Text style={{ fontWeight: '700', color: C.ink, flex: 1 }}>{inv.service_title || inv.title || inv.job?.title || t('Catalogue booking')}</Text>
+            <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink, flex: 1 }}>{inv.service_title || inv.title || inv.job?.title || t('Catalogue booking')}</Text>
             <StatusChip status={inv.status} />
           </View>
           <Text style={s.sub}>{[inv.trade || inv.job?.trade, inv.city || inv.job?.location?.city].filter(Boolean).join(' · ')}</Text>
-          {(inv.price_kobo || inv.job?.budget) ? <Text style={{ fontWeight: '800', color: C.tealDark }}>{naira(inv.price_kobo ?? Math.round(Number(inv.job.budget) * 100))}</Text> : null}
+          {(inv.price_kobo || inv.job?.budget) ? <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.tealDark }}>{naira(inv.price_kobo ?? Math.round(Number(inv.job.budget) * 100))}</Text> : null}
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <View style={{ flex: 1 }}><Btn title="Accept booking" disabled={!!busy} onPress={() => actInvitation(inv, 'accept')} /></View>
             <View style={{ flex: 1 }}><Btn ghost title="Decline" disabled={!!busy} onPress={() => actInvitation(inv, 'decline')} /></View>
@@ -171,7 +171,7 @@ export default function MyServices() {
         return <View key={id || i} style={{ gap: 6 }}>
           <ServiceCard item={svc} onPress={() => router.push({ pathname: '/service', params: { id: svc.id || svc.slug } })} />
           <View style={[s.row, { justifyContent: 'space-between', paddingHorizontal: 4 }]}>
-            <Text style={{ fontWeight: '600', color: C.ink }}>{on ? t('Receiving invitations') : t('Invitations off for this service')}</Text>
+            <Text style={{ fontFamily: 'PlusJakartaSans-SemiBold', fontWeight: '600', color: C.ink }}>{on ? t('Receiving invitations') : t('Invitations off for this service')}</Text>
             <Switch accessibilityLabel={String(svc.title || svc.name || id)} value={on} disabled={!!busy || !optIn}
               onValueChange={(v) => toggleService(svc, v)}
               trackColor={{ false: C.line, true: C.teal }} thumbColor={on ? C.gold : '#fff'} />
@@ -193,7 +193,7 @@ export default function MyServices() {
                     <Ionicons name="image-outline" size={28} color={C.teal} /></View>}
             </Pressable>
             <Pressable accessibilityRole="button" onPress={() => setDeleteIndex(ph.index ?? i)} style={{ paddingVertical: 6, alignItems: 'center' }}>
-              <Text style={{ color: C.danger, fontWeight: '700', fontSize: 12 }}>{t('Remove')}</Text>
+              <Text style={{ color: C.danger, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', fontSize: 12 }}>{t('Remove')}</Text>
             </Pressable>
           </View>;
         })}
@@ -215,7 +215,7 @@ export default function MyServices() {
     <Modal visible={!!viewer} transparent animationType="fade" onRequestClose={() => setViewer(null)}>
       <Pressable style={{ flex: 1, backgroundColor: C.darker, alignItems: 'center', justifyContent: 'center' }} onPress={() => setViewer(null)}>
         {viewer ? <Image source={{ uri: viewer }} style={{ width: '100%', height: '80%' }} resizeMode="contain" /> : null}
-        <Text style={{ color: C.onDark, fontWeight: '700', marginTop: 12 }}>{t('Tap to close')}</Text>
+        <Text style={{ color: C.onDark, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', marginTop: 12 }}>{t('Tap to close')}</Text>
       </Pressable>
     </Modal>
   </Page>;

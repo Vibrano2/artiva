@@ -26,7 +26,7 @@ export default function TicketDetail() {
     <Async state={st}>
       <View style={[s.card, { gap: 6 }]}>
         <View style={[s.row, { justifyContent: 'space-between' }]}>
-          <Text style={{ fontWeight: '800', color: C.ink, flexShrink: 1 }}>{String(ticket.subject || '')}</Text>
+          <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink, flexShrink: 1 }}>{String(ticket.subject || '')}</Text>
           <StatusChip status={ticket.status} />
         </View>
         <Text style={s.sub}>
@@ -38,7 +38,7 @@ export default function TicketDetail() {
         return <View key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '88%', gap: 3 }}>
           <View style={{ backgroundColor: mine ? C.teal : '#fff', borderRadius: 16, padding: 12,
             borderWidth: mine ? 0 : 1, borderColor: C.line }}>
-            <Text style={{ color: mine ? C.gold : C.tealDeep, fontWeight: '800', fontSize: 12 }}>
+            <Text style={{ color: mine ? C.gold : C.tealDeep, fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', fontSize: 12 }}>
               {mine ? t('You') : t('Artiva support')}
             </Text>
             <Text style={{ color: mine ? '#fff' : C.ink }}>{String(m.body || '')}</Text>

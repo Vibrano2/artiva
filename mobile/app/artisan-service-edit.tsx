@@ -143,7 +143,7 @@ export default function ArtisanServiceEdit() {
           return <View key={m.id || i} style={{ gap: 4 }}>
             {uri ? <Image source={{ uri }} style={{ width: 104, height: 104, borderRadius: 12, backgroundColor: C.tealSoft }} /> : null}
             <Pressable accessibilityRole="button" onPress={() => setMedia((prev) => prev.filter((_, x) => x !== i))}>
-              <Text style={{ color: C.danger, fontWeight: '700' }}>{t('Remove')}</Text>
+              <Text style={{ color: C.danger, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{t('Remove')}</Text>
             </Pressable>
           </View>;
         })}

@@ -1,7 +1,6 @@
 import React,{useState} from 'react';
 import {View,Text,Alert,Pressable,Linking} from 'react-native';
 import {Stack,useRouter} from 'expo-router';
-import {Ionicons} from '@expo/vector-icons';
 import {s,Page,Async,Empty,Btn,Field,Chips,useApi,StatusChip} from '../src/components/ui';
 import {MaterialCard,SupplierCard} from '../src/components/cards';
 import {api,enc} from '../src/lib/api';
@@ -33,7 +32,7 @@ function OrderCard({x,run,busy}:any){
       }));
   };
   return <View style={s.card}>
-    <View style={[s.row,{justifyContent:'space-between'}]}><Text style={{fontWeight:'700',color:C.ink}}>{t('Materials order')}</Text><StatusChip status={x.status}/></View>
+    <View style={[s.row,{justifyContent:'space-between'}]}><Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{t('Materials order')}</Text><StatusChip status={x.status}/></View>
     <Text style={s.sub}>{[(x.lines||[]).map((l:any)=>`${l.name} × ${l.quantity}`).join(', '),money(x.total),x.delivery_address].filter(Boolean).join(' • ')}</Text>
     <Text style={s.sub}>{`Subtotal ${money(x.subtotal)} • Delivery ${money(x.delivery_fee)} • Artisan markup ${money(x.markup)}`}</Text>
     <Text style={s.sub}>{FEES}</Text>

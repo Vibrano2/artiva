@@ -18,10 +18,10 @@ export default function Splash(){
   },1900); return ()=>clearTimeout(t); },[loading,user]);
   return <View style={st.wrap}>
     <Animated.View style={{opacity:fade,transform:[{scale}],alignItems:'center'}}>
-      <Image source={require('../assets/logo-dark.png')} style={{width:240,height:240}} resizeMode="contain"/>
+      <Image source={require('../assets/logo-white.png')} style={{width:264,height:251}} resizeMode="contain"/>
     </Animated.View>
     <Animated.Text style={[st.tag,{opacity:star}]}>{t('verified, fast protected')}</Animated.Text>
-    <Text style={st.load}>{t('Loading your creative workspace...')}</Text>
+    <Text style={st.load}>{t('Loading Artiva...')}</Text>
   </View>;
 }
 const st=StyleSheet.create({wrap:{flex:1,backgroundColor:C.darker,alignItems:'center',justifyContent:'center',gap:14},tag:{color:'#fff',fontSize:18},load:{color:C.onDarkMuted,fontSize:13,marginTop:24}});

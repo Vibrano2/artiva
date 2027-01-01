@@ -11,7 +11,7 @@ import { dashboardCounts, ratingSummary, verificationState } from '../lib/artisa
 
 function Stat({ label, value }: { label: string; value: string }) {
   return <View style={[s.card, { flex: 1, alignItems: 'center' }]}>
-    <Text style={{ fontSize: 22, fontWeight: '800', color: C.ink }}>{value}</Text>
+    <Text style={{ fontSize: 22, fontFamily: 'Outfit-ExtraBold', fontWeight: '800', color: C.ink }}>{value}</Text>
     <Text style={[s.sub, { textAlign: 'center' }]}>{t(label)}</Text>
   </View>;
 }
@@ -71,7 +71,7 @@ export default function ArtisanDashboard() {
   return <Page state={earnings}>
     <View style={{ backgroundColor: C.teal, borderRadius: 18, padding: 20, gap: 4, borderLeftWidth: 6, borderLeftColor: C.gold }}>
       <Text style={{ color: C.onDarkMuted }}>{t('Released earnings')}</Text>
-      <Text style={{ color: '#fff', fontSize: 30, fontWeight: '800' }}>{earnings.loading ? '…' : naira(releasedKobo ?? 0)}</Text>
+      <Text style={{ color: '#fff', fontSize: 30, fontFamily: 'Outfit-ExtraBold', fontWeight: '800' }}>{earnings.loading ? '…' : naira(releasedKobo ?? 0)}</Text>
       <Text style={{ color: C.onDarkMuted }}>{t('Held in escrow')}: {heldKobo != null ? naira(heldKobo) : '—'}</Text>
       <Text style={{ color: C.onDarkMuted }}>{t('This month')}: {naira(e.earned_this_month?.kobo ?? 0)}</Text>
       <Text style={{ color: C.onDarkMuted }}>{t('Real earnings only, from released escrow.')}</Text>
@@ -86,7 +86,7 @@ export default function ArtisanDashboard() {
       <Text style={s.sub}>{t(VERIFY_COPY[verify])}</Text>
       <View style={[s.row, { justifyContent: 'space-between' }]}>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontWeight: '700', color: C.ink }}>{t('Available for jobs')}</Text>
+          <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink }}>{t('Available for jobs')}</Text>
           <Text style={s.sub}>{available ? t('Clients can match you to new jobs.') : t('You will not receive new job matches.')}</Text>
         </View>
         <Switch

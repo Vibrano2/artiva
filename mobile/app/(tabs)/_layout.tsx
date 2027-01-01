@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
 import { Tabs, useFocusEffect, usePathname, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import {BrandIcon} from '../../src/components/brand-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { C } from '../../src/lib/theme';
+import { C, F, SHADOW_LIFT, SHADOW_YELLOW } from '../../src/lib/theme';
 import { t } from '../../src/lib/i18n';
 import { useAuth } from '../../src/lib/auth';
 import { loadInbox } from '../../src/lib/conversations';
@@ -38,9 +39,42 @@ export default function TabsLayout() {
     if (role === 'artisan' && (pathname === '/' || pathname === '/index')) router.replace('/dashboard' as any);
   }, [role, pathname]);
 
-  const icon = (name: any, big = false) => ({ color, size }: any) => (
-    <Ionicons name={name} color={color} size={big ? size + 6 : size} />
-  );
+  // Premium tab bar (Part A): white floating-ish bar with rounded top
+  // corners and a lifted shadow. The active tab sits in a solid teal pill
+  // with a brand-yellow dot; Post is a raised yellow circle. Labels stay
+  // readable: active ink/teal, inactive muted. No gradients.
+  const icon = (name: any, isPost = false) => ({ focused, size }: any) => {
+    if (isPost) {
+      return (
+        <View style={{
+          width: 54, height: 54, borderRadius: 27, marginTop: -22,
+          backgroundColor: C.yellow, borderWidth: 3, borderColor: '#FFFFFF',
+          alignItems: 'center', justifyContent: 'center', ...SHADOW_YELLOW,
+        }}>
+          <BrandIcon name="add" color={C.ink} size={30} />
+        </View>
+      );
+    }
+    if (focused) {
+      return (
+        <View style={{
+          minWidth: 46, height: 32, borderRadius: 999, paddingHorizontal: 10,
+          backgroundColor: C.teal, alignItems: 'center', justifyContent: 'center',
+        }}>
+          <BrandIcon name={name} color="#FFFFFF" size={size - 2} />
+          <View style={{
+            position: 'absolute', top: -2, right: 6, width: 8, height: 8,
+            borderRadius: 4, backgroundColor: C.yellow, borderWidth: 1.5, borderColor: '#FFFFFF',
+          }} />
+        </View>
+      );
+    }
+    return (
+      <View style={{ minWidth: 46, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+        <BrandIcon name={name} color={C.muted} size={size - 2} />
+      </View>
+    );
+  };
   const routes = [...CUSTOMER_TAB_ROUTES, ...ARTISAN_TAB_ROUTES];
   const byName: Record<string, any> = Object.fromEntries(routes.map((r) => [r.name, r]));
   const opts = (name: string, extra: any = {}) => ({
@@ -53,16 +87,21 @@ export default function TabsLayout() {
   return (
     <Tabs screenOptions={{
       headerShown: false,
-      tabBarActiveTintColor: C.gold,
+      tabBarActiveTintColor: C.tealDark,
       tabBarInactiveTintColor: C.muted,
-      tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
-      tabBarBadgeStyle: { backgroundColor: C.gold, color: C.ink, fontWeight: '800', fontSize: 11 },
+      tabBarLabelStyle: { fontFamily: F.bold, fontSize: 10, fontWeight: '700', letterSpacing: -0.2 },
+      tabBarItemStyle: { paddingHorizontal: 0 },
+      tabBarBadgeStyle: { backgroundColor: C.yellow, color: C.ink, fontFamily: F.extra, fontWeight: '800', fontSize: 11 },
       tabBarStyle: {
-        height: 58 + insets.bottom,
-        paddingBottom: Math.max(insets.bottom, 8),
-        paddingTop: 6,
+        height: 66 + insets.bottom,
+        paddingBottom: Math.max(insets.bottom, 10),
+        paddingTop: 8,
         backgroundColor: C.card,
-        borderTopColor: C.line,
+        borderTopWidth: 0,
+        borderTopLeftRadius: 22,
+        borderTopRightRadius: 22,
+        ...SHADOW_LIFT,
+        shadowOffset: { width: 0, height: -4 },
       },
     }}>
       <Tabs.Screen name="dashboard" options={opts('dashboard')} />

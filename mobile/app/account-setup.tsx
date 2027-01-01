@@ -162,7 +162,7 @@ export default function AccountSetup() {
     <View style={{ gap: 6 }}>
       <View style={[s.row, { justifyContent: 'space-between' }]}>
         <Text style={s.sub}>{t('Step')} {step + 1} {t('of')} {STEPS.length}: {t(STEPS[step])}</Text>
-        <Text style={{ fontWeight: '800', color: C.tealDark }}>{completion.pct}%</Text>
+        <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.tealDark }}>{completion.pct}%</Text>
       </View>
       <View style={{ height: 8, borderRadius: 4, backgroundColor: C.tealSoft, overflow: 'hidden' }}>
         <View style={{ height: 8, width: `${completion.pct}%`, backgroundColor: C.teal }} />
@@ -175,18 +175,18 @@ export default function AccountSetup() {
       <View style={[s.card, s.row, { borderColor: C.teal, borderWidth: 2, minHeight: 64 }]}>
         <Ionicons name="flag-outline" size={22} color={C.tealDark} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontWeight: '800', color: C.ink }}>{t('Nigeria')}</Text>
+          <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{t('Nigeria')}</Text>
           <Text style={s.sub}>{t('Live market. Starting from Life Camp, Abuja, serving Nigeria.')}</Text>
         </View>
         <Ionicons name="checkmark-circle" size={22} color={C.teal} />
       </View>
       <View style={[s.card, { opacity: 0.65 }]}>
-        <Text style={{ fontWeight: '700', color: C.ink }}>{t('Other countries')}</Text>
+        <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink }}>{t('Other countries')}</Text>
         <Text style={s.sub}>{t('Not available yet. Artiva will say so here when a new market opens. No other country can be selected today.')}</Text>
       </View>
       {A.user
         ? <View style={[s.card, { backgroundColor: C.tealSoft, borderColor: C.teal }]}>
-            <Text style={{ fontWeight: '800', color: C.tealDark }}>{t('Account created')}</Text>
+            <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.tealDark }}>{t('Account created')}</Text>
             <Text style={s.sub}>{t('You are signed in. Finish the steps below so artisans can serve you well.')}</Text>
           </View>
         : <View style={{ gap: 10 }}>
@@ -200,7 +200,7 @@ export default function AccountSetup() {
       <SectionTitle title="Biometric unlock preference"
         sub="Tell this device whether you want fingerprint or face unlock offered when it becomes available." />
       <View style={s.card}>
-        <Text style={{ fontWeight: '800', color: C.ink }}>{t('What this does and does not do')}</Text>
+        <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{t('What this does and does not do')}</Text>
         <Text style={s.sub}>{t('This saves a preference flag on this device only, in secure storage.')}</Text>
         <Text style={s.sub}>{t('It is not sign-in. Phone code sign-in stays the way into your account, and no fingerprint or face data is collected by Artiva.')}</Text>
         <Text style={s.sub}>{t('Until biometric unlock is live in the app, this preference changes nothing about how you sign in.')}</Text>
@@ -252,7 +252,7 @@ export default function AccountSetup() {
               ? preferredTrades.filter((x) => x !== trade)
               : [...preferredTrades, trade])}
             style={[s.chip, on && s.chipOn]}>
-            <Text style={{ color: on ? '#fff' : C.tealDark, fontWeight: '600' }}>{t(trade)}</Text>
+            <Text style={{ color: on ? '#fff' : C.tealDark, fontFamily: 'PlusJakartaSans-SemiBold', fontWeight: '600' }}>{t(trade)}</Text>
           </Pressable>;
         })}
       </View>

@@ -48,7 +48,7 @@ export default function Subscriptions() {
 
   return <Page state={subs}>
     <Stack.Screen options={{ title: t('Subscriptions') }} />
-    <Hero eyebrow="Subscriptions" title="Plans and billing"
+    <Hero eyebrow="Subscriptions" title="Artiva Pro"
       sub="Compare plans, start checkout, and manage renewal. Payment is confirmed by the server, never by this screen." />
     <Chips options={['Plans', 'Manage']} value={tab} onChange={setTab} />
 
@@ -65,7 +65,7 @@ export default function Subscriptions() {
               {isPro && entitled ? <StatusChip status="active" label={t('Active')} /> : null}
             </View>
             {p.price_kobo != null
-              ? <Text style={{ fontSize: 26, fontWeight: '800', color: C.ink }}>
+              ? <Text style={{ fontSize: 26, fontFamily: 'Outfit-ExtraBold', fontWeight: '800', color: C.ink }}>
                   {naira(p.price_kobo)}
                   {p.period_days ? <Text style={s.sub}> / {p.period_days} {t('days')}</Text> : null}</Text>
               : <Text style={s.sub}>{t('Price not set yet. No price is shown until Artiva sets one and payments are configured.')}</Text>}
@@ -92,7 +92,7 @@ export default function Subscriptions() {
           sub="Cancelling stops renewal at the period end. Benefits continue until then.">
           {current ? <View style={[s.card, { gap: 8 }]}>
             <View style={[s.row, { justifyContent: 'space-between' }]}>
-              <Text style={{ fontWeight: '800', color: C.ink }}>{t('Artiva Pro')}</Text>
+              <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{t('Artiva Pro')}</Text>
               <StatusChip status={entitled ? 'active' : 'inactive'}
                 label={entitled ? t('Active') : t('Not active')} />
             </View>

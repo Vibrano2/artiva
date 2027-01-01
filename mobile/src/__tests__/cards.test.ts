@@ -5,11 +5,11 @@ import {statusLabel,statusTone,ratingOf,distanceText,areaText,priceKoboOf,durati
 
 test('palette follows mockup, brand yellow kept',()=>{
   assert.equal(C.gold,'#F5B700');
-  assert.equal(C.darker,'#01222D');
-  assert.equal(C.dark,'#091F25');
-  assert.equal(C.teal,'#03737F');
-  assert.equal(C.bg,'#F2F7F8');
-  assert.equal(C.ink,'#0B1F2A');
+  assert.equal(C.darker,'#06151F');
+  assert.equal(C.dark,'#06151F');
+  assert.equal(C.teal,'#147A84');
+  assert.equal(C.bg,'#F4F8F8');
+  assert.equal(C.ink,'#0E3B40');
   assert.equal(C.card,'#FFFFFF');
 });
 test('status label and tone',()=>{

@@ -18,10 +18,10 @@ export function LineItemsList({ items }: any) {
   const list = asList(items);
   if (!list.length) return null;
   return <View style={{ gap: 4 }}>
-    <Text style={{ fontWeight: '800', color: C.ink }}>{t('Price breakdown')}</Text>
+    <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{t('Price breakdown')}</Text>
     {list.map((i: any, idx: number) => <View key={idx} style={[s.row, { justifyContent: 'space-between' }]}>
       <Text style={[s.sub, { flex: 1 }]}>{String(i.label)}{Number(i.quantity) !== 1 ? ` × ${i.quantity}` : ''}</Text>
-      <Text style={{ fontWeight: '700', color: C.ink }}>{naira(i.line_total_kobo ?? Math.round(Number(i.line_total || 0) * 100))}</Text>
+      <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink }}>{naira(i.line_total_kobo ?? Math.round(Number(i.line_total || 0) * 100))}</Text>
     </View>)}
   </View>;
 }
@@ -66,7 +66,7 @@ export function RefundReceiptSection({ job, jobId, isOwner }: any) {
     <Btn ghost title="View receipt" onPress={() => router.push({ pathname: '/receipt', params: { jobId } })} />
     {list.map((r: any) => <View key={r.id} style={{ gap: 4 }}>
       <View style={[s.row, { justifyContent: 'space-between' }]}>
-        <Text style={{ fontWeight: '700', color: C.ink }}>{t('Refund request')}</Text>
+        <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink }}>{t('Refund request')}</Text>
         <StatusChip status={r.status} />
       </View>
       {r.review_reason ? <Text style={s.sub}>{String(r.review_reason)}</Text> : null}
@@ -138,7 +138,7 @@ export function ProgressEvidenceSection({ job, jobId, uid }: any) {
           {uri ? <Image source={{ uri }} style={{ width: 104, height: 104, borderRadius: 12, backgroundColor: C.tealSoft }} /> : null}
           <Text style={s.sub}>{t(String(e.stage || '').replace(/_/g, ' '))}{e.caption ? `: ${e.caption}` : ''}</Text>
           {e.uploaded_by === uid ? <Pressable accessibilityRole="button" onPress={() => removeEvidence(e)}>
-            <Text style={{ color: C.danger, fontWeight: '700' }}>{t('Delete')}</Text>
+            <Text style={{ color: C.danger, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{t('Delete')}</Text>
           </Pressable> : null}
         </View>;
       })}
@@ -188,13 +188,13 @@ export function QualificationsSection() {
     <Text style={s.sub}>{t('Certificates stay private. Artiva reviews each one; only the title and issuer show on your profile after approval.')}</Text>
     {list.map((q: any) => <View key={q.id} style={{ gap: 4 }}>
       <View style={[s.row, { justifyContent: 'space-between' }]}>
-        <Text style={{ fontWeight: '700', color: C.ink, flex: 1 }}>{String(q.title)}</Text>
+        <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink, flex: 1 }}>{String(q.title)}</Text>
         <StatusChip status={q.status} />
       </View>
       <Text style={s.sub}>{[q.issuer, q.year].filter(Boolean).join(' · ')}</Text>
       {q.rejection_reason ? <Text style={{ color: C.danger }}>{String(q.rejection_reason)}</Text> : null}
       <Pressable accessibilityRole="button" onPress={() => remove(q.id)}>
-        <Text style={{ color: C.danger, fontWeight: '700' }}>{t('Remove')}</Text>
+        <Text style={{ color: C.danger, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{t('Remove')}</Text>
       </Pressable>
     </View>)}
     <Field label="Qualification title" value={title} onChangeText={setTitle} placeholder="e.g. Plumbing Certificate" />
@@ -262,7 +262,7 @@ export function PortfolioProjectsSection({ pubProfile, onChanged }: any) {
     <Text style={s.h2}>{t('Portfolio projects')}</Text>
     <Text style={s.sub}>{t('Group your work photos into projects with a title and description so clients see finished jobs, not loose photos.')}</Text>
     {projects.map((pr: any) => <View key={pr.id} style={{ gap: 4 }}>
-      <Text style={{ fontWeight: '800', color: C.ink }}>{String(pr.title)}</Text>
+      <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{String(pr.title)}</Text>
       {pr.description ? <Text style={s.sub}>{String(pr.description)}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {asList(pr.photos).map((ph: any, i: number) => {
@@ -272,10 +272,10 @@ export function PortfolioProjectsSection({ pubProfile, onChanged }: any) {
       </View>
       <View style={[s.row, { gap: 16 }]}>
         <Pressable accessibilityRole="button" onPress={() => startEdit(pr)}>
-          <Text style={{ color: C.teal, fontWeight: '800' }}>{t('Edit project')}</Text>
+          <Text style={{ color: C.teal, fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800' }}>{t('Edit project')}</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => remove(pr.id)}>
-          <Text style={{ color: C.danger, fontWeight: '700' }}>{t('Remove project')}</Text>
+          <Text style={{ color: C.danger, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{t('Remove project')}</Text>
         </Pressable>
       </View>
     </View>)}
@@ -283,7 +283,7 @@ export function PortfolioProjectsSection({ pubProfile, onChanged }: any) {
     <Field label="Project description" value={description} onChangeText={setDescription} multiline
       placeholder="What you did, materials used, how long it took" />
     {portfolio.length ? <>
-      <Text style={{ fontWeight: '700', color: C.ink }}>{t('Tap photos to include in this project')}</Text>
+      <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink }}>{t('Tap photos to include in this project')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {portfolio.map((ph: any, i: number) => {
           const uri = resolvePhotoUrl(ph.url);

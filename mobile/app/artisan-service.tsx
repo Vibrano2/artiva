@@ -93,12 +93,12 @@ export default function ArtisanService() {
       </View> : null}
       <View style={[s.card, { gap: 6 }]}>
         <Text style={s.h2}>{t('Price breakdown')}</Text>
-        <View style={[s.row, { justifyContent: 'space-between' }]}><Text style={s.sub}>{t('Service price')}</Text><Text style={{ fontWeight: '700' }}>{naira(priceKobo)}</Text></View>
-        <View style={[s.row, { justifyContent: 'space-between' }]}><Text style={s.sub}>{t('Platform fee')}</Text><Text style={{ fontWeight: '700' }}>₦500</Text></View>
-        <View style={[s.row, { justifyContent: 'space-between' }]}><Text style={s.sub}>{t('Guarantee levy (1%)')}</Text><Text style={{ fontWeight: '700' }}>{naira(levyKobo)}</Text></View>
+        <View style={[s.row, { justifyContent: 'space-between' }]}><Text style={s.sub}>{t('Service price')}</Text><Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{naira(priceKobo)}</Text></View>
+        <View style={[s.row, { justifyContent: 'space-between' }]}><Text style={s.sub}>{t('Platform fee')}</Text><Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>₦500</Text></View>
+        <View style={[s.row, { justifyContent: 'space-between' }]}><Text style={s.sub}>{t('Guarantee levy (1%)')}</Text><Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{naira(levyKobo)}</Text></View>
         <View style={[s.row, { justifyContent: 'space-between' }]}>
-          <Text style={{ fontWeight: '800', color: C.ink }}>{t('Total to pay into escrow')}</Text>
-          <Text style={{ fontWeight: '800', color: C.tealDark, fontSize: 18 }}>{totalKobo ? naira(totalKobo) : '—'}</Text>
+          <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{t('Total to pay into escrow')}</Text>
+          <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.tealDark, fontSize: 18 }}>{totalKobo ? naira(totalKobo) : '—'}</Text>
         </View>
       </View>
       <FeeNote />

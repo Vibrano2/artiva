@@ -13,9 +13,13 @@ const cfg = {
   appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
 };
 export const firebaseConfigured = !!(cfg.apiKey && cfg.projectId && cfg.appId);
-export const app = firebaseConfigured ? (getApps().length ? getApp() : initializeApp(cfg as any)) : null;
+let _app:any=null;
+try { _app = firebaseConfigured ? (getApps().length ? getApp() : initializeApp(cfg as any)) : null; } catch { _app = null; }
+export const app = _app;
 let _auth:any = null;
 if (app) { try { _auth = initializeAuth(app,{persistence:getReactNativePersistence(AsyncStorage)}); } catch { _auth = getAuth(app); } }
 export const auth = _auth;
 import { getFirestore } from 'firebase/firestore';
-export const db = app ? getFirestore(app) : null;
+let _db:any=null;
+try { _db = app ? getFirestore(app) : null; } catch { _db = null; }
+export const db = _db;

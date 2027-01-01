@@ -19,7 +19,7 @@ export function NotYet({ title, sub }: any) {
   return <View style={[s.card, { backgroundColor: C.goldSoft, borderColor: C.gold, gap: 4 }]}>
     <View style={[s.row, { gap: 8 }]}>
       <Ionicons name="time-outline" size={20} color={C.amber} />
-      <Text style={{ fontWeight: '800', color: C.ink, flex: 1 }}>{t(title || 'Not available yet')}</Text>
+      <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink, flex: 1 }}>{t(title || 'Not available yet')}</Text>
     </View>
     <Text style={{ color: C.ink, lineHeight: 20 }}>
       {t(sub || 'This part is not live on the server yet. Nothing has been charged or changed. Check back soon.')}
@@ -44,8 +44,8 @@ export function Gate({ state, notYetTitle, notYetSub, children }: any) {
 export function Hero({ eyebrow, title, sub, children }: any) {
   return <View style={{ backgroundColor: C.dark, borderRadius: 24, padding: 22, gap: 8,
     borderLeftWidth: 6, borderLeftColor: C.gold }}>
-    {eyebrow ? <Text style={{ color: C.gold, fontWeight: '700' }}>{t(eyebrow)}</Text> : null}
-    <Text style={{ color: C.onDark, fontSize: 28, fontWeight: '800' }}>{typeof title === 'string' ? t(title) : title}</Text>
+    {eyebrow ? <Text style={{ color: C.gold, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{t(eyebrow)}</Text> : null}
+    <Text style={{ color: C.onDark, fontSize: 28, fontFamily: 'Outfit-ExtraBold', fontWeight: '800' }}>{typeof title === 'string' ? t(title) : title}</Text>
     {sub ? <Text style={{ color: C.onDarkMuted, lineHeight: 20 }}>{t(sub)}</Text> : null}
     {children}
   </View>;
@@ -65,7 +65,7 @@ export function KV({ rows }: { rows: [string, any][] }) {
   return <View style={[s.card, { gap: 10 }]}>
     {shown.map(([label, v]) => <View key={label} style={[s.row, { justifyContent: 'space-between', gap: 12 }]}>
       <Text style={s.sub}>{t(label)}</Text>
-      <Text selectable style={{ fontWeight: '700', color: C.ink, flex: 1, textAlign: 'right' }}>{String(v)}</Text>
+      <Text selectable style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink, flex: 1, textAlign: 'right' }}>{String(v)}</Text>
     </View>)}
   </View>;
 }
@@ -121,8 +121,8 @@ export function RecordCard({ item, onPress, titleKeys, subKeys, right }: any) {
   return <Pressable accessibilityRole={onPress ? 'button' : undefined}
     accessibilityLabel={String(title)} onPress={onPress} style={[s.card, { gap: 4 }]}>
     <View style={[s.row, { justifyContent: 'space-between', gap: 10 }]}>
-      <Text style={{ fontWeight: '800', color: C.ink, flex: 1 }}>{String(title)}</Text>
-      {right || (money ? <Text style={{ fontWeight: '800', color: C.tealDark }}>{money}</Text> : null)}
+      <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink, flex: 1 }}>{String(title)}</Text>
+      {right || (money ? <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.tealDark }}>{money}</Text> : null)}
     </View>
     {sub ? <Text style={s.sub}>{String(sub)}</Text> : null}
     <View style={[s.row, { gap: 8, flexWrap: 'wrap' }]}>
@@ -136,7 +136,7 @@ export function RecordCard({ item, onPress, titleKeys, subKeys, right }: any) {
 export function ToggleRow({ label, sub, value, onChange }: any) {
   return <View style={[s.row, { justifyContent: 'space-between', gap: 12 }]}>
     <View style={{ flex: 1 }}>
-      <Text style={{ fontWeight: '700', color: C.ink }}>{t(label)}</Text>
+      <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink }}>{t(label)}</Text>
       {sub ? <Text style={s.sub}>{t(sub)}</Text> : null}
     </View>
     <Switch accessibilityLabel={t(label)} value={!!value} onValueChange={onChange}
@@ -158,10 +158,10 @@ export function SelectList({ options, value, onChange, emptyText }: any) {
         <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={20}
           color={on ? C.tealDark : C.muted} />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontWeight: '700', color: C.ink }}>{t(String(o.label))}</Text>
+          <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink }}>{t(String(o.label))}</Text>
           {o.sub ? <Text style={s.sub}>{t(String(o.sub))}</Text> : null}
         </View>
-        {o.right ? <Text style={{ fontWeight: '800', color: C.tealDark }}>{o.right}</Text> : null}
+        {o.right ? <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.tealDark }}>{o.right}</Text> : null}
       </Pressable>;
     })}
   </View>;

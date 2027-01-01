@@ -28,7 +28,7 @@ function Section({title,st,children}:any){
 function ApprovalCard({x,id,run,busy}:any){
   const [reason,setReason]=useState('');
   return <View style={s.card}>
-    <Text style={{fontWeight:'700',color:C.ink}}>{`${x.mode||'booking'} • ${naira(x.amount_kobo)}`}</Text>
+    <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{`${x.mode||'booking'} • ${naira(x.amount_kobo)}`}</Text>
     <Text style={s.sub}>{[x.status,(x.reasons||[]).join(', '),x.decision_reason,x.expires_at?`expires ${String(x.expires_at).slice(0,10)}`:''].filter(Boolean).join(' • ')}</Text>
     <Text style={s.sub}>{FEES}</Text>
     {x.status==='pending'?<>
@@ -57,7 +57,7 @@ function MemberCard({m,id,myRole,myUid,run,busy,onLeft}:any){
       ()=>run('member'+m.uid,()=>api(`/api/organizations/${enc(id)}/members/${enc(m.uid)}`,{method:'PATCH',body})));
   };
   return <View style={s.card}>
-    <Text style={{fontWeight:'700',color:C.ink}}>{m.name||m.email||m.uid}{isSelf?' (you)':''}</Text>
+    <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{m.name||m.email||m.uid}{isSelf?' (you)':''}</Text>
     <Text style={s.sub}>{[m.role,m.email,m.phone,
       m.per_job_limit_kobo!=null?`per-job limit ${naira(m.per_job_limit_kobo)}`:t('no per-job limit'),
       m.monthly_limit_kobo!=null?`monthly limit ${naira(m.monthly_limit_kobo)}`:t('no monthly limit')].filter(Boolean).join(' • ')}</Text>
@@ -101,7 +101,7 @@ function PropertyCard({pr,id,run,busy}:any){
     }}),()=>setEditing(false));
   };
   return <View style={s.card}>
-    <Text style={{fontWeight:'700',color:C.ink}}>{pr.name}</Text>
+    <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{pr.name}</Text>
     <Text style={s.sub}>{[pr.address,pr.area,pr.city,pr.units_count!=null?`${pr.units_count} units`:'',pr.status].filter(Boolean).join(' • ')}</Text>
     {pr.notes?<Text style={s.sub}>{pr.notes}</Text>:null}
     {pr.access_instructions?<Text style={s.sub}>{`Access: ${pr.access_instructions}`}</Text>:null}
@@ -199,7 +199,7 @@ export default function Organization(){
         <Text style={s.sub}>{FEES}</Text>
       </View>
       {['owner','admin'].includes(myRole)?<View style={s.card}>
-        <Text style={{fontWeight:'700',color:C.ink}}>{t('Organisation settings (owner/admin)')}</Text>
+        <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{t('Organisation settings (owner/admin)')}</Text>
         <Field label="Name" value={setName} onChangeText={setSetName} placeholder="Organisation name"/>
         <Chips options={['estate','agency','company']} value={setType} onChange={setSetType}/>
         <Field label="Contact email" value={setEmail} onChangeText={setSetEmail} placeholder="ops@example.com" autoCapitalize="none" keyboardType="email-address"/>
@@ -213,12 +213,12 @@ export default function Organization(){
       {members.length?members.map((m:any)=><MemberCard key={m.uid} m={m} id={id} myRole={myRole} myUid={user?.uid} run={run} busy={busy} onLeft={()=>router.back()}/>)
         :<Empty title="No team members" sub="Invite your team below."/>}
       {invites.map((inv:any)=><View key={inv.id} style={s.card}>
-        <Text style={{fontWeight:'700',color:C.ink}}>{inv.email||inv.phone||'Invite'}</Text>
+        <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{inv.email||inv.phone||'Invite'}</Text>
         <Text style={s.sub}>{`Pending invite • ${inv.role}${inv.expires_at?` • expires ${String(inv.expires_at).slice(0,10)}`:''}`}</Text>
         <Btns><Btn ghost title="Revoke invite" disabled={!!busy} onPress={()=>confirm(t('Revoke invite?'),t('The invite link stops working.'),()=>run('revoke'+inv.id,()=>api(`/api/organizations/${enc(id)}/invites/${enc(inv.id)}`,{method:'DELETE'})))}/></Btns>
       </View>)}
       <View style={s.card}>
-        <Text style={{fontWeight:'700',color:C.ink}}>{t('Invite member')}</Text>
+        <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{t('Invite member')}</Text>
         <Field label="Email" value={invEmail} onChangeText={setInvEmail} placeholder="teammate@example.com" autoCapitalize="none" keyboardType="email-address"/>
         <Field label="Phone (if no email)" value={invPhone} onChangeText={setInvPhone} placeholder="0803…" keyboardType="phone-pad"/>
         <Chips options={['member','admin','viewer']} value={invRole} onChange={setInvRole}/>
@@ -232,7 +232,7 @@ export default function Organization(){
       {properties.length?properties.map((pr:any)=><PropertyCard key={pr.id} pr={pr} id={id} run={run} busy={busy}/>)
         :<Empty title="No properties yet" sub="Add your first property below."/>}
       <View style={s.card}>
-        <Text style={{fontWeight:'700',color:C.ink}}>{t('Add property')}</Text>
+        <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{t('Add property')}</Text>
         <Field label="Name" value={propName} onChangeText={setPropName} placeholder="e.g. Block A"/>
         <Field label="Address (private to your organisation)" value={propAddress} onChangeText={setPropAddress} placeholder="Street address"/>
         <Field label="City" value={propCity} onChangeText={setPropCity} placeholder="Lagos"/>
@@ -251,7 +251,7 @@ export default function Organization(){
 
     <Section title="Preferred artisan pool" st={pool}>
       {poolList.length?poolList.map((a:any)=><View key={a.id||a.uid} style={s.card}>
-        <Text style={{fontWeight:'700',color:C.ink}}>{a.name||'Artisan'}</Text>
+        <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{a.name||'Artisan'}</Text>
         <Text style={s.sub}>{[a.trade,a.is_verified?'verified':''].filter(Boolean).join(' • ')}</Text>
         <Btns><Btn ghost title="Remove from pool" disabled={!!busy} onPress={()=>confirm(t('Remove from pool?'),t('They stop being invited/ranked first for organisation jobs.'),()=>run('poolrm'+(a.id||a.uid),()=>api(`/api/organizations/${enc(id)}/pool/${enc(a.id||a.uid)}`,{method:'DELETE'})))}/></Btns>
       </View>):<Empty title="Pool is empty" sub="Add verified artisans by their artisan ID; they are ranked first for organisation jobs when eligible."/>}
@@ -263,7 +263,7 @@ export default function Organization(){
 
     <Section title="Organisation jobs" st={jobs}>
       {jobList.length?jobList.map((j:any)=><View key={j.id} style={s.card}>
-        <Text style={{fontWeight:'700',color:C.ink}}>{j.title||j.trade||'Job'}</Text>
+        <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{j.title||j.trade||'Job'}</Text>
         <Text style={s.sub}>{[j.trade,j.status,j.escrow_status,j.budget!=null?`job value ₦${Number(j.budget).toLocaleString('en-NG')} + ₦500 fee`:'',j.scheduled_local||''].filter(Boolean).join(' • ')}</Text>
       </View>):<Empty title="No organisation jobs yet" sub="Jobs booked for this organisation's properties appear here."/>}
     </Section>
@@ -276,14 +276,14 @@ export default function Organization(){
         <Text style={s.sub}>{FEES}</Text>
       </View>
       {(analytics.data?.data?.analytics?.by_trade||[]).map((b:any)=><View key={b.key} style={s.card}>
-        <Text style={{fontWeight:'700',color:C.ink}}>{b.label}</Text>
+        <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{b.label}</Text>
         <Text style={s.sub}>{`${b.jobs} jobs • Job value ${naira(b.job_value_kobo)} • Paid ${naira(b.paid_kobo)}`}</Text>
       </View>)}
     </Section>
 
     <Section title="Audit log (owner/admin)" st={audit}>
       {auditList.length?auditList.map((a:any)=><View key={a.id} style={s.card}>
-        <Text style={{fontWeight:'700',color:C.ink}}>{String(a.action||'').replace(/_/g,' ')}</Text>
+        <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{String(a.action||'').replace(/_/g,' ')}</Text>
         <Text style={s.sub}>{[a.created_at?String(a.created_at).slice(0,16).replace('T',' '):'',a.actor_uid?`by ${a.actor_uid}`:'',a.target_uid?`target ${a.target_uid}`:''].filter(Boolean).join(' • ')}</Text>
       </View>):<Empty title="No audit entries" sub="Team, property, pool and approval changes are recorded here."/>}
     </Section>
@@ -304,13 +304,13 @@ export default function Organization(){
         }}/>
       </View>
       {(stmnt.by_property||[]).map((bp:any,i:number)=><View key={i} style={s.card}>
-        <Text style={{fontWeight:'700',color:C.ink}}>{bp.property_name||'Property'}</Text>
+        <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{bp.property_name||'Property'}</Text>
         <Text style={s.sub}>{`${bp.jobs} jobs • Paid ${naira(bp.paid_kobo)} • Held ${naira(bp.held_kobo)} • Released ${naira(bp.released_kobo)}`}</Text>
       </View>)}
       {(stmnt.lines||[]).map((l:any)=><Pressable key={l.job_id} accessibilityRole="button"
         accessibilityLabel={String(l.title||l.trade||'Job')}
         onPress={()=>l.job_id&&router.push({pathname:'/job',params:{id:l.job_id}})} style={[s.card,{minHeight:56}]}>
-        <Text style={{fontWeight:'700',color:C.ink}}>{l.title||l.trade||'Job'}</Text>
+        <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{l.title||l.trade||'Job'}</Text>
         <Text style={s.sub}>{[l.property_name,l.trade,l.status,l.escrow_status,l.date?String(l.date).slice(0,10):'',`Paid ${naira(l.paid_kobo)}`,`Held ${naira(l.held_kobo)}`,`Released ${naira(l.released_kobo)}`].filter(Boolean).join(' • ')}</Text>
       </Pressable>)}
       {!(stmnt.lines||[]).length?<Empty title="No jobs this month" sub="Jobs booked in the selected month appear here."/>:null}

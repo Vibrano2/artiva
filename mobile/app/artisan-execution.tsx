@@ -3,7 +3,7 @@ import { View, Text } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { C, asList, naira, pick } from '../src/lib/theme';
-import { s, Page, Btn, Field, Chips, Empty, useApi, StatusChip, ConfirmSheet, DemoBadge } from '../src/components/ui';
+import { s, Page, Btn, Field, Chips, Empty, useApi, StatusChip, ConfirmSheet } from '../src/components/ui';
 import { Hero, Section, Gate, KV, listOf, objOf, RecordCard, ToggleRow, useAction, confirm, fmtDate } from '../src/components/all-pages-artisan';
 import { api, enc } from '../src/lib/api';
 import { t } from '../src/lib/i18n';
@@ -77,10 +77,9 @@ export default function ArtisanExecution() {
     <View style={[s.card, { gap: 4 }]}>
       <View style={[s.row, { justifyContent: 'space-between' }]}>
         <Text style={[s.h2, { flex: 1 }]}>{String(pick(j, ['title', 'trade'], t('Job')))}</Text>
-        <DemoBadge item={j} />
       </View>
       {j.description ? <Text style={s.sub}>{String(j.description)}</Text> : null}
-      {j.budget ? <Text style={{ fontWeight: '700', color: C.ink }}>
+      {j.budget ? <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink }}>
         {t('Target budget')}: {naira(Math.round(Number(j.budget) * 100))}</Text> : null}
       {j.scheduled_for ? <Text style={s.sub}>{t('Scheduled')}: {fmtDate(j.scheduled_for)}</Text> : null}
       {j.status ? <StatusChip status={j.status} /> : null}
@@ -97,7 +96,7 @@ export default function ArtisanExecution() {
 
   return <Page state={inbox}>
     <Stack.Screen options={{ title: t('Job execution') }} />
-    <Hero eyebrow="Artisan" title="Do the job, step by step"
+    <Hero eyebrow="Artisan" title="Job steps"
       sub="Confirm requests, send sealed quotations, prepare, start, and submit finished work for the client to confirm." />
     <Chips options={TABS} value={tab} onChange={setTab} />
 
@@ -110,15 +109,14 @@ export default function ArtisanExecution() {
           return <View key={inv.id || inv.job_id} style={[s.card, { gap: 8 }]}>
             <View style={[s.row, { justifyContent: 'space-between' }]}>
               <Text style={[s.h2, { flex: 1 }]}>{String(pick(jb, ['title', 'trade'], t('Job')))}</Text>
-              <DemoBadge item={jb} />
             </View>
             {jb.description ? <Text style={s.sub}>{String(jb.description)}</Text> : null}
-            {jb.budget ? <Text style={{ fontWeight: '700', color: C.ink }}>
+            {jb.budget ? <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink }}>
               {t('Target budget')}: {naira(Math.round(Number(jb.budget) * 100))}</Text> : null}
             <StatusChip status={inv.quote_status || inv.status} />
-            {mine ? <Text style={{ fontWeight: '700', color: C.tealDark }}>
+            {mine ? <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.tealDark }}>
               {t('Your quote')}: {naira(mine.price_kobo ?? Number(mine.price || 0) * 100)}</Text> : null}
-            {acceptedLocal[inv.id] ? <Text style={{ color: C.green, fontWeight: '700' }}>
+            {acceptedLocal[inv.id] ? <Text style={{ color: C.green, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>
               {t('Accepted. Send your sealed quote in the Quote tab.')}</Text> : null}
             <View style={[s.row, { gap: 10 }]}>
               <View style={{ flex: 1 }}><Btn title={mine ? 'Edit quote' : 'Accept and quote'}
@@ -170,8 +168,8 @@ export default function ArtisanExecution() {
       </> : null}
       {quoteStep === 'preview' ? <>
         <View style={[s.card, { borderTopWidth: 6, borderTopColor: C.gold, gap: 6 }]}>
-          <Text style={{ color: C.amber, fontWeight: '800' }}>{t('Quotation preview')}</Text>
-          <Text style={{ fontSize: 30, fontWeight: '800', color: C.ink }}>
+          <Text style={{ color: C.amber, fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800' }}>{t('Quotation preview')}</Text>
+          <Text style={{ fontSize: 30, fontFamily: 'Outfit-ExtraBold', fontWeight: '800', color: C.ink }}>
             {naira(Math.round(Number(quote.price || 0) * 100))}</Text>
           <Text style={s.sub}>{quote.message}</Text>
           {quote.terms ? <Text style={s.sub}>{t('Terms')}: {quote.terms}</Text> : null}
@@ -202,7 +200,7 @@ export default function ArtisanExecution() {
       sub="Only your own quotes. Accepted quotes become bookings.">
       <Gate state={inbox}>
         {accepted.length ? <>
-          <Text style={{ fontWeight: '800', color: C.green }}>{t('Accepted')}</Text>
+          <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.green }}>{t('Accepted')}</Text>
           {accepted.map((inv: any) => <RecordCard key={inv.id} item={inv.job || inv}
             titleKeys={['title', 'trade']}
             right={<StatusChip status="accepted" label={t('Accepted')} />}
@@ -212,7 +210,7 @@ export default function ArtisanExecution() {
           const q = inv.my_quote;
           return <View key={inv.id} style={{ gap: 8 }}>
             <RecordCard item={inv.job || inv} titleKeys={['title', 'trade']}
-              right={<Text style={{ fontWeight: '800', color: C.tealDark }}>
+              right={<Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.tealDark }}>
                 {naira(q.price_kobo ?? Number(q.price || 0) * 100)}</Text>}
               onPress={() => setOpenQuote(openQuote?.id === inv.id ? null : inv)} />
             {openQuote?.id === inv.id ? <View style={[s.card, { gap: 8 }]}>
@@ -297,7 +295,7 @@ export default function ArtisanExecution() {
             <Text style={{ fontWeight: done ? '800' : '600', color: C.ink }}>{t(label)}</Text>
           </View>)}
         </View>
-        <Btn title="Start journey to client" disabled={busy === 'start'}
+        <Btn title="Start trip to client" disabled={busy === 'start'}
           onPress={() => confirm('Start this job?', 'The client will be told you are on the way.',
             () => run('start', () => api(`/api/jobs/${enc(jobId)}/tracking/start`,
               { method: 'POST', body: {} }),
@@ -321,7 +319,7 @@ export default function ArtisanExecution() {
               () => { setSubmitted(true); job.reload(); }))} />
         {submitted || status === 'awaiting_confirmation'
           ? <View style={[s.card, { backgroundColor: C.goldSoft, borderColor: C.gold }]}>
-              <Text style={{ fontWeight: '800', color: C.ink }}>{t('Awaiting client confirmation')}</Text>
+              <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{t('Awaiting client confirmation')}</Text>
               <Text style={{ color: C.ink }}>{t('The client confirms completion in their app. If they report a problem, respond in chat and keep evidence photos in the job screen.')}</Text>
             </View> : null}
 

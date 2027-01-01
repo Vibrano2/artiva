@@ -2,7 +2,7 @@ import React,{useState} from 'react';
 import {View,Text,Alert,Image} from 'react-native';
 import {useRouter,useLocalSearchParams,Stack} from 'expo-router';
 import {C,asList,pick,naira} from '../src/lib/theme';
-import {s,Page,Async,Btn,Field,useApi,StatusChip,ConfirmSheet,Toast,useToast,MetaRow,DemoBadge} from '../src/components/ui';
+import {s,Page,Async,Btn,Field,useApi,StatusChip,ConfirmSheet,Toast,useToast,MetaRow,MenuRow} from '../src/components/ui';
 import {api,enc,resolvePhotoUrl} from '../src/lib/api';
 import {t} from '../src/lib/i18n';
 import {TrackingPanel} from '../src/components/tracking';
@@ -30,13 +30,12 @@ export default function Job(){
       <View style={s.card}>
         <View style={[s.row,{justifyContent:'space-between'}]}>
           <Text style={[s.h2,{flex:1}]}>{String(pick(j,['title','trade'],t('Job')))}</Text>
-          <DemoBadge item={j}/>
         </View>
         <Text style={s.sub}>{String(pick(j,['description','status'],''))}</Text>
         <MetaRow icon="construct-outline" text={String(j.trade||'')}/>
         <MetaRow icon="location-outline" text={locText}/>
         {j.scheduled_for?<MetaRow icon="calendar-outline" text={fmtDateTime(j.scheduled_for)}/>:null}
-        {j.budget?<Text style={{fontWeight:'700',color:C.ink}}>{t('Budget')} {naira(Math.round(Number(j.budget)*100))}</Text>:null}
+        {j.budget?<Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{t('Budget')} {naira(Math.round(Number(j.budget)*100))}</Text>:null}
         {Number(j.approved_variations_kobo)>0?<Text style={s.sub}>{t('Includes approved additional work')}: {naira(j.approved_variations_kobo)}</Text>:null}
         <StatusChip status={j.status||'open'}/>
         {j.escrow_status?<StatusChip status={j.escrow_status} label={`${t('Escrow')}: ${String(j.escrow_status).replace(/_/g,' ')}`}/>:null}
@@ -74,6 +73,9 @@ export default function Job(){
         <Field label="Comment" value={comment} onChangeText={setComment} multiline placeholder="How was the work?"/>
         <Btn ghost title="Submit Review" onPress={()=>act(`/api/jobs/${enc(id)}/rating`,{score:Number(rating),review:comment})}/>
       </>:null}
+      {isOwner&&active?<MenuRow icon="people-outline" title="Matched artisans" sub="Ranked matches, choose your artisan" onPress={()=>router.push({pathname:'/matches',params:{jobId:id}} as any)}/>:null}
+      {isArtisan&&active?<MenuRow icon="document-text-outline" title="Supplier proforma" sub="Materials invoice for this job" onPress={()=>router.push({pathname:'/proforma',params:{jobId:id}} as any)}/>:null}
+      <MenuRow icon="shield-outline" title="Guarantee claims" sub="Check eligibility for this job" onPress={()=>router.push({pathname:'/guarantee-claims',params:{jobId:id}} as any)}/>
       {active?<Btn ghost title="Raise a dispute" onPress={()=>router.push({pathname:'/dispute',params:{jobId:id}})}/>:null}
       {isOwner&&j.status==='completed'?<Btn ghost title="Rebook artisan" onPress={()=>act(`/api/jobs/${enc(id)}/rebook`)}/>:null}
       {active?<>

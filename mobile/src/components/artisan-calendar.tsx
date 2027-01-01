@@ -65,7 +65,7 @@ export default function ArtisanCalendar() {
       style={{ flex: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 12,
         backgroundColor: isSel ? C.teal : isBlocked ? C.goldSoft : 'transparent',
         borderWidth: key === today ? 2 : 0, borderColor: C.gold }}>
-      <Text style={{ fontWeight: '700', color: isSel ? '#fff' : C.ink }}>{Number(key.slice(8))}</Text>
+      <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: isSel ? '#fff' : C.ink }}>{Number(key.slice(8))}</Text>
       {has ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: isSel ? C.gold : C.teal }} /> : null}
     </Pressable>;
   };
@@ -98,7 +98,7 @@ export default function ArtisanCalendar() {
         <Text style={s.h2}>{t(MONTH_NAMES[cm - 1])} {cy}</Text>
         <Pressable accessibilityLabel={t('Next month')} onPress={() => moveMonth(1)}><Ionicons name="chevron-forward" size={22} color={C.teal} /></Pressable>
       </View>
-      <View style={{ flexDirection: 'row' }}>{DAY_NAMES.map((d) => <Text key={d} style={{ flex: 1, textAlign: 'center', color: C.muted, fontWeight: '700', fontSize: 12 }}>{t(d)}</Text>)}</View>
+      <View style={{ flexDirection: 'row' }}>{DAY_NAMES.map((d) => <Text key={d} style={{ flex: 1, textAlign: 'center', color: C.muted, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', fontSize: 12 }}>{t(d)}</Text>)}</View>
       {monthGrid(cy, cm).map((row, i) => <View key={i} style={{ flexDirection: 'row' }}>{row.map((k, j) => <React.Fragment key={j}>{dayCell(k)}</React.Fragment>)}</View>)}
       <Text style={s.sub}>{t('Gold days are blocked dates. Dots mark scheduled jobs.')}</Text>
     </View> : null}
@@ -120,7 +120,7 @@ export default function ArtisanCalendar() {
             ? router.push({ pathname: '/job', params: { id: e.jobId } })
             : router.push('/recurring')}>
           <View style={[s.row, { justifyContent: 'space-between' }]}>
-            <Text style={{ fontWeight: '700', color: C.ink, flex: 1 }}>{e.title}</Text>
+            <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink, flex: 1 }}>{e.title}</Text>
             <StatusChip status={e.status} />
           </View>
           <Text style={s.sub}>{[e.kind === 'recurring' ? t('Recurring visit') : t('Job'), e.time].filter(Boolean).join(' · ')}</Text>
@@ -133,7 +133,7 @@ export default function ArtisanCalendar() {
       <Text style={s.sub}>{t('Jobs outside these hours cannot be booked with you. Times are Africa/Lagos.')}</Text>
       {days.map((d, i) => (
         <View key={i} style={[s.row, { gap: 8 }]}>
-          <Text style={{ width: 38, fontWeight: '700', color: C.ink }}>{t(DAY_NAMES[i])}</Text>
+          <Text style={{ width: 38, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink }}>{t(DAY_NAMES[i])}</Text>
           <Switch accessibilityLabel={`${t(DAY_NAMES[i])} ${t('working')}`} value={d.enabled}
             onValueChange={(v) => setDays(days.map((x, j) => (j === i ? { ...x, enabled: v } : x)))}
             trackColor={{ false: C.line, true: C.teal }} thumbColor={d.enabled ? C.gold : '#fff'} />
@@ -147,9 +147,9 @@ export default function ArtisanCalendar() {
       <Text style={s.h2}>{t('Blocked dates')}</Text>
       {blocked.length ? blocked.map((b) => (
         <View key={b} style={[s.row, { justifyContent: 'space-between' }]}>
-          <Text style={{ fontWeight: '600', color: C.ink }}>{b}</Text>
+          <Text style={{ fontFamily: 'PlusJakartaSans-SemiBold', fontWeight: '600', color: C.ink }}>{b}</Text>
           <Pressable accessibilityRole="button" onPress={() => setBlocked(blocked.filter((x) => x !== b))}>
-            <Text style={{ color: C.danger, fontWeight: '700' }}>{t('Remove')}</Text>
+            <Text style={{ color: C.danger, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{t('Remove')}</Text>
           </Pressable>
         </View>
       )) : <Text style={s.sub}>{t('No blocked dates.')}</Text>}

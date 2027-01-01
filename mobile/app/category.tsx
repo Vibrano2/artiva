@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, Text } from 'react-native';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { C } from '../src/lib/theme';
-import { s, Page, Async, Btn, Chips, MenuRow, DemoBadge } from '../src/components/ui';
+import { s, Page, Async, Btn, Chips, MenuRow } from '../src/components/ui';
 import {
   useAllPages, unwrap, listOf, PeopleSection, SectionTitle, NotLive,
 } from '../src/components/all-pages-customer';
@@ -64,14 +64,13 @@ export default function Category() {
     <Stack.Screen options={{ title: t(String(title)) }} />
     <View style={{ backgroundColor: C.dark, borderRadius: 24, padding: 22, gap: 8,
       borderLeftWidth: 6, borderLeftColor: C.gold }}>
-      <Text style={{ color: C.gold, fontWeight: '700' }}>{t('Category')}</Text>
-      <Text style={{ color: C.onDark, fontSize: 28, fontWeight: '800' }}>{String(title)}</Text>
+      <Text style={{ color: C.gold, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{t('Category')}</Text>
+      <Text style={{ color: C.onDark, fontSize: 28, fontFamily: 'Outfit-ExtraBold', fontWeight: '800' }}>{String(title)}</Text>
       {description
         ? <Text style={{ color: C.onDarkMuted, lineHeight: 20 }}>{String(description)}</Text>
         : <Text style={{ color: C.onDarkMuted, lineHeight: 20 }}>
             {t('Verified artisans, sealed quotes and payment held until the job is done.')}
           </Text>}
-      <DemoBadge item={category} />
     </View>
 
     {!id ? <NotLive title="No category selected"

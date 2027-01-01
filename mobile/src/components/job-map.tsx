@@ -1,8 +1,13 @@
 import React from 'react';
 import { Platform, View } from 'react-native';
+import Constants from 'expo-constants';
 import { C } from '../lib/theme';
 import { validCoords } from '../lib/rules';
 import { t } from '../lib/i18n';
+
+// Google Maps crashes natively (API key not found) when MapView mounts
+// without android.config.googleMaps.apiKey. Never mount it unconfigured.
+const googleMapsConfigured=!!(Constants.expoConfig as any)?.android?.config?.googleMaps?.apiKey;
 
 // Map view for tracking (Batch 6, react-native-maps). Markers only from
 // real coordinates: the counterparty's fresh shared location and the job
@@ -14,7 +19,7 @@ export function JobMap({ counterparty, destination, counterpartyLabel }: {
 }) {
   const cp = validCoords(counterparty);
   const dest = validCoords(destination);
-  if (Platform.OS === 'web' || (!cp && !dest)) return null;
+  if (Platform.OS === 'web' || !googleMapsConfigured || (!cp && !dest)) return null;
   // Required lazily so web bundles never load the native maps module.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const Maps = require('react-native-maps');

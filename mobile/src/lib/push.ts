@@ -1,16 +1,28 @@
 import { Platform } from 'react-native';
-import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import Constants from 'expo-constants';
 import { api } from './api';
 import { badgeCount } from './native';
 import { t } from './i18n';
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: true,
-  }) as any,
-});
+// Lazy + guarded: expo-notifications pulls Firebase Messaging native code,
+// which has no google-services config in this build yet. Loading it at
+// module scope put that native init on the cold-start path; load on first
+// use and never let it take the app down.
+let _notifications:any=null; let _handlerSet=false;
+export function notificationsModule():any{
+  if(_notifications) return _notifications;
+  try { _notifications=require('expo-notifications'); } catch { return null; }
+  if(!_handlerSet){ _handlerSet=true;
+    try { _notifications.setNotificationHandler({
+      handleNotification: async () => ({
+        shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: true,
+      }) as any,
+    }); } catch { /* in-app notifications still work */ }
+  }
+  return _notifications;
+}
+const Notifications:any=new Proxy({},{get:(_t,prop)=>notificationsModule()?.[prop]});
 
 export type PushResult = { ok: boolean; message: string };
 export type PushState = {

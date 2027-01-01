@@ -68,7 +68,7 @@ export default function MaterialOrder(){
       <Text style={s.sub}>{t('Only the assigned artisan can build this order, on a matched/in-progress job with payment held in escrow. One open order per job at a time.')}</Text>
       <Field label="Quantity" value={qty} onChangeText={setQty} keyboardType="decimal-pad" placeholder="1"/>
       {extra.map((line,i)=><View key={i} style={s.card}>
-        <Text style={{fontWeight:'700',color:C.ink}}>{`Extra catalogue item ${i+1}`}</Text>
+        <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{`Extra catalogue item ${i+1}`}</Text>
         <Field label="Item ID" value={line.itemId} autoCapitalize="none" placeholder="Catalogue item ID"
           onChangeText={(t:string)=>setExtra(extra.map((l,j)=>j===i?{...l,itemId:t}:l))}/>
         <Field label="Quantity" value={line.qty} keyboardType="decimal-pad" placeholder="1"
@@ -77,7 +77,7 @@ export default function MaterialOrder(){
       </View>)}
       <Btn ghost title="Add another catalogue item" disabled={extra.length>=20} onPress={()=>setExtra([...extra,{itemId:'',qty:'1'}])}/>
       <View style={s.card}>
-        <Text style={{fontWeight:'700',color:C.ink}}>{t('Custom item (optional)')}</Text>
+        <Text style={{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700',color:C.ink}}>{t('Custom item (optional)')}</Text>
         <Text style={s.sub}>{t('For materials not in the catalogue: quoted price with a named supplier, marked custom for the client.')}</Text>
         <Field label="Custom item name" value={customName} onChangeText={setCustomName} placeholder="Leave blank for none"/>
         <Field label="Supplier name" value={customSupplier} onChangeText={setCustomSupplier} placeholder="Named supplier"/>
@@ -92,7 +92,7 @@ export default function MaterialOrder(){
       <Field label="Notes (optional)" value={notes} onChangeText={setNotes} placeholder="Anything the client should know" multiline/>
       <View style={s.card}>
         <Text style={s.sub}>{`Subtotal ${money(subtotal)} • Delivery ${money(fee)} • Markup ${money(mark)}`}</Text>
-        <Text style={{fontWeight:'800',color:C.ink,fontSize:18}}>{`Estimated total ${money(total)}`}</Text>
+        <Text style={{fontFamily:'PlusJakartaSans-ExtraBold',fontWeight:'800',color:C.ink,fontSize:18}}>{`Estimated total ${money(total)}`}</Text>
         <Text style={s.sub}>Final total is set by the server from catalogue prices (extra catalogue lines are priced server-side, so the estimate above excludes them). Markup is shown to the client before approval and paid to you only after delivery is confirmed.</Text>
         <Text style={s.sub}>Materials are separate from job fees: the client pays job value + ₦500 platform fee for the job, and artisan commission is 10% of job value (7% on Artiva Pro). This materials total goes into the separate materials escrow; promo codes do not apply.</Text>
       </View>

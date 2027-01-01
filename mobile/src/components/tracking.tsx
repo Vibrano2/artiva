@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import { JobMap } from './job-map';
 import { C, pick } from '../lib/theme';
-import { s, Btn, Field, DemoBadge, useApi } from './ui';
+import { s, Btn, Field, useApi } from './ui';
 import { api, enc, API } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { t } from '../lib/i18n';
@@ -141,10 +141,9 @@ export function TrackingPanel({ job, jobId, onChanged }: { job: any; jobId: stri
           </View>
           <View style={{ flex: 1, gap: 2 }}>
             <View style={[s.row, { gap: 8 }]}>
-              <Text style={{ fontWeight: '800', color: C.ink }}>
+              <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>
                 {artisanName || t('Your artisan')}
               </Text>
-              <DemoBadge item={{ ...a, demo_artisan: job?.demo_artisan === true }} />
             </View>
             <Text style={s.sub}>{String(pick(a, ['trade', 'category'], job?.trade || ''))}</Text>
             {scheduled
@@ -184,15 +183,15 @@ export function TrackingPanel({ job, jobId, onChanged }: { job: any; jobId: stri
             </View>
           </View>
         ))}
-        {view.cancelled ? <Text style={{ color: C.danger, fontWeight: '700' }}>{t('This job was cancelled.')}</Text> : null}
-        {view.disputed ? <Text style={{ color: C.amber, fontWeight: '700' }}>{t('This job is in dispute. Payment stays protected while it is reviewed.')}</Text> : null}
+        {view.cancelled ? <Text style={{ color: C.danger, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{t('This job was cancelled.')}</Text> : null}
+        {view.disputed ? <Text style={{ color: C.amber, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{t('This job is in dispute. Payment stays protected while it is reviewed.')}</Text> : null}
       </View>
 
       {/* Arrival code: client sees it only when escrow is HELD. */}
       {role === 'client' && sd.arrival?.code ? (
         <View style={[s.card, { borderColor: C.gold, borderWidth: 1.5, alignItems: 'center' }]}>
           <Text style={s.label}>{t('Arrival code')}</Text>
-          <Text style={{ fontSize: 36, fontWeight: '900', letterSpacing: 8, color: C.ink }}>{sd.arrival.code}</Text>
+          <Text style={{ fontSize: 36, fontFamily: 'Outfit-ExtraBold', fontWeight: '900', letterSpacing: 8, color: C.ink }}>{sd.arrival.code}</Text>
           <Text style={[s.sub, { textAlign: 'center' }]}>
             {t('Show this code to the artisan only when they have arrived. They enter it to confirm arrival.')}
           </Text>
@@ -231,7 +230,7 @@ export function TrackingPanel({ job, jobId, onChanged }: { job: any; jobId: stri
       <View style={s.card}>
         <View style={s.row}>
           <Ionicons name="location-outline" size={20} color={C.teal} />
-          <Text style={{ fontWeight: '800', color: C.ink }}>{t('Live location')}</Text>
+          <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{t('Live location')}</Text>
         </View>
         {fresh ? (
           <>
@@ -240,7 +239,7 @@ export function TrackingPanel({ job, jobId, onChanged }: { job: any; jobId: stri
               {' '}{t('Updated')} {fmtWhen(counterLoc.at)}.
             </Text>
             {eta ? (
-              <Text style={{ fontWeight: '700', color: C.ink }}>
+              <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink }}>
                 {t('About')} {formatDistanceKm(eta.km)} {t('away')} · {t('estimated')} {eta.minutes} {t('min')}
               </Text>
             ) : (
@@ -274,9 +273,9 @@ export function TrackingPanel({ job, jobId, onChanged }: { job: any; jobId: stri
       {/* Share job status with a trusted person. */}
       {role ? (
         <View style={s.card}>
-          <Text style={{ fontWeight: '800', color: C.ink }}>{t('Share job status')}</Text>
+          <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{t('Share job status')}</Text>
           <Text style={s.sub}>{t('A trusted person can see the job status, trade, time and area. Never your exact address, phone number or amounts. The link expires and you can revoke it.')}</Text>
-          {shareUrl ? <Text style={{ color: C.tealDark, fontWeight: '600' }} selectable>{shareUrl}</Text> : null}
+          {shareUrl ? <Text style={{ color: C.tealDark, fontFamily: 'PlusJakartaSans-SemiBold', fontWeight: '600' }} selectable>{shareUrl}</Text> : null}
           <Btn ghost title="Create share link" disabled={busy === 'share'}
             onPress={async () => {
               const res = await run('share', () => api(`/api/safety/jobs/${enc(jobId)}/share-link`, { method: 'POST', body: {} }));
@@ -292,7 +291,7 @@ export function TrackingPanel({ job, jobId, onChanged }: { job: any; jobId: stri
               <Text style={s.sub}>{t('Link expires')} {fmtWhen(l.expires_at)} · {l.view_count || 0} {t('views')}</Text>
               <Pressable disabled={busy === 'revoke'}
                 onPress={() => run('revoke', () => api(`/api/safety/jobs/${enc(jobId)}/share-link/${enc(l.link_id)}`, { method: 'DELETE' }), 'Share link revoked.')}>
-                <Text style={{ color: C.danger, fontWeight: '700' }}>{t('Revoke')}</Text>
+                <Text style={{ color: C.danger, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>{t('Revoke')}</Text>
               </Pressable>
             </View>
           ))}
@@ -302,11 +301,11 @@ export function TrackingPanel({ job, jobId, onChanged }: { job: any; jobId: stri
       {/* SOS: honest scope, no police claim. */}
       {role && active ? (
         <View style={[s.card, { borderColor: C.danger }]}>
-          <Text style={{ fontWeight: '800', color: C.danger }}>{t('Need help on this job?')}</Text>
+          <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.danger }}>{t('Need help on this job?')}</Text>
           <Text style={s.sub}>{t('SOS alerts the Artiva admin team and your emergency contacts. Artiva is not connected to police or emergency services. In immediate danger, call 112.')}</Text>
           {sd.open_incident ? (
             <>
-              <Text style={{ fontWeight: '700', color: C.ink }}>{t('Your SOS is open. The admin team has been alerted.')}</Text>
+              <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink }}>{t('Your SOS is open. The admin team has been alerted.')}</Text>
               <Btn ghost title="Cancel SOS (false alarm)" disabled={busy === 'soscancel'}
                 onPress={() => run('soscancel', () => api(`/api/safety/incidents/${enc(sd.open_incident.id)}/cancel`, { method: 'POST', body: {} }), 'SOS cancelled.')} />
             </>
@@ -317,7 +316,7 @@ export function TrackingPanel({ job, jobId, onChanged }: { job: any; jobId: stri
                 { text: t('Send SOS'), style: 'destructive', onPress: () => run('sos', () => api(`/api/safety/jobs/${enc(jobId)}/sos`, { method: 'POST', body: {} }), 'SOS sent to the Artiva admin team and your emergency contacts.') },
               ])}
               style={{ backgroundColor: C.danger, borderRadius: 14, paddingVertical: 14, alignItems: 'center' }}>
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>{t('SOS')}</Text>
+              <Text style={{ color: '#fff', fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', fontSize: 16 }}>{t('SOS')}</Text>
             </Pressable>
           )}
           <Btn ghost title="Call 112" onPress={() => Linking.openURL('tel:112').catch(() => {})} />

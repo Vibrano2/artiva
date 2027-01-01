@@ -16,7 +16,7 @@ const SUMMARIES: Record<string, string[]> = {
   Terms: [
     'Artiva connects clients with artisans in Nigeria. You post a job, artisans send sealed quotes, and you choose who to hire.',
     'Payment for a job is held safely and released after completion, or after a dispute decision. Clients pay the job budget plus a flat ₦500 platform fee and a 1% guarantee levy capped at ₦50,000. Artisans pay 10% commission on earnings, or 7% with Artiva Pro.',
-    'DEMO listings are for testing only and are never verified artisans. Do not hire or pay a DEMO listing.',
+    'Check an artisan profile for the Verified badge before you hire. Keep payment inside Artiva so your job stays protected.',
     'Keep communication and payment on Artiva so your payment protection applies.',
   ],
   Privacy: [
@@ -26,7 +26,7 @@ const SUMMARIES: Record<string, string[]> = {
     'You can request account deletion from Settings. Deletion follows the schedule shown there.',
   ],
   About: [
-    'Artiva is a marketplace for hiring verified artisans in Nigeria, starting from Life Camp, Abuja.',
+    'Artiva is a marketplace for hiring artisans in Nigeria, starting from Life Camp, Abuja.',
     'Clients post jobs and receive sealed quotes. Artisans build a record from real completed jobs and real reviews.',
   ],
   Security: [
@@ -65,21 +65,21 @@ export default function Legal() {
     <Text style={s.h1}>{t('Legal and about')}</Text>
     <View style={[s.card, s.row, { justifyContent: 'space-between' }]}>
       <View>
-        <Text style={{ fontWeight: '800', color: C.ink }}>{t('Artiva app')}</Text>
+        <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{t('Artiva app')}</Text>
         <Text style={s.sub}>{t('Version')} {version || t('not shown')}</Text>
         {updated ? <Text style={s.sub}>
           {t('Legal text updated')} {new Date(updated).toLocaleDateString()}
         </Text> : null}
       </View>
       <View style={{ backgroundColor: C.gold, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5 }}>
-        <Text style={{ color: C.ink, fontWeight: '900' }}>NG</Text>
+        <Text style={{ color: C.ink, fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '900' }}>NG</Text>
       </View>
     </View>
     <Chips options={SECTIONS} value={section} onChange={setSection} />
     <Async state={st}>
       <SectionTitle title={section} />
       {!serverText ? <View style={[s.card, { backgroundColor: C.goldSoft }]}>
-        <Text style={{ fontWeight: '800', color: C.ink }}>{t('Summary, full text pending')}</Text>
+        <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{t('Summary, full text pending')}</Text>
         <Text style={{ color: C.ink, lineHeight: 20 }}>
           {t('The full legal text is not live on the server yet. This plain summary describes how Artiva works today and will be replaced by the full document.')}
         </Text>

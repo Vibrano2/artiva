@@ -154,7 +154,7 @@ export default function Team() {
       <Section title="Team calendar" sub="Scheduled team jobs for the next two weeks, Africa/Lagos.">
         {teamList.length ? <View style={[s.card, { gap: 6 }]}>
           {teamList.map((m: any) => <View key={m.uid} style={[s.row, { justifyContent: 'space-between' }]}>
-            <Text style={{ fontWeight: '700', color: C.ink }}>{String(m.name || t('Team member'))}</Text>
+            <Text style={{ fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink }}>{String(m.name || t('Team member'))}</Text>
             <Text style={s.sub}>{m.assigned_event_count ?? 0} {t('scheduled')}</Text>
           </View>)}
         </View> : null}
@@ -200,7 +200,7 @@ export default function Team() {
         {availList.length ? availList.map((a: any, i: number) =>
           <View key={a.member_uid || i} style={[s.card, { gap: 4 }]}>
             <View style={[s.row, { justifyContent: 'space-between' }]}>
-              <Text style={{ fontWeight: '800', color: C.ink, flex: 1 }}>
+              <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink, flex: 1 }}>
                 {memberName(a.member_uid) || t('Team member')}</Text>
               <StatusChip status={a.configured ? 'active' : 'pending'}
                 label={a.configured ? t('Configured') : t('Not set')} />
@@ -215,7 +215,7 @@ export default function Team() {
       <Section title="My organisation availability"
         sub="Weekly windows and blocked dates for team scheduling.">
         {days.map((d, i) => <View key={i} style={[s.row, { gap: 8 }]}>
-          <Text style={{ width: 38, fontWeight: '700', color: C.ink }}>{t(DAY_LABELS[i])}</Text>
+          <Text style={{ width: 38, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', color: C.ink }}>{t(DAY_LABELS[i])}</Text>
           <View style={{ flex: 1 }}>
             <ToggleRow label="Working" value={d.enabled}
               onChange={(v: boolean) => setDays(days.map((x, j) => j === i ? { ...x, enabled: v } : x))} />
@@ -227,7 +227,7 @@ export default function Team() {
         </View>)}
         <Text style={s.h2}>{t('Blocked dates')}</Text>
         {blocked.length ? blocked.map((b) => <View key={b} style={[s.row, { justifyContent: 'space-between' }]}>
-          <Text style={{ fontWeight: '600', color: C.ink }}>{b}</Text>
+          <Text style={{ fontFamily: 'PlusJakartaSans-SemiBold', fontWeight: '600', color: C.ink }}>{b}</Text>
           <Btn ghost title="Remove" onPress={() => setBlocked(blocked.filter((x) => x !== b))} />
         </View>) : <Text style={s.sub}>{t('No blocked dates.')}</Text>}
         <Field label="Add blocked date (YYYY-MM-DD)" value={newBlocked} onChangeText={setNewBlocked}

@@ -1,7 +1,6 @@
 import React,{useState} from 'react';
 import {View,Text,Alert,Pressable} from 'react-native';
 import {Stack,useLocalSearchParams,useRouter} from 'expo-router';
-import {Ionicons} from '@expo/vector-icons';
 import {C,asList} from '../src/lib/theme';
 import {s,Page,Async,Empty,Btn,Field,useApi,DemoBadge} from '../src/components/ui';
 import {api,enc} from '../src/lib/api';
@@ -40,9 +39,9 @@ export default function Enquiry(){
       <Async state={list}>{rows.length?rows.map((e:any)=>
         <Pressable key={e.id} accessibilityRole="button" accessibilityLabel={String(e.artisan_name||t('Enquiry'))}
           onPress={()=>router.push({pathname:'/enquiry',params:{id:e.id}})} style={[s.card,{gap:4,minHeight:56}]}>
-          <View style={s.row}><Text style={{fontWeight:'800',color:C.ink,flex:1}}>{String(e.artisan_name||t('Artisan'))}</Text>
+          <View style={s.row}><Text style={{fontFamily:'PlusJakartaSans-ExtraBold',fontWeight:'800',color:C.ink,flex:1}}>{String(e.artisan_name||t('Artisan'))}</Text>
           {e.is_demo?<DemoBadge item={{is_demo:true}}/>:null}
-          {e.unread>0?<View style={{backgroundColor:C.gold,borderRadius:999,minWidth:24,height:24,alignItems:'center',justifyContent:'center'}}><Text style={{fontWeight:'800',color:C.ink}}>{e.unread}</Text></View>:null}</View>
+          {e.unread>0?<View style={{backgroundColor:C.gold,borderRadius:999,minWidth:24,height:24,alignItems:'center',justifyContent:'center'}}><Text style={{fontFamily:'PlusJakartaSans-ExtraBold',fontWeight:'800',color:C.ink}}>{e.unread}</Text></View>:null}</View>
           <Text style={s.sub} numberOfLines={2}>{String(e.last_message||'')}</Text>
           <Text style={s.sub}>{t(String(e.status||'open'))}</Text>
         </Pressable>)
@@ -51,7 +50,7 @@ export default function Enquiry(){
   }
   return <Page state={thread}><Stack.Screen options={{title:t('Enquiry')}}/>
     <View style={{backgroundColor:C.goldSoft,borderRadius:12,padding:12,gap:4}}>
-      <Text style={{color:C.ink,fontWeight:'800'}}>{t('Free enquiry, before booking')}</Text>
+      <Text style={{color:C.ink,fontFamily:'PlusJakartaSans-ExtraBold',fontWeight:'800'}}>{t('Free enquiry, before booking')}</Text>
       <Text style={{color:C.ink}}>{t('Ask about the work here. Phone numbers, email and links are blocked. Book and pay through Artiva so your money stays protected.')}</Text>
     </View>
     {threadId?<Async state={thread}><View style={{gap:8}}>

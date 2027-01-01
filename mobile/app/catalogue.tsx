@@ -20,7 +20,7 @@ export default function Catalogue(){
       :<Empty icon="pricetags-outline" title="No services listed yet" sub="Post a job and artisans will send sealed quotes."/>}</Async>
     {ownList.length?<>
       <Text style={s.h2}>{t('Artisan services')}</Text>
-      <Text style={s.sub}>{t('Fixed-price services from verified artisans, approved by Artiva.')}</Text>
+      <Text style={s.sub}>{t('Fixed-price services from artisans, approved by Artiva.')}</Text>
       {ownList.map((x:any,i:number)=>
         <ServiceCard key={x.id||i} item={x}
           onPress={()=>router.push({pathname:'/artisan-service',params:{id:x.id}})}/>)}

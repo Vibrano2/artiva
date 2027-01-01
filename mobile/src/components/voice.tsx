@@ -44,7 +44,7 @@ export function VoiceNotePlayer({ message, mine }: { message: any; mine: boolean
         <Ionicons name={status.playing ? 'pause' : 'play'} size={19} color={mine ? C.ink : C.tealDark} />
       </Pressable>
       <View style={{ gap: 2 }}>
-        <Text style={{ color: mine ? '#fff' : C.ink, fontWeight: '700' }}>
+        <Text style={{ color: mine ? '#fff' : C.ink, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>
           {t('Voice note')} · {formatVoiceDuration(total)}
         </Text>
         <Text style={{ color: mine ? C.tealSoft : C.muted, fontSize: 12 }}>
@@ -145,7 +145,7 @@ export function VoiceComposer({ jobId, lang, onSent, onPhaseChange }: {
     }]}>
       <Ionicons name={phase === 'failed' ? 'alert-circle-outline' : 'mic'} size={20}
         color={phase === 'failed' ? C.danger : C.tealDark} />
-      <Text style={{ flex: 1, color: C.ink, fontWeight: '700' }} numberOfLines={2}>
+      <Text style={{ flex: 1, color: C.ink, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }} numberOfLines={2}>
         {phase === 'recording' ? `${t('Recording')} ${formatVoiceDuration(seconds)} / 2:00`
           : phase === 'uploading' ? `${t('Sending voice note')} ${pct}%`
           : failed?.error}
@@ -153,7 +153,7 @@ export function VoiceComposer({ jobId, lang, onSent, onPhaseChange }: {
       {phase === 'recording' ? (
         <>
           <Pressable accessibilityLabel={t('Cancel recording')} onPress={cancel}>
-            <Text style={{ color: C.danger, fontWeight: '800' }}>{t('Cancel')}</Text>
+            <Text style={{ color: C.danger, fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800' }}>{t('Cancel')}</Text>
           </Pressable>
           <Pressable accessibilityLabel={t('Send voice note')} onPress={stopAndSend}
             style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: C.gold, alignItems: 'center', justifyContent: 'center' }}>
@@ -164,10 +164,10 @@ export function VoiceComposer({ jobId, lang, onSent, onPhaseChange }: {
       {phase === 'failed' && failed ? (
         <>
           <Pressable accessibilityLabel={t('Discard voice note')} onPress={() => { setFailed(null); setPhase('idle'); }}>
-            <Text style={{ color: C.danger, fontWeight: '800' }}>{t('Discard')}</Text>
+            <Text style={{ color: C.danger, fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800' }}>{t('Discard')}</Text>
           </Pressable>
           <Pressable accessibilityLabel={t('Retry voice note')} onPress={() => upload(failed.uri, failed.seconds)}>
-            <Text style={{ color: C.tealDark, fontWeight: '800' }}>{t('Retry')}</Text>
+            <Text style={{ color: C.tealDark, fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800' }}>{t('Retry')}</Text>
           </Pressable>
         </>
       ) : null}

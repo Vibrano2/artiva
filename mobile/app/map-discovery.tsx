@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import * as Location from 'expo-location';
 import { View, Text, Platform } from 'react-native';
+import Constants from 'expo-constants';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { C, TRADES } from '../src/lib/theme';
 import { s, Page, Async, Btn, Chips, Empty } from '../src/components/ui';
@@ -11,6 +12,10 @@ import {
 import { enc } from '../src/lib/api';
 import { isDemoItem } from '../src/lib/rules';
 import { t } from '../src/lib/i18n';
+
+// Google Maps crashes natively (API key not found) when MapView mounts
+// without android.config.googleMaps.apiKey. Never mount it unconfigured.
+const googleMapsConfigured=!!(Constants.expoConfig as any)?.android?.config?.googleMaps?.apiKey;
 
 // Map discovery. Pins come only from real coordinates returned by
 // /api/all-pages/discovery (falling back to the artisans list). An
@@ -54,7 +59,7 @@ export default function MapDiscovery() {
     router.push({ pathname: '/artisan', params: { id: a.uid || a.id } } as any);
 
   let map: React.ReactNode = null;
-  if (pins.length && Platform.OS !== 'web') {
+  if (pins.length && Platform.OS !== 'web' && googleMapsConfigured) {
     // Required lazily so web bundles never load the native maps module.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const Maps = require('react-native-maps');
@@ -71,7 +76,7 @@ export default function MapDiscovery() {
             coordinate={{ latitude: pin.lat, longitude: pin.lng }}
             title={String(label)}
             description={[a.trade || a.category,
-              isDemoItem(a) ? t('DEMO listing, not verified') : ''].filter(Boolean).join(' · ')}
+              isDemoItem(a) ? t('DEMO') : ''].filter(Boolean).join(' · ')}
             pinColor={isDemoItem(a) ? C.gold : C.teal}
             onCalloutPress={() => open(a)} />;
         })}

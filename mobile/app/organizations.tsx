@@ -1,7 +1,6 @@
 import React,{useState} from 'react';
 import {View,Text,Alert,Pressable} from 'react-native';
 import {Stack,useRouter} from 'expo-router';
-import {Ionicons} from '@expo/vector-icons';
 import {s,Page,Async,Empty,Btn,Field,Chips,useApi} from '../src/components/ui';
 import {OrgCard} from '../src/components/cards';
 import {api,enc} from '../src/lib/api';

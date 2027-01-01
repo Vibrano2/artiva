@@ -27,7 +27,7 @@ export function AttachmentBubble({ message, mine }: any) {
     style={[s.row, { gap: 8 }]}>
     <Ionicons name="document-attach-outline" size={22} color={mine ? C.gold : C.tealDeep} />
     <View style={{ flexShrink: 1 }}>
-      <Text style={{ color: mine ? '#fff' : C.ink, fontWeight: '700' }} numberOfLines={1}>
+      <Text style={{ color: mine ? '#fff' : C.ink, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }} numberOfLines={1}>
         {String(att.file_name || t('Attachment'))}
       </Text>
       <Text style={{ color: mine ? C.onDarkMuted : C.muted, fontSize: 12 }}>
@@ -59,7 +59,7 @@ export function SharedMediaPanel({ jobId }: { jobId: string }) {
                 backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center', gap: 4, padding: 6 }}>
                 <Ionicons name={m.type === 'voice' ? 'mic-outline' : 'document-outline'}
                   size={26} color={C.tealDeep} />
-                <Text style={{ color: C.tealDark, fontSize: 11, fontWeight: '700', textAlign: 'center' }}>
+                <Text style={{ color: C.tealDark, fontSize: 11, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700', textAlign: 'center' }}>
                   {m.type === 'voice' ? t('Voice note') : String(m.attachment?.file_name || t('File'))}
                 </Text>
               </View>;
@@ -98,7 +98,7 @@ export function BlockedUsersPanel() {
               <Ionicons name="person-outline" size={21} color={C.tealDeep} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={{ fontWeight: '800', color: C.ink }}>{String(b.name || t('Artiva user'))}</Text>
+              <Text style={{ fontFamily: 'PlusJakartaSans-ExtraBold', fontWeight: '800', color: C.ink }}>{String(b.name || t('Artiva user'))}</Text>
               <Text style={s.sub}>
                 {[b.trade, b.blocked_at ? `${t('Blocked')} ${fmtDateTime(b.blocked_at)}` : '']
                   .filter(Boolean).join(' · ')}
@@ -247,7 +247,7 @@ export function DeleteAccountPanel() {
           {t('Deletion starts a 30-day grace period. It is blocked while you have active jobs, held money, an open dispute or a wallet balance.')}
         </Text>
         {(state?.blockers || []).map((b: any) =>
-          <Text key={b.code} style={{ color: C.danger, fontWeight: '700' }}>• {t(b.message)}</Text>)}
+          <Text key={b.code} style={{ color: C.danger, fontFamily: 'PlusJakartaSans-Bold', fontWeight: '700' }}>• {t(b.message)}</Text>)}
         <Field label="Type DELETE to confirm" value={confirm} onChangeText={setConfirm}
           placeholder="DELETE" autoCapitalize="characters" />
         <Btn title="Request account deletion" disabled={busy || confirm.trim().toUpperCase() !== 'DELETE'}
