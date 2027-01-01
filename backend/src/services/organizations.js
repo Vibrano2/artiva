@@ -1275,6 +1275,7 @@ module.exports = {
   resolveBookingContext, jobStamp, markApprovalConsumed, monthlyCommittedKobo,
   listApprovals, decideApproval,
   listOrgJobs, isOrgMemberOfJob, statement, statementCsv, analytics,
+  requireMember, getMembership,
   // exported for tests
   lagosMonthKey, jobMoney, normalizeEmail, normalizePhone,
 };

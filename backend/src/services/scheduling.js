@@ -196,12 +196,23 @@ function normalizeAvailability(body = {}) {
 
 async function getAvailability(artisanId) {
   const snap = await fb.db.collection('privateArtisans').doc(artisanId).get();
-  const schedule = snap.exists ? snap.data().availabilitySchedule : null;
-  if (!schedule) return { configured: false, weekly: {}, blockedDates: [] };
+  const data = snap.exists ? snap.data() : {};
+  const schedule = data.availabilitySchedule;
+  // Calendar holidays/block ranges (services/allPages) mirror their dates
+  // to calendarBlockDates so slot checks honour them alongside the
+  // weekly availability blocked dates.
+  const calendarBlocked = Array.isArray(data.calendarBlockDates) ? data.calendarBlockDates : [];
+  if (!schedule) {
+    return {
+      configured: false,
+      weekly: {},
+      blockedDates: [...new Set(calendarBlocked)].sort(),
+    };
+  }
   return {
     configured: true,
     weekly: schedule.weekly || {},
-    blockedDates: schedule.blockedDates || [],
+    blockedDates: [...new Set([...(schedule.blockedDates || []), ...calendarBlocked])].sort(),
   };
 }
 
@@ -763,6 +774,7 @@ module.exports = {
   HORIZON_DAYS, GENERATE_AHEAD_DAYS, CADENCES,
   lagosDateStr, lagosTimeStr, lagosWeekday, localToUtc, addDaysToDateStr,
   weekdayOfDateStr, formatLagos, toDate, parseSchedule, noResponseDeadlineFor,
+  parseDateStr, parseTimeStr,
   normalizeAvailability, getAvailability, setAvailability,
   checkArtisanSlot, assertArtisanSlot,
   occurrenceDateStr, nextOccurrence, planView, loadPlan, assertPlanParty,

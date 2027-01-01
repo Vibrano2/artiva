@@ -41,8 +41,21 @@ export default function Profile(){
       <MenuRow icon="school-outline" title="Academy" onPress={()=>router.push('/academy')}/>
       <MenuRow icon="ribbon-outline" title="Artiva Pro" onPress={()=>router.push('/pro')}/>
     </>:<MenuRow icon="construct-outline" title="Become an artisan" onPress={()=>router.push('/artisan-register')}/>}
+    <MenuRow icon="compass-outline" title="Explore" sub="Categories, nearby artisans and map discovery" onPress={()=>router.push('/explore')}/>
+    <MenuRow icon="sparkles-outline" title="Artiva AI assistant" sub="Drafts you review before anything is sent" onPress={()=>router.push('/ai-assistant')}/>
+    <MenuRow icon="trophy-outline" title="Loyalty and rewards" onPress={()=>router.push('/loyalty')}/>
+    <MenuRow icon="receipt-outline" title="Payment history" onPress={()=>router.push('/payment-history')}/>
+    <MenuRow icon="person-circle-outline" title="Account setup" sub="Country, location, preferences and security" onPress={()=>router.push('/account-setup')}/>
+    {isArtisan?<>
+      <MenuRow icon="calendar-number-outline" title="Calendar detail" sub="Day, week, month, holidays and blocked time" onPress={()=>router.push('/calendar-detail')}/>
+      <MenuRow icon="document-text-outline" title="Earnings statement" onPress={()=>router.push('/wallet-statement')}/>
+      <MenuRow icon="megaphone-outline" title="Featured listing" onPress={()=>router.push('/featured')}/>
+      <MenuRow icon="ribbon-outline" title="Subscriptions" onPress={()=>router.push('/subscriptions')}/>
+    </>:null}
     <MenuRow icon="business-outline" title="Organizations" onPress={()=>router.push('/organizations')}/>
+    <MenuRow icon="people-outline" title="Team" sub="Team calendar, assignments and locations" onPress={()=>router.push('/team')}/>
     <MenuRow icon="cube-outline" title="Materials" onPress={()=>router.push('/materials')}/>
+    <MenuRow icon="document-text-outline" title="Terms, privacy and about" onPress={()=>router.push('/legal')}/>
     <MenuRow icon="settings-outline" title="Settings" onPress={()=>router.push('/settings')}/>
     <Btn ghost title="Log out" onPress={async()=>{await unregisterForPush().catch(()=>{});await A.signOut();router.replace('/auth');}}/>
   </Page>;
