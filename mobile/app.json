@@ -41,7 +41,7 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/icon.png",
+          "icon": "./assets/notification-icon.png",
           "color": "#147A84",
           "defaultChannel": "default"
         }
@@ -67,7 +67,10 @@
       "./plugins/without-fcm-until-configured"
     ],
     "extra": {
-      "apiUrl": "https://api.myartiva.app"
+      "apiUrl": "https://api.myartiva.app",
+      "eas": {
+        "projectId": "d1837444-686a-46ef-a38a-606a7e58458b"
+      }
     }
   }
 }

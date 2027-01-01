@@ -123,31 +123,48 @@ still sends Expo, failure never throws, honest expo-test. Senders are
 injected (`_setSenderForTests` / `_setExpoSenderForTests`); no real push
 is ever sent in tests.
 
-## Native app push setup (owner steps, one time)
+## Native app push setup (owner steps, one time, $0)
 
 The app registers an Expo push token **only when the build carries an EAS
 projectId**; until then the Notifications screen honestly says device
-notifications cannot register and in-app notifications work. To switch
-native push on:
+notifications cannot register and in-app notifications work. No manual
+config edits are needed: `mobile/app.config.js` adds
+`android.googleServicesFile` automatically when `mobile/google-services.json`
+exists, and the `without-fcm-until-configured` plugin strips FCM only while
+that file is absent (once present it is a no-op, FCM is kept).
 
-1. Create the EAS project for the app (`eas init` in `mobile/`, or create
-   the project at expo.dev and copy its project ID into
-   `mobile/app.json` under `expo.extra.eas.projectId`). No secret involved.
-2. In the Firebase console (project `thematic-grin-482015-a3`), add an
-   **Android app** with package name `app.myartiva.mobile`, download
-   `google-services.json`, and place it at `mobile/google-services.json`
-   (gitignored, never committed). Add `"googleServicesFile":
-   "./google-services.json"` under `expo.android` in `mobile/app.json`.
-3. In Firebase Project settings > Service accounts, generate a private
-   key JSON for **FCM V1** and upload it to the EAS project credentials
-   (expo.dev > project > Credentials > Android > FCM V1 service account
-   key). Never commit it or paste it in chat.
-4. Rebuild the app (test APK / EAS build). On the phone: sign in, open
+Do these in order, screenshot each screen if unsure:
+
+1. **Expo account + project (free)**. expo.dev > Sign up (email or GitHub)
+   > Create project, name/slug `artiva`. Open the project > Project
+   settings: copy the **Project ID** (a UUID, not secret, safe to send in
+   chat). It goes into `expo.extra.eas.projectId` (or the `EAS_PROJECT_ID`
+   build env).
+2. **Firebase Android app (free)**. console.firebase.google.com > project
+   `thematic-grin-482015-a3` > Add app > Android > package name exactly
+   `app.myartiva.mobile` > Register app > **Download google-services.json**.
+   Upload that file in chat (it holds public identifiers only); it is placed
+   at `mobile/google-services.json`, gitignored, never committed. If an
+   Android app with that package already exists, open its settings and
+   download the file instead of adding a second one.
+3. **FCM V1 service account key (secret)**. Firebase console > Project
+   settings > Service accounts > **Generate new private key** > Generate
+   key. This downloads a private-key JSON. **Never send it in chat, never
+   commit it.** Upload it yourself only at expo.dev > your project >
+   Credentials > Android > application identifier `app.myartiva.mobile` >
+   Service credentials > **FCM V1 service account key** > Add a service
+   account key > upload that file > Save. It must be from the same Firebase
+   project as google-services.json, or Expo rejects sends.
+4. **Rebuild**. A new APK/EAS build is required (push does not work in Expo
+   Go, and config is baked in at build time). Verify the built manifest
+   keeps FirebaseInitProvider + ExpoFirebaseMessagingService (0 stripped).
+5. **Phone proof**. Install the new build, sign in as a client, open
    Notifications, tap **Enable device notifications**, allow permission,
-   then **Send test notification**. A real push must arrive and tapping it
-   must open the linked job/chat.
-5. Optional: set `EXPO_ACCESS_TOKEN` in the server `.env` (Expo push
-   security) once the EAS project exists.
+   then **Send test notification**. A real push must arrive with the app
+   closed, and tapping it must open the linked screen.
+6. Optional, after step 1: set `EXPO_ACCESS_TOKEN` in the server `.env`
+   (Expo push security) and enable it in the Expo dashboard together, or
+   sends fail.
 
 iOS additionally needs an APNs key in EAS credentials and a paid Apple
 developer account; Android works without it.
