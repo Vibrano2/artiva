@@ -38,12 +38,14 @@ function RecoveryCodes({ codes, onDone }) {
   );
 }
 
-function CodeForm({ label, submitLabel, onSubmit, busy, error }) {
+function CodeForm({ label, submitLabel, onSubmit, busy, error, totpOnly = false }) {
   const [code, setCode] = useState('');
+  const clean = code.trim();
+  const valid = totpOnly ? /^\d{6}$/.test(clean) : clean.length >= 6;
   return (
     <form
       className="space-y-3"
-      onSubmit={(event) => { event.preventDefault(); onSubmit(code.trim()); }}
+      onSubmit={(event) => { event.preventDefault(); if (valid) onSubmit(clean); }}
     >
       <label className="block text-sm font-bold text-[#0E3B40]" htmlFor="admin-mfa-code">
         {label}
@@ -51,14 +53,23 @@ function CodeForm({ label, submitLabel, onSubmit, busy, error }) {
       <input
         id="admin-mfa-code"
         value={code}
-        onChange={(event) => setCode(event.target.value)}
-        inputMode="numeric"
+        onChange={(event) => setCode(totpOnly
+          ? event.target.value.replace(/\D/g, '').slice(0, 6)
+          : event.target.value)}
+        inputMode={totpOnly ? 'numeric' : 'text'}
         autoComplete="one-time-code"
-        placeholder="123456"
+        maxLength={totpOnly ? 6 : undefined}
+        placeholder={totpOnly ? '6-digit code' : 'Code'}
+        aria-describedby="admin-mfa-code-help"
         className={inputClass}
       />
+      <p id="admin-mfa-code-help" className="text-xs text-slate-600">
+        {totpOnly
+          ? 'Type the current 6 numbers from your authenticator app. The button turns on when all 6 are entered.'
+          : 'Enter the 6-digit authenticator code, or a recovery code.'}
+      </p>
       {error && <p role="alert" className="text-sm font-bold text-red-700">{error}</p>}
-      <button type="submit" disabled={busy || code.trim().length < 6} className={primaryClass}>
+      <button type="submit" disabled={busy || !valid} className={primaryClass}>
         {busy ? 'Checking…' : submitLabel}
       </button>
     </form>
@@ -78,7 +89,9 @@ export function AdminMfaGate({ active, children }) {
   const [stepUp, setStepUp] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const checkedFor = useRef(null);
+  const autoStartedFor = useRef(false);
 
   const check = useCallback(async () => {
     try {
@@ -109,6 +122,37 @@ export function AdminMfaGate({ active, children }) {
     window.addEventListener('artiva:admin-mfa-required', onRequired);
     return () => window.removeEventListener('artiva:admin-mfa-required', onRequired);
   }, [active]);
+
+  const beginEnrolment = useCallback(async () => {
+    setBusy(true); setError('');
+    try {
+      const data = await AdminMfaService.startEnrolment();
+      if (!data?.secret || !data?.otpauth_url) {
+        throw new Error('Setup could not be prepared. Tap Start setup to try again.');
+      }
+      setEnrolment(data);
+      setQrDataUrl('');
+      setPhase('confirm');
+      try {
+        const QRCode = (await import('qrcode')).default;
+        setQrDataUrl(await QRCode.toDataURL(data.otpauth_url, { width: 220, margin: 1 }));
+      } catch { setQrDataUrl(''); }
+      return true;
+    } catch (err) {
+      setEnrolment(null);
+      setPhase('enrol');
+      setError(err.message || 'Setup could not be prepared. Tap Start setup to try again.');
+      return false;
+    } finally { setBusy(false); }
+  }, []);
+
+  // Auto-start: never show a code field before the server has saved a
+  // pending secret and the QR/manual key is on screen.
+  useEffect(() => {
+    if (!active || phase !== 'enrol' || autoStartedFor.current) return;
+    autoStartedFor.current = true;
+    void beginEnrolment();
+  }, [active, phase, beginEnrolment]);
 
   if (!active) return children;
   if (phase === 'loading') {
@@ -143,25 +187,18 @@ export function AdminMfaGate({ active, children }) {
     return (
       <Shell title="Set up two-factor authentication">
         <p className="text-sm text-slate-600">
-          Admin accounts need an authenticator app code at every sign-in.
-          Set it up now to continue to the admin console.
+          Step 1 of 2: tap Start setup. You will get a QR code and a
+          manual key to add to your authenticator app. There is no code
+          to enter yet.
         </p>
         {error && <p role="alert" className="text-sm font-bold text-red-700">{error}</p>}
         <button
           type="button"
           disabled={busy}
           className={primaryClass}
-          onClick={() => run(async () => {
-            const data = await AdminMfaService.startEnrolment();
-            setEnrolment(data);
-            setPhase('confirm');
-            try {
-              const QRCode = (await import('qrcode')).default;
-              setQrDataUrl(await QRCode.toDataURL(data.otpauth_url, { width: 220, margin: 1 }));
-            } catch { setQrDataUrl(''); }
-          })}
+          onClick={() => { autoStartedFor.current = true; void beginEnrolment(); }}
         >
-          {busy ? 'Preparing…' : 'Start setup'}
+          {busy ? 'Preparing your QR code…' : 'Start setup'}
         </button>
       </Shell>
     );
@@ -171,9 +208,10 @@ export function AdminMfaGate({ active, children }) {
     return (
       <Shell title="Scan with your authenticator">
         <p className="text-sm text-slate-600">
-          Scan this with Google Authenticator, Microsoft Authenticator or a
-          similar app, then enter the 6-digit code it shows. The secret is
-          shown only once.
+          Step 1: scan this QR code with Google Authenticator, Microsoft
+          Authenticator or a similar app. On this phone, tap the link or
+          add the manual key in the app instead. Step 2: enter the
+          6-digit code the app shows.
         </p>
         {qrDataUrl
           ? <img src={qrDataUrl} alt="Two-factor setup QR code" className="mx-auto w-[220px] h-[220px]" />
@@ -188,18 +226,46 @@ export function AdminMfaGate({ active, children }) {
             {enrolment.secret.replace(/(.{4})/g, '$1 ').trim()}
           </span>
         </p>
+        {notice && <p role="status" className="text-sm font-bold text-[#147A84]">{notice}</p>}
         <CodeForm
-          label="Code from your authenticator"
+          key={enrolment.secret}
+          label="Step 2: code from your authenticator"
           submitLabel="Turn on two-factor authentication"
           busy={busy}
           error={error}
-          onSubmit={(code) => run(async () => {
-            const data = await AdminMfaService.confirmEnrolment(code);
-            setRecoveryCodes(data.recovery_codes || []);
-            setEnrolment(null);
-            setPhase('recovery');
-          })}
+          totpOnly
+          onSubmit={(code) => {
+            setBusy(true); setError(''); setNotice('');
+            AdminMfaService.confirmEnrolment(code)
+              .then((data) => {
+                setRecoveryCodes(data.recovery_codes || []);
+                setEnrolment(null);
+                setPhase('recovery');
+              })
+              .catch(async (err) => {
+                if (err.code === 'MFA_ENROLMENT_NOT_STARTED'
+                  || err.code === 'MFA_ENROLMENT_EXPIRED') {
+                  const restarted = await beginEnrolment();
+                  if (restarted) {
+                    setNotice('That setup was not saved or had expired, so a new QR code is ready above. Scan it again, then enter the new code.');
+                  }
+                } else {
+                  setError(err.message || 'That code did not work. Check the app and try again.');
+                }
+              })
+              .finally(() => setBusy(false));
+          }}
         />
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => { setNotice(''); void beginEnrolment().then((ok) => {
+            if (ok) setNotice('New QR code ready above. Scan it, then enter the new code. Old codes from the previous QR will not work.');
+          }); }}
+          className="min-h-[44px] w-full bg-white border border-slate-200 text-[#0E3B40] font-bold py-2.5 rounded-xl disabled:opacity-40"
+        >
+          Get a new QR code
+        </button>
       </Shell>
     );
   }
@@ -322,6 +388,7 @@ export function AdminMfaManage() {
       {mode === 'regenerate' && (
         <CodeForm
           label="Current two-factor code"
+          totpOnly
           submitLabel="Create new recovery codes"
           busy={busy}
           error={error}
@@ -337,6 +404,7 @@ export function AdminMfaManage() {
       {mode === 'reenrol' && (
         <CodeForm
           label="Current two-factor code"
+          totpOnly
           submitLabel="Continue to new setup"
           busy={busy}
           error={error}
@@ -366,6 +434,7 @@ export function AdminMfaManage() {
           </p>
           <CodeForm
             label="Code from your new authenticator"
+          totpOnly
             submitLabel="Confirm new authenticator"
             busy={busy}
             error={error}

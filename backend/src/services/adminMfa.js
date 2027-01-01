@@ -34,7 +34,7 @@ const { auditAdmin } = require('./adminAudit');
 const STEP_SECONDS = 30;
 const DIGITS = 6;
 const WINDOW_STEPS = 1; // accept previous/next step for clock drift
-const PENDING_TTL_MS = 15 * 60 * 1000;
+const PENDING_TTL_MS = 30 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
 const LOCK_MS = 15 * 60 * 1000;
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
@@ -199,12 +199,12 @@ async function verifyCode(uid, code, { pending = false } = {}) {
     const doc = snap.exists ? snap.data() : null;
     if (!doc || (pending ? !doc.pendingSecretEnc : !isEnrolled(doc))) {
       throw new ApiError(409, pending
-        ? 'Start MFA enrolment first, then enter the code.'
+        ? 'That setup was not saved. Get a new QR code, scan it, then enter the new code.'
         : 'MFA is not set up on this admin account yet.', pending ? 'MFA_ENROLMENT_NOT_STARTED' : 'MFA_NOT_ENROLLED');
     }
     assertNotLocked(doc);
     if (pending && Number(doc.pendingExpiresAt || 0) <= nowMs()) {
-      throw new ApiError(410, 'That enrolment setup expired. Start again to get a new secret.', 'MFA_ENROLMENT_EXPIRED');
+      throw new ApiError(410, 'That setup expired. Get a new QR code, scan it, then enter the new code.', 'MFA_ENROLMENT_EXPIRED');
     }
     const secretBase32 = decryptSecret(uid, pending ? doc.pendingSecretEnc : doc.secretEnc);
     let method = null;
@@ -263,6 +263,10 @@ async function status(user, sessionToken) {
   return {
     configured: isConfigured(),
     enrolled: isEnrolled(doc),
+    pending_enrolment: Boolean(doc?.pendingSecretEnc
+      && Number(doc.pendingExpiresAt || 0) > nowMs()),
+    pending_expires_at: doc?.pendingSecretEnc && doc?.pendingExpiresAt
+      ? new Date(Number(doc.pendingExpiresAt)).toISOString() : null,
     session_valid: Boolean(session && session.uid === user.uid
       && (session.authTime || null) === (user.auth_time || null)),
     recovery_codes_remaining: Array.isArray(doc?.recoveryCodeHashes)

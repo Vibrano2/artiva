@@ -241,3 +241,32 @@ test('no pepper: MFA inactive, admin routes unchanged', async () => {
     process.env.ADMIN_MFA_PEPPER = saved;
   }
 });
+
+test('confirm without start or after expiry can restart and enrol', async () => {
+  seed(); clock = AUTH_TIME * 1000 + 60_000;
+  let r = await call('POST', '/api/admin/mfa/enrol/confirm', 'tok-support', { code: '123456' });
+  assert.equal(r.status, 409);
+  assert.equal(r.json.code, 'MFA_ENROLMENT_NOT_STARTED');
+  assert.match(r.json.error, /new QR code/);
+
+  const start = await call('POST', '/api/admin/mfa/enrol/start', 'tok-support', {});
+  assert.equal(start.status, 200);
+  r = await call('GET', '/api/admin/mfa/status', 'tok-support');
+  assert.equal(r.json.data.pending_enrolment, true);
+  assert.ok(r.json.data.pending_expires_at);
+
+  clock += 31 * 60_000; // past the 30-minute pending window
+  r = await call('POST', '/api/admin/mfa/enrol/confirm', 'tok-support',
+    { code: codeFor(start.json.data.secret) });
+  assert.equal(r.status, 410);
+  assert.equal(r.json.code, 'MFA_ENROLMENT_EXPIRED');
+
+  // The recovery path the UI now takes automatically: fresh start, confirm.
+  const restart = await call('POST', '/api/admin/mfa/enrol/start', 'tok-support', {});
+  assert.equal(restart.status, 200);
+  assert.notEqual(restart.json.data.secret, start.json.data.secret);
+  r = await call('POST', '/api/admin/mfa/enrol/confirm', 'tok-support',
+    { code: codeFor(restart.json.data.secret) });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.data.recovery_codes.length, 10);
+});

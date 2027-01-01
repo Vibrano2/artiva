@@ -54,7 +54,11 @@ admin surface and is unaffected.
    the backend reports not configured or the session is valid).
 3. Immediately after deploy, the super admin signs in at
    superadmin.myartiva.app and completes enrolment before doing any
-   other admin work, saving the recovery codes offline.
+   other admin work, saving the recovery codes offline. Setup starts
+   automatically: scan the QR code (or add the manual key), then
+   enter the 6-digit code. A pending setup lasts 30 minutes; if it
+   expires or was not saved, the screen fetches a new QR code
+   automatically, and "Get a new QR code" restarts it any time.
 4. Each scoped admin enrols at their next sign-in on
    admin.myartiva.app. Until they do, they can reach only the MFA
    setup endpoints.
