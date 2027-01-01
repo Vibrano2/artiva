@@ -107,10 +107,10 @@ export function NotificationCard({item,onPress}:any){
     </View>
   </Shell>;
 }
-export function ReviewCard({item}:any){
+export function ReviewCard({item,onPress}:any){
   const name=pick(item,['reviewer_name','client_name','name','author'],'Client');
   const rating=num(item?.rating??item?.stars);
-  return <Shell item={item} label={String(name)}>
+  return <Shell item={item} onPress={onPress} label={String(name)}>
     <Head title={name} item={item} right={<Text style={{color:C.gold,fontSize:15}}>{starsText(rating)}</Text>}/>
     {pick(item,['comment','review','body','text'])?<Text style={s.sub}>{String(pick(item,['comment','review','body','text']))}</Text>:null}
     <MetaRow icon="calendar-outline" text={fmtDate(item?.created_at||item?.createdAt||item?.date)}/>

@@ -118,6 +118,7 @@ export default function ArtisanDashboard() {
     <MenuRow icon="create-outline" title="Edit artisan profile" onPress={() => router.push('/artisan-edit')} />
     <MenuRow icon="shield-checkmark-outline" title="Verification status" onPress={() => router.push('/artisan-verification')} />
     <MenuRow icon="star-outline" title="My reviews" onPress={() => router.push('/artisan-reviews')} />
+    <MenuRow icon="stats-chart-outline" title="Performance" sub="Real counts, checklist and conflicts" onPress={() => router.push('/artisan-performance')} />
     <MenuRow icon="wallet-outline" title="Wallet" sub="Withdrawable credit, bank account and payouts" onPress={() => router.push('/wallet')} />
     <MenuRow icon="school-outline" title="Academy" onPress={() => router.push('/academy')} />
     <MenuRow icon="ribbon-outline" title="Artiva Pro" onPress={() => router.push('/pro')} />

@@ -10,18 +10,20 @@ export const s=StyleSheet.create({
   screen:{flex:1,backgroundColor:C.bg}, pad:{padding:16,gap:12},
   h1:{fontSize:26,fontWeight:'800',color:C.ink}, h2:{fontSize:18,fontWeight:'700',color:C.ink},
   sub:{color:C.muted,fontSize:14,lineHeight:20}, card:{backgroundColor:C.card,borderRadius:16,padding:16,borderWidth:1,borderColor:C.line,gap:6},
-  btn:{backgroundColor:C.teal,borderRadius:14,paddingVertical:14,alignItems:'center'},
-  btnT:{color:'#fff',fontWeight:'700',fontSize:16}, ghost:{borderWidth:1.5,borderColor:C.teal,borderRadius:14,paddingVertical:13,alignItems:'center',backgroundColor:'#fff'},
+  btn:{backgroundColor:C.teal,borderRadius:14,paddingVertical:14,alignItems:'center',justifyContent:'center',minHeight:50},
+  btnT:{color:'#fff',fontWeight:'700',fontSize:16}, ghost:{borderWidth:1.5,borderColor:C.teal,borderRadius:14,paddingVertical:13,alignItems:'center',justifyContent:'center',backgroundColor:'#fff',minHeight:50},
   ghostT:{color:C.tealDark,fontWeight:'700',fontSize:15},
-  input:{backgroundColor:'#fff',borderWidth:1,borderColor:C.line,borderRadius:12,paddingHorizontal:14,paddingVertical:12,fontSize:15,color:C.ink},
-  label:{fontWeight:'600',color:C.ink,fontSize:13}, chip:{backgroundColor:C.tealSoft,borderRadius:999,paddingHorizontal:12,paddingVertical:7},
+  input:{backgroundColor:'#fff',borderWidth:1,borderColor:C.line,borderRadius:12,paddingHorizontal:14,paddingVertical:12,fontSize:15,color:C.ink,minHeight:50},
+  label:{fontWeight:'600',color:C.ink,fontSize:13}, chip:{backgroundColor:C.tealSoft,borderRadius:999,paddingHorizontal:14,paddingVertical:10,minHeight:44,justifyContent:'center'},
   chipOn:{backgroundColor:C.teal}, row:{flexDirection:'row',alignItems:'center',gap:10},
   badge:{backgroundColor:C.tealSoft,borderRadius:8,paddingHorizontal:8,paddingVertical:3,alignSelf:'flex-start'},
 });
 export function Btn({title,onPress,ghost,disabled}:{title:string;onPress?:()=>void;ghost?:boolean;disabled?:boolean}){
-  return <Pressable disabled={disabled} onPress={onPress} style={[ghost?s.ghost:s.btn,disabled&&{opacity:.45}]}><Text style={ghost?s.ghostT:s.btnT}>{t(title)}</Text></Pressable>;
+  return <Pressable disabled={disabled} onPress={onPress} accessibilityRole="button"
+    accessibilityLabel={t(title)} accessibilityState={{disabled:!!disabled}}
+    style={[ghost?s.ghost:s.btn,disabled&&{opacity:.45}]}><Text maxFontSizeMultiplier={1.6} style={ghost?s.ghostT:s.btnT}>{t(title)}</Text></Pressable>;
 }
-export function Field({label,placeholder,...p}:any){ return <View style={{gap:6}}>{label?<Text style={s.label}>{t(label)}</Text>:null}<TextInput placeholderTextColor={C.muted} style={s.input} placeholder={placeholder?t(placeholder):placeholder} {...p}/></View>; }
+export function Field({label,placeholder,...p}:any){ return <View style={{gap:6}}>{label?<Text style={s.label}>{t(label)}</Text>:null}<TextInput accessibilityLabel={label?t(label):(placeholder?t(placeholder):undefined)} placeholderTextColor={C.muted} style={s.input} placeholder={placeholder?t(placeholder):placeholder} {...p}/></View>; }
 export function Empty({icon='search-outline',title,sub}:any){ return <View style={[s.card,{alignItems:'center',paddingVertical:32}]}><Ionicons name={icon} size={40} color={C.teal}/><Text style={s.h2}>{t(title)}</Text>{sub?<Text style={[s.sub,{textAlign:'center'}]}>{t(sub)}</Text>:null}</View>; }
 export function useApi(path:string|null,deps:any[]=[]){
   const [data,setData]=useState<any>(null); const [err,setErr]=useState<string>(''); const [errObj,setErrObj]=useState<any>(null); const [loading,setLoading]=useState(!!path);
@@ -88,7 +90,7 @@ export function Page({children,state}:any){
   return <ScrollView style={s.screen} contentContainerStyle={s.pad} refreshControl={state?<RefreshControl refreshing={false} onRefresh={state.reload}/>:undefined}>{children}</ScrollView>;
 }
 export function MenuRow({icon,title,sub,onPress,badge}:any){
-  return <Pressable onPress={onPress} style={[s.card,s.row]}><View style={{width:42,height:42,borderRadius:12,backgroundColor:C.tealSoft,alignItems:'center',justifyContent:'center'}}><Ionicons name={icon} size={21} color={C.tealDark}/></View><View style={{flex:1}}><Text style={{fontWeight:'700',color:C.ink}}>{t(title)}</Text>{sub?<Text style={s.sub}>{t(sub)}</Text>:null}</View>{badge>0?<View style={{backgroundColor:C.gold,borderRadius:999,minWidth:24,height:24,paddingHorizontal:7,alignItems:'center',justifyContent:'center'}}><Text style={{color:C.ink,fontWeight:'800',fontSize:12}}>{badge>99?'99+':badge}</Text></View>:null}<Ionicons name="chevron-forward" size={18} color={C.muted}/></Pressable>;
+  return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={t(title)} style={[s.card,s.row,{minHeight:64}]}><View style={{width:42,height:42,borderRadius:12,backgroundColor:C.tealSoft,alignItems:'center',justifyContent:'center'}}><Ionicons name={icon} size={21} color={C.tealDark}/></View><View style={{flex:1}}><Text style={{fontWeight:'700',color:C.ink}}>{t(title)}</Text>{sub?<Text style={s.sub}>{t(sub)}</Text>:null}</View>{badge>0?<View style={{backgroundColor:C.gold,borderRadius:999,minWidth:24,height:24,paddingHorizontal:7,alignItems:'center',justifyContent:'center'}}><Text style={{color:C.ink,fontWeight:'800',fontSize:12}}>{badge>99?'99+':badge}</Text></View>:null}<Ionicons name="chevron-forward" size={18} color={C.muted}/></Pressable>;
 }
 // DEMO records are for testing only and are never verified artisans.
 export function DemoBadge({item}:any){
@@ -105,7 +107,7 @@ export function ItemCard({item,onPress}:any){
   const sub=[trade&&trade!==title?trade:'',rawSub,loc].filter(Boolean).join(' · ');
   const img=pick(item,['photoUrl','photo','imageUrl','image_url','avatarUrl','avatar_url','image'],'');
   const priceKobo=item?.base_price_kobo??item?.priceKobo??item?.price_kobo;
-  return <Pressable accessibilityRole={onPress?'button':undefined} accessibilityLabel={String(title)} onPress={onPress} style={[s.card,s.row]}>{img?<Image source={{uri:String(img)}} style={{width:52,height:52,borderRadius:26}}/>:null}<View style={{flex:1,gap:3}}>
+  return <Pressable accessibilityRole={onPress?'button':undefined} accessibilityLabel={String(title)} onPress={onPress} style={[s.card,s.row]}>{img?<Image source={{uri:String(img),cache:'force-cache'}} accessibilityLabel={String(title)} style={{width:52,height:52,borderRadius:26}}/>:null}<View style={{flex:1,gap:3}}>
     <View style={[s.row,{gap:8}]}><Text style={{fontWeight:'700',color:C.ink,flexShrink:1}}>{String(title)}</Text><DemoBadge item={item}/>{isVerifiedArtisan(item)?<Ionicons name="checkmark-circle" size={16} color={C.teal}/>:null}</View>
     {sub?<Text style={s.sub} numberOfLines={2}>{String(sub)}</Text>:null}
     {priceKobo!=null&&Number(priceKobo)>0?<Text style={{fontWeight:'800',color:C.tealDark}}>{naira(priceKobo)}</Text>:null}
@@ -113,7 +115,7 @@ export function ItemCard({item,onPress}:any){
   </View>{onPress?<Ionicons name="chevron-forward" size={18} color={C.muted}/>:null}</Pressable>;
 }
 export function Chips({options,value,onChange}:any){
-  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8}}>{options.map((o:string)=><Pressable key={o} onPress={()=>onChange(o)} style={[s.chip,value===o&&s.chipOn]}><Text style={{color:value===o?'#fff':C.tealDark,fontWeight:'600'}}>{t(o)}</Text></Pressable>)}</ScrollView>;
+  return <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8}}>{options.map((o:string)=><Pressable key={o} onPress={()=>onChange(o)} accessibilityRole="radio" accessibilityLabel={t(o)} accessibilityState={{selected:value===o}} style={[s.chip,value===o&&s.chipOn]}><Text maxFontSizeMultiplier={1.6} style={{color:value===o?'#fff':C.tealDark,fontWeight:'600'}}>{t(o)}</Text></Pressable>)}</ScrollView>;
 }
 
 // Canonical fee disclosure, shown wherever money/pricing is presented:
@@ -124,6 +126,7 @@ export function FeeNote(){
   return <View style={[s.card,{backgroundColor:C.tealSoft,borderColor:C.teal}]}>
     <Text style={{fontWeight:'800',color:C.tealDark}}>{t('Fees, upfront')}</Text>
     <Text style={s.sub}>{t('Clients pay the job budget plus a flat ₦500 platform fee and a 1% guarantee levy.')}</Text>
+    <Text style={s.sub}>{t('The 1% guarantee levy is capped at ₦50,000.')}</Text>
     <Text style={s.sub}>{t('Artisans pay 10% commission on earnings (7% with Artiva Pro).')}</Text>
   </View>;
 }

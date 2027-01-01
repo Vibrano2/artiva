@@ -12,11 +12,13 @@ const Scheduling = require('../services/scheduling');
 const Quotes = require('../services/quotes');
 const Catalogue = require('../services/catalogue');
 const Safety = require('../services/safety');
+const CustomerCore = require('../services/customerCore');
 const Organizations = require('../services/organizations');
 const { WalletService } = require('../services/wallet');
 const { PromoService } = require('../services/promos');
 const { sanitizeAttribution } = require('../utils/attribution');
 const JobPhotos = require('../services/jobPhotos');
+const Batch8 = require('../services/batch8');
 const { uploadImage, removeUpload, serveUpload } = require('../middleware/upload');
 const { verifyFileLink } = require('../utils/fileLinks');
 const crypto = require('crypto');
@@ -848,6 +850,139 @@ router.post('/:id/cancel', requireAuth, asyncHandler(async (req, res) => {
     }).catch(() => {});
   }
   return res.json({ success: true, message: 'Job cancelled. No funds were held.', data: { status: 'cancelled' } });
+}));
+
+/* ---------------- Customer core: edit, variations, PIN, incomplete ----------------
+ * Ownership and money state are enforced in services/customerCore.js.
+ * Note: these are registered after /:id/cancel; Express matches the
+ * distinct sub-paths, and PATCH /:id has no other handler. */
+
+/** Owner edits the request before payment starts (see customerCore). */
+router.patch('/:id', requireAuth, asyncHandler(async (req, res) => {
+  const data = await CustomerCore.editJob(req.params.id, req.user.uid, req.body || {});
+  return res.json({ success: true, message: data.changed.length ? 'Request updated' : 'Nothing changed', data });
+}));
+
+router.get('/:id/variations', requireAuth, asyncHandler(async (req, res) => {
+  const variations = await CustomerCore.listVariations(req.params.id, req.user.uid);
+  return res.json({ success: true, count: variations.length, data: { variations } });
+}));
+
+/** Assigned artisan proposes additional work; nothing is charged. */
+router.post('/:id/variations', requireAuth, asyncHandler(async (req, res) => {
+  const variation = await CustomerCore.proposeVariation(req.params.id, req.user.uid, req.body || {});
+  return res.status(201).json({ success: true, message: 'Additional work proposed. The client must approve it before it is added.', data: { variation } });
+}));
+
+/** Client approves/declines. Approval after escrow is held fails closed
+ * (409) until a separate top-up payment exists. */
+router.post('/:id/variations/:variationId/respond', requireAuth, asyncHandler(async (req, res) => {
+  const variation = await CustomerCore.respondVariation(
+    req.params.id, req.params.variationId, req.user.uid, req.body || {},
+  );
+  return res.json({
+    success: true,
+    message: variation.status === 'approved'
+      ? 'Additional work approved and added to the amount to be held in escrow at checkout.'
+      : 'Additional work declined. The agreed price is unchanged.',
+    data: { variation },
+  });
+}));
+
+/** Batch 11: separate top-up checkout for additional work after escrow
+ * is held. Approval happens only on backend Paystack confirmation;
+ * the held main payment and accepted quote are never changed. */
+router.post('/:id/variations/:variationId/topup', requireAuth, asyncHandler(async (req, res) => {
+  const Batch11 = require('../services/batch11');
+  const topup = await Batch11.initializeVariationTopup(
+    req.params.id, req.params.variationId, req.user.uid, req.body || {},
+  );
+  return res.status(201).json({
+    success: true,
+    message: 'Top-up checkout ready. The additional work is approved only after the server confirms this separate payment.',
+    data: { topup },
+  });
+}));
+
+router.get('/:id/topups', requireAuth, asyncHandler(async (req, res) => {
+  const Batch11 = require('../services/batch11');
+  const topups = await Batch11.listVariationTopups(req.params.id, req.user.uid);
+  return res.json({ success: true, count: topups.length, data: { topups } });
+}));
+
+/** Client creates the completion PIN; plaintext returns only here. */
+router.post('/:id/completion-pin', requireAuth, asyncHandler(async (req, res) => {
+  const data = await CustomerCore.generateCompletionPin(req.params.id, req.user.uid);
+  return res.json({
+    success: true,
+    message: 'Give this PIN to the artisan only when you are satisfied the work is complete. Entering it releases the held payment.',
+    data,
+  });
+}));
+
+/** Artisan confirms with the client PIN; escrow release still runs the
+ * full EscrowService checks (held state, dispute freeze, one payout). */
+router.post('/:id/completion-pin/confirm', requireAuth, asyncHandler(async (req, res) => {
+  await CustomerCore.confirmCompletionPin(req.params.id, req.user.uid, req.body || {});
+  const result = await EscrowService.releaseEscrowPayout(
+    req.params.id, { uid: req.user.uid, isAdmin: false },
+    { completeTransition: true, viaCompletionPin: true },
+  );
+  await Safety.recordCheckoutEvent(req.params.id, 'completion_pin_confirmed', req.user.uid).catch(() => {});
+  return res.json({ success: true, message: 'Completion confirmed with PIN and escrow payout released', data: result });
+}));
+
+/** Client reports the work incomplete; payment stays held, no release. */
+router.post('/:id/report-incomplete', requireAuth, asyncHandler(async (req, res) => {
+  const data = await CustomerCore.reportIncomplete(req.params.id, req.user.uid, req.body || {});
+  return res.json({
+    success: true,
+    message: 'Reported incomplete. Payment stays held in escrow while you and the artisan agree the next step, or open a dispute.',
+    data,
+  });
+}));
+
+/* ---------------- Progress evidence (private, participants only) ---------------- */
+
+router.post('/:id/progress-evidence', requireAuth, uploadImage('progress-evidence'), asyncHandler(async (req, res) => {
+  try {
+    const data = await Batch8.addProgressEvidence(
+      req.params.id, req.user.uid, req.uploadPath, req.body || {},
+      { isAdmin: isAdminUser(req.user) },
+    );
+    return res.status(201).json({ success: true, message: 'Progress photo added. Only you and the other party on this job can see it.', data });
+  } catch (err) {
+    removeUpload(req.uploadPath);
+    throw err;
+  }
+}));
+
+router.get('/:id/progress-evidence', requireAuth, asyncHandler(async (req, res) => {
+  const evidence = await Batch8.listProgressEvidence(
+    req.params.id, req.user.uid, { isAdmin: isAdminUser(req.user) },
+  );
+  return res.json({ success: true, count: evidence.length, data: { evidence } });
+}));
+
+/* Batch 10: uploader-only progress evidence delete, blocked in dispute. */
+router.delete('/:id/progress-evidence/:evidenceId', requireAuth, asyncHandler(async (req, res) => {
+  const Batch10 = require('../services/batch10');
+  const data = await Batch10.deleteProgressEvidence(
+    req.params.id, req.params.evidenceId, req.user.uid, { isAdmin: isAdminUser(req.user) },
+  );
+  return res.json({ success: true, message: 'Progress photo deleted.', data });
+}));
+
+router.get('/:id/progress-evidence/:index', asyncHandler(async (req, res, next) => {
+  const serve = async (uid, isAdmin, signed) => {
+    const path = await Batch8.progressEvidencePath(req.params.id, req.params.index, uid, { isAdmin, signed });
+    return serveUpload(res, path, ['progress-evidence']);
+  };
+  if (verifyFileLink(req)) return serve(null, false, true);
+  return requireAuth(req, res, (err) => {
+    if (err) return next(err);
+    return serve(req.user.uid, isAdminUser(req.user), false).catch(next);
+  });
 }));
 
 module.exports = router;

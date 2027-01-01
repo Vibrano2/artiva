@@ -14,6 +14,9 @@ const { Logger } = require('../utils/logger');
 const { publicArtisan, isListableArtisan, isAdminUser, isAnyAdmin, hasAdminRole, toIso } = require('../utils/helpers');
 const { profileLimiter, resolveLimiter, otpLimiter } = require('../middleware/security');
 const AccountExtras = require('../services/accountExtras');
+const Batch8 = require('../services/batch8');
+const Batch10 = require('../services/batch10');
+const PublicProfiles = require('../services/publicProfiles');
 const { firstTouchAttribution } = require('../utils/attribution');
 
 const now = () => fb.FieldValue.serverTimestamp();
@@ -196,6 +199,8 @@ router.post('/', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
  */
 router.get('/', optionalAuth, asyncHandler(async (req, res) => {
   const { trade, available, location, tier, sort } = req.query;
+  const search = String(req.query.search ?? req.query.q ?? '').trim().toLowerCase();
+  const verifiedOnly = req.query.verified_only === 'true' || req.query.verifiedOnly === 'true';
   const Trust = require('../services/trust');
   const limit = Math.min(Math.max(Number(req.query.limit) || 50, 1), 100);
   const offset = Math.min(Math.max(Number(req.query.offset) || 0, 0), 10000);
@@ -216,6 +221,17 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
     const needle = String(location).toLowerCase();
     list = list.filter(({ data }) => JSON.stringify(data.location_details || data.location || '').toLowerCase().includes(needle.split('(')[0].trim()));
   }
+  if (verifiedOnly) {
+    // DEMO listings are never verified, so they drop out here honestly.
+    list = list.filter(({ data }) => !data.isDemo && !data.is_demo
+      && Boolean(data.is_verified ?? data.isVerified ?? data.verified));
+  }
+  if (search) {
+    list = list.filter(({ data }) => [data.name, data.first_name, data.last_name, data.trade,
+      data.tagline, ...(Array.isArray(data.services) ? data.services : []),
+      ...(Array.isArray(data.skills) ? data.skills : [])]
+      .join(' ').toLowerCase().includes(search));
+  }
   if (tier && tier !== 'All') {
     if (!Trust.TIERS.includes(tier)) {
       throw new ApiError(400, `tier must be one of: ${Trust.TIERS.join(', ')}`, 'INVALID_TIER');
@@ -226,7 +242,20 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
   const byTier = (a, b) => tierOf(b.data) - tierOf(a.data);
   const byRating = (a, b) => Number(b.data.reputation_score || 0) - Number(a.data.reputation_score || 0);
   const byCompleted = (a, b) => Number(b.data.completed_jobs || 0) - Number(a.data.completed_jobs || 0);
-  if (sort === 'tier') list.sort((a, b) => byTier(a, b) || byRating(a, b) || byCompleted(a, b));
+  const hourly = (data) => Number(data.hourly_rate ?? data.hourlyRate ?? 0);
+  const createdMs = (data) => {
+    const v = data.createdAt || data.created_at;
+    const d = v?.toDate ? v.toDate() : new Date(v || 0);
+    return Number.isNaN(d.getTime()) ? 0 : d.getTime();
+  };
+  if (sort === 'price_low' || sort === 'price') {
+    // Artisans with no listed hourly rate go last, never as free.
+    list.sort((a, b) => (hourly(a.data) > 0 ? hourly(a.data) : Infinity)
+      - (hourly(b.data) > 0 ? hourly(b.data) : Infinity) || byRating(a, b));
+  } else if (sort === 'price_high') {
+    list.sort((a, b) => hourly(b.data) - hourly(a.data) || byRating(a, b));
+  } else if (sort === 'newest') list.sort((a, b) => createdMs(b.data) - createdMs(a.data));
+  else if (sort === 'tier') list.sort((a, b) => byTier(a, b) || byRating(a, b) || byCompleted(a, b));
   else if (sort === 'rating') list.sort((a, b) => byRating(a, b) || byCompleted(a, b));
   else if (sort === 'completed') list.sort((a, b) => byCompleted(a, b) || byRating(a, b));
   else if (!sort || sort === 'recommended') {
@@ -234,7 +263,7 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
       || Number(b.data.priority_score || 0) - Number(a.data.priority_score || 0)
       || byRating(a, b) || byCompleted(a, b));
   } else {
-    throw new ApiError(400, 'sort must be one of: recommended, tier, rating, completed', 'INVALID_SORT');
+    throw new ApiError(400, 'sort must be one of: recommended, tier, rating, completed, price_low, price_high, newest', 'INVALID_SORT');
   }
   // Heart state for a signed-in client (one favorites query; ids endpoint
   // also exists for hydration). Anonymous/artisan viewers get false.
@@ -258,6 +287,17 @@ router.get('/', optionalAuth, asyncHandler(async (req, res) => {
 router.get('/me/earnings', requireAuth, asyncHandler(async (req, res) => {
   const earnings = await EarningsService.artisanEarnings(req.user.uid);
   return res.json({ success: true, data: { earnings } });
+}));
+
+/* Batch 10: artisan detail, own-only real counts. */
+router.get('/me/performance', requireAuth, asyncHandler(async (req, res) => {
+  return res.json({ success: true, data: { performance: await Batch10.performance(req.user.uid) } });
+}));
+router.get('/me/onboarding', requireAuth, asyncHandler(async (req, res) => {
+  return res.json({ success: true, data: { onboarding: await Batch10.onboarding(req.user.uid) } });
+}));
+router.get('/me/calendar-conflicts', requireAuth, asyncHandler(async (req, res) => {
+  return res.json({ success: true, data: { calendar: await Batch10.calendarConflicts(req.user.uid) } });
 }));
 
 /** Own payout history: payout rows + proforma disbursement rows (type filter). */
@@ -305,6 +345,18 @@ router.get('/:uid/reviews', optionalAuth, asyncHandler(async (req, res) => {
   return res.json({ success: true, count: reviews.length, data: { reviews, ratings: reviews } });
 }));
 
+/* Batch 9: review detail + report (public detail, auth report). */
+router.get('/:uid/reviews/:reviewId', optionalAuth, asyncHandler(async (req, res) => {
+  await assertPublicArtisan(req, req.params.uid);
+  const Batch9 = require('../services/batch9');
+  return res.json({ success: true, data: { review: await Batch9.getReview(req.params.uid, req.params.reviewId) } });
+}));
+router.post('/:uid/reviews/:reviewId/report', requireAuth, asyncHandler(async (req, res) => {
+  const Batch9 = require('../services/batch9');
+  const data = await Batch9.reportReview(req.user.uid, req.params.uid, req.params.reviewId, req.body || {});
+  return res.status(data.duplicate ? 200 : 201).json({ success: true, message: 'Report sent to the Artiva team for review.', data });
+}));
+
 router.get('/:uid/dashboard', requireAuth, asyncHandler(async (req, res) => {
   const { uid } = req.params;
   if (req.user.uid !== uid && !isAdminUser(req.user)) throw new ApiError(403, 'Access denied');
@@ -346,6 +398,18 @@ router.get('/:uid', optionalAuth, asyncHandler(async (req, res) => {
   const { uid } = req.params;
   const doc = await assertPublicArtisan(req, uid);
   const view = publicArtisan(uid, doc.data());
+  // Approved qualification titles + portfolio projects (documents and
+  // stored paths never leave the server; DEMO shows neither as real).
+  if (view.is_demo) { view.qualifications = []; view.portfolio_projects = []; }
+  else {
+    view.qualifications = await Batch8.approvedQualifications(uid).catch(() => []);
+    const entries = doc.data().portfolioPhotos || doc.data().work_photos || doc.data().workPhotos || [];
+    view.portfolio_projects = PublicProfiles.projectViews(doc.data(), (entry) => {
+      if (/^https:\/\//.test(entry)) return entry;
+      const i = entries.indexOf(entry);
+      return i >= 0 ? `/api/artisans/${uid}/work-photos/${i}` : null;
+    }).map((pr) => ({ ...pr, photos: pr.photos.filter((ph) => ph.url) }));
+  }
   view.is_favorite = req.user
     ? (await FavoritesService.favoriteIds(req.user.uid).catch(() => [])).includes(uid)
     : false;
@@ -481,7 +545,7 @@ router.post('/bank-account', requireAuth, resolveLimiter, asyncHandler(async (re
 /** Public work photo by index (marketing image; ID docs stay private). */
 router.get('/:uid/work-photos/:index', optionalAuth, asyncHandler(async (req, res) => {
   const snap = await assertPublicArtisan(req, req.params.uid).catch(() => { throw new ApiError(404, 'Artisan not found', 'ARTISAN_NOT_FOUND'); });
-  const photos = snap.data().work_photos || snap.data().workPhotos || [];
+  const photos = snap.data().portfolioPhotos || snap.data().work_photos || snap.data().workPhotos || [];
   return serveUpload(res, photos[Number(req.params.index)], ['artisan-photos']);
 }));
 
@@ -496,6 +560,8 @@ router.post('/:uid/photo', requireAuth, uploadImage('artisan-photos'), asyncHand
     const ref = fb.db.collection('artisanProfiles').doc(uid);
     const snap = await ref.get();
     if (!snap.exists) throw new ApiError(404, 'Artisan profile not found. Register first.');
+    require('../services/jobPhotos').stripImageMetadata(
+      require('path').join(require('../middleware/upload').UPLOAD_ROOT, 'artisan-photos', require('path').basename(req.uploadPath)));
     const photos = [...(snap.data().work_photos || snap.data().workPhotos || []), req.uploadPath].slice(-10);
     await Promise.all([
       ref.update({ work_photos: photos, workPhotos: photos, updatedAt: now() }),
@@ -582,6 +648,33 @@ router.post('/me/avatar', requireAuth, uploadImage('avatars'), asyncHandler(asyn
 router.delete('/me/avatar', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
   const data = await AccountExtras.deleteAvatar(req.user.uid);
   return res.json({ success: true, message: 'Profile photo removed.', data });
+}));
+
+/* ---- Qualifications: private document, admin review, title public
+ * only after approval. The document is never served publicly. ---- */
+
+router.post('/me/qualifications', requireAuth, uploadDocument('qualifications'), asyncHandler(async (req, res) => {
+  try {
+    const qualification = await Batch8.addQualification(req.user.uid, req.uploadPath, req.body || {});
+    return res.status(201).json({
+      success: true,
+      message: 'Qualification uploaded for Artiva review. The document stays private; only the title shows after approval.',
+      data: { qualification },
+    });
+  } catch (err) {
+    removeUpload(req.uploadPath);
+    throw err;
+  }
+}));
+
+router.get('/me/qualifications', requireAuth, asyncHandler(async (req, res) => {
+  const qualifications = await Batch8.myQualifications(req.user.uid);
+  return res.json({ success: true, count: qualifications.length, data: { qualifications } });
+}));
+
+router.delete('/me/qualifications/:id', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
+  const data = await Batch8.deleteQualification(req.user.uid, req.params.id);
+  return res.json({ success: true, message: 'Qualification removed', data });
 }));
 
 module.exports = router;

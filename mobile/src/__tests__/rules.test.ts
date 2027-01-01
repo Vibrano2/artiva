@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert';
-import {isDemoItem,isVerifiedArtisan,isPublicAuthMethod,normalizePhoneNG,otpRetryMessage,quoteBounds,validateQuote,clientTotalKobo} from '../lib/rules.ts';
+import {isDemoItem,isVerifiedArtisan,isPublicAuthMethod,normalizePhoneNG,otpRetryMessage,quoteBounds,validateQuote,clientTotalKobo,sortQuotes,jobEditState,escrowHeld,parseLineItemsText,lineItemsTotalKobo,lineItemsProblem} from '../lib/rules.ts';
 
 test('public auth is phone only',()=>{
   assert.equal(isPublicAuthMethod('phone'),true);
@@ -341,4 +341,31 @@ test('live location freshness: stale or expired never shows', () => {
   assert.equal(isFreshLocation({ ...base, at: '2026-12-31T11:59:00Z', expires_at: '2026-12-31T11:59:30Z' }, now), false);
   assert.equal(isFreshLocation(null, now), false);
   assert.equal(isFreshLocation({ ...base }, now), false);
+});
+
+test('customer core: quote compare sorts, missing data last',()=>{
+  const qs=[{id:'a',price_kobo:2000000,artisan:{reputation_score:4.9},estimated_duration_minutes:60,earliest_availability:'2027-01-03T09:00:00Z'},
+    {id:'b',price_kobo:1500000,artisan:{},estimated_duration_minutes:null,earliest_availability:null},
+    {id:'c',price_kobo:1800000,artisan:{reputation_score:4.2},estimated_duration_minutes:30,earliest_availability:'2027-01-02T09:00:00Z'}];
+  assert.deepEqual(sortQuotes(qs,'Lowest price').map(q=>q.id),['b','c','a']);
+  assert.deepEqual(sortQuotes(qs,'Top rated').map(q=>q.id),['a','c','b']);
+  assert.deepEqual(sortQuotes(qs,'Fastest').map(q=>q.id),['c','a','b']);
+  assert.deepEqual(sortQuotes(qs,'Earliest available').map(q=>q.id),['c','a','b']);
+});
+test('customer core: job edit state mirrors backend money locks',()=>{
+  assert.deepEqual(jobEditState({client_id:'u1',status:'open',escrow_status:'unfunded'},'u1'),{editable:true,budgetEditable:true});
+  assert.deepEqual(jobEditState({client_id:'u1',status:'matched',escrow_status:'unfunded',accepted_quote_id:'q1'},'u1'),{editable:true,budgetEditable:false});
+  assert.equal(jobEditState({client_id:'u1',status:'in_progress',escrow_status:'HELD'},'u1').editable,false);
+  assert.equal(jobEditState({client_id:'u2',status:'open',escrow_status:'unfunded'},'u1').editable,false);
+  assert.equal(escrowHeld({escrow_status:'HELD'}),true);
+  assert.equal(escrowHeld({escrow_status:'unfunded'}),false);
+});
+test('batch8: quote line items parse and must sum to price',()=>{
+  const ok=parseLineItemsText('Labour | 7000\nPipe | 2 | 1500');
+  assert.equal(ok.error,null);
+  assert.equal(lineItemsTotalKobo(ok.items),1000000);
+  assert.equal(lineItemsProblem('Labour | 7000\nPipe | 2 | 1500',10000),null);
+  assert.match(lineItemsProblem('Labour | 9000',10000)||'',/add up/);
+  assert.equal(lineItemsProblem('',10000),null);
+  assert.match(parseLineItemsText('Labour | x | 7000').error||'',/Quantity/);
 });

@@ -6,6 +6,7 @@ import { C, asList } from '../lib/theme';
 import { s, Page, Async, Empty, Btn, Field, Chips, useApi, StatusChip } from './ui';
 import { t } from '../lib/i18n';
 import { api } from '../lib/api';
+import { CalendarConflictsSection } from './batch10';
 import {
   calendarEvents, groupEventsByDate, lagosDateKey, weekKeys, monthGrid,
   addDaysKey, validateAvailability, availabilityPayload, daysFromAvailability, DayWindow,
@@ -88,6 +89,7 @@ export default function ArtisanCalendar() {
 
   return <Page state={jobs}>
     <Text style={[s.h1, { marginTop: 8 }]}>{t('Calendar')}</Text>
+    <CalendarConflictsSection />
     <Chips options={['Month', 'Week', 'Day']} value={view} onChange={setView} />
 
     {view === 'Month' ? <View style={s.card}>

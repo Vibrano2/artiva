@@ -188,6 +188,16 @@ function jobView(id, j = {}) {
     payment_deadline: toIso(j.paymentDeadline),
     no_response_timer_expiry: toIso(j.noResponseDeadline),
     rating: j.rating ?? null, review: j.review || '',
+    // Customer core: accepted quote is preserved as accepted, variations
+    // and edits are recorded lines, never silent overwrites. The PIN
+    // itself (and its hash) never leaves the server.
+    accepted_quote_snapshot: j.acceptedQuoteSnapshot || null,
+    approved_variations_kobo: Number(j.approvedVariationsKobo || 0),
+    variation_history: Array.isArray(j.variationHistory) ? j.variationHistory : [],
+    edit_history: Array.isArray(j.editHistory) ? j.editHistory : [],
+    last_edited_at: toIso(j.lastEditedAt),
+    completion_pin_active: Boolean(j.completionPinHash),
+    incomplete_report: j.incompleteReport || null,
     created_at: toIso(j.createdAt || j.created_at),
     updated_at: toIso(j.updatedAt || j.updated_at),
   };

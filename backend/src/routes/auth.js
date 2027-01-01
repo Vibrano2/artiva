@@ -14,6 +14,7 @@ const { verifyTurnstile } = require('../middleware/turnstile');
 const { firstTouchAttribution } = require('../utils/attribution');
 const Consent = require('../services/consent');
 const PhoneOtp = require('../services/phoneOtp');
+const CustomerCore = require('../services/customerCore');
 
 const referralCodeFrom = (req) => req.body?.referral_code || req.body?.referralCode || null;
 
@@ -84,6 +85,8 @@ async function userView(decoded, role) {
     avatar_url: u.avatarPath ? `/api/artisans/${decoded.uid}/avatar` : null,
     account_paused: u.accountPaused === true || u.account_paused === true,
     paused: u.accountPaused === true || u.account_paused === true,
+    customer_preferences: CustomerCore.preferencesView(u.customerPreferences || {}),
+    profile_complete: Boolean(u.first_name || u.firstName),
     ...artisanFields,
   };
 }
@@ -277,6 +280,15 @@ router.patch('/me/location', requireAuth, asyncHandler(async (req, res) => {
   return res.json({ success: true, user, data: user });
 }));
 
+/** Own profile setup: names only. Phone sign-in identity and role are
+ * server-derived and cannot be changed here. */
+router.patch('/me/profile', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
+  await CustomerCore.updateProfile(req.user.uid, req.body || {});
+  const role = await deriveRole(req.user);
+  const user = await userView(req.user, role || 'client');
+  return res.json({ success: true, user, data: user });
+}));
+
 router.get('/me', requireAuth, asyncHandler(async (req, res) => {
   const invitedRoles = await AdminUsers.applyInviteOnLogin(req.user).catch(() => null);
   if (invitedRoles) { req.user.admin = true; req.user.adminRoles = invitedRoles; }
@@ -316,6 +328,35 @@ router.post('/me/avatar', requireAuth, uploadImage('avatars'), asyncHandler(asyn
 router.delete('/me/avatar', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
   const data = await AccountExtras.deleteAvatar(req.user.uid);
   return res.json({ success: true, message: 'Profile photo removed.', data });
+}));
+
+/* Batch 9: privacy, security summary, delete-account request.
+ * Deletion is fail-closed with active jobs/held funds/open dispute/
+ * wallet balance, then a 30-day grace period with cancel. */
+router.get('/me/privacy', requireAuth, asyncHandler(async (req, res) => {
+  const Batch9 = require('../services/batch9');
+  return res.json({ success: true, data: { privacy: await Batch9.getPrivacy(req.user.uid) } });
+}));
+router.patch('/me/privacy', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
+  const Batch9 = require('../services/batch9');
+  return res.json({ success: true, data: { privacy: await Batch9.setPrivacy(req.user.uid, req.body || {}) } });
+}));
+router.get('/me/security', requireAuth, asyncHandler(async (req, res) => {
+  const Batch9 = require('../services/batch9');
+  return res.json({ success: true, data: { security: await Batch9.securityView(req.user.uid, req.user) } });
+}));
+router.get('/me/delete-request', requireAuth, asyncHandler(async (req, res) => {
+  const Batch9 = require('../services/batch9');
+  return res.json({ success: true, data: { deletion: await Batch9.getDeletion(req.user.uid) } });
+}));
+router.post('/me/delete-request', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
+  const Batch9 = require('../services/batch9');
+  const data = await Batch9.requestDeletion(req.user.uid, req.body || {});
+  return res.status(201).json({ success: true, message: 'Account deletion scheduled after the grace period. You can cancel before then.', data: { deletion: data } });
+}));
+router.post('/me/delete-request/cancel', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
+  const Batch9 = require('../services/batch9');
+  return res.json({ success: true, message: 'Account deletion cancelled.', data: { deletion: await Batch9.cancelDeletion(req.user.uid) } });
 }));
 
 router.post('/reset-password', authLimiter, asyncHandler(async () => {

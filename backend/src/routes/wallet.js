@@ -79,6 +79,16 @@ router.get('/me/withdrawals', requireAuth, asyncHandler(async (req, res) => {
   return res.json({ success: true, count: withdrawals.length, data: { withdrawals } });
 }));
 
+/* Batch 10: own transaction / withdrawal detail. */
+router.get('/me/transactions/:id', requireAuth, asyncHandler(async (req, res) => {
+  const Batch10 = require('../services/batch10');
+  return res.json({ success: true, data: { transaction: await Batch10.walletTransaction(req.user.uid, req.params.id) } });
+}));
+router.get('/me/withdrawals/:id', requireAuth, asyncHandler(async (req, res) => {
+  const Batch10 = require('../services/batch10');
+  return res.json({ success: true, data: { withdrawal: await Batch10.withdrawalDetail(req.user.uid, req.params.id) } });
+}));
+
 /**
  * Fund wallet deposit: Paystack checkout, credited by webhook/verify
  * exactly once. Body: { amount_kobo | amount_naira, idempotency_key? }

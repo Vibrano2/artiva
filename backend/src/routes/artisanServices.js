@@ -4,12 +4,29 @@ const { requireAuth, optionalAuth } = require('../middleware/auth');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { profileLimiter, jobCreateLimiter } = require('../middleware/security');
 const ArtisanServices = require('../services/artisanServices');
+const Batch8 = require('../services/batch8');
+const { uploadImage, removeUpload, serveUpload } = require('../middleware/upload');
+const { verifyFileLink } = require('../utils/fileLinks');
+const { requireAuth: requireAuthMw, optionalAuth: optionalAuthMw } = require('../middleware/auth');
+const { hasAdminRole } = require('../utils/helpers');
 
 /** Artisan own fixed-price services. Contract: docs/ARTISAN_SERVICES.md. */
 
 router.get('/', optionalAuth, asyncHandler(async (req, res) => {
   const data = await ArtisanServices.listPublic(req.query);
   return res.json({ success: true, count: data.services.length, data });
+}));
+
+/** Upload one service photo before create/edit (upload-then-attach,
+ * private, EXIF stripped). Pass the returned media_id in media_ids[]. */
+router.post('/media', requireAuth, uploadImage('service-media'), asyncHandler(async (req, res) => {
+  try {
+    const data = await Batch8.registerServiceMedia(req.user.uid, req.uploadPath);
+    return res.status(201).json({ success: true, data });
+  } catch (err) {
+    removeUpload(req.uploadPath);
+    throw err;
+  }
 }));
 
 router.get('/mine', requireAuth, asyncHandler(async (req, res) => {
@@ -25,6 +42,23 @@ router.post('/', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
       ? 'Service submitted for Artiva review. It goes public after approval.'
       : 'Service draft saved. Submit it for review when ready.',
     data: { service },
+  });
+}));
+
+/** Service photo: public only while the service is approved and
+ * bookable; owner/admin or a signed link otherwise. */
+router.get('/:id/media/:index', asyncHandler(async (req, res, next) => {
+  const serve = async (uid, admin, signed) => {
+    const path = await ArtisanServices.serviceMediaEntry(
+      req.params.id, req.params.index, uid, { admin, signed },
+    );
+    return serveUpload(res, path, ['service-media']);
+  };
+  if (verifyFileLink(req)) return serve(null, false, true);
+  return optionalAuthMw(req, res, (err) => {
+    if (err) return next(err);
+    const admin = Boolean(req.user && hasAdminRole(req.user, 'catalogue', 'support'));
+    return serve(req.user?.uid || null, admin, false).catch(next);
   });
 }));
 

@@ -4,7 +4,7 @@
 export const C = {
   ink:'#0B1F2A', teal:'#03737F', tealDark:'#0D6F7A', tealDeep:'#02505A', tealSoft:'#E7F2F3',
   gold:'#F5B700', goldSoft:'#FFF3D1', dark:'#091F25', darker:'#01222D', bg:'#F2F7F8', card:'#FFFFFF',
-  muted:'#5F6E73', line:'#DCE8EA', danger:'#DC2626', green:'#16A34A', amber:'#B45309',
+  muted:'#5F6E73', line:'#DCE8EA', danger:'#DC2626', green:'#15803D', amber:'#B45309',
   onDark:'#FFFFFF', onDarkMuted:'#B9D2D6', skeleton:'#DCE8EA',
 };
 export const TRADES = ['Electricians','Plumbers','Carpenters','AC technicians','Generator repairers','Borehole repair technicians','Welders','Tilers','PoP','Aluminium fabricators','Mechanics','Home cleaners','Laundry services','Movers','Gardeners','CCTV installers','Barbers','Hairdressers','Makeup artists','Tailors','Tutors','Nurses','Caregivers','Event photographers','Painters'];

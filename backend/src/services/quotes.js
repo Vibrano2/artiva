@@ -308,9 +308,17 @@ function quoteView(id, q = {}, artisan = undefined) {
     price: q.price != null ? Number(q.price) : null,
     price_kobo: q.priceKobo != null ? Number(q.priceKobo) : null,
     message: q.message || '',
+    line_items: lineItemsView(q.lineItems),
+    line_items_total_kobo: Array.isArray(q.lineItems) && q.lineItems.length
+      ? q.lineItems.reduce((sum, i) => sum + Number(i.lineTotalKobo || 0), 0) : null,
     estimated_duration_minutes: q.estimatedDurationMinutes ?? null,
     earliest_availability: toIso(q.earliestAvailability),
     status: q.status || 'active',
+    // Revision history is preserved: editing a quote appends, never
+    // silently overwrites what the client already saw.
+    revision_count: Array.isArray(q.revisions) ? q.revisions.length : 0,
+    revisions: Array.isArray(q.revisions) ? q.revisions : [],
+    revision_requests: Array.isArray(q.revisionRequests) ? q.revisionRequests : [],
     distance_km: null, // not measured; never fabricated
     ...(artisan !== undefined ? { artisan } : {}),
     created_at: toIso(q.createdAt),
@@ -373,6 +381,87 @@ function assertNoContactInfo(message) {
       'CONTACT_INFO_BLOCKED',
     );
   }
+}
+
+
+/** Optional quote breakdown. When present the lines must add up to the
+ * quote price exactly (kobo), so the client never sees a breakdown that
+ * disagrees with the agreed price. Stored as a snapshot on the quote and
+ * copied into acceptedQuoteSnapshot on acceptance. */
+function parseLineItems(body = {}, existing = null, priceKobo = null) {
+  const raw = body.line_items ?? body.lineItems;
+  if (raw === undefined) {
+    const kept = existing && Array.isArray(existing.lineItems) ? existing.lineItems : [];
+    if (kept.length && priceKobo != null
+      && kept.reduce((sum, i) => sum + Number(i.lineTotalKobo || 0), 0) !== priceKobo) {
+      throw new ApiError(400, 'Your price changed but the line items still add up to the old price. Update the line items so they match the new price.', 'LINE_ITEMS_SUM_MISMATCH');
+    }
+    return kept;
+  }
+  if (raw === null) return [];
+  if (!Array.isArray(raw)) throw new ApiError(400, 'line_items must be an array', 'INVALID_LINE_ITEMS');
+  if (raw.length > 20) throw new ApiError(400, 'line_items can list at most 20 items', 'INVALID_LINE_ITEMS');
+  const items = raw.map((entry, index) => {
+    const item = entry || {};
+    const label = String(item.label || item.name || '').trim().slice(0, 120);
+    if (!label) throw new ApiError(400, `line_items[${index}].label is required`, 'INVALID_LINE_ITEMS');
+    assertNoContactInfo(label);
+    const quantity = item.quantity === undefined ? 1 : Number(item.quantity);
+    if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 1000
+      || Math.round(quantity * 100) !== quantity * 100) {
+      throw new ApiError(400, `line_items[${index}].quantity must be a positive number with at most 2 decimals`, 'INVALID_LINE_ITEMS');
+    }
+    let unitPriceKobo = null;
+    if (item.unit_price_kobo !== undefined && item.unit_price_kobo !== null && item.unit_price_kobo !== '') {
+      unitPriceKobo = Number(item.unit_price_kobo);
+      if (!Number.isInteger(unitPriceKobo) || unitPriceKobo < 0) {
+        throw new ApiError(400, `line_items[${index}].unit_price_kobo must be a whole number of kobo`, 'INVALID_LINE_ITEMS');
+      }
+    } else if (item.unit_price !== undefined && item.unit_price !== null && item.unit_price !== '') {
+      const naira = Number(item.unit_price);
+      if (!Number.isFinite(naira) || naira < 0) {
+        throw new ApiError(400, `line_items[${index}].unit_price must be a number (naira)`, 'INVALID_LINE_ITEMS');
+      }
+      unitPriceKobo = Math.round(round2(naira) * 100);
+    } else if (item.amount_kobo !== undefined || item.amount !== undefined) {
+      // Flat line amount with quantity 1.
+      const flat = item.amount_kobo !== undefined ? Number(item.amount_kobo)
+        : Math.round(round2(Number(item.amount)) * 100);
+      if (!Number.isInteger(flat) || flat < 0) {
+        throw new ApiError(400, `line_items[${index}].amount must be a valid amount`, 'INVALID_LINE_ITEMS');
+      }
+      unitPriceKobo = Math.round(flat / quantity);
+      if (unitPriceKobo * quantity !== flat) {
+        throw new ApiError(400, `line_items[${index}] amount does not divide by its quantity; use unit_price instead`, 'INVALID_LINE_ITEMS');
+      }
+    } else {
+      throw new ApiError(400, `line_items[${index}].unit_price (naira) or unit_price_kobo is required`, 'INVALID_LINE_ITEMS');
+    }
+    const lineTotalKobo = Math.round(unitPriceKobo * quantity);
+    return { label, quantity, unitPriceKobo, lineTotalKobo };
+  });
+  if (items.length && priceKobo != null) {
+    const total = items.reduce((sum, i) => sum + i.lineTotalKobo, 0);
+    if (total !== priceKobo) {
+      throw new ApiError(
+        400,
+        `Line items add up to ₦${(total / 100).toLocaleString('en-NG')} but the quote price is ₦${(priceKobo / 100).toLocaleString('en-NG')}. Make them match.`,
+        'LINE_ITEMS_SUM_MISMATCH',
+        { line_items_total_kobo: total, price_kobo: priceKobo },
+      );
+    }
+  }
+  return items;
+}
+
+function lineItemsView(items) {
+  return (Array.isArray(items) ? items : []).map((i) => ({
+    label: i.label || '', quantity: Number(i.quantity ?? 1),
+    unit_price_kobo: Number(i.unitPriceKobo || 0),
+    unit_price: round2(Number(i.unitPriceKobo || 0) / 100),
+    line_total_kobo: Number(i.lineTotalKobo || 0),
+    line_total: round2(Number(i.lineTotalKobo || 0) / 100),
+  }));
 }
 
 function parseQuoteFields(body = {}, job, existing = null, nowDate = new Date()) {
@@ -448,10 +537,11 @@ function parseQuoteFields(body = {}, job, existing = null, nowDate = new Date())
     }
   }
 
+  const lineItems = parseLineItems(body, existing, priceKobo);
   return {
     price: round2(priceKobo / 100), priceKobo,
     message, estimatedDurationMinutes: duration,
-    earliestAvailability: earliest,
+    earliestAvailability: earliest, lineItems,
   };
 }
 
@@ -500,6 +590,12 @@ async function submitQuote(jobId, job, uid, body) {
   const data = {
     jobId, artisanId: uid, clientId: job.clientId,
     ...fields, status: 'active',
+    revisions: [{ price_kobo: fields.priceKobo, message: fields.message,
+      line_items: lineItemsView(fields.lineItems),
+      estimated_duration_minutes: fields.estimatedDurationMinutes,
+      earliest_availability: fields.earliestAvailability ? fields.earliestAvailability.toISOString() : null,
+      at: new Date().toISOString(), by: uid }],
+    revisionRequests: existing && Array.isArray(existing.revisionRequests) ? existing.revisionRequests : [],
     createdAt: existing ? existing.createdAt : nowTs(),
     submittedAt: nowTs(), updatedAt: nowTs(),
   };
@@ -535,8 +631,14 @@ async function editQuote(jobId, job, uid, body) {
     throw new ApiError(404, 'You have no active quote on this job to edit.', 'QUOTE_NOT_FOUND');
   }
   const fields = parseQuoteFields(body, job, snap.data());
-  const data = { ...snap.data(), ...fields, updatedAt: nowTs() };
-  await ref.update({ ...fields, updatedAt: nowTs() });
+  const revisions = [...(Array.isArray(snap.data().revisions) ? snap.data().revisions : []),
+    { price_kobo: fields.priceKobo, message: fields.message,
+      line_items: lineItemsView(fields.lineItems),
+      estimated_duration_minutes: fields.estimatedDurationMinutes,
+      earliest_availability: fields.earliestAvailability ? fields.earliestAvailability.toISOString() : null,
+      at: new Date().toISOString(), by: uid }].slice(-20);
+  const data = { ...snap.data(), ...fields, revisions, updatedAt: nowTs() };
+  await ref.update({ ...fields, revisions, updatedAt: nowTs() });
   await notify(job.clientId, {
     type: 'quote_received_update',
     message: `An artisan updated their quote for your ${job.trade} job: ₦${fields.price.toLocaleString('en-NG')}.`,
@@ -702,6 +804,19 @@ async function acceptQuote(jobId, quoteId, uid, body = {}) {
       budget: price, job_value: price, locked_job_value: price,
       ...(freshJob.orgId ? { budgetKobo: winner.priceKobo } : {}),
       mode: 'quotes', quoteStatus: 'accepted', acceptedQuoteId: quoteId,
+      // The accepted quote exactly as accepted, preserved even if later
+      // variations change the locked total.
+      acceptedQuoteSnapshot: {
+        quote_id: quoteId, artisan_id: winner.artisanId,
+        price_kobo: winner.priceKobo, price: round2(winner.priceKobo / 100),
+        message: winner.message || '',
+        line_items: lineItemsView(winner.lineItems),
+        estimated_duration_minutes: winner.estimatedDurationMinutes ?? null,
+        earliest_availability: toIso(winner.earliestAvailability),
+        revisions: Array.isArray(winner.revisions) ? winner.revisions : [],
+        revision_requests: Array.isArray(winner.revisionRequests) ? winner.revisionRequests : [],
+        accepted_at: new Date().toISOString(), accepted_by: uid,
+      },
       updatedAt: nowTs(),
     });
     tx.update(quoteRef, { status: 'accepted', updatedAt: nowTs() });
@@ -745,6 +860,39 @@ async function acceptQuote(jobId, quoteId, uid, body = {}) {
     agreed_price: price,
     quote: quoteView(quoteId, { ...winner, status: 'accepted' }),
   };
+}
+
+/** Client asks one artisan to revise their quote (discussion before
+ * acceptance). The note is recorded on the quote; the artisan answers by
+ * editing the quote, which appends a revision. Sealed: only this artisan
+ * sees the request, never another artisan's quote. */
+async function requestRevision(jobId, quoteId, uid, body = {}) {
+  const { job } = await loadJob(jobId);
+  if (job.clientId !== uid) {
+    throw new ApiError(403, 'Only the client who posted this job can request a quote revision.', 'PERMISSION_DENIED');
+  }
+  assertRoundOpen(job);
+  const note = String(body.note ?? body.message ?? '').trim().slice(0, 1000);
+  if (note.length < 3) throw new ApiError(400, 'Add a short note saying what you want changed.', 'REVISION_NOTE_REQUIRED');
+  assertNoContactInfo(note);
+  const ref = fb.db.collection('quotes').doc(quoteId);
+  const snap = await ref.get();
+  if (!snap.exists || snap.data().jobId !== jobId) {
+    throw new ApiError(404, 'Quote not found for this job', 'QUOTE_NOT_FOUND');
+  }
+  const quote = snap.data();
+  if (quote.status !== 'active') {
+    throw new ApiError(409, `This quote is ${quote.status} and cannot be revised.`, 'QUOTE_NOT_ACTIVE');
+  }
+  const entry = { note, by: uid, at: new Date().toISOString(), status: 'open' };
+  const revisionRequests = [...(Array.isArray(quote.revisionRequests) ? quote.revisionRequests : []), entry].slice(-20);
+  await ref.update({ revisionRequests, updatedAt: nowTs() });
+  await notify(quote.artisanId, {
+    type: 'quote_revision_requested',
+    message: `The client asked you to revise your quote for the ${job.trade} job: ${note}`,
+    jobId, trade: job.trade,
+  }).catch(() => {});
+  return quoteView(quoteId, { ...quote, revisionRequests });
 }
 
 /**
@@ -927,10 +1075,13 @@ module.exports = {
   myQuote,
   inbox,
   acceptQuote,
+  requestRevision,
   closeRound,
   extendRound,
   runQuoteTasks,
   assertNoContactInfo,
+  parseLineItems,
+  lineItemsView,
   inviteIdFor,
   quoteIdFor,
 };

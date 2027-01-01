@@ -55,6 +55,21 @@ router.post('/me/portfolio', requireAuth, uploadImage('artisan-photos'), asyncHa
   }
 }));
 
+router.post('/me/portfolio-projects', requireAuth, asyncHandler(async (req, res) => {
+  const profile = await PublicProfiles.createPortfolioProject(req.user.uid, req.body || {});
+  return res.status(201).json({ success: true, message: 'Portfolio project added', data: { profile, ...profile } });
+}));
+
+router.patch('/me/portfolio-projects/:id', requireAuth, asyncHandler(async (req, res) => {
+  const profile = await PublicProfiles.updatePortfolioProject(req.user.uid, req.params.id, req.body || {});
+  return res.json({ success: true, message: 'Portfolio project updated', data: { profile, ...profile } });
+}));
+
+router.delete('/me/portfolio-projects/:id', requireAuth, asyncHandler(async (req, res) => {
+  const profile = await PublicProfiles.deletePortfolioProject(req.user.uid, req.params.id);
+  return res.json({ success: true, message: 'Portfolio project removed', data: { profile, ...profile } });
+}));
+
 router.patch('/me/portfolio/order', requireAuth, asyncHandler(async (req, res) => {
   const profile = await PublicProfiles.reorderPortfolio(req.user.uid, (req.body || {}).order);
   return res.json({ success: true, message: 'Portfolio reordered', data: { profile, ...profile } });

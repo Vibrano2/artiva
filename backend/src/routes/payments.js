@@ -66,6 +66,14 @@ router.post('/resolve-account', requireAuth, resolveLimiter, asyncHandler(async 
 /** Ownership-checked verify: only the paying client, assigned artisan, or admin. */
 router.get('/verify/:reference', requireAuth, asyncHandler(async (req, res) => {
   const { reference } = req.params;
+  if (String(reference).startsWith('artiva_topup_')) {
+    const Batch11 = require('../services/batch11');
+    const topup = await Batch11.verifyVariationTopup(reference, req.user.uid);
+    return res.json({
+      success: true, message: 'Top-up verified by the server',
+      data: { status: topup.verified_status, reference, topup, job_id: topup.job_id, escrow_status: topup.escrow_status },
+    });
+  }
   const paySnap = await fb.db.collection('payments').doc(reference).get();
   if (!paySnap.exists) throw new ApiError(404, 'Payment reference not found', 'PAYMENT_NOT_FOUND');
   const payment = paySnap.data();
@@ -207,6 +215,13 @@ router.post('/webhook', asyncHandler(async (req, res) => {
     const { WalletService } = require('../services/wallet');
     const depositResult = await WalletService.handleDepositWebhookEvent(event);
     if (depositResult.handled) return webhookResult(res, depositResult);
+  } catch (err) {
+    return webhookFailure(res, event, err);
+  }
+  try {
+    const Batch11 = require('../services/batch11');
+    const topupResult = await Batch11.handleTopupWebhookEvent(event);
+    if (topupResult.handled) return webhookResult(res, topupResult);
   } catch (err) {
     return webhookFailure(res, event, err);
   }

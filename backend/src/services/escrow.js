@@ -792,7 +792,17 @@ const EscrowService = {
     const jobSnap = await jobRef.get();
     if (!jobSnap.exists) throw new ApiError(404, 'Job not found', 'JOB_NOT_FOUND');
     const job = jobSnap.data();
-    if (job.clientId !== actor.uid && !actor.isAdmin) {
+    // Completion PIN: the assigned artisan may trigger release only with a
+    // fresh client PIN confirmation recorded on the job (the PIN itself is
+    // verified and consumed in services/customerCore.js before this call).
+    const pinConfirmedAt = job.completionPinConfirmedAt?.toDate
+      ? job.completionPinConfirmedAt.toDate().getTime()
+      : new Date(job.completionPinConfirmedAt || 0).getTime();
+    const viaPin = opts.viaCompletionPin === true
+      && job.artisanId === actor.uid
+      && job.completionPinConfirmedBy === actor.uid
+      && Date.now() - pinConfirmedAt < 10 * 60 * 1000;
+    if (job.clientId !== actor.uid && !actor.isAdmin && !viaPin) {
       throw new ApiError(403, 'Only the client who booked the job (or an admin) can release escrow.', 'PERMISSION_DENIED');
     }
     if (actor.isAdmin && actor.uid && job.artisanId === actor.uid) {

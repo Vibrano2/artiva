@@ -7,6 +7,7 @@ import { s, Page, Async, Btn, Field, Chips, useApi, MenuRow, ConfirmSheet, DemoB
 import { t } from '../src/lib/i18n';
 import { api, apiUpload, enc } from '../src/lib/api';
 import { useAuth } from '../src/lib/auth';
+import { PortfolioProjectsSection } from '../src/components/batch8';
 
 // Profile edit wired to the real endpoints: PATCH /api/artisans/me,
 // PATCH /api/public/me (bio, service areas), avatar upload, pause /
@@ -181,6 +182,7 @@ export default function ArtisanEdit() {
         <Btn title="Save profile" disabled={busy} onPress={save} />
       </> : null}
       <Btn ghost title="Add work photo" disabled={busy} onPress={uploadPhoto} />
+      <PortfolioProjectsSection pubProfile={pubProfile} onChanged={() => { pub.reload(); me.reload(); }} />
       <Btn ghost title="Upload profile photo" disabled={busy} onPress={uploadAvatar} />
       <Text style={s.sub}>{t('Your profile photo shows on your public profile. Work photos show your jobs.')}</Text>
       <Field label="Request trade change to" value={tradeDraft} onChangeText={setTradeDraft} placeholder="e.g. Electricians" />

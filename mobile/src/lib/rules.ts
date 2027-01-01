@@ -604,3 +604,85 @@ export function formatDistanceKm(km: number): string {
 export function mapsUrl(c: Coords): string {
   return `https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}`;
 }
+
+/* ---------------- Customer core (Batch 7) ---------------- */
+
+// Quote comparison sorts. Missing rating/duration/availability sorts last,
+// never as zero or best. Price is the quoted price in kobo.
+export type QuoteSort = 'Lowest price' | 'Top rated' | 'Fastest' | 'Earliest available';
+export function sortQuotes<T extends Record<string, any>>(quotes: T[], mode: QuoteSort): T[] {
+  const price = (q: any) => Number(q?.price_kobo ?? (q?.price != null ? q.price * 100 : Infinity));
+  const rating = (q: any) => {
+    const r = Number(q?.artisan?.reputation_score ?? q?.artisan?.rating ?? q?.rating);
+    return Number.isFinite(r) && r > 0 ? r : -1;
+  };
+  const duration = (q: any) => Number(q?.estimated_duration_minutes ?? Infinity);
+  const earliest = (q: any) => {
+    const ms = new Date(q?.earliest_availability || '').getTime();
+    return Number.isFinite(ms) ? ms : Infinity;
+  };
+  const by = {
+    'Lowest price': (a: any, b: any) => price(a) - price(b) || rating(b) - rating(a),
+    'Top rated': (a: any, b: any) => rating(b) - rating(a) || price(a) - price(b),
+    'Fastest': (a: any, b: any) => duration(a) - duration(b) || price(a) - price(b),
+    'Earliest available': (a: any, b: any) => earliest(a) - earliest(b) || price(a) - price(b),
+  }[mode];
+  return [...quotes].sort(by);
+}
+
+// Mirror of backend edit rules for showing the form; server still decides.
+export function jobEditState(job: any, uid: string | null | undefined):
+  { editable: boolean; budgetEditable: boolean } {
+  const owner = Boolean(uid && (job?.client_id === uid || job?.clientId === uid));
+  const escrow = String(job?.escrow_status || job?.escrowStatus || 'unfunded');
+  const editable = owner && ['open', 'matched'].includes(String(job?.status)) && escrow === 'unfunded';
+  return { editable, budgetEditable: editable && job?.status === 'open' && !job?.accepted_quote_id };
+}
+
+export function escrowHeld(job: any): boolean {
+  return ['HELD', 'DISBURSED_PARTIAL'].includes(String(job?.escrow_status || job?.escrowStatus || ''));
+}
+
+/* ---------------- Batch 8: quote line items ---------------- */
+
+export type QuoteLineItem = { label: string; quantity: number; unit_price: number };
+/** Parse "Label | qty | unit price naira" lines (qty optional).
+ * Returns items, or an error string. Empty text means no breakdown. */
+export function parseLineItemsText(text: string): { items: QuoteLineItem[]; error: string | null } {
+  const lines = String(text || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return { items: [], error: null };
+  if (lines.length > 20) return { items: [], error: 'Line items can list at most 20 items.' };
+  const items: QuoteLineItem[] = [];
+  for (const line of lines) {
+    const parts = line.split('|').map((x) => x.trim());
+    const label = parts[0] || '';
+    if (!label) return { items: [], error: 'Every line item needs a name.' };
+    let quantity = 1; let unit = NaN;
+    if (parts.length === 2) unit = Number(parts[1].replace(/,/g, ''));
+    else if (parts.length >= 3) { quantity = Number(parts[1]); unit = Number(parts[2].replace(/,/g, '')); }
+    if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 1000) {
+      return { items: [], error: `Quantity for "${label}" must be a positive number.` };
+    }
+    if (!Number.isFinite(unit) || unit < 0) {
+      return { items: [], error: `Unit price for "${label}" must be a number in naira.` };
+    }
+    items.push({ label: label.slice(0, 120), quantity, unit_price: unit });
+  }
+  return { items, error: null };
+}
+export function lineItemsTotalKobo(items: QuoteLineItem[]): number {
+  return items.reduce((sum, i) => sum + Math.round(Math.round(i.unit_price * 100) * i.quantity), 0);
+}
+/** Null when the breakdown is empty or adds up to the quote price. */
+export function lineItemsProblem(text: string, priceNaira: any): string | null {
+  const { items, error } = parseLineItemsText(text);
+  if (error) return error;
+  if (!items.length) return null;
+  const priceKobo = Math.round(Number(priceNaira) * 100);
+  if (!Number.isFinite(priceKobo) || priceKobo <= 0) return 'Enter your quote price first.';
+  const total = lineItemsTotalKobo(items);
+  if (total !== priceKobo) {
+    return `Line items add up to ₦${(total / 100).toLocaleString('en-NG')} but your price is ₦${(priceKobo / 100).toLocaleString('en-NG')}. Make them match.`;
+  }
+  return null;
+}

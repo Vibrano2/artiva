@@ -9,6 +9,8 @@ import { t } from '../src/lib/i18n';
 import { apiUpload, enc } from '../src/lib/api';
 import { useAuth } from '../src/lib/auth';
 import { verificationState } from '../src/lib/artisan';
+import { QualificationsSection } from '../src/components/batch8';
+import { OnboardingSection } from '../src/components/batch10';
 
 const COPY: Record<string, { title: string; body: string; icon: string }> = {
   approved: { title: 'You are verified', body: 'Your profile is approved. Clients can match and book you.', icon: 'shield-checkmark-outline' },
@@ -71,6 +73,8 @@ export default function ArtisanVerification() {
       </View>
       {state !== 'approved' && state !== 'demo'
         ? <Btn title="Upload ID document" disabled={busy} onPress={reupload} /> : null}
+      <OnboardingSection />
+      {state !== 'demo' ? <QualificationsSection /> : null}
       <MenuRow icon="create-outline" title="Edit artisan profile" onPress={() => router.push('/artisan-edit')} />
       <MenuRow icon="help-buoy-outline" title="Support" sub="Ask about your verification" onPress={() => router.push('/support')} />
     </Async>

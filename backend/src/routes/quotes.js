@@ -81,6 +81,12 @@ jobQuotesRouter.post('/:id/quotes/:quoteId/accept', requireAuth, asyncHandler(as
   return res.json({ success: true, message: 'Quote accepted; artisan matched at the quoted price', data });
 }));
 
+/** Client asks one artisan to revise their quote before acceptance. */
+jobQuotesRouter.post('/:id/quotes/:quoteId/request-revision', requireAuth, asyncHandler(async (req, res) => {
+  const quote = await Quotes.requestRevision(req.params.id, req.params.quoteId, req.user.uid, req.body || {});
+  return res.json({ success: true, message: 'Revision requested. The artisan can update their quote while the round is open.', data: { quote } });
+}));
+
 /** Client closes the round: cancel the job or convert to normal matching. */
 jobQuotesRouter.post('/:id/quotes/close', requireAuth, asyncHandler(async (req, res) => {
   const { job } = await Quotes.loadJob(req.params.id);

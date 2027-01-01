@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, Alert, Switch } from 'react-native';
+import { View, Text, Alert, Switch, Image } from 'react-native';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { C, naira } from '../src/lib/theme';
 import { s, Page, Async, Btn, Field, useApi, FeeNote } from '../src/components/ui';
 import { t } from '../src/lib/i18n';
-import { api, enc } from '../src/lib/api';
+import { api, enc, resolvePhotoUrl } from '../src/lib/api';
 import { clientTotalKobo } from '../src/lib/rules';
 import { useAuth } from '../src/lib/auth';
 
@@ -64,6 +64,13 @@ export default function ArtisanService() {
           ? <Text style={s.sub}>{t('By')} {artisan.name}{artisan.is_verified ? ` · ${t('Verified artisan')}` : ''}</Text>
           : null}
         {svc.description ? <Text style={s.sub}>{String(svc.description)}</Text> : null}
+        {(svc.media || []).length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {(svc.media || []).map((m: any, i: number) => {
+            const uri = resolvePhotoUrl(m.url);
+            return uri ? <Image key={m.id || i} source={{ uri }}
+              style={{ width: 104, height: 104, borderRadius: 12, backgroundColor: C.tealSoft }} /> : null;
+          })}
+        </View> : null}
         <View style={s.row}><Ionicons name="time-outline" size={18} color={C.teal} />
           <Text style={s.sub}>{t('Duration')}: {Number(svc.duration_minutes || 120)} {t('minutes')}</Text></View>
         {(svc.cities_served || []).length

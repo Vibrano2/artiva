@@ -1,6 +1,6 @@
 import React,{useCallback,useEffect,useState} from 'react';
 import {Text,View} from 'react-native';
-import {Stack} from 'expo-router';
+import {Stack,useRouter} from 'expo-router';
 import {collection,query,where,onSnapshot} from 'firebase/firestore';
 import {db} from '../src/lib/firebase';
 import {useAuth} from '../src/lib/auth';
@@ -8,9 +8,11 @@ import {getPushState,registerForPush,sendTestPush,unregisterForPush,PushState} f
 import {s,Page,Empty,Btn,Chips} from '../src/components/ui';
 import {api} from '../src/lib/api';
 import {NotificationCard} from '../src/components/cards';
+import {NotificationCategories} from '../src/components/batch9';
 import {C} from '../src/lib/theme';
 import {t} from '../src/lib/i18n';
 export default function Notifs(){
+  const router=useRouter();
   const {user}=useAuth(); const [list,setList]=useState<any[]>([]); const [err,setErr]=useState('');
   const [push,setPush]=useState(''); const [busy,setBusy]=useState(false);
   const [state,setState]=useState<PushState|null>(null);
@@ -53,8 +55,9 @@ export default function Notifs(){
         <Text style={s.sub}>{t('Off stops device and browser push for job alerts. In-app notifications still arrive.')}</Text>
       </>:null}
     </View>
+    {user?<NotificationCategories/>:null}
     {err?<Text style={{color:C.danger}}>{err}</Text>:null}
-    {!user?<Empty title="Sign in to see notifications"/>:list.length?[...list].sort((a:any,b:any)=>String(b.createdAt||b.created_at||'').localeCompare(String(a.createdAt||a.created_at||''))).map((n:any)=><NotificationCard key={n.id} item={n}/>)
+    {!user?<Empty title="Sign in to see notifications"/>:list.length?[...list].sort((a:any,b:any)=>String(b.createdAt||b.created_at||'').localeCompare(String(a.createdAt||a.created_at||''))).map((n:any)=><NotificationCard key={n.id} item={n} onPress={()=>router.push({pathname:'/notification',params:{id:n.id}})}/>)
       :<Empty icon="notifications-outline" title="No notifications" sub="Quote, payment and job updates appear here."/>}
   </Page>;
 }

@@ -60,6 +60,7 @@ app.use('/api/quotes', require('./src/routes/quotes').quotesRouter);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/proforma', require('./src/routes/proforma'));
 app.use('/api/chat', require('./src/routes/chat'));
+app.use('/api/enquiries', require('./src/routes/enquiries'));
 app.use('/api/admin', require('./src/routes/admin'));
 app.use('/api/cron', require('./src/routes/cron'));
 app.use('/api/notifications', require('./src/routes/notifications'));

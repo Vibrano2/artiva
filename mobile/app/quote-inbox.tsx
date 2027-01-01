@@ -5,7 +5,8 @@ import {Ionicons} from '@expo/vector-icons';
 import {C,asList,naira,pick} from '../src/lib/theme';
 import {s,Page,Async,Empty,Btn,Field,useApi,DemoBadge,StatusChip,MetaRow,ConfirmSheet} from '../src/components/ui';
 import {api,enc} from '../src/lib/api';
-import {quoteBounds,validateQuote} from '../src/lib/rules';
+import {quoteBounds,validateQuote,parseLineItemsText,lineItemsProblem,lineItemsTotalKobo} from '../src/lib/rules';
+import {LineItemsList} from '../src/components/batch8';
 import {useAuth} from '../src/lib/auth';
 import {t} from '../src/lib/i18n';
 
@@ -19,6 +20,7 @@ function QuoteCard({inv,reload}:{inv:any;reload:()=>void}){
   const [message,setMessage]=useState(mine?.message||'');
   const [duration,setDuration]=useState(mine?.estimated_duration_minutes?String(mine.estimated_duration_minutes):'');
   const [earliest,setEarliest]=useState(mine?.earliest_availability?String(mine.earliest_availability).slice(0,16):'');
+  const [lineItems,setLineItems]=useState((mine?.line_items||[]).map((i:any)=>`${i.label} | ${i.quantity} | ${i.unit_price}`).join('\n'));
   const [busy,setBusy]=useState(false);
   const [err,setErr]=useState(''); const [confirmWithdraw,setConfirmWithdraw]=useState(false);
   const bounds=quoteBounds(job.budget);
@@ -26,10 +28,13 @@ function QuoteCard({inv,reload}:{inv:any;reload:()=>void}){
   const loc=job.location&&typeof job.location==='object'?[job.location.area,job.location.city].filter(Boolean).join(', '):String(job.location||'');
 
   const submit=async()=>{
-    const problem=validateQuote({price,message,durationMinutes:duration,earliestAvailability:earliest},job.budget);
+    const problem=validateQuote({price,message,durationMinutes:duration,earliestAvailability:earliest},job.budget)
+      || lineItemsProblem(lineItems,price);
     if(problem){ setErr(t(problem)); return; }
     setBusy(true); setErr('');
     const body:any={price:Number(price),message:message.trim()};
+    const parsedItems=parseLineItemsText(lineItems);
+    if(parsedItems.items.length) body.line_items=parsedItems.items;
     if(duration) body.estimated_duration_minutes=Number(duration);
     if(earliest) body.earliest_availability=new Date(earliest).toISOString();
     try{
@@ -62,12 +67,17 @@ function QuoteCard({inv,reload}:{inv:any;reload:()=>void}){
     {inv.quote_deadline?<Text style={s.sub}>{t('Quotes close')}: {new Date(inv.quote_deadline).toLocaleString()}</Text>:null}
     <View style={s.badge}><Text style={{color:C.amber,fontWeight:'700'}}>{t(String(mine?'quoted':inv.status||'invited'))}</Text></View>
     {mine?<Text style={{fontWeight:'700',color:C.tealDark}}>{t('Your quote')}: {naira(mine.price_kobo??Number(mine.price||0)*100)}</Text>:null}
+    {mine?<LineItemsList items={mine.line_items}/>:null}
+    {(mine?.revision_requests||[]).map((r:any,i:number)=><Text key={i} style={[s.sub,{borderLeftWidth:3,borderLeftColor:C.gold,paddingLeft:8}]}>{t('Client asked for a revision')}: {String(r.note)}</Text>)}
+    {Number(mine?.revision_count)>1?<Text style={s.sub}>{t('Your earlier prices stay on record:')} {(mine.revisions||[]).map((r:any)=>naira(r.price_kobo)).join(' → ')}</Text>:null}
     {!roundOpen?<Text style={s.sub}>{t('This quote round is closed.')}</Text>:<>
       <Btn ghost={!open} title={open?'Hide quote form':mine?'Edit my quote':'Submit quote'} onPress={()=>setOpen(!open)}/>
       {open?<View style={{gap:12}}>
         {bounds?<Text style={s.sub}>{t('Quote between')} ₦{bounds.min.toLocaleString('en-NG')} {t('and')} ₦{bounds.max.toLocaleString('en-NG')}. {t('Keep phone numbers and links out of your message.')}</Text>:null}
         <Field label="Your price (₦)" value={price} onChangeText={setPrice} keyboardType="numeric" placeholder="5000"/>
         <Field label="Message" value={message} onChangeText={setMessage} multiline placeholder="How you will do the work, tools included"/>
+        <Field label="Price breakdown (optional, one per line: name | quantity | unit price ₦)" value={lineItems} onChangeText={setLineItems} multiline placeholder={"Labour | 1 | 7000\nPipe | 2 | 1500"}/>
+        {lineItems.trim()?<Text style={s.sub}>{t('Line items total')}: {naira(lineItemsTotalKobo(parseLineItemsText(lineItems).items))}. {t('It must match your quote price exactly.')}</Text>:null}
         <Field label="Estimated duration (minutes, optional)" value={duration} onChangeText={setDuration} keyboardType="numeric" placeholder="120"/>
         <Field label="Earliest availability (optional, YYYY-MM-DDTHH:MM)" value={earliest} onChangeText={setEarliest} placeholder="2027-01-05T09:00" autoCapitalize="none"/>
         {err?<Text style={{color:C.danger}}>{err}</Text>:null}

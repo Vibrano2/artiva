@@ -55,7 +55,7 @@ export default function ArtisanReviews() {
       {reviews.length
         ? reviews.map((r: any, i: number) => (
           <View key={r.id || i} style={{ gap: 6 }}>
-            <ReviewCard item={r} />
+            <ReviewCard item={r} onPress={r.id&&uid?()=>router.push({pathname:'/review',params:{artisanId:uid,id:r.id}}):undefined} />
             <Field label={r.artisan_response ? t('Edit your response (7 days from first reply)') : t('Respond to this review')}
               value={drafts[r.id] ?? r.artisan_response?.text ?? ''}
               onChangeText={(v: string) => setDrafts((d) => ({ ...d, [r.id]: v }))}
@@ -67,7 +67,7 @@ export default function ArtisanReviews() {
     </Async>
     <View style={s.card}>
       <Text style={{ fontWeight: '700', color: C.ink }}>{t('Responding to reviews')}</Text>
-      <Text style={s.sub}>{t('You can respond once to each review and edit for 7 days. If a review is unfair or wrong, contact support.')}</Text>
+      <Text style={s.sub}>{t('You can respond once to each review and edit for 7 days. If a review is unfair or wrong, open it and report it for the Artiva team to check.')}</Text>
     </View>
     <MenuRow icon="help-buoy-outline" title="Support" onPress={() => router.push('/support')} />
   </Page>;

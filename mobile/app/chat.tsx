@@ -9,6 +9,10 @@ import { useAuth } from '../src/lib/auth';
 import { useI18n, t } from '../src/lib/i18n';
 import { markChatRead } from '../src/lib/conversations';
 import { VoiceNotePlayer, VoiceComposer } from '../src/components/voice';
+import { AttachmentBubble, SharedMediaPanel } from '../src/components/batch9';
+import { pickDocument } from '../src/components/batch10';
+import * as ImagePicker from 'expo-image-picker';
+import { apiUpload } from '../src/lib/api';
 import {
   isMyMessage, messageTimeMs, formatMessageClock, formatVoiceDuration,
   groupMessagesByDay, containsContactDetails,
@@ -35,6 +39,8 @@ export default function Chat() {
   const [showOriginal, setShowOriginal] = useState<Record<string, boolean>>({});
   const [counterpartTyping, setCounterpartTyping] = useState(false);
   const [voiceActive, setVoiceActive] = useState(false);
+  const [showShared, setShowShared] = useState(false);
+  const [attaching, setAttaching] = useState(false);
   const scrollRef = useRef<any>(null);
   const lastTypingSentRef = useRef(0);
 
@@ -181,6 +187,37 @@ export default function Chat() {
       ]);
   };
 
+  const attach = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) { Alert.alert(t('Photo'), t('Photo permission is needed to share a photo in chat.')); return; }
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+    if (r.canceled || !r.assets?.length) return;
+    const a = r.assets[0]; setAttaching(true);
+    try {
+      await apiUpload(`/api/chat/job/${enc(jobId)}/attachment`,
+        { uri: a.uri, name: a.fileName || `photo-${Date.now()}.jpg`, type: a.mimeType || 'image/jpeg' });
+      load();
+    } catch (e: any) {
+      Alert.alert(t('Photo'), e?.status === 404
+        ? t('Chat photos are not live on the server yet.') : (e.message || t('Could not send photo.')));
+    }
+    setAttaching(false);
+  };
+
+  const attachDocument = async () => {
+    const doc = await pickDocument();
+    if (!doc) return;
+    setAttaching(true);
+    try {
+      await apiUpload(`/api/chat/job/${enc(jobId)}/attachment`, doc);
+      load();
+    } catch (e: any) {
+      Alert.alert(t('Attachment'), e?.status === 404
+        ? t('Chat attachments are not live on the server yet.') : (e.message || t('Could not send attachment.')));
+    }
+    setAttaching(false);
+  };
+
   const all = [...msgs, ...pending.map((p) => ({ ...p, senderUid: user?.uid, pending: true }))];
   const groups = groupMessagesByDay(all);
   const translationReady = translation?.configured === true;
@@ -227,6 +264,8 @@ export default function Chat() {
                         borderWidth: mine ? 0 : 1, borderColor: C.line, opacity: m.pending && m.state === 'sending' ? 0.65 : 1 }}>
                       {m.type === 'voice' && !m.deleted
                         ? <VoiceNotePlayer message={m} mine={mine} />
+                        : m.type === 'attachment' && !m.deleted
+                        ? <AttachmentBubble message={m} mine={mine} />
                         : <Text style={{ color: mine ? '#fff' : C.ink, fontStyle: m.deleted ? 'italic' : 'normal' }}>{body}</Text>}
                     </Pressable>
                     <Text style={{ color: C.muted, fontSize: 11, alignSelf: mine ? 'flex-end' : 'flex-start' }}>
@@ -259,7 +298,14 @@ export default function Chat() {
           ? <View style={[s.row, { marginTop: 4 }]}>
               <Pressable onPress={report}><Text style={{ color: C.tealDark, fontWeight: '700' }}>{t('Report')}</Text></Pressable>
               <Pressable onPress={block}><Text style={{ color: C.danger, fontWeight: '700' }}>{t('Block')}</Text></Pressable>
+              <Pressable onPress={() => setShowShared(!showShared)}>
+                <Text style={{ color: C.tealDark, fontWeight: '700' }}>{t('Shared media')}</Text>
+              </Pressable>
+              <Pressable onPress={() => router.push('/blocked')}>
+                <Text style={{ color: C.tealDark, fontWeight: '700' }}>{t('Blocked users')}</Text>
+              </Pressable>
             </View> : null}
+        {showShared ? <SharedMediaPanel jobId={String(jobId)} /> : null}
       </View>
     </ScrollView>
 
@@ -273,6 +319,14 @@ export default function Chat() {
         </Text> : null}
     <View style={[s.row, { padding: 12, gap: 8, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: C.line }]}>
       <VoiceComposer jobId={String(jobId)} lang={lang} onSent={load} onPhaseChange={setVoiceActive} />
+      {!voiceActive ? <Pressable disabled={attaching} onPress={attach} accessibilityLabel={t('Attach photo')}
+        style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="image-outline" size={21} color={C.tealDeep} />
+      </Pressable> : null}
+      {!voiceActive ? <Pressable disabled={attaching} onPress={attachDocument} accessibilityLabel={t('Attach PDF document')}
+        style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.tealSoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="document-attach-outline" size={21} color={C.tealDeep} />
+      </Pressable> : null}
       {!voiceActive ? <>
         <TextInput value={text} onChangeText={setText} multiline
           placeholder={t('Type a message...')} placeholderTextColor={C.muted}

@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {View,Text,Alert,Pressable,Linking} from 'react-native';
-import {Stack} from 'expo-router';
+import {Stack,router} from 'expo-router';
 import {C,asList,naira} from '../../src/lib/theme';
 import {s,Page,Async,Empty,useApi,FeeNote,Btn,Field,StatusChip} from '../../src/components/ui';
 import {TransactionCard} from '../../src/components/cards';
@@ -74,10 +74,10 @@ export default function Wallet(){
         {banks.map((b:any)=><Pressable key={b.code} onPress={()=>{setBankCode(String(b.code));setAccountName('');setBankConfirmed(false);}} style={{padding:12,borderRadius:12,borderWidth:1,borderColor:String(bankCode)===String(b.code)?C.gold:C.line,backgroundColor:String(bankCode)===String(b.code)?C.goldSoft:'#fff'}}><Text style={{fontWeight:'700',color:C.ink}}>{b.name}</Text></Pressable>)}
         <Btn title="Verify and save bank" disabled={busy||!bankReady} onPress={saveBank}/>
       </>}
-      {(w.withdrawals||[]).map((x:any)=><View key={x.id} style={[s.row,{justifyContent:'space-between'}]}><Text style={s.sub}>{naira(x.amount_kobo)}</Text><StatusChip status={x.status}/></View>)}
+      {(w.withdrawals||[]).map((x:any)=><Pressable key={x.id} accessibilityRole="button" onPress={()=>router.push({pathname:'/wallet-detail',params:{type:'withdrawal',id:x.id}} as any)} style={[s.row,{justifyContent:'space-between'}]}><Text style={s.sub}>{naira(x.amount_kobo)}</Text><StatusChip status={x.status}/></Pressable>)}
     </View>
     <FeeNote/>
     <Text style={s.h2}>{t('Recent Transactions')}</Text>
-    <Async state={hist}>{tx.length?tx.map((row:any,i:number)=><TransactionCard key={row.id||i} item={row}/>):<Empty icon="wallet-outline" title="No transactions yet"/>}</Async>
+    <Async state={hist}>{tx.length?tx.map((row:any,i:number)=><Pressable key={row.id||i} accessibilityRole="button" onPress={()=>row.id&&router.push({pathname:'/wallet-detail',params:{type:'transaction',id:row.id}} as any)}><TransactionCard item={row}/></Pressable>):<Empty icon="wallet-outline" title="No transactions yet"/>}</Async>
   </Page>;
 }

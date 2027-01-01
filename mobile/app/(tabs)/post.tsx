@@ -4,8 +4,8 @@ import {useRouter} from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {Ionicons} from '@expo/vector-icons';
-import {C,TRADES,naira} from '../../src/lib/theme';
-import {s,Page,Btn,Field,Chips} from '../../src/components/ui';
+import {C,TRADES,naira,asList} from '../../src/lib/theme';
+import {s,Page,Btn,Field,Chips,useApi} from '../../src/components/ui';
 import {NativeDateButton,NativeTimeButton} from '../../src/components/date-field';
 import {api,apiUpload,ApiError} from '../../src/lib/api';
 import {useAuth} from '../../src/lib/auth';
@@ -53,6 +53,8 @@ export default function Post(){
   const [draftRestored,setDraftRestored]=useState(false);
   const submitted=useRef(false);
   const set=(patch:Partial<PostJobDraft>)=>setDraft(d=>({...d,...patch}));
+  const savedAddresses=useApi(user?'/api/clients/me/addresses':null);
+  const addressList=asList(savedAddresses.data?.data?.addresses);
 
   // Restore a saved draft so leaving the tab does not lose the form.
   useEffect(()=>{ AsyncStorage.getItem(DRAFT_KEY).then(raw=>{
@@ -196,6 +198,20 @@ export default function Post(){
     </>:null}
 
     {step===1?<>
+      {addressList.length?<>
+        <Text style={s.label}>{t('Use a saved address')}</Text>
+        <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
+          {addressList.map((a:any)=><Pressable key={a.id}
+            accessibilityRole="button" accessibilityLabel={`${t('Use saved address')} ${a.label}`}
+            onPress={()=>set({city:a.city||'',area:a.area||'',address:a.address||''})}
+            style={[s.chip,draft.city===a.city&&draft.area===a.area&&draft.address===a.address&&s.chipOn]}>
+            <Text style={{color:draft.city===a.city&&draft.area===a.area&&draft.address===a.address?'#fff':C.tealDark,fontWeight:'600'}}>
+              {a.label}{a.is_default?` · ${t('Default')}`:''}: {a.area}, {a.city}
+            </Text>
+          </Pressable>)}
+        </View>
+        <Text style={s.sub}>{t('You can still edit the city, area and address below. Location is never assigned automatically.')}</Text>
+      </>:null}
       <Field label="City" value={draft.city} onChangeText={(v:string)=>set({city:v})} placeholder="e.g. Abuja"/>
       <Field label="Area" value={draft.area} onChangeText={(v:string)=>set({area:v})} placeholder="e.g. Life Camp"/>
       <Field label="Address (optional)" value={draft.address} onChangeText={(v:string)=>set({address:v})}

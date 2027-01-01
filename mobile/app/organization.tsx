@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {View,Text,Alert} from 'react-native';
+import {View,Text,Alert,Share,Pressable} from 'react-native';
 import {Stack,useLocalSearchParams,useRouter} from 'expo-router';
 import {s,Page,Empty,Btn,Field,Chips,useApi} from '../src/components/ui';
 import {api,enc} from '../src/lib/api';
@@ -297,15 +297,22 @@ export default function Organization(){
         <Text style={s.sub}>{`Released ${naira(totals.released_kobo)} • Refunded ${naira(totals.refunded_kobo)} • Platform fees ${naira(totals.platform_fee_kobo)} • Commission ${naira(totals.commission_kobo)}`}</Text>
         <Text style={s.sub}>{FEES}</Text>
         {stmnt.note?<Text style={s.sub}>{stmnt.note}</Text>:null}
+        <Text style={s.sub}>{t('Statement is a summary of real jobs, not a tax invoice.')}</Text>
+        <Btn ghost title="Share statement summary" onPress={async()=>{
+          try{ await Share.share({title:t('Monthly statement'),message:
+            `${o.name||'Organisation'} ${stmnt.month||appliedMonth}: ${totals.jobs??0} jobs, paid ${naira(totals.paid_kobo)}, held ${naira(totals.held_kobo)}, released ${naira(totals.released_kobo)}, refunded ${naira(totals.refunded_kobo)}. Summary only, not a tax invoice.`}); }catch{}
+        }}/>
       </View>
       {(stmnt.by_property||[]).map((bp:any,i:number)=><View key={i} style={s.card}>
         <Text style={{fontWeight:'700',color:C.ink}}>{bp.property_name||'Property'}</Text>
         <Text style={s.sub}>{`${bp.jobs} jobs • Paid ${naira(bp.paid_kobo)} • Held ${naira(bp.held_kobo)} • Released ${naira(bp.released_kobo)}`}</Text>
       </View>)}
-      {(stmnt.lines||[]).map((l:any)=><View key={l.job_id} style={s.card}>
+      {(stmnt.lines||[]).map((l:any)=><Pressable key={l.job_id} accessibilityRole="button"
+        accessibilityLabel={String(l.title||l.trade||'Job')}
+        onPress={()=>l.job_id&&router.push({pathname:'/job',params:{id:l.job_id}})} style={[s.card,{minHeight:56}]}>
         <Text style={{fontWeight:'700',color:C.ink}}>{l.title||l.trade||'Job'}</Text>
-        <Text style={s.sub}>{[l.property_name,l.trade,l.status,l.escrow_status,l.date?String(l.date).slice(0,10):'',`Paid ${naira(l.paid_kobo)}`].filter(Boolean).join(' • ')}</Text>
-      </View>)}
+        <Text style={s.sub}>{[l.property_name,l.trade,l.status,l.escrow_status,l.date?String(l.date).slice(0,10):'',`Paid ${naira(l.paid_kobo)}`,`Held ${naira(l.held_kobo)}`,`Released ${naira(l.released_kobo)}`].filter(Boolean).join(' • ')}</Text>
+      </Pressable>)}
       {!(stmnt.lines||[]).length?<Empty title="No jobs this month" sub="Jobs booked in the selected month appear here."/>:null}
     </Section>
   </Page>;

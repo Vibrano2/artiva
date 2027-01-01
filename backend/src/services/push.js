@@ -414,7 +414,14 @@ async function notifyPush({ uid, event, message, jobId = null }) {
   // In-app notifications are created before this mirror and stay untouched.
   try {
     const userSnap = await fb.db.collection('users').doc(uid).get();
-    if (userSnap.exists && userSnap.data().pushOptIn === false) {
+    // Batch 9 category preferences: explicit false mutes that category's
+    // push mirror only; in-app notifications always arrive.
+    const category = event === 'chat_message' ? 'messages'
+      : String(event).startsWith('quote_') ? 'quotes'
+      : ['payment_held_client', 'payment_held_artisan', 'payout_released', 'refund_issued'].includes(event) ? 'payments'
+      : event === 'support_reply' ? 'support' : 'job_updates';
+    if (userSnap.exists && (userSnap.data().pushOptIn === false
+      || userSnap.data().notificationCategories?.[category] === false)) {
       return {
         status: 'skipped-opted-out', sent: 0, failed: 0, removed: 0,
         web: { status: 'skipped-opted-out', sent: 0, failed: 0, removed: 0 },

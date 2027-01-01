@@ -46,6 +46,7 @@ const Organizations = require('./organizations');
 
 const now = () => fb.FieldValue.serverTimestamp();
 const MAX_PORTFOLIO = 12;
+const MAX_PORTFOLIO_PROJECTS = 20;
 const RESERVED_SLUGS = new Set([
   'admin', 'api', 'artisan', 'artisans', 'catalogue', 'login', 'signup',
   'register', 'dashboard', 'wallet', 'jobs', 'job', 'services', 'service',
@@ -142,6 +143,88 @@ function portfolioEntries(p) {
     .filter((e) => typeof e === 'string'
       && (/^https:\/\//.test(e) || /^uploads\/artisan-photos\/[a-f0-9]{16,}\.(?:jpg|png|webp)$/.test(e)))
     .slice(0, MAX_PORTFOLIO);
+}
+
+
+/* Portfolio projects: title/description grouped over existing portfolio
+ * photos. Stored photo paths stay server-side; views expose only the
+ * controlled photo URLs. Deleting a portfolio photo removes it from
+ * every project too. */
+function portfolioProjects(p) {
+  return (Array.isArray(p?.portfolioProjects) ? p.portfolioProjects : [])
+    .filter((pr) => pr && pr.id && pr.title)
+    .slice(0, MAX_PORTFOLIO_PROJECTS);
+}
+function projectViews(p, urlForEntry) {
+  const entries = portfolioEntries(p);
+  return portfolioProjects(p).map((pr) => ({
+    id: pr.id, title: scrubContact(pr.title || '').slice(0, 140),
+    description: scrubContact(pr.description || '').slice(0, 2000),
+    photos: (Array.isArray(pr.photoPaths) ? pr.photoPaths : [])
+      .map((path) => entries.indexOf(path))
+      .filter((i) => i >= 0)
+      .map((i) => ({ index: i, url: urlForEntry(entries[i], i), external: /^https:\/\//.test(entries[i]) })),
+    created_at: toIso(pr.createdAt), updated_at: toIso(pr.updatedAt),
+  }));
+}
+function parseProject(body = {}, profile, existing = null) {
+  const title = body.title !== undefined ? String(body.title || '').trim().slice(0, 140)
+    : (existing?.title || '');
+  if (!title) throw new ApiError(400, 'title is required for a portfolio project');
+  const description = body.description !== undefined
+    ? String(body.description || '').trim().slice(0, 2000) : (existing?.description || '');
+  const entries = portfolioEntries(profile);
+  let photoPaths = existing ? [...(existing.photoPaths || [])] : [];
+  const rawIndexes = body.photo_indexes ?? body.photoIndexes;
+  if (rawIndexes !== undefined) {
+    if (!Array.isArray(rawIndexes) || rawIndexes.length > MAX_PORTFOLIO) {
+      throw new ApiError(400, `photo_indexes must be an array of at most ${MAX_PORTFOLIO} portfolio photo indexes`);
+    }
+    photoPaths = [...new Set(rawIndexes.map((i) => {
+      const entry = entries[Number(i)];
+      if (!entry || !Number.isInteger(Number(i))) {
+        throw new ApiError(400, 'One of the selected portfolio photos does not exist. Add the photo first, then group it into a project.');
+      }
+      return entry;
+    }))];
+  }
+  return { title, description, photoPaths };
+}
+async function createPortfolioProject(uid, body = {}) {
+  const { ref, profile } = await loadOwnProfile(uid);
+  if (profile.isDemo === true || profile.is_demo === true) {
+    throw new ApiError(403, 'Demo listings cannot publish portfolio projects as real.', 'DEMO_NOT_ALLOWED');
+  }
+  const projects = portfolioProjects(profile);
+  if (projects.length >= MAX_PORTFOLIO_PROJECTS) {
+    throw new ApiError(409, `You can have at most ${MAX_PORTFOLIO_PROJECTS} portfolio projects.`, 'PROJECT_LIMIT');
+  }
+  const fields = parseProject(body, profile);
+  const project = {
+    id: `proj_${crypto.randomBytes(8).toString('hex')}`, ...fields,
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+  };
+  await ref.update({ portfolioProjects: [...projects, project], updatedAt: now() });
+  return ownProfile(uid);
+}
+async function updatePortfolioProject(uid, id, body = {}) {
+  const { ref, profile } = await loadOwnProfile(uid);
+  const projects = portfolioProjects(profile);
+  const i = projects.findIndex((pr) => pr.id === id);
+  if (i < 0) throw new ApiError(404, 'Portfolio project not found', 'PROJECT_NOT_FOUND');
+  const fields = parseProject(body, profile, projects[i]);
+  projects[i] = { ...projects[i], ...fields, updatedAt: new Date().toISOString() };
+  await ref.update({ portfolioProjects: projects, updatedAt: now() });
+  return ownProfile(uid);
+}
+async function deletePortfolioProject(uid, id) {
+  const { ref, profile } = await loadOwnProfile(uid);
+  const projects = portfolioProjects(profile);
+  if (!projects.some((pr) => pr.id === id)) {
+    throw new ApiError(404, 'Portfolio project not found', 'PROJECT_NOT_FOUND');
+  }
+  await ref.update({ portfolioProjects: projects.filter((pr) => pr.id !== id), updatedAt: now() });
+  return ownProfile(uid);
 }
 
 function photoUrl(p, uid) {
@@ -462,6 +545,10 @@ async function getPublicProfile(rawSlug) {
     review_count: isDemo(p) ? 0 : summary.review_count,
     reviews: isDemo(p) ? [] : await reviewViews(ratings, p),
     portfolio,
+    portfolio_projects: isDemo(p) ? [] : projectViews(p,
+      (entry, index) => `/api/public/artisans/${slug}/portfolio/${index}`),
+    qualifications: isDemo(p) ? []
+      : await require('./batch8').approvedQualifications(resolved.artisanId).catch(() => []),
     catalogue_services: catalogueServices,
     availability,
     response_time: responseTime(jobs),
@@ -791,6 +878,9 @@ async function ownProfile(uid) {
     city,
     service_areas: areas,
     portfolio,
+    portfolio_projects: projectViews(fresh,
+      (entry, index) => (/^https:\/\//.test(entry) ? entry
+        : signFilePath(`/api/public/me/portfolio/${uid}/${index}`))),
     portfolio_max: MAX_PORTFOLIO,
     stats: {
       views: Number(fresh.profileViews || 0),
@@ -826,6 +916,12 @@ async function updateOwnProfile(uid, body = {}) {
 
 async function addPortfolioPhoto(uid, uploadPath) {
   const { ref, profile } = await loadOwnProfile(uid);
+  if (String(uploadPath).startsWith('uploads/')) {
+    const path = require('path');
+    const { UPLOAD_ROOT } = require('../middleware/upload');
+    const abs = path.join(UPLOAD_ROOT, ...String(uploadPath).split('/').slice(1));
+    require('./jobPhotos').stripImageMetadata(abs);
+  }
   const entries = portfolioEntries(profile);
   if (entries.length >= MAX_PORTFOLIO) {
     throw new ApiError(409, `Portfolio is full (max ${MAX_PORTFOLIO} photos). Delete one first.`, 'PORTFOLIO_FULL');
@@ -843,7 +939,10 @@ async function removePortfolioPhoto(uid, index) {
     throw new ApiError(404, 'Portfolio photo not found', 'PHOTO_NOT_FOUND');
   }
   const [removed] = entries.splice(i, 1);
-  await ref.update({ portfolioPhotos: entries, updatedAt: now() });
+  const projects = portfolioProjects(profile).map((pr) => ({
+    ...pr, photoPaths: (pr.photoPaths || []).filter((path) => path !== removed),
+  }));
+  await ref.update({ portfolioPhotos: entries, portfolioProjects: projects, updatedAt: now() });
   return { removed, profile: await ownProfile(uid) };
 }
 
@@ -1291,6 +1390,11 @@ module.exports = {
   reorderPortfolio,
   portfolioEntry,
   ownPortfolioEntry,
+  createPortfolioProject,
+  updatePortfolioProject,
+  deletePortfolioProject,
+  projectViews,
+  portfolioProjects,
   robotsTxt,
   sitemapXml,
   renderArtisanHtml,

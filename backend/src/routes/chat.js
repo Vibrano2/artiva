@@ -3,9 +3,12 @@ const router = express.Router();
 const fb = require('../config/firebase');
 const { requireAuth } = require('../middleware/auth');
 const {
-  uploadVoice, removeUpload, serveUpload, baseMime, audioContainerMatches,
-  VOICE_MAX_DURATION_SECONDS,
+  uploadVoice, uploadDocument, removeUpload, serveUpload, baseMime, audioContainerMatches,
+  VOICE_MAX_DURATION_SECONDS, UPLOAD_ROOT,
 } = require('../middleware/upload');
+const fs = require('fs');
+const path = require('path');
+const { stripImageMetadata } = require('../services/jobPhotos');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 const { hasAdminRole, notify, toIso, publicArtisan } = require('../utils/helpers');
@@ -62,7 +65,7 @@ function translationsView(m) {
 
 function messageView(id, m) {
   const deleted = isDeleted(m);
-  const type = m.type === 'voice' ? 'voice' : 'text';
+  const type = m.type === 'voice' ? 'voice' : m.type === 'attachment' ? 'attachment' : 'text';
   return {
     id, job_id: m.jobId,
     type,
@@ -74,6 +77,17 @@ function messageView(id, m) {
     text: deleted ? '' : (m.text || m.content || ''),
     language: normalizeLanguage(m.language),
     translations: deleted ? {} : translationsView(m),
+    attachment: type === 'attachment' && m.attachment ? {
+      kind: m.attachment.kind || 'file',
+      mime_type: m.attachment.mimeType || null,
+      size_bytes: m.attachment.sizeBytes ?? null,
+      file_name: m.attachment.fileName || null,
+      // Signed short-lived URL; route also accepts participant auth.
+      // Stored path never appears in the view. Null once deleted.
+      url: !deleted && m.attachment.path
+        ? signFilePath(`/api/chat/job/${m.jobId}/messages/${id}/attachment`)
+        : null,
+    } : null,
     voice: type === 'voice' && m.voice ? {
       duration_seconds: m.voice.durationSeconds ?? null,
       mime_type: m.voice.mimeType || null,
@@ -106,6 +120,7 @@ const CONVERSATION_SCAN_CAP = 200;
 function previewOf(m) {
   if (!m) return '';
   if (isDeleted(m)) return 'Message deleted';
+  if (m.type === 'attachment') return m.attachment?.kind === 'photo' ? 'Photo' : 'Attachment';
   if (m.type === 'voice') {
     const secs = Math.max(0, Math.round(Number(m.voice?.durationSeconds) || 0));
     return `Voice note · ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
@@ -118,7 +133,7 @@ function summaryFromLast(lastId, last, unreadClient, unreadArtisan) {
   return {
     lastMessageId: lastId || null,
     lastPreview: last ? previewOf(last) : '',
-    lastType: last ? (last.type === 'voice' ? 'voice' : 'text') : null,
+    lastType: last ? (['voice', 'attachment'].includes(last.type) ? last.type : 'text') : null,
     lastSenderUid: last?.senderUid || null,
     lastSenderRole: last?.senderRole || null,
     lastDeleted: last ? isDeleted(last) : false,
@@ -525,9 +540,17 @@ async function deleteMessage(req, res, jobId, messageId) {
     return res.json({ success: true, data: { message: messageView(messageId, message), already_deleted: true } });
   }
   const voicePath = message.voice?.path || null;
+  const attachmentPath = message.attachment?.path || null;
   const update = {
     content: '', text: '', translations: {},
     deleted: true, deletedAt: now(), deletedBy: req.user.uid,
+    ...(message.type === 'attachment' && message.attachment ? {
+      attachment: {
+        kind: message.attachment.kind || 'file',
+        mimeType: message.attachment.mimeType || null,
+        sizeBytes: message.attachment.sizeBytes ?? null,
+      },
+    } : {}),
     ...(message.type === 'voice' && message.voice ? {
       voice: {
         mimeType: message.voice.mimeType || null,
@@ -539,8 +562,78 @@ async function deleteMessage(req, res, jobId, messageId) {
   await ref.update(update);
   await adjustSummaryOnDelete(jobRef, job, messageId, message);
   if (voicePath) removeUpload(voicePath);
+  if (attachmentPath) removeUpload(attachmentPath);
   const view = messageView(messageId, { ...message, ...update, deletedAt: new Date() });
   return res.json({ success: true, data: { message: view, already_deleted: false } });
+}
+
+
+/**
+ * Photo/file attachment (multipart file + optional caption).
+ * Images JPG/PNG/WebP and PDF only, 5MB, magic-byte checked by the
+ * upload middleware, EXIF/GPS stripped for images, stored privately
+ * under uploads/chat-attachments/ and served participant-only/signed.
+ */
+async function sendAttachment(req, res, jobId) {
+  try {
+    const { ref, job } = await loadParticipantJob(jobId, req.user);
+    const isClient = await assertCanSend(ref, job, req.user);
+    const mimeType = baseMime(req.file.mimetype);
+    const kind = mimeType.startsWith('image/') ? 'photo' : 'file';
+    if (kind === 'photo') {
+      const abs = path.join(UPLOAD_ROOT, 'chat-attachments', req.file.filename);
+      if (fs.existsSync(abs)) stripImageMetadata(abs);
+    }
+    const caption = String(req.body?.caption || '').trim().slice(0, 1000);
+    const messageData = {
+      jobId, senderUid: req.user.uid,
+      senderRole: isClient ? 'client' : 'artisan',
+      type: 'attachment',
+      content: caption, text: caption, read: false,
+      language: normalizeLanguage(req.body?.language),
+      attachment: {
+        path: req.uploadPath, kind, mimeType,
+        sizeBytes: req.file.size,
+        fileName: String(req.file.originalname || '').slice(0, 120) || null,
+      },
+      sentAt: now(), createdAt: now(),
+    };
+    const docRef = await ref.collection('messages').add(messageData);
+    await afterSend(ref, job, jobId, isClient, docRef,
+      kind === 'photo' ? 'New photo on your job chat.' : 'New attachment on your job chat.',
+      messageData);
+    const view = messageView(docRef.id, messageData);
+    return res.status(201).json({ success: true, data: { message: view, ...view } });
+  } catch (err) {
+    if (req.uploadPath) removeUpload(req.uploadPath);
+    throw err;
+  }
+}
+
+async function serveAttachment(req, res, jobId, messageId) {
+  const { message } = await loadMessage(jobId, messageId);
+  if (message.type !== 'attachment' || isDeleted(message) || !message.attachment?.path) {
+    throw new ApiError(404, 'Attachment not found', 'ATTACHMENT_NOT_FOUND');
+  }
+  if (!verifyFileLink(req)) {
+    await new Promise((resolve, reject) => {
+      requireAuth(req, res, (err) => (err ? reject(err) : resolve()));
+    });
+    await loadParticipantJob(jobId, req.user);
+  }
+  return serveUpload(res, message.attachment.path, ['chat-attachments']);
+}
+
+/** Shared media: attachment + voice messages in this chat, newest first. */
+async function sharedMedia(req, res, jobId) {
+  await loadParticipantJob(jobId, req.user);
+  const snap = await fb.db.collection('jobs').doc(jobId).collection('messages')
+    .orderBy('sentAt', 'desc').limit(500).get();
+  const media = snap.docs
+    .map((d) => ({ id: d.id, data: d.data() }))
+    .filter(({ data }) => ['attachment', 'voice'].includes(data.type) && !isDeleted(data))
+    .map(({ id, data }) => messageView(id, data));
+  return res.json({ success: true, count: media.length, data: { media } });
 }
 
 async function translateMessage(req, res, jobId, messageId) {
@@ -565,6 +658,12 @@ router.get('/job/:jobId', requireAuth, asyncHandler((req, res) => listMessages(r
 router.post('/job/:jobId', requireAuth, require('../middleware/security').chatLimiter, asyncHandler((req, res) => sendMessage(req, res, req.params.jobId)));
 router.post('/job/:jobId/voice', requireAuth, uploadVoice(),
   asyncHandler((req, res) => sendVoiceMessage(req, res, req.params.jobId)));
+router.post('/job/:jobId/attachment', requireAuth, uploadDocument('chat-attachments'),
+  asyncHandler((req, res) => sendAttachment(req, res, req.params.jobId)));
+router.get('/job/:jobId/messages/:messageId/attachment',
+  asyncHandler((req, res) => serveAttachment(req, res, req.params.jobId, req.params.messageId)));
+router.get('/job/:jobId/shared-media', requireAuth,
+  asyncHandler((req, res) => sharedMedia(req, res, req.params.jobId)));
 router.get('/job/:jobId/messages/:messageId/voice',
   asyncHandler((req, res) => serveVoice(req, res, req.params.jobId, req.params.messageId)));
 router.delete('/job/:jobId/messages/:messageId', requireAuth,

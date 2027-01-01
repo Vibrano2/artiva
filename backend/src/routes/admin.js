@@ -16,6 +16,7 @@ const { WalletService } = require('../services/wallet');
 const Catalogue = require('../services/catalogue');
 const ArtisanServices = require('../services/artisanServices');
 const AccountExtras = require('../services/accountExtras');
+const Batch8 = require('../services/batch8');
 const PublicProfiles = require('../services/publicProfiles');
 const { serveUpload } = require('../middleware/upload');
 const { auditAdmin } = require('../services/adminAudit');
@@ -34,6 +35,11 @@ router.get('/artisans/:uid/id-document', adminOrSignedLink('support'), asyncHand
   const privSnap = await fb.db.collection('privateArtisans').doc(req.params.uid).get();
   const priv = privSnap.exists ? privSnap.data() : {};
   return serveUpload(res, priv.idDocumentPath || priv.id_document_path, ['id-documents']);
+}));
+
+router.get('/qualifications/:id/document', adminOrSignedLink('support'), asyncHandler(async (req, res) => {
+  const path = await Batch8.qualificationDocumentPath(req.params.id);
+  return serveUpload(res, path, ['qualifications']);
 }));
 
 router.get('/proforma/:id/invoice', adminOrSignedLink('finance'), asyncHandler(async (req, res) => {
@@ -64,6 +70,8 @@ function adminScope(req, res, next) {
   else if (/^\/(promos|wallet|proforma-queue|proforma|pro-subscriptions)(\/|$)/.test(path)) roles = ['finance'];
   else if (path.startsWith('/catalogue') || path.startsWith('/artisan-services')) roles = ['catalogue'];
   else if (path.startsWith('/trade-change-requests')) roles = ['support'];
+  else if (path.startsWith('/refund-requests')) roles = ['finance'];
+  else if (path.startsWith('/qualifications')) roles = ['support'];
   else if (path === '/materials/analytics') roles = method === 'GET' ? ['analytics', 'catalogue', 'finance'] : ['catalogue'];
   else if (/^\/materials\/orders\/[^/]+\/(payouts|cancel)$/.test(path)) roles = ['finance'];
   else if (path.startsWith('/materials')) roles = ['catalogue'];
@@ -411,6 +419,46 @@ router.post('/trade-change-requests/:id/reject', asyncHandler(async (req, res) =
     approve: false, reason: req.body?.reason,
   });
   return res.json({ success: true, message: 'Trade change rejected with reason sent to the artisan.', data: { request } });
+}));
+
+/** Refund requests queue (finance). Approval executes the escrow
+ * refund through EscrowService; rejection needs a reason. */
+router.get('/refund-requests', asyncHandler(async (req, res) => {
+  const data = await Batch8.adminRefundQueue({ status: req.query.status });
+  return res.json({ success: true, count: data.requests.length, total: data.total, data });
+}));
+
+router.post('/refund-requests/:id/approve', asyncHandler(async (req, res) => {
+  const request = await Batch8.adminReviewRefund(req.params.id, req.user.uid, {
+    approve: true, reason: req.body?.reason,
+  });
+  return res.json({ success: true, message: 'Refund approved and executed.', data: { request } });
+}));
+
+router.post('/refund-requests/:id/reject', asyncHandler(async (req, res) => {
+  const request = await Batch8.adminReviewRefund(req.params.id, req.user.uid, {
+    approve: false, reason: req.body?.reason,
+  });
+  return res.json({ success: true, message: 'Refund request rejected with reason sent to the client.', data: { request } });
+}));
+
+/** Qualifications queue (support). Documents are private: admin Bearer
+ * or signed link only, never public. */
+router.get('/qualifications', asyncHandler(async (req, res) => {
+  const data = await Batch8.adminQualificationQueue({ status: req.query.status });
+  return res.json({ success: true, count: data.qualifications.length, total: data.total, data });
+}));
+
+router.post('/qualifications/:id/approve', asyncHandler(async (req, res) => {
+  const qualification = await Batch8.adminReviewQualification(req.params.id, req.user.uid, { approve: true });
+  return res.json({ success: true, message: 'Qualification approved. Title now shows on the profile; document stays private.', data: { qualification } });
+}));
+
+router.post('/qualifications/:id/reject', asyncHandler(async (req, res) => {
+  const qualification = await Batch8.adminReviewQualification(req.params.id, req.user.uid, {
+    approve: false, reason: req.body?.reason,
+  });
+  return res.json({ success: true, message: 'Qualification rejected with reason sent to the artisan.', data: { qualification } });
 }));
 
 router.delete('/catalogue/:id', asyncHandler(async (req, res) => {

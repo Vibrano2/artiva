@@ -4,6 +4,7 @@ const { requireAuth } = require('../middleware/auth');
 const NotificationService = require('../services/notifications');
 const PushService = require('../services/push');
 const Consent = require('../services/consent');
+const Batch9 = require('../services/batch9');
 const { unsubscribeLimiter, pushLimiter } = require('../middleware/security');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
@@ -11,7 +12,24 @@ const { Logger } = require('../utils/logger');
 /** Own alert preferences: WhatsApp (artisan) + device push (auth; uid from token). */
 router.get('/preferences', requireAuth, asyncHandler(async (req, res) => {
   const prefs = await NotificationService.getPreferences(req.user.uid);
-  return res.json({ success: true, data: prefs });
+  const fb = require('../config/firebase');
+  const snap = await fb.db.collection('users').doc(req.user.uid).get();
+  return res.json({ success: true, data: { ...prefs, categories: Batch9.categoryPrefs(snap.exists ? snap.data() : {}) } });
+}));
+
+/* Batch 9: own notification list/detail/mark-read + category prefs. */
+router.get('/inbox', requireAuth, asyncHandler(async (req, res) => {
+  const data = await Batch9.listNotifications(req.user.uid, { limit: req.query.limit });
+  return res.json({ success: true, count: data.notifications.length, data });
+}));
+router.get('/inbox/:id', requireAuth, asyncHandler(async (req, res) => {
+  return res.json({ success: true, data: { notification: await Batch9.getNotification(req.user.uid, req.params.id) } });
+}));
+router.post('/inbox/:id/read', requireAuth, asyncHandler(async (req, res) => {
+  return res.json({ success: true, data: { notification: await Batch9.markNotificationRead(req.user.uid, req.params.id) } });
+}));
+router.patch('/preferences/categories', requireAuth, asyncHandler(async (req, res) => {
+  return res.json({ success: true, data: await Batch9.setCategoryPreferences(req.user.uid, req.body || {}) });
 }));
 
 router.patch('/preferences', requireAuth, asyncHandler(async (req, res) => {

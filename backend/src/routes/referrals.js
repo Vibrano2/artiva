@@ -10,6 +10,13 @@ router.get('/me', requireAuth, asyncHandler(async (req, res) => {
   return res.json({ success: true, data: { referral } });
 }));
 
+/** Own referral detail: invite statuses and credited total, no PII. */
+router.get('/me/detail', requireAuth, asyncHandler(async (req, res) => {
+  const Batch11 = require('../services/batch11');
+  const referral = await Batch11.referralDetail(req.user.uid);
+  return res.json({ success: true, data: { referral } });
+}));
+
 /** Admin: qualified referrals awaiting manual payout decisions. */
 router.get('/admin/qualified', requireRole('finance', 'analytics'), asyncHandler(async (req, res) => {
   const referrals = await ReferralsService.adminQualifiedReferrals();

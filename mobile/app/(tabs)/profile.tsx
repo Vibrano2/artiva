@@ -19,6 +19,9 @@ export default function Profile(){
       <Text style={s.h2}>{String(pick(p,['name','first_name'],A.user.displayName||t('Artiva user')))}</Text>
       <Text style={s.sub}>{A.user.phoneNumber||p.phone||''}</Text>
     </View>
+    {!p.first_name?<MenuRow icon="person-add-outline" title="Finish your profile" sub="Add your name, city and saved addresses" onPress={()=>router.push('/settings')}/>:null}
+    <MenuRow icon="home-outline" title="Saved addresses" sub="Home and office addresses for faster booking" onPress={()=>router.push('/settings')}/>
+    <MenuRow icon="options-outline" title="Preferences" sub="Preferred time, services and access notes" onPress={()=>router.push('/settings')}/>
     <MenuRow icon="wallet-outline" title="Wallet credit" sub="Credits from referrals, refunds and promotions. Tap to view." onPress={()=>router.push('/wallet')}/>
     <MenuRow icon="heart-outline" title="Favorites" onPress={()=>router.push('/favorites')}/>
     <MenuRow icon="notifications-outline" title="Notifications" onPress={()=>router.push('/notifications')}/>

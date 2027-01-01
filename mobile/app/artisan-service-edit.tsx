@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, Alert } from 'react-native';
+import { View, Text, Alert, Image, Pressable } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { C, naira } from '../src/lib/theme';
 import { s, Page, Btn, Field, useApi, StatusChip } from '../src/components/ui';
 import { t } from '../src/lib/i18n';
-import { api, enc } from '../src/lib/api';
+import { api, apiUpload, enc, resolvePhotoUrl } from '../src/lib/api';
 
 // Create/edit own fixed-price service in steps: details, price, scope,
 // areas. Submitting sends it for Artiva review; it is public only after
@@ -21,6 +22,8 @@ export default function ArtisanServiceEdit() {
     inclusions: '', exclusions: '', cities_served: '', areas_served: '', add_ons: '',
   });
   const svc = existing.data?.data?.service;
+  const [media, setMedia] = useState<any[]>([]);
+  const [mediaLoaded, setMediaLoaded] = useState(false);
 
   useEffect(() => {
     if (svc && !form.title) {
@@ -34,6 +37,7 @@ export default function ArtisanServiceEdit() {
         areas_served: (svc.areas_served || []).join(', '),
         add_ons: (svc.add_ons || []).map((a: any) => `${a.label} | ${a.price_delta}`).join('\n'),
       });
+      if (!mediaLoaded) { setMedia(svc.media || []); setMediaLoaded(true); }
     }
   }, [svc]);
 
@@ -50,12 +54,34 @@ export default function ArtisanServiceEdit() {
     exclusions: form.exclusions.split('\n').map((x: string) => x.trim()).filter(Boolean),
     cities_served: form.cities_served.split(',').map((x: string) => x.trim()).filter(Boolean),
     areas_served: form.areas_served.split(',').map((x: string) => x.trim()).filter(Boolean),
+    media_ids: media.map((m: any) => m.id).filter(Boolean),
     add_ons: form.add_ons.split('\n').map((line: string) => {
       const [label, price] = line.split('|').map((x) => x.trim());
       return label ? { label, price_delta: Number(price || 0) } : null;
     }).filter(Boolean),
     submit,
   });
+
+  const addMedia = async () => {
+    if (media.length >= 6) { Alert.alert(t('Service photos'), t('A service can have at most 6 photos.')); return; }
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) { Alert.alert(t('Service photos'), t('Photo permission is needed to add service photos.')); return; }
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+    if (r.canceled || !r.assets?.length) return;
+    const a = r.assets[0];
+    setBusy(true);
+    try {
+      const up = await apiUpload('/api/artisan-services/media', {
+        uri: a.uri, name: a.fileName || `service-${Date.now()}.jpg`, type: a.mimeType || 'image/jpeg',
+      });
+      setMedia((prev) => [...prev, { id: up?.data?.media_id, url: a.uri }]);
+    } catch (e: any) {
+      Alert.alert(t('Service photos'), e?.status === 404
+        ? t('Service photos are not live on the server yet.')
+        : (e.message || t('Could not upload service photo.')));
+    }
+    setBusy(false);
+  };
 
   const save = async (submit: boolean) => {
     if (!form.title.trim()) { Alert.alert(t('My service'), t('Give your service a title.')); return; }
@@ -83,7 +109,7 @@ export default function ArtisanServiceEdit() {
   return <Page>
     <Stack.Screen options={{ title: t(id ? 'Edit my service' : 'Create my service') }} />
     <View style={[s.card, { gap: 6, borderLeftWidth: 6, borderLeftColor: C.gold }]}>
-      <Text style={s.h2}>{t('Step')} {step} / 3</Text>
+      <Text style={s.h2}>{t('Step')} {step} / 4</Text>
       {svc ? <StatusChip status={svc.status} /> : null}
       <Text style={s.sub}>{t('Your service goes public only after Artiva approval. Editing an approved service sends it back for review.')}</Text>
     </View>
@@ -104,16 +130,35 @@ export default function ArtisanServiceEdit() {
       {priceKobo >= 50000
         ? <Text style={s.sub}>{t('Client pays')} {naira(priceKobo)} + ₦500 {t('platform fee, plus guarantee levy where it applies. You pay 10% commission (7% with Artiva Pro).')}</Text>
         : null}
-      <Btn title="Next: areas" onPress={() => setStep(3)} />
+      <Btn title="Next: photos" onPress={() => setStep(3)} />
       <Btn ghost title="Back" onPress={() => setStep(1)} />
     </> : null}
 
     {step === 3 ? <>
+      <Text style={s.h2}>{t('Service photos')}</Text>
+      <Text style={s.sub}>{t('Add up to 6 photos of this exact service. Photos go public only after Artiva approves the service. Location data is removed.')}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {media.map((m: any, i: number) => {
+          const uri = resolvePhotoUrl(m.url) || m.url;
+          return <View key={m.id || i} style={{ gap: 4 }}>
+            {uri ? <Image source={{ uri }} style={{ width: 104, height: 104, borderRadius: 12, backgroundColor: C.tealSoft }} /> : null}
+            <Pressable accessibilityRole="button" onPress={() => setMedia((prev) => prev.filter((_, x) => x !== i))}>
+              <Text style={{ color: C.danger, fontWeight: '700' }}>{t('Remove')}</Text>
+            </Pressable>
+          </View>;
+        })}
+      </View>
+      <Btn ghost disabled={busy || media.length >= 6} title={busy ? 'Uploading...' : 'Add service photo'} onPress={addMedia} />
+      <Btn title="Next: areas" onPress={() => setStep(4)} />
+      <Btn ghost title="Back" onPress={() => setStep(2)} />
+    </> : null}
+
+    {step === 4 ? <>
       <Field label="Cities served (separated by commas)" value={form.cities_served} onChangeText={set('cities_served')} placeholder="e.g. Abuja" />
       <Field label="Areas served (separated by commas)" value={form.areas_served} onChangeText={set('areas_served')} placeholder="e.g. Life Camp, Gwarinpa" />
       <Btn title="Submit for Artiva review" disabled={busy} onPress={() => save(true)} />
       <Btn ghost title="Save draft" disabled={busy} onPress={() => save(false)} />
-      <Btn ghost title="Back" onPress={() => setStep(2)} />
+      <Btn ghost title="Back" onPress={() => setStep(3)} />
     </> : null}
   </Page>;
 }

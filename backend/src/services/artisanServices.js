@@ -26,6 +26,7 @@ const Safety = require('./safety');
 const ArtivaPro = require('./artivaPro');
 const { GuaranteeService } = require('./guarantee');
 const { sanitizeAttribution } = require('../utils/attribution');
+const Batch8 = require('./batch8');
 
 const nowTs = () => fb.FieldValue.serverTimestamp();
 const PLATFORM_FEE_KOBO = 50_000;
@@ -175,6 +176,7 @@ function serviceView(id, s = {}, { owner = false, admin = false, artisan = null 
       duration_delta_minutes: a.durationDeltaMinutes ?? null,
       allow_quantity: a.allowQuantity !== false,
     })),
+    media: Batch8.serviceMediaView(id, s.media, { owner, admin }),
     status: s.status || 'draft',
     active: s.status === 'approved',
     is_demo: false, is_example: false,
@@ -223,14 +225,21 @@ async function createService(uid, body = {}) {
   const submit = body.submit === true || body.status === 'pending_review';
   if (submit) assertCanPublish(profile);
   const id = `${slugify(fields.title) || 'service'}-${crypto.randomBytes(6).toString('hex')}`;
+  const mediaIds = Batch8.parseMediaIds(body) || [];
+  const media = mediaIds.length ? await Batch8.claimServiceMedia(uid, id, mediaIds, []) : [];
   const doc = {
-    ...fields, artisanId: uid,
+    ...fields, media, artisanId: uid,
     status: submit ? 'pending_review' : 'draft',
     rejectionReason: null, reviewedBy: null, reviewedAt: null,
     submittedAt: submit ? nowTs() : null,
     createdAt: nowTs(), updatedAt: nowTs(),
   };
-  await fb.db.collection('artisanServices').doc(id).set(doc);
+  try {
+    await fb.db.collection('artisanServices').doc(id).set(doc);
+  } catch (err) {
+    await Batch8.releaseServiceMedia(media).catch(() => {});
+    throw err;
+  }
   Logger.info(`Artisan service created: ${id} by ${uid} (${doc.status})`);
   return serviceView(id, { ...doc, createdAt: new Date(), updatedAt: new Date() }, { owner: true });
 }
@@ -254,11 +263,18 @@ async function updateService(uid, id, body = {}) {
   // submitted, or to draft when saved without submitting. It never stays
   // public with changed terms.
   const status = submit ? 'pending_review' : 'draft';
+  const mediaIds = Batch8.parseMediaIds(body);
+  const media = mediaIds === null
+    ? (Array.isArray(service.media) ? service.media : [])
+    : await Batch8.claimServiceMedia(uid, id, mediaIds, service.media || []);
   const update = {
-    ...fields, status, updatedAt: nowTs(),
+    ...fields, media, status, updatedAt: nowTs(),
     ...(submit ? { submittedAt: nowTs(), rejectionReason: null } : {}),
   };
   await ref.update(update);
+  if (mediaIds !== null) {
+    await Batch8.releaseServiceMedia(service.media || [], new Set(media.map((m) => m.id))).catch(() => {});
+  }
   const { service: updated } = await loadService(id);
   return serviceView(id, updated, { owner: true });
 }
@@ -464,6 +480,7 @@ async function bookService(id, uid, body = {}, nowDate = new Date()) {
     basePriceKobo: Number(service.basePriceKobo), addOns: selectedAddOns,
     addOnsTotalKobo, totalPriceKobo, totalPrice: price, durationMinutes,
     inclusions: service.inclusions || [], exclusions: service.exclusions || [],
+    media: Batch8.serviceMediaView(id, service.media),
     citiesServed: cities, bookedAt: nowDate.toISOString(),
     commissionPercent,
   };
@@ -516,7 +533,24 @@ async function bookService(id, uid, body = {}, nowDate = new Date()) {
   };
 }
 
+async function serviceMediaEntry(id, index, viewerUid = null, { admin = false, signed = false } = {}) {
+  const { service } = await loadService(id);
+  const owner = viewerUid && service.artisanId === viewerUid;
+  if (!signed && !owner && !admin) {
+    const { profile } = await artisanPublic(service.artisanId);
+    if (!isPubliclyBookable(service, profile)) {
+      throw new ApiError(404, 'Service not found', 'SERVICE_NOT_FOUND');
+    }
+  }
+  const entry = (Array.isArray(service.media) ? service.media : [])[Number(index)];
+  if (!entry || !/^uploads\/service-media\//.test(String(entry.path || ''))) {
+    throw new ApiError(404, 'Service photo not found', 'MEDIA_NOT_FOUND');
+  }
+  return entry.path;
+}
+
 module.exports = {
+  serviceMediaEntry,
   STATUSES, MAX_SERVICES_PER_ARTISAN, PLATFORM_FEE_KOBO,
   parseFields, serviceView, createService, listMine, updateService,
   submitService, deactivateService, listPublic, getService,
