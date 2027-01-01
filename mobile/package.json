@@ -50,6 +50,7 @@
   },
   "overrides": {
     "node-forge": "^1.5.0",
-    "minimatch": "^11.0.8"
+    "minimatch": "^11.0.8",
+    "css-select": "^7.0.0"
   }
 }
