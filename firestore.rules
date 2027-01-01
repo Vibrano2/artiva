@@ -31,7 +31,8 @@ service cloud.firestore {
       allow create, delete: if false;
     }
 
-    // adminUsers / adminInvites / adminAuditLog: backend-only, like
+    // adminUsers / adminInvites / adminAuditLog / adminMfa (encrypted
+    // TOTP secrets, hashed recovery codes): backend-only, like
     // everything else below (Admin SDK bypasses rules).
     // Also backend-only (launch checklist): marketingSuppressions,
     // consentRecords, pushSubscriptions, emailCampaigns,

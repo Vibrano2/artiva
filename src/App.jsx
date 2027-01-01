@@ -76,6 +76,7 @@ import { PwaPrompts } from './components/PwaPrompts';
 import { ConsentBanner } from './components/ConsentBanner';
 import { canAccessAdminScreen, ADMIN_SCREEN_ROLES, ADMIN_ROLE_LABELS } from './utils/adminRoles';
 import { currentAdminHostKind, canUseAdminHost, ADMIN_HOST_LABELS } from './utils/adminHost';
+const AdminMfaGate = lazy(() => import('./components/AdminMfaGate').then((m) => ({ default: m.AdminMfaGate })));
 const PENDING_PROFILE_HIRE_KEY = 'artiva_pending_profile_hire';
 
 const PROTECTED_SCREENS = new Set([
@@ -695,7 +696,12 @@ export function AppContent() {
             <p className="text-sm font-medium text-[#0E3B40]">Loading…</p>
           </div>
         )}>
-          <div key={currentScreen} className="page-enter">{renderScreen()}</div>
+          <div key={currentScreen} className="page-enter">
+            <AdminMfaGate active={currentUser?.role === 'admin'
+              && Boolean(currentAdminHostKind() || currentScreen.startsWith('admin_'))}>
+              {renderScreen()}
+            </AdminMfaGate>
+          </div>
         </Suspense>
       </div>
       {!currentAdminHostKind() && <PwaPrompts />}

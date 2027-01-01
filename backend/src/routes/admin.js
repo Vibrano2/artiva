@@ -20,6 +20,8 @@ const Batch8 = require('../services/batch8');
 const PublicProfiles = require('../services/publicProfiles');
 const { serveUpload } = require('../middleware/upload');
 const { auditAdmin } = require('../services/adminAudit');
+const AdminMfa = require('../services/adminMfa');
+const { mfaLimiter } = require('../middleware/security');
 
 const now = () => fb.FieldValue.serverTimestamp();
 
@@ -62,6 +64,10 @@ router.get('/materials/orders/:id/delivery-proof', adminOrSignedLink('catalogue'
 function adminScope(req, res, next) {
   const path = req.path; const method = req.method;
   let roles;
+  // MFA self-service is for every admin (scoped and super); the reset
+  // route itself re-checks super_admin. Enrolment must stay reachable
+  // before the MFA gate is satisfied.
+  if (path.startsWith('/mfa')) return next();
   if (path.startsWith('/admins')) roles = ['super_admin'];
   else if (/^\/(verification-queue|verify|reject|trust|flags|safety|support|help)(\/|$)/.test(path)) roles = ['support'];
   else if (path === '/analytics') roles = ['analytics', 'finance'];
@@ -88,6 +94,39 @@ function adminScope(req, res, next) {
 
 router.use(requireAdmin);
 router.use(adminScope);
+
+/**
+ * Admin MFA (docs/ADMIN_MFA.md). Any admin manages their own enrolment;
+ * reset is super-admin only and needs the actor's current code. The
+ * secret and recovery codes are returned once and never logged.
+ */
+router.get('/mfa/status', asyncHandler(async (req, res) => {
+  const data = await AdminMfa.status(req.user, req.headers['x-admin-mfa']);
+  return res.json({ success: true, data: { ...data, roles: req.adminRoles } });
+}));
+router.post('/mfa/enrol/start', mfaLimiter, asyncHandler(async (req, res) => {
+  const data = await AdminMfa.startEnrolment(req.user, req.body || {});
+  return res.json({ success: true, data });
+}));
+router.post('/mfa/enrol/confirm', mfaLimiter, asyncHandler(async (req, res) => {
+  const data = await AdminMfa.confirmEnrolment(req.user, req.body || {});
+  return res.json({ success: true, message: 'Two-factor authentication is on. Save your recovery codes somewhere safe.', data });
+}));
+router.post('/mfa/verify', mfaLimiter, asyncHandler(async (req, res) => {
+  const data = await AdminMfa.verifySession(req.user, req.body || {});
+  return res.json({ success: true, data });
+}));
+router.post('/mfa/recovery/regenerate', mfaLimiter, asyncHandler(async (req, res) => {
+  const data = await AdminMfa.regenerateRecoveryCodes(req.user, req.body || {});
+  return res.json({ success: true, message: 'New recovery codes created. Your old codes no longer work.', data });
+}));
+router.post('/mfa/reset', mfaLimiter, asyncHandler(async (req, res) => {
+  if (!isSuperAdmin(req.user)) {
+    throw new ApiError(403, 'Only a super admin can reset MFA.', 'ADMIN_ROLE_REQUIRED');
+  }
+  const data = await AdminMfa.resetMfa(req.user, req.body || {});
+  return res.json({ success: true, message: 'MFA reset. That admin must set it up again at next sign-in.', data });
+}));
 
 /** Admin management (super only): list / invite-assign / revoke. */
 router.get('/admins', asyncHandler(async (req, res) => {

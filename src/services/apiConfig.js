@@ -71,6 +71,15 @@ async function rawRequest(path, options, forceRefresh = false) {
     headers.delete('Authorization');
   }
 
+  // Admin MFA session token (docs/ADMIN_MFA.md), admin API paths only.
+  if (/^\/(api\/admin|api\/disputes\/admin|api\/guarantee\/admin|api\/referrals\/admin)\b/.test(path)
+    && !path.startsWith('/api/admin/mfa')) {
+    try {
+      const mfaToken = window.sessionStorage.getItem('artiva_admin_mfa_token');
+      if (mfaToken) headers.set('X-Admin-Mfa', mfaToken);
+    } catch { /* non-browser */ }
+  }
+
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
@@ -125,6 +134,14 @@ async function makeRequest(path, options) {
         401,
         body?.code || 'UNAUTHENTICATED'
       );
+    }
+    if (typeof body?.code === 'string' && body.code.startsWith('MFA_')) {
+      // Let the admin MFA gate show enrol / verify / step-up UI.
+      try {
+        window.dispatchEvent(new CustomEvent('artiva:admin-mfa-required', {
+          detail: { code: body.code },
+        }));
+      } catch { /* non-browser */ }
     }
     throw new ApiError(
       body?.error || body?.message || `Request failed (${response.status})`,

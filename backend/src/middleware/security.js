@@ -54,6 +54,10 @@ const jobCreateLimiter = userLimiter(30, 'JOB_RATE_LIMIT_EXCEEDED', 'job posts')
 const resolveLimiter = userLimiter(10, 'RESOLVE_RATE_LIMIT_EXCEEDED', 'bank account lookups');
 const otpLimiter = limiter(60 * 60 * 1000, 10, 'OTP_RATE_LIMIT_EXCEEDED');
 const authLimiter = limiter(15 * 60 * 1000, 30, 'AUTH_RATE_LIMIT_EXCEEDED');
+// Admin MFA attempts: per IP+uid (runs after requireAdmin). The
+// per-account 5-fail lock in services/adminMfa.js is the real gate;
+// this only blunts loops across enrol/verify/reset endpoints.
+const mfaLimiter = userLimiter(60, 'MFA_RATE_LIMIT_EXCEEDED', 'MFA attempts');
 // Quote submit/edit: 30/hour per IP+uid (runs after requireAuth, so uid set).
 const quoteLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false,
@@ -181,7 +185,7 @@ function trustProxySetting() {
 
 module.exports = {
   helmetMiddleware,
-  corsMiddleware, apiLimiter, otpLimiter, authLimiter, quoteLimiter,
+  corsMiddleware, apiLimiter, otpLimiter, authLimiter, mfaLimiter, quoteLimiter,
   shareLinkLimiter, sosLimiter, supportGuestLimiter, profileLimiter,
   unsubscribeLimiter, pushLimiter, paymentLimiter, uploadLimiter, chatLimiter, chatReadLimiter, chatTypingLimiter, jobCreateLimiter, resolveLimiter, requestId, requireCronOrAdmin, allowedOrigins,
   httpsRedirect, trustProxySetting, limiter,

@@ -4,6 +4,7 @@ import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 import { ADMIN_ROLE_LABELS } from '../utils/adminRoles';
+import { AdminMfaService } from '../services/adminMfaService';
 
 const ALL_ROLES = Object.keys(ADMIN_ROLE_LABELS);
 
@@ -33,6 +34,8 @@ export function AdminAdminsScreen() {
   const [email, setEmail] = useState('');
   const [roles, setRoles] = useState(['support']);
   const [editing, setEditing] = useState({});
+  const [resetting, setResetting] = useState(null);
+  const [resetCode, setResetCode] = useState('');
 
   const load = async () => {
     setLoading(true);
@@ -57,6 +60,13 @@ export function AdminAdminsScreen() {
       await ApiService.assignAdminRoles({ uid: admin.uid, roles: editing[admin.uid] || admin.roles });
       showToast('Roles updated.', 'success'); await load();
     } catch (error) { showToast(error.message || 'Could not update roles.', 'error'); }
+  };
+  const resetMfa = async (admin) => {
+    try {
+      await AdminMfaService.resetMfa(admin.uid, resetCode.trim());
+      showToast('MFA reset. That admin must set it up again at next sign-in.', 'success');
+      setResetting(null); setResetCode('');
+    } catch (error) { showToast(error.message || 'Could not reset MFA.', 'error'); }
   };
   const revoke = async (admin) => {
     try {
@@ -108,6 +118,19 @@ export function AdminAdminsScreen() {
                   </div>
                 )}
                 {admin.uid === currentUser?.uid && <p className="text-xs text-slate-600">You cannot change your own roles.</p>}
+                {resetting === admin.uid ? (
+                  <div className="space-y-2">
+                    <p className="text-xs text-slate-600">Enter your own two-factor code to reset this admin&apos;s MFA. They must set it up again at next sign-in.</p>
+                    <input value={resetCode} onChange={(e) => setResetCode(e.target.value)} placeholder="123456" inputMode="numeric" autoComplete="one-time-code"
+                      className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm text-center font-bold tracking-[0.3em]" />
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => resetMfa(admin)} disabled={resetCode.trim().length < 6} className="flex-1 bg-[#147A84] text-white font-bold py-2 rounded-xl text-sm disabled:opacity-40">Confirm reset</button>
+                      <button type="button" onClick={() => { setResetting(null); setResetCode(''); }} className="flex-1 bg-white border border-slate-200 text-[#0E3B40] font-bold py-2 rounded-xl text-sm">Cancel</button>
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => { setResetting(admin.uid); setResetCode(''); }} className="min-h-[44px] w-full bg-white border border-slate-200 text-[#0E3B40] font-bold py-2 rounded-xl text-sm">Reset two-factor authentication</button>
+                )}
               </div>
             ))}
             {data.invites.map((invite) => (

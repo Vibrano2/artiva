@@ -119,6 +119,17 @@ async function requireAuth(req, res, next) {
   }
 }
 
+/**
+ * Admin MFA gate (services/adminMfa.js): enrolment-first, then a
+ * per-login TOTP session, with fresh step-up on sensitive mutations.
+ * No-op until a pepper is configured, so deploying this code alone
+ * cannot lock admins out; setting ADMIN_MFA_PEPPER turns it on.
+ */
+async function enforceAdminMfa(req) {
+  const { assertAdminMfa } = require('../services/adminMfa');
+  await assertAdminMfa(req);
+}
+
 function forbidden(roles) {
   const err = new ApiError(403, `Administrator role required: ${roles.join(' or ')}.`, 'ADMIN_ROLE_REQUIRED');
   err.details = { required_roles: roles };
@@ -156,6 +167,7 @@ function requireRole(...roles) {
     }
     const effective = req.method === 'GET' ? roles : roles.filter((r) => r !== 'analytics');
     if (!hasAdminRole(req.user, ...effective)) return next(forbidden(effective.length ? effective : roles));
+    try { await enforceAdminMfa(req); } catch (err) { return next(err); }
     auditOnFinish(req, res);
     return next();
   };
@@ -172,6 +184,7 @@ async function requireAdmin(req, res, next) {
     return next(new ApiError(401, 'Invalid or expired authentication token.', 'UNAUTHENTICATED'));
   }
   if (!isAnyAdmin(req.user)) return next(forbidden(['admin']));
+  try { await enforceAdminMfa(req); } catch (err) { return next(err); }
   auditOnFinish(req, res);
   return next();
 }
