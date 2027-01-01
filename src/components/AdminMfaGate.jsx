@@ -331,8 +331,8 @@ export function AdminMfaGate({ active, children }) {
 
 /**
  * Self-service panel: recovery-code regeneration and re-enrolment.
- * Used on the admin dashboard; reset of other admins lives on the
- * Admins and roles screen (super admin only).
+ * Lives on Admins and roles only, never the landing dashboard;
+ * reset of other admins is on the same screen (super admin only).
  */
 export function AdminMfaManage() {
   const [status, setStatus] = useState(null);

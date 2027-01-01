@@ -1,5 +1,6 @@
 import { auth } from '../config/firebase';
 import { consumeTurnstileToken } from '../utils/turnstile';
+import { shouldAttachAdminMfa } from './adminMfaPaths';
 
 const configuredBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
 const emulatorBaseUrl = import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true'
@@ -71,9 +72,9 @@ async function rawRequest(path, options, forceRefresh = false) {
     headers.delete('Authorization');
   }
 
-  // Admin MFA session token (docs/ADMIN_MFA.md), admin API paths only.
-  if (/^\/(api\/admin|api\/disputes\/admin|api\/guarantee\/admin|api\/referrals\/admin)\b/.test(path)
-    && !path.startsWith('/api/admin/mfa')) {
+  // Admin MFA session token (docs/ADMIN_MFA.md) on every MFA-gated
+  // path, MFA status included (see adminMfaPaths.js).
+  if (shouldAttachAdminMfa(path)) {
     try {
       const mfaToken = window.sessionStorage.getItem('artiva_admin_mfa_token');
       if (mfaToken) headers.set('X-Admin-Mfa', mfaToken);

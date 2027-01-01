@@ -5,7 +5,6 @@ import { useApp } from '../context/AppContext';
 import { ApiService, formatNaira } from '../services';
 import { canAccessAdminScreen, adminRolesOf, ADMIN_ROLE_LABELS } from '../utils/adminRoles';
 import { currentAdminHostKind, ADMIN_HOST_LABELS } from '../utils/adminHost';
-import { AdminMfaManage } from '../components/AdminMfaGate';
 
 export function AdminDashboardScreen() {
   const { navigateTo, currentUser } = useApp();
@@ -52,7 +51,6 @@ export function AdminDashboardScreen() {
           <ShieldCheck className="w-8 h-8 text-emerald-400" />
           <div><h1 className="text-xl font-bold">{hostKind === 'superadmin' ? 'Super Admin Operations' : hostKind === 'admin' ? 'Admin Operations' : 'Operations'}</h1><p className="text-xs text-slate-300">{adminRolesOf(currentUser).map((r) => ADMIN_ROLE_LABELS[r]).join(' · ') || 'Server-authorized administrative access'}</p></div>
         </div>
-        <AdminMfaManage />
         {canStats && (<div className="grid grid-cols-2 gap-3">
           {metrics.map(([label, value, Icon]) => (
             <div key={label} className="bg-white p-4 rounded-2xl border border-slate-200 min-h-24">

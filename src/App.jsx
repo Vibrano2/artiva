@@ -696,12 +696,15 @@ export function AppContent() {
             <p className="text-sm font-medium text-[#0E3B40]">Loading…</p>
           </div>
         )}>
-          <div key={currentScreen} className="page-enter">
-            <AdminMfaGate active={currentUser?.role === 'admin'
-              && Boolean(currentAdminHostKind() || currentScreen.startsWith('admin_'))}>
+          {/* Gate stays mounted across navigation: keying it by screen
+              remounted it on every click and re-demanded a code. Only
+              the page content below is keyed for the enter animation. */}
+          <AdminMfaGate key={currentUser?.uid || 'anonymous'} active={currentUser?.role === 'admin'
+            && Boolean(currentAdminHostKind() || currentScreen.startsWith('admin_'))}>
+            <div key={currentScreen} className="page-enter">
               {renderScreen()}
-            </AdminMfaGate>
-          </div>
+            </div>
+          </AdminMfaGate>
         </Suspense>
       </div>
       {!currentAdminHostKind() && <PwaPrompts />}

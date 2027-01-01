@@ -270,3 +270,28 @@ test('confirm without start or after expiry can restart and enrol', async () => 
   assert.equal(r.status, 200);
   assert.equal(r.json.data.recovery_codes.length, 10);
 });
+
+test('navigation after enrol/verify: repeated GETs and status need no new code', async () => {
+  seed(); clock = AUTH_TIME * 1000 + 60_000;
+  const { mfa_token: mfaToken } = await enrol('tok-super');
+  // Simulate clicking through the console: every screen load is a GET
+  // carrying the session token minted at enrolment.
+  for (let round = 0; round < 3; round += 1) {
+    let r = await call('GET', '/api/admin/mfa/status', 'tok-super', undefined, mfaToken);
+    assert.equal(r.status, 200);
+    assert.equal(r.json.data.session_valid, true, 'status sees the session token');
+    r = await call('GET', '/api/admin/admins', 'tok-super', undefined, mfaToken);
+    assert.equal(r.status, 200);
+    r = await call('GET', '/api/admin/support', 'tok-super', undefined, mfaToken);
+    assert.equal(r.status, 200);
+    clock += 5 * 60_000; // time passes between clicks, still one login
+  }
+  // Past the 15-minute freshness window reads still pass; only
+  // sensitive mutations step up.
+  clock += 60_000;
+  let r = await call('GET', '/api/admin/admins', 'tok-super', undefined, mfaToken);
+  assert.equal(r.status, 200, 'stale-but-valid session still navigates');
+  r = await call('POST', '/api/admin/admins', 'tok-super', {}, mfaToken);
+  assert.equal(r.status, 403);
+  assert.equal(r.json.code, 'MFA_STEP_UP_REQUIRED');
+});
