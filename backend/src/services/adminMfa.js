@@ -381,16 +381,22 @@ async function resetMfa(actor, { uid, code } = {}) {
 }
 
 /* ---------------- gate (called from middleware/auth.js) ---------------- */
-const SENSITIVE = [
-  /^\/api\/admin\/admins(\/|$)/,
-  /^\/api\/admin\/wallet\//,
-  /^\/api\/admin\/proforma\/[^/]+\/(approve|reject)$/,
-  /^\/api\/admin\/refund-requests\//,
-  /^\/api\/guarantee\/admin\/claims\/[^/]+\/payout$/,
-  /^\/api\/admin\/materials\/orders\/[^/]+\/payouts$/,
-  /^\/api\/payments\/refund$/,
-  /^\/api\/guarantee\/admin\/adjust$/,
+// Fresh step-up defaults to every admin mutation (money, privilege,
+// verification, catalogue, campaigns, safety) except low-risk support
+// replies/notes and help-content drafts. New admin mutations are
+// therefore classified sensitive unless explicitly allowlisted here.
+const STEP_UP_ALLOWLIST = [
+  /^\/api\/admin\/support\/[^/]+\/(reply|note)$/,
+  /^\/api\/admin\/help(\/|$)/,
 ];
+function isSensitivePath(path) {
+  if (STEP_UP_ALLOWLIST.some((re) => re.test(path))) return false;
+  return path.startsWith('/api/admin/')
+    || path === '/api/auth/set-admin-claim'
+    || path.startsWith('/api/guarantee/admin/')
+    || path === '/api/payments/refund'
+    || /^\/api\/disputes\/[^/]+\/(decide|reject)$/.test(path);
+}
 
 /**
  * Enforce MFA for an authenticated admin request. No-op when MFA is
@@ -414,16 +420,30 @@ async function assertAdminMfa(req) {
   if (!sessionOk) {
     throw new ApiError(403, 'Enter your two-factor code to continue.', 'MFA_REQUIRED');
   }
-  const sensitive = req.method !== 'GET' && SENSITIVE.some((re) => re.test(path));
+  const sensitive = req.method !== 'GET' && isSensitivePath(path);
   if (sensitive && nowMs() - Number(session.iat || 0) > FRESH_MS) {
     throw new ApiError(403, 'Enter your two-factor code again to confirm this action.', 'MFA_STEP_UP_REQUIRED');
   }
   req.mfaSession = session;
 }
 
+async function hasValidMfaSession(req) {
+  if (!isConfigured()) return true;
+  const doc = await load(req.user.uid).catch(() => null);
+  if (!isEnrolled(doc)) return false;
+  const session = readSession(req.headers['x-admin-mfa']);
+  if (!(session && session.uid === req.user.uid
+    && (session.authTime || null) === (req.user.auth_time || null))) return false;
+  const path = String(req.originalUrl || req.path || '').split('?')[0];
+  if (req.method !== 'GET' && isSensitivePath(path)
+    && nowMs() - Number(session.iat || 0) > FRESH_MS) return false;
+  req.mfaSession = session;
+  return true;
+}
+
 module.exports = {
   isConfigured, status, startEnrolment, confirmEnrolment, verifySession,
-  regenerateRecoveryCodes, resetMfa, assertAdminMfa,
+  regenerateRecoveryCodes, resetMfa, assertAdminMfa, hasValidMfaSession, isSensitivePath,
   // exported for tests
   _test: {
     base32Encode, base32Decode, totpAt, matchTotp, stepAt, signSession,

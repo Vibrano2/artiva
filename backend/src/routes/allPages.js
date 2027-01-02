@@ -42,8 +42,7 @@ const ok = (res, data, status = 200) => res.status(status).json({ success: true,
 function byokFrom(req) {
   const key = req.headers['x-artiva-ai-key'];
   if (!key) return null;
-  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
-  const isHttps = req.secure || forwardedProto === 'https';
+  const isHttps = req.secure === true;
   const localEnv = ['test', 'development'].includes(process.env.NODE_ENV || 'development');
   if (!isHttps && !localEnv) {
     throw new ApiError(400, 'Bring-your-own AI key requires an HTTPS connection.', 'BYOK_REQUIRES_HTTPS');

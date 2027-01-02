@@ -9,7 +9,7 @@
 const fb = require('../config/firebase');
 const { ApiError } = require('../utils/errors');
 const { ADMIN_ROLES, normalizeRoles } = require('../utils/adminRoles');
-const { auditAdmin } = require('./adminAudit');
+const { auditAdmin, maskedEmail } = require('./adminAudit');
 
 const now = () => fb.FieldValue.serverTimestamp();
 const view = (id, d = {}) => ({
@@ -83,9 +83,12 @@ async function assignRoles(actor, { uid, email, roles: input } = {}) {
   }
   if (!targetUid) { // invite: applied automatically on first login with this email
     await fb.db.collection('adminInvites').doc(targetEmail).set({
-      email: targetEmail, roles, invitedBy: actor.uid, updatedAt: now(),
+      email: targetEmail, roles, invitedBy: actor.uid, updatedAt: now(), expiresAtMs: Date.now() + 7*24*60*60*1000,
     }, { merge: true });
-    await auditAdmin(actor, 'admin_invite', { targetEmail, roles });
+    await auditAdmin(actor, 'admin_invite', {
+      targetEmailMasked: maskedEmail(targetEmail),
+      before: null, after: { roles, status: 'invited' },
+    });
     return { status: 'invited', email: targetEmail, roles };
   }
   const ref = fb.db.collection('adminUsers').doc(targetUid);
@@ -101,7 +104,11 @@ async function assignRoles(actor, { uid, email, roles: input } = {}) {
   }, { merge: true });
   await fb.db.collection('users').doc(targetUid).set(
     { role: 'admin', isAdmin: true, adminRoles: roles, updatedAt: now() }, { merge: true });
-  await auditAdmin(actor, 'admin_roles_assign', { targetUid, roles, previousRoles: normalizeRoles(before.roles) });
+  await auditAdmin(actor, 'admin_roles_assign', {
+    targetUid, roles, previousRoles: normalizeRoles(before.roles),
+    before: { roles: normalizeRoles(before.roles), status: before.status || null },
+    after: { roles, status: 'active' },
+  });
   return { status: 'active', uid: targetUid, email: target?.email || targetEmail || null, roles };
 }
 
@@ -118,13 +125,17 @@ async function revokeAdmin(actor, targetUid) {
     && (await superCount()) <= 1) {
     throw new ApiError(403, 'Cannot revoke the last super admin.', 'LAST_SUPER_ADMIN');
   }
-  await applyClaims(targetUid, []);
   await ref.set({ uid: targetUid, roles: [], status: 'revoked', updatedAt: now() }, { merge: true });
+  await applyClaims(targetUid, []);
   const profile = await fb.db.collection('artisanProfiles').doc(targetUid).get();
   await fb.db.collection('users').doc(targetUid).set({
     role: profile.exists ? 'artisan' : 'client', isAdmin: false, adminRoles: [], updatedAt: now(),
   }, { merge: true });
-  await auditAdmin(actor, 'admin_revoke', { targetUid, previousRoles: normalizeRoles(before.roles) });
+  await auditAdmin(actor, 'admin_revoke', {
+    targetUid, previousRoles: normalizeRoles(before.roles),
+    before: { roles: normalizeRoles(before.roles), status: before.status || null },
+    after: { roles: [], status: 'revoked' },
+  });
   return { status: 'revoked', uid: targetUid, roles: [] };
 }
 
@@ -143,7 +154,14 @@ async function applyInviteOnLogin(decoded) {
     || decoded.firebase?.sign_in_provider === 'google.com';
   if (!emailVerified) {
     await auditAdmin({ uid: decoded.uid, email }, 'admin_invite_denied_unverified', {
-      targetEmail: email, roles: normalizeRoles(snap.data().roles),
+      targetEmailMasked: maskedEmail(email), roles: normalizeRoles(snap.data().roles),
+    });
+    return null;
+  }
+  if (snap.data().expiresAtMs && Number(snap.data().expiresAtMs) < Date.now()) {
+    await ref.delete().catch(() => {});
+    await auditAdmin({ uid: decoded.uid, email }, 'admin_invite_expired', {
+      targetEmailMasked: maskedEmail(email), roles: normalizeRoles(snap.data().roles),
     });
     return null;
   }
@@ -160,7 +178,10 @@ async function applyInviteOnLogin(decoded) {
     { uid: decoded.uid, email, role: 'admin', isAdmin: true, adminRoles: roles, updatedAt: now() },
     { merge: true });
   await ref.delete().catch(() => {});
-  await auditAdmin({ uid: snap.data().invitedBy || 'system', email: null }, 'admin_invite_accepted', { targetUid: decoded.uid, roles });
+  await auditAdmin({ uid: snap.data().invitedBy || 'system', email: null }, 'admin_invite_accepted', {
+    targetUid: decoded.uid, roles,
+    before: { roles: [], status: 'invited' }, after: { roles, status: 'active' },
+  });
   return roles; // claims take effect on next token refresh; role reported now
 }
 

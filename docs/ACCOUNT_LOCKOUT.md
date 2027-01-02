@@ -75,3 +75,20 @@ admin/superadmin hosts, and the web client now calls
   `/api/auth/login` gate still applies to the resulting session.
 - Lockout is per account identifier, not per device. IP limiting remains
   the layer that blunts distributed guessing across many accounts.
+
+## Audit, unlock and detection
+
+- Every confirmed credential/code failure and every lock is audited
+  to `loginLockoutAudit` with kind, outcome, hashed subject,
+  hashed IP, truncated user agent and request id. Released claims
+  (expired code, provider outage) are not failures and are not
+  audited as such. Plain identifiers are never stored.
+- Super-admin unlock: Admins and roles screen or
+  `POST /api/admin/security/unlock` with `{kind, identifier}`.
+  Super admin only, fresh MFA step-up required, audited in
+  `adminAuditLog` (`account_unlocked`) and `loginLockoutAudit`
+  (`unlocked`). The identifier is hashed server-side, never stored
+  or echoed plain.
+- Hourly aggregate detection over this audit (failures per
+  account/IP, locks, OTP abuse, probing, webhook signature
+  failures) is documented in docs/INCIDENT_RESPONSE.md.

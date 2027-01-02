@@ -12,7 +12,7 @@ const Scheduling = require('../services/scheduling');
 const { ApiError, asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 const { publicArtisan, isListableArtisan, isAdminUser, isAnyAdmin, hasAdminRole, toIso } = require('../utils/helpers');
-const { profileLimiter, resolveLimiter, otpLimiter } = require('../middleware/security');
+const { profileLimiter, resolveLimiter, otpLimiter, searchLimiter } = require('../middleware/security');
 const AccountExtras = require('../services/accountExtras');
 const Batch8 = require('../services/batch8');
 const Batch10 = require('../services/batch10');
@@ -78,12 +78,14 @@ router.post('/', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
     ? { city: String(rawLocation.city || '').trim().slice(0, 80), area: String(rawLocation.area || '').trim().slice(0, 80) || null }
     : rawLocation;
   const parsedBank = parseBankDetails(body.bank_details || body.bankDetails);
+  let existingBank = null;
   if (parsedBank) {
     const privSnap = await fb.db.collection('privateArtisans').doc(uid).get();
+    existingBank = privSnap.exists ? privSnap.data().bankDetails : null;
     const { assertBankStepUp } = require('../services/bankStepUp');
     await assertBankStepUp({
       user: req.user,
-      existing: privSnap.exists ? privSnap.data().bankDetails : null,
+      existing: existingBank,
       accountNumber: parsedBank.accountNumber, bankCode: parsedBank.bankCode,
       otpCode: body.otp_code || body.otpCode
         || body.bank_details?.otp_code || body.bankDetails?.otpCode,
@@ -108,6 +110,15 @@ router.post('/', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
   const pilotPhone = String(body.phone || '').replace(/[^\d+]/g, '');
   if (!existing && !locationCity) {
     throw new ApiError(400, 'Select your service city and area. Location is never assigned automatically.', 'LOCATION_REQUIRED');
+  }
+  if (existing && (existing.isVerified || existing.verified || existing.verificationStatus === 'verified')) {
+    const priv = await fb.db.collection('privateArtisans').doc(uid).get().catch(() => null);
+    const existingNin = priv?.exists ? String(priv.data().nin || '') : '';
+    const nameChanged = [firstName,lastName].join(' ').trim().toLowerCase()
+      !== String(existing.name || `${existing.first_name||''} ${existing.last_name||''}`).trim().toLowerCase();
+    if (trade !== existing.trade || (existingNin && nin !== existingNin) || nameChanged) {
+      throw new ApiError(409, 'Verified identity details cannot be changed by re-registering. Use the trade-change or reverification flow.', 'REVERIFICATION_REQUIRED');
+    }
   }
   const isPilot = !existing && !req.user.phone_number && pilotRequested;
   if (!existing && !req.user.phone_number && !isPilot) {
@@ -180,6 +191,11 @@ router.post('/', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
     }, { merge: true }),
   ]);
 
+  if (bank) {
+    await require('../services/adminAudit').auditBankChange({
+      uid, before: existingBank, after: bank, source: 'artisan_registration',
+    });
+  }
   // Referral attribution (once only; no-op if already attributed).
   await ReferralsService.attributeReferral(uid, body.referral_code || body.referralCode || null);
   Logger.info(`Artisan ${existing ? 're-registered' : 'registered'}: ${uid} (${trade})`);
@@ -197,7 +213,7 @@ router.post('/', requireAuth, profileLimiter, asyncHandler(async (req, res) => {
  * ?sort=recommended|tier|rating|completed (default recommended: tier,
  * then priority score, rating, completed jobs).
  */
-router.get('/', optionalAuth, asyncHandler(async (req, res) => {
+router.get('/', searchLimiter, optionalAuth, asyncHandler(async (req, res) => {
   const { trade, available, location, tier, sort } = req.query;
   const search = String(req.query.search ?? req.query.q ?? '').trim().toLowerCase();
   const verifiedOnly = req.query.verified_only === 'true' || req.query.verifiedOnly === 'true';
@@ -453,12 +469,12 @@ router.patch('/me', requireAuth, asyncHandler(async (req, res) => {
     update.is_available = v; update.available = v;
   }
   if (body.tagline !== undefined) update.tagline = String(body.tagline).trim().slice(0, 300);
-  if (body.first_name !== undefined) update.first_name = String(body.first_name).trim();
-  if (body.last_name !== undefined) update.last_name = String(body.last_name).trim();
+  if (body.first_name !== undefined) update.first_name = String(body.first_name).trim().slice(0, 80);
+  if (body.last_name !== undefined) update.last_name = String(body.last_name).trim().slice(0, 80);
   if (body.services !== undefined || body.skills !== undefined) {
     const services = body.services ?? body.skills;
     if (!Array.isArray(services)) throw new ApiError(400, 'services must be an array');
-    update.services = services.map(String).slice(0, 50);
+    update.services = services.map((s) => String(s).trim().slice(0, 80)).filter(Boolean).slice(0, 50);
     update.skills = update.services;
   }
   if (body.hourly_rate !== undefined) {
@@ -472,7 +488,13 @@ router.patch('/me', requireAuth, asyncHandler(async (req, res) => {
     update.experience_years = years; update.experienceYears = years;
   }
   if (body.location !== undefined || body.location_details !== undefined) {
-    const location = body.location_details ?? body.location;
+    const rawLoc = body.location_details ?? body.location;
+    const location = rawLoc && typeof rawLoc === 'object' ? {
+      area: String(rawLoc.area || '').trim().slice(0, 120) || null,
+      city: String(rawLoc.city || '').trim().slice(0, 120) || null,
+      state: String(rawLoc.state || '').trim().slice(0, 120) || null,
+      lga: String(rawLoc.lga || '').trim().slice(0, 120) || null,
+    } : null;
     update.location = location; update.location_details = location;
   }
   if (update.first_name !== undefined || update.last_name !== undefined) {
@@ -536,6 +558,12 @@ router.post('/bank-account', requireAuth, resolveLimiter, asyncHandler(async (re
   }
   const prepared = await prepareBank(bank);
   await fb.db.collection('privateArtisans').doc(uid).set({ uid, bankDetails: prepared, updatedAt: now() }, { merge: true });
+  await require('../services/adminAudit').auditBankChange({
+    uid,
+    before: privSnap.exists ? privSnap.data().bankDetails : null,
+    after: prepared,
+    source: 'artisan_bank_account',
+  });
   return res.json({
     success: true, message: 'Bank account registered successfully',
     data: { account_name: prepared.accountName, bank_name: prepared.bankName || null, account_number_last4: prepared.accountNumber.slice(-4), bank_verified: true },

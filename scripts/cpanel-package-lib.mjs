@@ -23,7 +23,9 @@ export function backendFilter(src) {
   if (base === '.env' || (base.startsWith('.env.') && base !== '.env.example')) return false;
   if (base === 'serviceAccountKey.json' || /serviceAccount.*\.json$/i.test(base)) return false;
   if (/-firebase-adminsdk-.*\.json$/.test(base)) return false;
-  if (/\.(pem|key|log)$/.test(base)) return false;
+  if (/\.(pem|key|log|p12|pfx|enc)$/.test(base)) return false;
+  if (['credentials.json','.envrc','.backup-encryption-key'].includes(base)) return false;
+  if (/^id_(rsa|ed25519|ecdsa)/.test(base)) return false;
   return true;
 }
 

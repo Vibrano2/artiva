@@ -29,7 +29,7 @@ function makeUploader(kind, allowedTypes, maxBytes = 5 * 1024 * 1024) {
   });
   const upload = multer({
     storage,
-    limits: { fileSize: maxBytes, files: 1 },
+    limits: { fileSize: maxBytes, files: 1, fields: 8, parts: 10, fieldSize: 16384 },
     fileFilter: (req, file, cb) => {
       if (!allowedTypes[baseMime(file.mimetype)]) return cb(new ApiError(400, `Unsupported file type: ${baseMime(file.mimetype)}`, 'INVALID_FILE_TYPE'));
       cb(null, true);
@@ -58,6 +58,7 @@ function makeUploader(kind, allowedTypes, maxBytes = 5 * 1024 * 1024) {
       try { fs.unlinkSync(req.file.path); } catch { /* gone */ }
       return next(new ApiError(400, 'File content does not match its declared type.', 'INVALID_FILE_CONTENT'));
     }
+    stripImageMetadata(req.file.path);
     req.uploadPath = `uploads/${kind}/${req.file.filename}`;
     next();
     });
@@ -94,6 +95,50 @@ function audioContainerMatches(absPath, mimetype) {
   return false;
 }
 
+
+/** Strip EXIF/XMP/GPS metadata from every uploaded image centrally. */
+function stripImageMetadata(absPath) {
+  try {
+    const buf = fs.readFileSync(absPath);
+    let out = null;
+    if (buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+      const parts = [buf.subarray(0, 2)]; let i = 2;
+      while (i + 4 <= buf.length) {
+        if (buf[i] !== 0xff) { parts.length = 0; break; }
+        const marker = buf[i + 1];
+        if (marker === 0xda) { parts.push(buf.subarray(i)); i = buf.length; break; }
+        const len = buf.readUInt16BE(i + 2);
+        if (len < 2 || i + 2 + len > buf.length) { parts.length = 0; break; }
+        if (marker !== 0xe1) parts.push(buf.subarray(i, i + 2 + len));
+        i += 2 + len;
+      }
+      if (parts.length) out = Buffer.concat(parts);
+    } else if (buf.length > 8 && buf.subarray(1, 4).toString('latin1') === 'PNG') {
+      const drop = new Set(['eXIf','tEXt','iTXt','zTXt','tIME']);
+      const parts = [buf.subarray(0, 8)]; let i = 8;
+      while (i + 12 <= buf.length) {
+        const len = buf.readUInt32BE(i); const type = buf.subarray(i+4,i+8).toString('latin1');
+        if (i + 12 + len > buf.length) break;
+        if (!drop.has(type)) parts.push(buf.subarray(i, i + 12 + len));
+        i += 12 + len; if (type === 'IEND') break;
+      }
+      out = Buffer.concat(parts);
+    } else if (buf.length > 12 && buf.subarray(0,4).toString('latin1') === 'RIFF') {
+      const drop = new Set(['EXIF','XMP ']); const chunks = []; let i = 12;
+      while (i + 8 <= buf.length) {
+        const type = buf.subarray(i,i+4).toString('latin1'); const len = buf.readUInt32LE(i+4);
+        const total = 8 + len + (len % 2); if (i + total > buf.length) break;
+        if (!drop.has(type)) chunks.push(buf.subarray(i, i+total));
+        i += total;
+      }
+      const body = Buffer.concat([Buffer.from('WEBP','latin1'), ...chunks]);
+      const head = Buffer.alloc(8); head.write('RIFF',0,'latin1'); head.writeUInt32LE(body.length,4);
+      out = Buffer.concat([head, body]);
+    }
+    if (out && !out.equals(buf)) fs.writeFileSync(absPath, out);
+  } catch { /* sniff already passed; metadata strip is best-effort */ }
+}
+
 function removeUpload(relPath) {
   try {
     const abs = path.resolve(UPLOAD_ROOT, '..', relPath);
@@ -116,12 +161,13 @@ function serveUpload(res, relPath, allowedKinds) {
   const abs = path.join(UPLOAD_ROOT, match[1], `${match[2]}${match[3]}`);
   if (!fs.existsSync(abs)) throw new ApiError(404, 'File not found', 'FILE_NOT_FOUND');
   res.setHeader('Content-Type', CONTENT_TYPES[match[3]] || 'application/octet-stream');
-  res.setHeader('Content-Disposition', 'inline');
-  res.setHeader('Cache-Control', 'private, max-age=300');
+  res.setHeader('Content-Disposition', match[3] === '.pdf' ? 'attachment' : 'inline');
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   return res.sendFile(abs);
 }
 
 module.exports = {
-  uploadImage, uploadDocument, uploadVoice, removeUpload, serveUpload, UPLOAD_ROOT,
+  uploadImage, uploadDocument, uploadVoice, removeUpload, serveUpload, stripImageMetadata, UPLOAD_ROOT,
   AUDIO_TYPES, VOICE_MAX_BYTES, VOICE_MAX_DURATION_SECONDS, baseMime, audioContainerMatches,
 };

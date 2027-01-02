@@ -4,6 +4,7 @@ const { asyncHandler } = require('../utils/errors');
 const { hasAdminRole } = require('../utils/helpers');
 const isAdminUser = (u) => hasAdminRole(u, 'catalogue');
 const Catalogue = require('../services/catalogue');
+const { searchLimiter } = require('../middleware/security');
 
 /**
  * Fixed-price catalogue routes (mounted at /api/catalogue):
@@ -20,7 +21,7 @@ const Catalogue = require('../services/catalogue');
 
 const router = express.Router();
 
-router.get('/', optionalAuth, asyncHandler(async (req, res) => {
+router.get('/', searchLimiter, optionalAuth, asyncHandler(async (req, res) => {
   const admin = isAdminUser(req.user) && req.query.include_inactive === 'true';
   const { services, total } = await Catalogue.listServices({
     admin,

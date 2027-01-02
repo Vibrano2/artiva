@@ -588,6 +588,11 @@ async function registerBank(uid, raw, user = null) {
     },
     { merge: true },
   );
+  // Masked before/after audit + detection event (never the plain
+  // account number). Same-bank re-save records nothing.
+  await require('./adminAudit').auditBankChange({
+    uid, before: existingBank, after: bank, source: 'wallet_bank_account',
+  });
   return bankView(bank);
 }
 
@@ -627,6 +632,8 @@ async function requestWithdrawal(uid, { amountKobo, idempotencyKey = null } = {}
       }
       return { ...withdrawalView(withdrawalId, w), already_requested: true };
     }
+    // Incident payout pause: no reservation is taken while paused.
+    require('./payoutPause').assertPayoutsNotPaused();
     const lots = await loadLots(uid);
     const at = new Date();
     const spendable = lots
@@ -795,6 +802,9 @@ async function decideWithdrawal(withdrawalId, { approve, actorUid, reason = null
         reason: reason || 'Withdrawal rejected, credit returned to wallet',
       });
     }
+    // Incident payout pause: approval debits nothing while paused;
+    // the withdrawal stays pending_approval for after the incident.
+    require('./payoutPause').assertPayoutsNotPaused();
     const { PaystackService } = require('./paystack');
     if (!PaystackService.isLiveMode()) {
       // Test mode: debit and record, never send a real transfer.
@@ -827,6 +837,9 @@ async function decideWithdrawal(withdrawalId, { approve, actorUid, reason = null
       const fresh = await ref.get();
       return withdrawalView(withdrawalId, fresh.data());
     } catch (err) {
+      // Paused between approval check and transfer: nothing sent,
+      // withdrawal stays pending_approval (not failed).
+      if (err.code === 'PAYOUTS_PAUSED') throw err;
       if (err.paystackDefinitive) {
         return settleWithdrawalLocked(withdrawalId, {
           debit: false, status: 'failed', actorUid, testMode: false,

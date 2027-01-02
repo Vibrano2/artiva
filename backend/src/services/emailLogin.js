@@ -73,6 +73,7 @@ async function emailLogin(emailRaw, passwordRaw) {
     if (/TOO_MANY_ATTEMPTS|QUOTA/.test(providerCode)) {
       // Firebase's own throttle: keep the claim (it was a real
       // attempt) and answer with the same generic lockout copy.
+      Lockout.confirmFailure(claim);
       throw new ApiError(429, 'Too many requests. Please try again later.', 'ACCOUNT_LOCKED');
     }
     if (response.status >= 500) {
@@ -82,6 +83,7 @@ async function emailLogin(emailRaw, passwordRaw) {
     // INVALID_LOGIN_CREDENTIALS / EMAIL_NOT_FOUND / INVALID_PASSWORD
     // / USER_DISABLED all collapse to one generic failure; the
     // claim already counted it toward lockout.
+    Lockout.confirmFailure(claim);
     throw new ApiError(400, 'Invalid email or password.', 'INVALID_CREDENTIALS');
   }
 

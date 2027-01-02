@@ -1,7 +1,7 @@
 const fb = require('../config/firebase');
 const { ApiError } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
-const { jobView, publicArtisan, toIso, round2, notify, analytics } = require('../utils/helpers');
+const { jobView, jobViewRedacted, publicArtisan, toIso, round2, notify, analytics } = require('../utils/helpers');
 const { MatchingService, normalizeTrade } = require('./matching');
 const Scheduling = require('./scheduling');
 const Safety = require('./safety');
@@ -1158,7 +1158,7 @@ async function inbox(uid) {
     rows.push({
       id: doc.id, invite_id: doc.id, job_id: inv.jobId, artisan_id: inv.artisanId,
       service_id: inv.serviceId, status: inv.status,
-      job: jobView(inv.jobId, job),
+      job: jobViewRedacted(inv.jobId, job),
       accept_deadline: toIso(deadlineOf(job)),
       catalogue_status: job.catalogueStatus || null,
       created_at: toIso(inv.createdAt), updated_at: toIso(inv.updatedAt),

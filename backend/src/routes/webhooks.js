@@ -22,6 +22,7 @@ async function robaseWebhookHandler(req, res) {
     : (req.rawBody || Buffer.alloc(0));
   if (!RobaseWebhook.verifySignature(rawBody, req.headers['x-robase-signature'])) {
     Logger.warn('Invalid Robase webhook signature rejected');
+    require('../services/securityDetection').captureWebhookSignatureFailure(req, 'robase');
     return res.status(401).json({ success: false, error: 'Invalid signature' });
   }
   let payload;

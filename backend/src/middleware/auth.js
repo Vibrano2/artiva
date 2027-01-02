@@ -100,16 +100,38 @@ async function assertNotSuspendedCentral(req) {
 
 async function requireAuth(req, res, next) {
   try {
-    req.user = await verifyBearer(req);
+    req.user = await verifyBearer(req, { checkRevoked: true });
     req.auth = { uid: req.user.uid, token: req.user };
     await assertNotSuspendedCentral(req);
+    // Direct-Firebase sign-in must not bypass account lockout for
+    // mutations. Reads/session restore stay available; locked
+    // accounts cannot move money or change state until unlock/expiry.
+    if (['POST','PATCH','PUT','DELETE'].includes(req.method)) {
+      const Lockout = require('../services/accountLockout');
+      await Lockout.assertNotLocked('email', req.user.email);
+      await Lockout.assertNotLocked('phone', req.user.phone_number);
+    }
     // Participant-bypass checks on ordinary routes (jobs, chat, disputes,
     // payments...) read req.user admin fields, so a token carrying admin
     // claims must be re-resolved against the current adminUsers record:
     // a revoked/demoted admin keeps only their ordinary user access.
     // Claim-less tokens skip the lookup; they carry no authority to strip
     // (admin routes and profile resolution check the record themselves).
-    if (hasAdminClaim(req.user)) await applyAdminAuthority(req);
+    if (hasAdminClaim(req.user)) {
+      await applyAdminAuthority(req);
+      // Admin participant-bypass on ordinary routes requires the same
+      // MFA session as admin routes. Without it, strip admin authority
+      // and keep only ordinary participant access (never impersonation).
+      if (req.adminRoles?.length) {
+        const { hasValidMfaSession } = require('../services/adminMfa');
+        if (await hasValidMfaSession(req)) auditOnFinish(req, res);
+        else {
+          req.adminMfaRequired = true;
+          req.adminRoles = [];
+          req.user = { ...req.user, admin: false, adminRoles: [] };
+        }
+      }
+    }
     next();
   } catch (err) {
     if (err instanceof ApiError) return next(err);
@@ -141,7 +163,7 @@ function auditOnFinish(req, res) {
   if (req._adminAuditHooked) return;
   req._adminAuditHooked = true;
   res.on('finish', () => {
-    const sensitiveGet = /export\.csv|id-document/.test(req.path || '');
+    const sensitiveGet = /export\.csv|id-document|qualification|invoice|delivery-proof|verification|support|safety/.test(req.path || '');
     if ((req.method === 'GET' && !sensitiveGet) || res.statusCode >= 400) return;
     const { auditAdmin } = require('../services/adminAudit');
     auditAdmin(req.user, 'admin_action', {
@@ -192,12 +214,28 @@ async function requireAdmin(req, res, next) {
 async function optionalAuth(req, res, next) {
   try {
     if ((req.headers.authorization || '').startsWith('Bearer ')) {
-      req.user = await verifyBearer(req);
+      req.user = await verifyBearer(req, { checkRevoked: true });
       req.auth = { uid: req.user.uid, token: req.user };
       req.adminRoles = [];
-      if (hasAdminClaim(req.user)) await applyAdminAuthority(req);
+      if (hasAdminClaim(req.user)) {
+        await applyAdminAuthority(req);
+        if (req.adminRoles?.length) {
+          const { hasValidMfaSession } = require('../services/adminMfa');
+          if (!(await hasValidMfaSession(req))) {
+            req.adminRoles = [];
+            req.user = { ...req.user, admin: false, adminRoles: [] };
+          }
+        }
+      }
     }
-  } catch { /* anonymous */ }
+  } catch (err) {
+    // A presented-but-invalid token must not silently downgrade to
+    // anonymous (guest-ticket confusion / audit loss).
+    if ((req.headers.authorization || '').startsWith('Bearer ')) {
+      return next(err instanceof ApiError ? err
+        : new ApiError(401, 'Invalid or expired authentication token.', 'UNAUTHENTICATED'));
+    }
+  }
   next();
 }
 

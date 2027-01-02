@@ -159,6 +159,7 @@ router.post('/whatsapp/webhook', asyncHandler(async (req, res) => {
   const rawBody = req.rawBody || Buffer.from(JSON.stringify(req.body || {}));
   if (!NotificationService.verifyMetaSignature(rawBody, req.headers['x-hub-signature-256'])) {
     Logger.warn('Invalid WhatsApp webhook signature rejected');
+    require('../services/securityDetection').captureWebhookSignatureFailure(req, 'meta_whatsapp');
     return res.status(401).json({ success: false, error: 'Invalid signature' });
   }
   // Ack fast; processing errors are logged, never surfaced to Meta as retries

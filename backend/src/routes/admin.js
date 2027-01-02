@@ -68,7 +68,7 @@ function adminScope(req, res, next) {
   // route itself re-checks super_admin. Enrolment must stay reachable
   // before the MFA gate is satisfied.
   if (path.startsWith('/mfa')) return next();
-  if (path.startsWith('/admins')) roles = ['super_admin'];
+  if (path.startsWith('/admins') || path.startsWith('/security')) roles = ['super_admin'];
   else if (/^\/(verification-queue|verify|reject|trust|flags|safety|support|help)(\/|$)/.test(path)) roles = ['support'];
   else if (path === '/analytics') roles = ['analytics', 'finance'];
   else if (path === '/analytics/export.csv') roles = ['finance'];
@@ -148,6 +148,52 @@ router.delete('/admins/:uid', asyncHandler(async (req, res) => {
   return res.json({ success: true, message: 'Admin access revoked and sessions invalidated.', data: result });
 }));
 
+/**
+ * Security detection status + recent alerts (super admin only via
+ * adminScope; MFA gate applies). Includes payout-pause state and
+ * honest alert-delivery configuration. Alert subjects stay hashed.
+ */
+router.get('/security/detection', asyncHandler(async (req, res) => {
+  const SecurityDetection = require('../services/securityDetection');
+  const data = await SecurityDetection.detectionStatus();
+  return res.json({ success: true, data });
+}));
+
+/**
+ * Account unlock (super admin only; fresh MFA step-up via the
+ * SENSITIVE list in services/adminMfa.js). Body: { kind:
+ * 'phone'|'email', identifier }. The identifier is hashed
+ * server-side and never stored or echoed plain; the action is
+ * audited in adminAuditLog and loginLockoutAudit.
+ */
+router.post('/security/unlock', asyncHandler(async (req, res) => {
+  if (!isSuperAdmin(req.user)) {
+    throw new ApiError(403, 'Only a super admin can unlock an account.', 'ADMIN_ROLE_REQUIRED');
+  }
+  const kind = String(req.body?.kind || '').trim().toLowerCase();
+  if (!['phone', 'email'].includes(kind)) {
+    throw new ApiError(400, 'kind must be phone or email.', 'INVALID_KIND');
+  }
+  const identifier = String(req.body?.identifier || '').trim();
+  if (!identifier) throw new ApiError(400, 'identifier is required.', 'IDENTIFIER_REQUIRED');
+  const Lockout = require('../services/accountLockout');
+  const { contextFromReq } = require('../utils/requestContext');
+  const ctx = contextFromReq(req);
+  const result = await Lockout.unlockAccount(kind, identifier, {
+    actorUid: req.user.uid, ctx,
+  });
+  await auditAdmin(req.user, 'account_unlocked', {
+    kind, was_locked: result.wasLocked, existed: result.existed,
+  }, ctx);
+  return res.json({
+    success: true,
+    message: result.wasLocked
+      ? 'Account unlocked. They can sign in again now.'
+      : 'No active lock was found for that account. Any recorded failures were cleared.',
+    data: { unlocked: true, was_locked: result.wasLocked },
+  });
+}));
+
 
 /** Verification queue: shape per adminService (data.artisans[].verification). */
 router.get('/verification-queue', asyncHandler(async (req, res) => {
@@ -213,6 +259,14 @@ async function setVerification(uid, approved, reason, actor = null, attestation 
   });
   await auditAdmin(actor, approved ? 'artisan_verification_approved' : 'artisan_verification_rejected', {
     artisanUid: uid,
+    before: {
+      is_verified: Boolean(snap.data().isVerified || snap.data().verified),
+      verification_status: snap.data().verificationStatus || 'pending',
+    },
+    after: {
+      is_verified: approved,
+      verification_status: approved ? 'approved' : 'rejected',
+    },
     method: isPilot ? 'manual_pilot' : 'standard',
     ...(approved && isPilot ? { attestation: { phone_checked: true, id_checked: true } } : {}),
     reason: reason || null,
@@ -310,6 +364,7 @@ router.patch('/promos/:code', asyncHandler(async (req, res) => {
 router.post('/wallet/grant', asyncHandler(async (req, res) => {
   const uid = String(req.body.uid || req.body.user_id || '').trim();
   if (!uid) throw new ApiError(400, 'uid is required');
+  if (uid === req.user.uid) throw new ApiError(403, 'You cannot grant wallet credit to yourself.', 'SELF_GRANT_BLOCKED');
   const [userSnap, artisanSnap] = await Promise.all([
     fb.db.collection('users').doc(uid).get(),
     fb.db.collection('artisanProfiles').doc(uid).get(),
@@ -324,6 +379,16 @@ router.post('/wallet/grant', asyncHandler(async (req, res) => {
       throw new ApiError(400, 'amount_kobo (or amount_naira) must be positive');
     }
     amountKobo = Math.round(naira * 100);
+  }
+  const dayStart = new Date(); dayStart.setUTCHours(0, 0, 0, 0);
+  const prior = await fb.db.collection('walletLedger')
+    .where('actorUid', '==', req.user.uid).limit(500).get().catch(() => ({ docs: [] }));
+  const grantedToday = prior.docs.map((d) => d.data())
+    .filter((x) => x.source === 'admin_grant' && x.type === 'credit'
+      && new Date(x.createdAt?.toDate ? x.createdAt.toDate() : x.createdAt || 0) >= dayStart)
+    .reduce((sum, x) => sum + Number(x.amountKobo || x.amount_kobo || 0), 0);
+  if (grantedToday + Number(amountKobo) > 200_000_000) {
+    throw new ApiError(429, 'Daily admin wallet-grant limit reached. A super admin must review further grants today.', 'GRANT_DAILY_LIMIT');
   }
   const result = await WalletService.grantCredit({
     uid,
@@ -616,7 +681,7 @@ router.post('/safety/reports/:id/resolve', asyncHandler(async (req, res) => {
 }));
 
 router.post('/safety/users/:uid/suspend', asyncHandler(async (req, res) => {
-  const result = await Safety.adminSuspendUser(req.user.uid, req.params.uid, req.body || {});
+  const result = await Safety.adminSuspendUser(req.user.uid, req.params.uid, req.body || {}, req.user.adminRoles || []);
   return res.json({ success: true, message: 'User suspended', data: result });
 }));
 

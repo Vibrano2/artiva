@@ -90,6 +90,9 @@ const PaystackService = {
 
   /** Deterministic reference makes retries idempotent at Paystack. */
   async initiateTransfer({ source = 'balance', amountInKobo, recipientCode, reason, reference }) {
+    // Central incident backstop: no new Paystack transfer leaves
+    // while PAYOUTS_PAUSED=true, whichever payout path called.
+    require('./payoutPause').assertPayoutsNotPaused();
     try {
       const data = await call((c) => c.post('/transfer', {
         source, amount: Math.round(amountInKobo), recipient: recipientCode,

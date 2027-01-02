@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ShieldCheck, UserPlus } from 'lucide-react';
+import { LockOpen, ShieldAlert, ShieldCheck, UserPlus } from 'lucide-react';
 import { Header } from '../components/Header';
 import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
@@ -37,6 +37,10 @@ export function AdminAdminsScreen() {
   const [editing, setEditing] = useState({});
   const [resetting, setResetting] = useState(null);
   const [resetCode, setResetCode] = useState('');
+  const [unlockKind, setUnlockKind] = useState('phone');
+  const [unlockId, setUnlockId] = useState('');
+  const [unlocking, setUnlocking] = useState(false);
+  const [detection, setDetection] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -46,6 +50,13 @@ export function AdminAdminsScreen() {
     finally { setLoading(false); }
   };
   useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    let cancelled = false;
+    ApiService.getSecurityDetection()
+      .then((value) => { if (!cancelled) setDetection(value); })
+      .catch(() => { if (!cancelled) setDetection(null); });
+    return () => { cancelled = true; };
+  }, []);
 
   const assign = async () => {
     try {
@@ -69,6 +80,17 @@ export function AdminAdminsScreen() {
       setResetting(null); setResetCode('');
     } catch (error) { showToast(error.message || 'Could not reset MFA.', 'error'); }
   };
+  const unlock = async () => {
+    setUnlocking(true);
+    try {
+      const result = await ApiService.unlockAccount(unlockKind, unlockId.trim());
+      showToast(result?.was_locked
+        ? 'Account unlocked. They can sign in again now.'
+        : 'No active lock found. Any recorded failures were cleared.', 'success');
+      setUnlockId('');
+    } catch (error) { showToast(error.message || 'Could not unlock that account.', 'error'); }
+    finally { setUnlocking(false); }
+  };
   const revoke = async (admin) => {
     try {
       await ApiService.revokeAdmin(admin.uid);
@@ -88,6 +110,46 @@ export function AdminAdminsScreen() {
             <button type="button" onClick={load} className="min-h-[44px] px-4 py-2.5 bg-[#147A84] text-white text-sm font-bold rounded-xl btn-press">Try again</button>
           </div>
         )}
+        <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+          <h2 className="font-extrabold text-[#0E3B40] flex items-center gap-2"><LockOpen className="w-5 h-5 text-[#147A84]" /> Unlock account</h2>
+          <p className="text-xs text-slate-600">For a user locked out after repeated failed sign-in attempts. Super admin only, two-factor confirmation required. The phone or email is checked on the server and is not stored.</p>
+          <div className="flex gap-2">
+            {['phone', 'email'].map((kind) => (
+              <button key={kind} type="button" onClick={() => setUnlockKind(kind)}
+                className={`min-h-[44px] px-4 py-1.5 rounded-full text-sm font-bold border capitalize ${unlockKind === kind ? 'bg-[#147A84] text-white border-[#147A84]' : 'bg-white text-slate-600 border-slate-200'}`}>
+                {kind}
+              </button>
+            ))}
+          </div>
+          <input value={unlockId} onChange={(e) => setUnlockId(e.target.value)}
+            placeholder={unlockKind === 'phone' ? '+234 803 123 4567' : 'name@example.com'}
+            type={unlockKind === 'phone' ? 'tel' : 'email'} autoComplete="off"
+            className="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm" />
+          <button type="button" onClick={unlock} disabled={!unlockId.trim() || unlocking}
+            className="min-h-[44px] w-full bg-[#147A84] text-white font-bold py-2.5 rounded-xl disabled:opacity-40">
+            {unlocking ? 'Unlocking…' : 'Unlock account'}
+          </button>
+        </div>
+
+        {detection && (
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-2">
+            <h2 className="font-extrabold text-[#0E3B40] flex items-center gap-2"><ShieldAlert className="w-5 h-5 text-[#147A84]" /> Security detection</h2>
+            <p className="text-xs text-slate-600">
+              Payouts: <span className="font-bold">{detection.payouts_paused ? 'PAUSED' : 'running'}</span>
+              {' · '}Alert email: <span className="font-bold">{detection.alert_delivery === 'email' ? 'configured' : 'not configured, alerts recorded only'}</span>
+              {' · '}Security events last hour: <span className="font-bold">{detection.events_last_hour}</span>
+            </p>
+            {(detection.alerts || []).length === 0
+              ? <p className="text-xs text-slate-600">No security alerts in the last 7 days.</p>
+              : detection.alerts.slice(0, 10).map((alert) => (
+                <p key={alert.id} className="text-xs text-slate-700 border-t border-slate-100 pt-2">
+                  <span className="font-bold">{alert.rule}</span>
+                  {` · count ${alert.count} (threshold ${alert.threshold}) · ${alert.delivery} · ${new Date(alert.created_at).toLocaleString()}`}
+                </p>
+              ))}
+          </div>
+        )}
+
         <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
           <h2 className="font-extrabold text-[#0E3B40] flex items-center gap-2"><UserPlus className="w-5 h-5 text-[#147A84]" /> Add admin</h2>
           <p className="text-xs text-slate-600">By email. If they have no account yet, the invite applies automatically at first sign-in with that email.</p>

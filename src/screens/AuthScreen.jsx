@@ -20,7 +20,6 @@ import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
   signInWithCustomToken,
-  signInWithEmailAndPassword,
 } from 'firebase/auth';
 import { auth } from '../config/firebase';
 import { usePhoneAuthStatus } from '../hooks/usePhoneAuthStatus';
@@ -218,17 +217,11 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
       if (authMode === 'signup') {
         result = await createUserWithEmailAndPassword(auth, address, password);
       } else {
-        try {
-          // Backend-mediated sign-in so failed attempts count toward
-          // account lockout server-side (docs/ACCOUNT_LOCKOUT.md).
-          const data = await ApiService.emailLogin(address, password);
-          result = await signInWithCustomToken(auth, data.customToken);
-        } catch (err) {
-          if (err?.code !== 'EMAIL_LOGIN_NOT_CONFIGURED') throw err;
-          // Server gate not configured yet: legacy direct sign-in so
-          // admins are never locked out by a missing env value.
-          result = await signInWithEmailAndPassword(auth, address, password);
-        }
+        // Backend-mediated sign-in only, so failed attempts count
+        // toward account lockout server-side. No direct fallback:
+        // it would bypass lockout (docs/ACCOUNT_LOCKOUT.md).
+        const data = await ApiService.emailLogin(address, password);
+        result = await signInWithCustomToken(auth, data.customToken);
       }
       if (authMode === 'signup') await sendEmailVerification(result.user);
       const syncRes = await syncFirebaseUser(result.user);

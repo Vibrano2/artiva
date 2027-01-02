@@ -16,11 +16,11 @@ const USERS = {
 };
 
 const SUB = {
-  endpoint: 'https://push.example.test/sub/abc123',
+  endpoint: 'https://fcm.googleapis.com/sub/abc123',
   keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) },
 };
 const SUB2 = {
-  endpoint: 'https://push.example.test/sub/def456',
+  endpoint: 'https://fcm.googleapis.com/sub/def456',
   keys: { p256dh: 'C'.repeat(87), auth: 'b'.repeat(22) },
 };
 

@@ -203,6 +203,25 @@ function jobView(id, j = {}) {
   };
 }
 
+/** Redacted job view for invited (not selected) artisans and org
+ * viewers: area/city only, no client/artisan ids, payment reference,
+ * signed photo links or edit/variation history. */
+function jobViewRedacted(id, j = {}) {
+  const view = jobView(id, j);
+  const loc = (j.location_details || j.location || {});
+  const area = typeof loc === 'object' ? { area: loc.area || null, city: loc.city || null, state: loc.state || null } : null;
+  return {
+    ...view,
+    client_id: null, clientId: null, artisan_id: null, artisanId: null,
+    matched_artisan_uid: null, assigned_artisan_uid: null, booked_by: null,
+    location: area, location_details: area,
+    photos: view.photos.filter((x) => x.startsWith('https://')),
+    photo_ids: [], payment_reference: null,
+    edit_history: [], variation_history: [], accepted_quote_snapshot: null,
+    incomplete_report: null, source_artisan_id: null,
+  };
+}
+
 function proformaView(id, p = {}, { admin = false } = {}) {
   return {
     id,
@@ -245,4 +264,4 @@ function requirePositiveAmount(value, label) {
   return round2(n);
 }
 
-module.exports = { isDemoArtisan, isListableArtisan, isSelectableArtisan, isAdminUser, isSuperAdmin, isAnyAdmin, hasAdminRole, adminRoles, round2, toIso, publicArtisan, jobView, proformaView, notify, analytics, requirePositiveAmount };
+module.exports = { isDemoArtisan, isListableArtisan, isSelectableArtisan, isAdminUser, isSuperAdmin, isAnyAdmin, hasAdminRole, adminRoles, round2, toIso, publicArtisan, jobView, jobViewRedacted, proformaView, notify, analytics, requirePositiveAmount };

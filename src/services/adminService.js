@@ -201,6 +201,24 @@ export const AdminService = {
     return response.data;
   },
 
+  /** Security detection status + recent alerts (super admin only). */
+  async getSecurityDetection() {
+    const response = await fetchWithAuth('/api/admin/security/detection');
+    return response.data;
+  },
+
+  /**
+   * Unlock a locked-out account (super admin only, fresh MFA
+   * step-up enforced server-side; the MFA gate prompts when needed).
+   * The identifier is hashed server-side and never stored plain.
+   */
+  async unlockAccount(kind, identifier) {
+    const response = await fetchWithAuth('/api/admin/security/unlock', {
+      method: 'POST', body: JSON.stringify({ kind, identifier }),
+    });
+    return response.data;
+  },
+
   async resolveDispute(id, decision) {
     const { DisputeService } = await import('./disputeService');
     return DisputeService.decideDispute(id, decision);

@@ -91,9 +91,15 @@ if (existsSync(path.join(distDir, 'index.html'))) {
   }
   const frontendDest = path.join(outDir, 'frontend');
   stage(distDir, frontendDest);
-  let gitSha = 'unknown';
-  try { gitSha = execSync('git rev-parse HEAD', { cwd: rootDir }).toString().trim(); } catch { /* stamp only */ }
-  const buildInfo = JSON.stringify({ gitSha, packagedAt: new Date().toISOString() }, null, 2);
+  let gitSha = 'unknown'; let dirtyCount = 0;
+  try {
+    gitSha = execSync('git rev-parse HEAD', { cwd: rootDir }).toString().trim();
+    dirtyCount = execSync('git status --porcelain', { cwd: rootDir }).toString().split('\n').filter(Boolean).length;
+  } catch { /* stamp only */ }
+  if (dirtyCount && process.env.ALLOW_DIRTY_PACKAGE !== '1') {
+    throw new Error(`Refusing to package dirty tree (${dirtyCount} paths). Commit first or ALLOW_DIRTY_PACKAGE=1 for local preview only.`);
+  }
+  const buildInfo = JSON.stringify({ gitSha, dirty: dirtyCount > 0, dirtyCount, packagedAt: new Date().toISOString() }, null, 2);
   writeFileSync(path.join(frontendDest, 'BUILD-INFO.json'), buildInfo);
   writeFileSync(path.join(backendDest, 'BUILD-INFO.json'), buildInfo);
   console.log(`Frontend staged: ${frontendDest} (git ${gitSha.slice(0, 7)})`);

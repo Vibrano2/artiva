@@ -475,37 +475,37 @@ async function confirmArrival(jobId, uid, rawCode, nowDate = new Date()) {
     throw new ApiError(400, 'Enter the 4-digit arrival code the client shows you.', 'INVALID_CODE_FORMAT');
   }
   const stateRef = fb.db.collection('safetyJobs').doc(jobId);
-  const state = await safetyJobState(jobId);
-  const lockedUntil = toDate(state.codeLockedUntil);
-  if (lockedUntil && lockedUntil > nowDate) {
-    throw new ApiError(
-      429,
-      'Too many wrong codes. Ask the client to rotate the arrival code, or wait and try again.',
-      'ARRIVAL_CODE_LOCKED',
-      { locked_until: lockedUntil.toISOString() },
-    );
-  }
-  const expected = arrivalCodeFor(jobId, job, state);
-  const match = crypto.timingSafeEqual(Buffer.from(code), Buffer.from(expected));
-  if (!match) {
+  // Claim the attempt transactionally before comparing so parallel
+  // guesses cannot exceed the cap.
+  const claim = await fb.db.runTransaction(async (tx) => {
+    const snap = await tx.get(stateRef);
+    const state = snap.exists ? snap.data() : {};
+    const lockedUntil = toDate(state.codeLockedUntil);
+    if (lockedUntil && lockedUntil > nowDate) return { lockedUntil, state };
+    const expected = arrivalCodeFor(jobId, job, state);
+    const match = crypto.timingSafeEqual(Buffer.from(code), Buffer.from(expected));
+    if (match) return { match: true, state };
     const attempts = Number(state.codeAttempts || 0) + 1;
     const locked = attempts >= ARRIVAL_CODE_MAX_ATTEMPTS;
-    await stateRef.set({
+    tx.set(stateRef, {
       ...state, jobId,
       codeAttempts: locked ? 0 : attempts,
-      codeLockedUntil: locked
-        ? new Date(nowDate.getTime() + ARRIVAL_CODE_LOCK_MINUTES * 60 * 1000)
-        : null,
+      codeLockedUntil: locked ? new Date(nowDate.getTime() + ARRIVAL_CODE_LOCK_MINUTES * 60 * 1000) : null,
       updatedAt: now(),
     }, { merge: true });
-    await recordSafetyEvent(jobId, 'arrival_code_failed', uid, { attempts });
+    return { match: false, attempts, locked, state };
+  });
+  const state = claim.state;
+  if (claim.lockedUntil) {
+    throw new ApiError(429, 'Too many wrong codes. Ask the client to rotate the arrival code, or wait and try again.', 'ARRIVAL_CODE_LOCKED', { locked_until: claim.lockedUntil.toISOString() });
+  }
+  if (!claim.match) {
+    await recordSafetyEvent(jobId, 'arrival_code_failed', uid, { attempts: claim.attempts });
     throw new ApiError(
-      locked ? 429 : 400,
-      locked
-        ? 'Too many wrong codes. The code is locked, ask the client to rotate it.'
-        : 'That code does not match. Check the 4 digits with the client and try again.',
-      locked ? 'ARRIVAL_CODE_LOCKED' : 'ARRIVAL_CODE_MISMATCH',
-      { attempts_remaining: Math.max(ARRIVAL_CODE_MAX_ATTEMPTS - attempts, 0) },
+      claim.locked ? 429 : 400,
+      claim.locked ? 'Too many wrong codes. The code is locked, ask the client to rotate it.' : 'That code does not match. Check the 4 digits with the client and try again.',
+      claim.locked ? 'ARRIVAL_CODE_LOCKED' : 'ARRIVAL_CODE_MISMATCH',
+      { attempts_remaining: Math.max(ARRIVAL_CODE_MAX_ATTEMPTS - claim.attempts, 0) },
     );
   }
   await Promise.all([
@@ -1291,12 +1291,17 @@ async function adminUpdateReport(adminUid, reportId, action, body = {}) {
   return reportView(reportId, fresh, { admin: true });
 }
 
-async function adminSuspendUser(adminUid, uid, body = {}) {
+async function adminSuspendUser(adminUid, uid, body = {}, actorRoles = []) {
   const target = cleanText(uid, 128);
   if (!target) throw new ApiError(400, 'user id is required');
   if (target === adminUid) throw new ApiError(400, 'You cannot suspend yourself.', 'SELF_SUSPEND');
   const reason = cleanText(body.reason, 1000);
   if (!reason) throw new ApiError(400, 'A suspension reason is required.', 'REASON_REQUIRED');
+  const targetAdmin = await fb.db.collection('adminUsers').doc(target).get().catch(() => null);
+  if (targetAdmin?.exists && targetAdmin.data().status === 'active'
+    && !(actorRoles || []).includes('super_admin')) {
+    throw new ApiError(403, 'Only a super admin can suspend another admin.', 'ADMIN_SUSPEND_FORBIDDEN');
+  }
   const userRef = fb.db.collection('users').doc(target);
   const [userSnap, profSnap] = await Promise.all([
     userRef.get(),
@@ -1326,6 +1331,11 @@ async function adminSuspendUser(adminUid, uid, body = {}) {
 
 async function adminUnsuspendUser(adminUid, uid, body = {}) {
   const target = cleanText(uid, 128);
+  const targetAdmin = await fb.db.collection('adminUsers').doc(target).get().catch(() => null);
+  if (targetAdmin?.exists && targetAdmin.data().status === 'active'
+    && !(actorRoles || []).includes('super_admin')) {
+    throw new ApiError(403, 'Only a super admin can suspend another admin.', 'ADMIN_SUSPEND_FORBIDDEN');
+  }
   const userRef = fb.db.collection('users').doc(target);
   const snap = await userRef.get();
   if (!snap.exists) throw new ApiError(404, 'User not found', 'USER_NOT_FOUND');

@@ -101,7 +101,7 @@ function seedBase() {
   });
 }
 
-const otpDoc = (phone) => db.get(`phoneOtps/${crypto.createHash('sha256').update(phone).digest('hex')}`);
+const otpDoc = (phone) => db.get(`phoneOtps/${PhoneOtp.phoneHashOf(phone)}`);
 
 let server; let base;
 before(async () => {
@@ -209,7 +209,7 @@ test('send stores encrypted otp_id bound to phone+purpose, never code or full ph
   const doc = otpDoc(EXISTING_PHONE);
   assert.ok(doc, 'otp doc stored under sha256(phone)');
   assert.equal(doc.purpose, 'phone_auth');
-  assert.equal(doc.phoneHash, crypto.createHash('sha256').update(EXISTING_PHONE).digest('hex'));
+  assert.equal(doc.phoneHash, PhoneOtp.phoneHashOf(EXISTING_PHONE));
   assert.equal(doc.otpIdHash, crypto.createHash('sha256').update('otp-1').digest('hex'));
   assert.ok(doc.otpIdEnc && doc.otpIdEnc !== 'otp-1', 'otp_id stored encrypted');
   assert.equal(doc.expiresAt, fakeNow + 10 * 60 * 1000);
@@ -246,7 +246,7 @@ test('strict per-phone cap: 3 sends per rolling hour, 4th blocked before Robase'
   });
   assert.equal(sentOtps.length, 3, 'blocked send never reaches Robase / spends credit');
 
-  const limitDoc = db.get(`phoneOtpRateLimits/${crypto.createHash('sha256').update(EXISTING_PHONE).digest('hex')}`);
+  const limitDoc = db.get(`phoneOtpRateLimits/${PhoneOtp.phoneHashOf(EXISTING_PHONE)}`);
   assert.equal(limitDoc.requestTimestamps.length, 3);
   assert.equal(limitDoc.blockedCount, 1);
   assert.equal(limitDoc.phoneLast4, '4567');
@@ -281,7 +281,7 @@ test('concurrent requests for one phone cannot exceed 3 sends', async () => {
   seedBase(); configureRobase();
   // Seed two sends already inside the window; five concurrent claims
   // (as from rotating IPs/accounts) may claim only the third slot.
-  const hash = crypto.createHash('sha256').update(EXISTING_PHONE).digest('hex');
+  const hash = PhoneOtp.phoneHashOf(EXISTING_PHONE);
   db.seed(`phoneOtpRateLimits/${hash}`, {
     phoneHash: hash,
     phoneLast4: '4567',

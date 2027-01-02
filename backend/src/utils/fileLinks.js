@@ -28,18 +28,18 @@ function verifyFileLink(req) {
   const exp = Number(req.query.exp || 0);
   const iat = Number(req.query.iat || 0);
   const sig = String(req.query.sig || '');
-  if (!exp || exp < Date.now() || !sig) return false;
+  if (!exp || !iat || exp < Date.now() || !sig) return false;
   // Emergency revocation: set FILE_LINK_REVOKED_BEFORE=<epoch ms> to kill
   // every link issued before that instant (leaked-link response).
   const revokedBefore = Number(process.env.FILE_LINK_REVOKED_BEFORE || 0);
   if (revokedBefore && (!iat || iat < revokedBefore)) return false;
   const pathname = req.path === '/' ? req.originalUrl.split('?')[0] : `${req.baseUrl}${req.path}`;
-  const expected = iat ? signature(pathname, `${exp}.${iat}`) : signature(pathname, exp);
-  if (iat && exp - iat > TTL_MS + 60000) return false;
+  const expected = signature(pathname, `${exp}.${iat}`);
+  if (exp - iat > TTL_MS + 60000 || iat > Date.now() + 60000) return false;
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
   const ok = a.length === b.length && crypto.timingSafeEqual(a, b);
-  if (ok) console.info(`[fileLinks] signed file access ${pathname} at ${new Date().toISOString()}`);
+
   return ok;
 }
 

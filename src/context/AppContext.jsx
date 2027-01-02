@@ -110,7 +110,7 @@ export function AppProvider({ children }) {
       const isStale = () => auth.currentUser?.uid !== uid;
       const applyUser = (user) => {
         setCurrentUser(user);
-        try { window.localStorage.setItem('artiva_cached_user', JSON.stringify(user)); } catch { /* ignore */ }
+        try { const safeUser = { ...user }; delete safeUser.email; delete safeUser.phone; delete safeUser.phone_number; window.localStorage.setItem('artiva_cached_user', JSON.stringify(safeUser)); } catch { /* ignore */ }
         setUserRole(user.role);
         // Language: an explicit stored choice on this device wins and is
         // synced to the profile; otherwise adopt the profile language.
@@ -204,6 +204,10 @@ export function AppProvider({ children }) {
   };
 
   const logout = async () => {
+    try {
+      window.localStorage.removeItem('artiva_cached_user');
+      window.sessionStorage.removeItem('artiva_admin_mfa_token');
+    } catch { /* ignore */ }
     setCurrentUser(null);
     setUserRole('client');
     setActiveJob(null);

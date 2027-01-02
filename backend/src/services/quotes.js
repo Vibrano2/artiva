@@ -1,7 +1,7 @@
 const fb = require('../config/firebase');
 const { ApiError } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
-const { jobView, publicArtisan, toIso, round2, notify, analytics } = require('../utils/helpers');
+const { jobView, jobViewRedacted, publicArtisan, toIso, round2, notify, analytics } = require('../utils/helpers');
 const { MatchingService, normalizeTrade } = require('./matching');
 const { favoriteIds } = require('./favorites');
 const Scheduling = require('./scheduling');
@@ -714,7 +714,7 @@ async function inbox(uid) {
     const quoteSnap = await fb.db.collection('quotes').doc(quoteIdFor(inv.jobId, uid)).get();
     rows.push({
       ...inviteView(doc.id, inv),
-      job: jobView(inv.jobId, job), // jobView carries no client contact info
+      job: jobViewRedacted(inv.jobId, job),
       my_quote: quoteSnap.exists ? quoteView(quoteSnap.id, quoteSnap.data()) : null,
       quote_deadline: toIso(deadlineOf(job)),
       quote_status: job.quoteStatus || null,

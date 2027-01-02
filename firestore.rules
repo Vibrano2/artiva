@@ -32,7 +32,8 @@ service cloud.firestore {
     }
 
     // adminUsers / adminInvites / adminAuditLog / adminMfa / loginLockouts /
-    // loginLockoutAudit (hashed identifiers only) (encrypted
+    // loginLockoutAudit / securityEvents / securityAlerts (hashed
+    // identifiers and IPs only) (encrypted
     // TOTP secrets, hashed recovery codes): backend-only, like
     // everything else below (Admin SDK bypasses rules).
     // Also backend-only (launch checklist): marketingSuppressions,

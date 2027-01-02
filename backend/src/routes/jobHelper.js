@@ -27,8 +27,7 @@ router.post('/draft', requireAuth, asyncHandler(async (req, res) => {
   const byokKey = req.headers['x-artiva-ai-key'];
   let byok = null;
   if (byokKey) {
-    const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
-    const isHttps = req.secure || forwardedProto === 'https';
+    const isHttps = req.secure === true; // Express trust-proxy aware; raw header is spoofable
     const localEnv = ['test', 'development'].includes(process.env.NODE_ENV || 'development');
     if (!isHttps && !localEnv) {
       throw new ApiError(

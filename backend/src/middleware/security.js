@@ -96,6 +96,9 @@ const unsubscribeLimiter = limiter(60 * 60 * 1000, 30, 'RATE_LIMIT_EXCEEDED');
 
 // Push subscribe/test: 20/hour per IP+uid (test push only ever targets the
 // caller's own devices, but it still must not become a spam cannon).
+const promoLimiter = userLimiter(20, 'PROMO_RATE_LIMIT_EXCEEDED', 'promo checks');
+const searchLimiter = limiter(15 * 60 * 1000, 120, 'SEARCH_RATE_LIMIT_EXCEEDED');
+const cronLimiter = limiter(60 * 60 * 1000, 120, 'CRON_RATE_LIMIT_EXCEEDED');
 const pushLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false,
   keyGenerator: (req) => `${ipKeyGenerator(req.ip)}:${req.user?.uid || 'anon'}`,
@@ -103,7 +106,8 @@ const pushLimiter = rateLimit({
 });
 
 function requestId(req, res, next) {
-  req.id = req.headers['x-request-id'] || randomUUID();
+  const supplied = String(req.headers['x-request-id'] || '');
+  req.id = /^[A-Za-z0-9._-]{8,128}$/.test(supplied) ? supplied : randomUUID();
   res.setHeader('X-Request-Id', req.id);
   next();
 }
@@ -133,7 +137,7 @@ function requireCronOrAdmin(req, res, next) {
  * docs/LAUNCH_SECURITY.md). CORP same-site lets myartiva.app load
  * api.myartiva.app images while blocking unrelated origins.
  */
-const helmetMiddleware = helmet({
+const helmetBase = helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'none'"],
@@ -153,6 +157,33 @@ const helmetMiddleware = helmet({
   hidePoweredBy: true,
 });
 
+function helmetMiddleware(req, res, next) {
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), payment=(self), usb=(), serial=(), bluetooth=()');
+  return helmetBase(req, res, next);
+}
+
+/**
+ * Reject dangerous object keys at the boundary: prototype pollution
+ * (__proto__/constructor/prototype) and NoSQL operator keys ($...).
+ * Values are untouched, so prices/text containing $ stay valid.
+ */
+function rejectDangerousKeys(req, res, next) {
+  const seen = new Set();
+  const bad = (v, depth) => {
+    if (!v || typeof v !== 'object' || depth > 12 || seen.has(v)) return false;
+    seen.add(v);
+    for (const [k, val] of Object.entries(v)) {
+      if (k === '__proto__' || k === 'constructor' || k === 'prototype' || k.startsWith('$')) return true;
+      if (bad(val, depth + 1)) return true;
+    }
+    return false;
+  };
+  if (bad(req.body, 0) || bad(req.query, 0)) {
+    return next(new ApiError(400, 'Invalid request data.', 'INVALID_INPUT'));
+  }
+  return next();
+}
+
 /**
  * HTTPS redirect (item 8): in production, when the proxy reports the
  * original request was plain HTTP, 301 to the https URL. Only trusts
@@ -169,8 +200,9 @@ function httpsRedirect(req, res, next) {
   if (proto !== 'http') return next();
   if (req.path === '/health' || req.path === '/api/health'
     || req.path.includes('webhook')) return next();
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
-  if (!host) return next();
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+  const allowedHosts = ['api.myartiva.app','myartiva.app','www.myartiva.app','admin.myartiva.app','superadmin.myartiva.app'];
+  if (!allowedHosts.includes(host)) return next();
   return res.redirect(301, `https://${host}${req.originalUrl}`);
 }
 
@@ -187,6 +219,6 @@ module.exports = {
   helmetMiddleware,
   corsMiddleware, apiLimiter, otpLimiter, authLimiter, mfaLimiter, quoteLimiter,
   shareLinkLimiter, sosLimiter, supportGuestLimiter, profileLimiter,
-  unsubscribeLimiter, pushLimiter, paymentLimiter, uploadLimiter, chatLimiter, chatReadLimiter, chatTypingLimiter, jobCreateLimiter, resolveLimiter, requestId, requireCronOrAdmin, allowedOrigins,
-  httpsRedirect, trustProxySetting, limiter,
+  unsubscribeLimiter, pushLimiter, searchLimiter, cronLimiter, promoLimiter, paymentLimiter, uploadLimiter, chatLimiter, chatReadLimiter, chatTypingLimiter, jobCreateLimiter, resolveLimiter, requestId, requireCronOrAdmin, allowedOrigins,
+  httpsRedirect, trustProxySetting, limiter, rejectDangerousKeys,
 };

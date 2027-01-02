@@ -239,7 +239,7 @@ async function main(argv) {
     subcollections: includeSubcollections,
     documents,
   };
-  writeFileSync(out, encryptPayload(payload, key));
+  writeFileSync(out, encryptPayload(payload, key), { mode: 0o600 });
   console.log(`Wrote encrypted backup: ${out} (${Object.keys(documents).length} documents).`);
   console.log('Move it off-server and verify the key is stored separately.');
 }

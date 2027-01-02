@@ -120,7 +120,14 @@ function validateSubscription(input) {
   const auth = input?.keys?.auth;
   let url = null;
   try { url = new URL(String(endpoint || '')); } catch { url = null; }
-  if (!url || url.protocol !== 'https:' || String(endpoint).length > 2048) {
+  const host = url?.hostname?.toLowerCase() || '';
+  const allowedHost = host === 'fcm.googleapis.com'
+    || host === 'updates.push.services.mozilla.com'
+    || host === 'web.push.apple.com'
+    || host.endsWith('.notify.windows.com');
+  if (!url || url.protocol !== 'https:' || String(endpoint).length > 2048
+    || !allowedHost || url.username || url.password
+    || (url.port && url.port !== '443')) {
     throw new ApiError(400, 'A valid https push endpoint is required.', 'INVALID_PUSH_SUBSCRIPTION');
   }
   if (!BASE64URL.test(String(p256dh || '')) || String(p256dh).length < 80 || String(p256dh).length > 200
@@ -283,7 +290,7 @@ async function sendExpoToUser(uid, { title, body, url = '/', event = null, jobId
         data: {
           event,
           jobId,
-          url: typeof url === 'string' && url.startsWith('/') ? url : '/',
+          url: typeof url === 'string' && url.startsWith('/') && !url.startsWith('//') && !url.includes('\\') ? url : '/',
         },
         channelId: 'default',
         priority: 'high',
@@ -367,7 +374,7 @@ async function sendPushToUser(uid, { title, body, url = '/', event = null, jobId
     const payload = JSON.stringify({
       title: String(title || 'Artiva').slice(0, 120),
       body: String(body || '').slice(0, 240),
-      url: typeof url === 'string' && url.startsWith('/') ? url : '/',
+      url: typeof url === 'string' && url.startsWith('/') && !url.startsWith('//') && !url.includes('\\') ? url : '/',
       event, jobId,
       icon: '/icons/pwa/icon-192.png',
       badge: '/icons/pwa/icon-192.png',
@@ -377,6 +384,7 @@ async function sendPushToUser(uid, { title, body, url = '/', event = null, jobId
     for (const doc of snap.docs) {
       const data = doc.data();
       try {
+        validateSubscription({ endpoint: data.endpoint, keys: data.keys });
         await send({ endpoint: data.endpoint, keys: data.keys }, payload);
         sent++;
         await doc.ref.update({ lastSuccessAt: now(), failureCount: 0, updatedAt: now() }).catch(() => {});

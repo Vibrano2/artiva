@@ -61,7 +61,7 @@ test('unconfigured secret answers 503 and processes nothing', async () => {
   assert.equal(db.store.size, 0);
 });
 
-test('unsigned and bad-signature deliveries answer 401, nothing stored', async () => {
+test('unsigned and bad-signature deliveries answer 401, no event stored', async () => {
   seedBase();
   process.env.ROBASE_WEBHOOK_SECRET = SECRET;
   const raw = otpPayload();
@@ -70,7 +70,12 @@ test('unsigned and bad-signature deliveries answer 401, nothing stored', async (
   assert.equal((await post(raw, 'abcd')).status, 401);
   // Tampered body with the original signature fails too.
   assert.equal((await post(otpPayload('otp.failed', 'failed'), sign(raw))).status, 401);
-  assert.equal(db.store.size, 0);
+  // No webhook event data is stored; only bounded securityEvents
+  // (signature-failure detection, hashed IP, no payload) are recorded.
+  const keys = [...db.store.keys()];
+  assert.ok(keys.every((k) => k.startsWith('securityEvents/')), keys.join(','));
+  assert.equal(keys.length, 4);
+  assert.ok(!JSON.stringify([...db.store.values()]).includes(PHONE));
 });
 
 test('signed otp.delivered links delivery status to the phoneOtps send record, hashes only', async () => {

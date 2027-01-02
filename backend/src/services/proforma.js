@@ -119,6 +119,8 @@ const ProformaService = {
       }
       if (p.status === 'approved' && p.payoutStatus === 'disbursed') { claim = { alreadyApproved: true, proforma: p }; return; }
       if (p.payoutStatus === 'transfer_pending') { claim = { transferPending: true, proforma: p }; return; }
+      // Incident payout pause: no supplier disbursement claim.
+      require('./payoutPause').assertPayoutsNotPaused();
       // One disbursement in flight per payment, enforced inside the
       // claim transaction (concurrent proformas / release / refund all
       // check this flag transactionally, so escrow cannot overpay).

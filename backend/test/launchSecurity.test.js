@@ -189,10 +189,10 @@ test('https redirect: only production + trusted proxy, webhooks exempt', async (
     const res = { redirect: (status, url) => resolve({ status, url }) };
     security.httpsRedirect(req, res, () => resolve({ status: null }));
   });
-  const http = { 'x-forwarded-proto': 'http', host: 'api.example.com' };
+  const http = { 'x-forwarded-proto': 'http', host: 'api.myartiva.app' };
   assert.deepEqual(
     await run({ NODE_ENV: 'production', TRUST_PROXY: '1' }, http),
-    { status: 301, url: 'https://api.example.com/api/jobs' },
+    { status: 301, url: 'https://api.myartiva.app/api/jobs' },
   );
   assert.equal((await run({ NODE_ENV: 'production', TRUST_PROXY: '1' }, http, '/api/payments/webhook')).status, null);
   assert.equal((await run({ NODE_ENV: 'production', TRUST_PROXY: '' }, http)).status, null);

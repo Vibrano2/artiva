@@ -1311,7 +1311,7 @@ function csvCell(value) {
   if (value === null || value === undefined) return '';
   let s = String(value);
   // Spreadsheet formula-injection guard for text cells.
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  if (/^\s*[=+\-@\t\r]/.test(s)) s = `'${s}`;
   if (/[",\n\r]/.test(s)) s = `"${s.replace(/"/g, '""')}"`;
   return s;
 }

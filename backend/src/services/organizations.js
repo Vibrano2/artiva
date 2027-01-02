@@ -2,7 +2,7 @@ const crypto = require('crypto');
 const fb = require('../config/firebase');
 const { ApiError } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
-const { publicArtisan, jobView, toIso, notify } = require('../utils/helpers');
+const { publicArtisan, jobView, jobViewRedacted, toIso, notify } = require('../utils/helpers');
 
 /**
  * B2B property-manager accounts (docs/ORGANIZATIONS.md).
@@ -1024,13 +1024,13 @@ async function orgJobs(orgId) {
 }
 
 async function listOrgJobs(orgId, uid, { propertyId = null, status = null } = {}) {
-  await requireMember(orgId, uid);
+  const { member } = await requireMember(orgId, uid);
   const rows = await orgJobs(orgId);
   return rows
     .filter(({ job }) => !propertyId || job.propertyId === propertyId)
     .filter(({ job }) => !status || job.status === status)
     .sort((a, b) => String(toIso(b.job.createdAt)).localeCompare(String(toIso(a.job.createdAt))))
-    .map(({ id, job }) => jobView(id, job));
+    .map(({ id, job }) => (member.role === 'viewer' ? jobViewRedacted(id, job) : jobView(id, job)));
 }
 
 /** True when uid is an active member of the job's org (read access). */
@@ -1183,8 +1183,9 @@ async function statement(orgId, uid, { month: rawMonth } = {}) {
 }
 
 function csvCell(value) {
-  const text = String(value ?? '');
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  let text = String(value ?? '');
+  if (/^\s*[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
 async function statementCsv(orgId, uid, { month } = {}) {

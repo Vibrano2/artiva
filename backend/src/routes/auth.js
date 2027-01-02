@@ -143,7 +143,7 @@ router.post('/login', authLimiter, asyncHandler(loginHandler));
  * 503 EMAIL_LOGIN_NOT_CONFIGURED until FIREBASE_WEB_API_KEY is set;
  * the web client then falls back to legacy direct sign-in.
  */
-router.post('/email-login', authLimiter, asyncHandler(async (req, res) => {
+router.post('/email-login', authLimiter, verifyTurnstile(), asyncHandler(async (req, res) => {
   const { customToken } = await EmailLogin.emailLogin(req.body?.email, req.body?.password);
   return res.json({ success: true, data: { customToken } });
 }));
@@ -324,6 +324,12 @@ router.patch('/me/profile', requireAuth, profileLimiter, asyncHandler(async (req
   const role = await deriveRole(req.user);
   const user = await userView(req.user, role || 'client');
   return res.json({ success: true, user, data: user });
+}));
+
+router.post('/logout-all', requireAuth, authLimiter, asyncHandler(async (req, res) => {
+  await fb.auth.revokeRefreshTokens(req.user.uid);
+  Logger.info('User revoked all sessions', { uid: req.user.uid });
+  return res.json({ success: true, message: 'All sessions signed out. Sign in again to continue.' });
 }));
 
 router.get('/me', requireAuth, asyncHandler(async (req, res) => {

@@ -828,6 +828,10 @@ const EscrowService = {
       if (p.disbursementInFlight) {
         throw new ApiError(409, 'A supplier disbursement is in flight for this job; release is blocked until it settles.', 'DISBURSEMENT_IN_FLIGHT');
       }
+      // Incident payout pause: escrow stays HELD, no claim is taken.
+      // Already-released / release-pending reconciliation above is
+      // unaffected (no new money moves there).
+      require('./payoutPause').assertPayoutsNotPaused();
       if (p.status !== 'paid' || !HELD_STATES.includes(p.escrowStatus)) {
         throw new ApiError(409, `Escrow is ${p.escrowStatus}; it cannot be released.`, 'ESCROW_NOT_HELD');
       }
@@ -921,7 +925,9 @@ const EscrowService = {
       // Paystack may have paid. Park in RELEASE_PENDING for reconciliation
       // by reference; never reset to HELD where a retry could pay again.
       // Definitive rejection (or failure before the call) returns to HELD.
-      const ambiguous = transferAttempted && !err.paystackDefinitive;
+      // PAYOUTS_PAUSED definitively sent nothing: reset to HELD.
+      const ambiguous = transferAttempted && !err.paystackDefinitive
+        && err.code !== 'PAYOUTS_PAUSED';
       await fb.db.runTransaction(async (tx) => {
         const pSnap = await tx.get(payRef);
         if (pSnap.data().escrowStatus === 'RELEASING') {

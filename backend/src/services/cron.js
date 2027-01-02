@@ -194,6 +194,16 @@ const CronService = {
     return require('./materials').runMaterialsTasks(nowDate);
   },
 
+  /**
+   * Hourly aggregate security detection: threshold scan over
+   * lockout/admin audit, OTP counters and security events, deduped
+   * alerts (owner email when SMTP + SECURITY_ALERT_EMAIL set,
+   * recorded undelivered otherwise), 30-day retention prune.
+   */
+  async runSecurityDetection(nowDate = new Date()) {
+    return require('./securityDetection').runDetection({ now: nowDate.getTime() });
+  },
+
   /** Safety maintenance: delete expired job-scoped live locations. */
   async runSafetyTasks(nowDate = new Date()) {
     return require('./safety').runSafetyTasks(nowDate);
@@ -226,6 +236,7 @@ const CronService = {
       cron.schedule('15 3 * * *', () => { this.runTrustTasks().catch((e) => Logger.error(e.message)); }),
       cron.schedule('*/15 * * * *', () => { this.runSafetyTasks().catch((e) => Logger.error(e.message)); }),
       cron.schedule('20 * * * *', () => { this.runProTasks().catch((e) => Logger.error(e.message)); }),
+      cron.schedule('35 * * * *', () => { this.runSecurityDetection().catch((e) => Logger.error(`Security detection: ${e.message}`)); }),
       cron.schedule('*/15 * * * *', () => { this.runMaterialsTasks().catch((e) => Logger.error(e.message)); }),
       // Email campaigns: one rate-limited batch per minute; no-op (honest
       // skipped-unconfigured) until SMTP env is set. Consent/suppression

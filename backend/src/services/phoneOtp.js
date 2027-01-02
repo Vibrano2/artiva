@@ -85,7 +85,7 @@ function isEnabled() {
   return Robase.isConfigured() && Boolean(pepper());
 }
 
-const phoneHashOf = (phone) => crypto.createHash('sha256').update(phone).digest('hex');
+const phoneHashOf = (phone) => pepper() ? crypto.createHmac('sha256', pepper()).update(`artiva-phone:${phone}`).digest('hex') : crypto.createHash('sha256').update(phone).digest('hex');
 const otpIdHashOf = (otpId) => crypto.createHash('sha256').update(String(otpId)).digest('hex');
 const last4 = (phone) => phone.slice(-4);
 
@@ -342,9 +342,11 @@ async function verifyOtp(phoneRaw, codeRaw, purposeRaw = PURPOSE) {
   }
   if (claim.outcome === 'locked') {
     Logger.warn(`Phone OTP locked after too many attempts for ...${last4(phone)}`);
+    Lockout.confirmFailure(lockoutClaim);
     throw new ApiError(429, 'Too many incorrect attempts. Please request a new code.', 'OTP_TOO_MANY_ATTEMPTS');
   }
   if (claim.outcome !== 'claimed') {
+    Lockout.confirmFailure(lockoutClaim);
     throw new ApiError(400, 'That code is not valid. Please check it and try again.', 'OTP_INVALID');
   }
 
@@ -369,6 +371,8 @@ async function verifyOtp(phoneRaw, codeRaw, purposeRaw = PURPOSE) {
     }
     if (!['OTP_TOO_MANY_ATTEMPTS', 'OTP_INVALID'].includes(err.code)) {
       await Lockout.releaseClaim(lockoutClaim);
+    } else {
+      Lockout.confirmFailure(lockoutClaim);
     }
     throw err;
   }
@@ -379,6 +383,7 @@ async function verifyOtp(phoneRaw, codeRaw, purposeRaw = PURPOSE) {
     Logger.info(`Phone OTP verified via Robase for ...${last4(phone)}`);
     return { phone };
   }
+  Lockout.confirmFailure(lockoutClaim);
   if (claim.attempts >= MAX_ATTEMPTS) {
     await finish(true);
     Logger.warn(`Phone OTP locked after too many attempts for ...${last4(phone)}`);
@@ -388,7 +393,7 @@ async function verifyOtp(phoneRaw, codeRaw, purposeRaw = PURPOSE) {
 }
 
 module.exports = {
-  normalizePhoneNG,
+  normalizePhoneNG, phoneHashOf,
   isEnabled,
   requestOtp,
   verifyOtp,

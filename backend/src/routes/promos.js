@@ -3,13 +3,14 @@ const router = express.Router();
 const { requireAuth } = require('../middleware/auth');
 const { EscrowService } = require('../services/escrow');
 const { ApiError, asyncHandler } = require('../utils/errors');
+const { promoLimiter } = require('../middleware/security');
 
 /**
  * Validate a promo code for checkout preview. Claims nothing; redemption is
  * claimed transactionally when payment confirms.
  * Body: { job_id|match_id, promo_code, wallet_amount_kobo?, use_wallet? }
  */
-router.post('/validate', requireAuth, asyncHandler(async (req, res) => {
+router.post('/validate', requireAuth, promoLimiter, asyncHandler(async (req, res) => {
   const matchId = req.body.match_id || req.body.matchId;
   const jobId = req.body.job_id || req.body.jobId;
   const promoCode = req.body.promo_code || req.body.promoCode || req.body.code;

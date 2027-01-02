@@ -1,7 +1,7 @@
 require('dotenv').config({ quiet: true });
 const express = require('express');
 const { validateConfig } = require('./src/config/env');
-const { helmetMiddleware, corsMiddleware, requestId, apiLimiter, httpsRedirect, trustProxySetting } = require('./src/middleware/security');
+const { helmetMiddleware, corsMiddleware, requestId, apiLimiter, httpsRedirect, trustProxySetting, rejectDangerousKeys } = require('./src/middleware/security');
 const { captureException } = require('./src/utils/errorTracking');
 const { CronService } = require('./src/services/cron');
 const { Logger } = require('./src/utils/logger');
@@ -18,6 +18,10 @@ app.use(helmetMiddleware);
 app.use(httpsRedirect);
 app.use(corsMiddleware);
 app.use(requestId);
+// Security context (hashed IP/UA/request id for audit) + bounded
+// aggregate event capture; before apiLimiter so 429s are captured.
+app.use(require('./src/utils/requestContext').requestContextMiddleware);
+app.use(require('./src/services/securityDetection').securityEventCapture);
 app.use(apiLimiter);
 
 // Robase webhook BEFORE the JSON parser: signature is HMAC over the raw
@@ -32,16 +36,11 @@ app.use(express.json({
   limit: '1mb',
   verify: (req, _res, buf) => { req.rawBody = buf; },
 }));
-app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+app.use(rejectDangerousKeys);
 
 app.get(['/health', '/api/health'], (req, res) => {
-  res.json({
-    status: 'healthy',
-    uptime: Math.round(process.uptime()),
-    timestamp: new Date().toISOString(),
-    service: 'Artiva Backend API',
-    environment: process.env.NODE_ENV || 'development',
-  });
+  res.json({ status: 'healthy', timestamp: new Date().toISOString() });
 });
 
 // Paystack root webhook convenience route
@@ -132,7 +131,7 @@ app.use((err, req, res, _next) => {
     ? 'Internal Server Error'
     : (err.message || 'Internal Server Error');
   if (status >= 500) {
-    Logger.error(`Unhandled server error on ${req.method} ${req.url}: ${err.stack || err.message}`);
+    Logger.error(`Unhandled server error on ${req.method} ${req.path} requestId=${req.id || ''}: ${err.stack || err.message}`);
     // Structured, PII-scrubbed error tracking; Sentry envelope only when
     // SENTRY_DSN is configured. Never blocks or alters the response.
     captureException(err, {

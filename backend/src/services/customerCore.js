@@ -465,45 +465,30 @@ async function generateCompletionPin(jobId, uid) {
  * EscrowService with viaCompletionPin, which re-checks this confirmation. */
 async function confirmCompletionPin(jobId, uid, body = {}) {
   const { ref, job } = await loadJob(jobId);
-  if (job.artisanId !== uid) {
-    throw new ApiError(403, 'Only the assigned artisan can confirm with the completion PIN.', 'PERMISSION_DENIED');
-  }
-  if (!['matched', 'in_progress'].includes(job.status)) {
-    throw new ApiError(409, `Job is ${job.status}; completion cannot be confirmed.`, 'JOB_NOT_ACTIVE');
-  }
-  if (!job.completionPinHash) {
-    throw new ApiError(409, 'No completion PIN is active for this job. Ask the client to create one when the work is done.', 'PIN_NOT_ACTIVE');
-  }
-  const expires = job.completionPinExpiresAt?.toDate
-    ? job.completionPinExpiresAt.toDate() : new Date(job.completionPinExpiresAt || 0);
-  if (expires.getTime() < Date.now()) {
-    await ref.update({ completionPinHash: null, updatedAt: now() });
-    throw new ApiError(409, 'This completion PIN has expired. Ask the client to create a new one.', 'PIN_EXPIRED');
-  }
-  if (Number(job.completionPinAttempts || 0) >= PIN_MAX_ATTEMPTS) {
-    throw new ApiError(429, 'Too many wrong PIN attempts. Ask the client to create a new PIN.', 'PIN_LOCKED');
-  }
+  if (job.artisanId !== uid) throw new ApiError(403, 'Only the assigned artisan can confirm with the completion PIN.', 'PERMISSION_DENIED');
+  if (!['matched', 'in_progress'].includes(job.status)) throw new ApiError(409, `Job is ${job.status}; completion cannot be confirmed.`, 'JOB_NOT_ACTIVE');
   const pin = clean(body.pin, 12);
-  const given = Buffer.from(pinHash(jobId, pin));
-  const stored = Buffer.from(String(job.completionPinHash));
-  const ok = /^\d{6}$/.test(pin) && given.length === stored.length && crypto.timingSafeEqual(given, stored);
-  if (!ok) {
-    const attempts = Number(job.completionPinAttempts || 0) + 1;
-    await ref.update({
-      completionPinAttempts: attempts,
-      ...(attempts >= PIN_MAX_ATTEMPTS ? { completionPinHash: null } : {}),
-      updatedAt: now(),
-    });
-    throw new ApiError(400, 'That PIN is not correct. Check it with the client and try again.', 'PIN_INCORRECT');
-  }
-  await ref.update({
-    completionPinHash: null,
-    completionPinAttempts: 0,
-    completionPinConfirmedAt: now(),
-    completionPinConfirmedBy: uid,
-    updatedAt: now(),
+  const outcome = await fb.db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const fresh = snap.exists ? snap.data() : {};
+    if (!fresh.completionPinHash) return { error: ['PIN_NOT_ACTIVE', 409, 'No completion PIN is active for this job. Ask the client to create one when the work is done.'] };
+    const expires = fresh.completionPinExpiresAt?.toDate ? fresh.completionPinExpiresAt.toDate() : new Date(fresh.completionPinExpiresAt || 0);
+    if (expires.getTime() < Date.now()) { tx.update(ref, { completionPinHash: null, updatedAt: now() }); return { error: ['PIN_EXPIRED', 409, 'This completion PIN has expired. Ask the client to create a new one.'] }; }
+    const attempts = Number(fresh.completionPinAttempts || 0);
+    if (attempts >= PIN_MAX_ATTEMPTS) return { error: ['PIN_LOCKED', 429, 'Too many wrong PIN attempts. Ask the client to create a new PIN.'] };
+    const given = Buffer.from(pinHash(jobId, pin));
+    const stored = Buffer.from(String(fresh.completionPinHash));
+    const ok = /^\d{6}$/.test(pin) && given.length === stored.length && crypto.timingSafeEqual(given, stored);
+    if (!ok) {
+      const next = attempts + 1;
+      tx.update(ref, { completionPinAttempts: next, ...(next >= PIN_MAX_ATTEMPTS ? { completionPinHash: null } : {}), updatedAt: now() });
+      return { error: ['PIN_INCORRECT', 400, 'That PIN is not correct. Check it with the client and try again.'] };
+    }
+    tx.update(ref, { completionPinHash: null, completionPinAttempts: 0, completionPinConfirmedAt: now(), completionPinConfirmedBy: uid, updatedAt: now() });
+    return { confirmed: true, client_id: fresh.clientId || job.clientId };
   });
-  return { confirmed: true, client_id: job.clientId };
+  if (outcome.error) throw new ApiError(outcome.error[1], outcome.error[2], outcome.error[0]);
+  return outcome;
 }
 
 async function reportIncomplete(jobId, uid, body = {}) {

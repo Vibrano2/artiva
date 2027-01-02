@@ -41,6 +41,7 @@ const crypto = require('crypto');
 const fb = require('../config/firebase');
 const { ApiError } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
+const { contextFields } = require('../utils/requestContext');
 
 const MAX_FAILURES = 5;
 const WINDOW_MS = 15 * 60 * 1000;
@@ -97,10 +98,20 @@ function storeError(err) {
   return e;
 }
 
-/** Audit without PII: kind + outcome only, never the identifier. */
-function audit(kind, outcome, extra = {}) {
+/**
+ * Audit without PII: kind + outcome + hashed subject + request
+ * context (hashed IP, truncated UA, request id). The plain
+ * identifier is never stored; subjectHash is the same HMAC as the
+ * lockout doc id, so detection can aggregate per account/IP.
+ */
+function audit(kind, outcome, { subjectHash = null, ctx = null, ...extra } = {}) {
+  const fields = contextFields(ctx);
   fb.db.collection('loginLockoutAudit').add({
-    kind, outcome, ...extra, createdAt: fb.FieldValue.serverTimestamp(),
+    kind, outcome, subjectHash,
+    ipHash: fields.ipHash, ua: fields.ua, requestId: fields.requestId,
+    ...extra,
+    createdAtMs: nowMs(),
+    createdAt: fb.FieldValue.serverTimestamp(),
   }).catch(() => {});
 }
 
@@ -134,7 +145,7 @@ async function assertNotLocked(kind, rawIdentifier) {
  * Returns a claim handle for releaseClaim/recordSuccess, or null
  * when there is no identifier to key on.
  */
-async function claimAttempt(kind, rawIdentifier) {
+async function claimAttempt(kind, rawIdentifier, ctx = null) {
   const normalized = normalizeIdentifier(kind, rawIdentifier);
   if (!normalized) return null;
   const ref = refFor(kind, normalized);
@@ -169,11 +180,15 @@ async function claimAttempt(kind, rawIdentifier) {
     });
   } catch (err) { throw storeError(err); }
   if (outcome.lockedUntil && !outcome.claimedAt) throw lockedError(outcome.lockedUntil);
+  const subjectHash = keyFor(kind, normalized);
   if (outcome.lockedNow) {
     Logger.warn(`Login account locked (${kind}) after repeated failures`);
-    audit(kind, 'locked');
+    audit(kind, 'locked', { subjectHash, ctx });
   }
-  return { kind, normalized, claimedAt: outcome.claimedAt, lockedNow: outcome.lockedNow };
+  return {
+    kind, normalized, claimedAt: outcome.claimedAt,
+    lockedNow: outcome.lockedNow, subjectHash, ctx, failureAudited: false,
+  };
 }
 
 /**
@@ -208,15 +223,58 @@ async function recordSuccess(kind, rawIdentifier) {
 }
 
 /**
+ * Confirm a claimed attempt really was a credential/code failure:
+ * writes the per-failure audit row (M3) with the context captured
+ * at claim time. Released claims (expired code, provider outage)
+ * never call this, so detection counts real failures only.
+ * Idempotent per claim handle.
+ */
+function confirmFailure(claim) {
+  if (!claim || claim.failureAudited) return;
+  claim.failureAudited = true;
+  audit(claim.kind, 'failure', { subjectHash: claim.subjectHash, ctx: claim.ctx });
+}
+
+/**
  * Record a failure reported after the fact (no prior claim). Used
  * where the credential check cannot be claimed first; still atomic.
  */
-async function recordFailure(kind, rawIdentifier) {
-  const claim = await claimAttempt(kind, rawIdentifier).catch((err) => {
+async function recordFailure(kind, rawIdentifier, ctx = null) {
+  const claim = await claimAttempt(kind, rawIdentifier, ctx).catch((err) => {
     if (err.code === 'ACCOUNT_LOCKED') return null; // already locked; nothing to add
     throw err;
   });
+  confirmFailure(claim);
   return claim;
+}
+
+/**
+ * Super-admin unlock (M2): clear lockout state for one identifier.
+ * The identifier is hashed server-side exactly like the lockout
+ * doc id and never stored plain; the audit row carries only kind,
+ * subject hash, actor uid and request context. Authorization and
+ * MFA step-up are enforced by the route (admin scope + SENSITIVE
+ * step-up list); this function only performs the clear.
+ * Returns { unlocked, wasLocked } without revealing the identifier.
+ */
+async function unlockAccount(kind, rawIdentifier, { actorUid = null, ctx = null } = {}) {
+  const normalized = normalizeIdentifier(kind, rawIdentifier);
+  if (!normalized) {
+    throw new ApiError(400, 'A valid phone number or email is required.', 'INVALID_IDENTIFIER');
+  }
+  const ref = refFor(kind, normalized);
+  let wasLocked = false;
+  let existed = false;
+  try {
+    const snap = await ref.get();
+    existed = snap.exists;
+    wasLocked = existed && Number(snap.data().lockedUntil) > nowMs();
+    if (existed) await ref.delete();
+  } catch (err) { throw storeError(err); }
+  audit(kind, 'unlocked', {
+    subjectHash: keyFor(kind, normalized), ctx, actorUid, wasLocked,
+  });
+  return { unlocked: true, existed, wasLocked };
 }
 
 module.exports = {
@@ -225,6 +283,8 @@ module.exports = {
   releaseClaim,
   recordSuccess,
   recordFailure,
+  confirmFailure,
+  unlockAccount,
   normalizeIdentifier,
   MAX_FAILURES,
   WINDOW_MS,

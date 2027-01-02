@@ -1,7 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const { CronService } = require('../services/cron');
-const { requireCronOrAdmin } = require('../middleware/security');
+const { requireCronOrAdmin, cronLimiter } = require('../middleware/security');
+router.use(cronLimiter);
 const { asyncHandler } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 
@@ -75,6 +76,13 @@ const materials = asyncHandler(async (req, res) => {
 });
 router.get('/materials', requireCronOrAdmin, materials);
 router.post('/materials', requireCronOrAdmin, materials);
+const securityDetection = asyncHandler(async (req, res) => {
+  Logger.info('Cron trigger: runSecurityDetection');
+  const result = await CronService.runSecurityDetection();
+  return res.json({ success: true, data: result, ...result });
+});
+router.get('/security-detection', requireCronOrAdmin, securityDetection);
+router.post('/security-detection', requireCronOrAdmin, securityDetection);
 router.get('/daily-maintenance', requireCronOrAdmin, dailyMaintenance);
 router.post('/daily-maintenance', requireCronOrAdmin, dailyMaintenance);
 

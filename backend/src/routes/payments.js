@@ -166,6 +166,7 @@ router.post('/webhook', asyncHandler(async (req, res) => {
   const rawBody = req.rawBody || Buffer.from(JSON.stringify(req.body || {}));
   if (!PaystackService.verifyWebhookSignature(rawBody, signature)) {
     Logger.warn('Invalid Paystack webhook signature rejected');
+    require('../services/securityDetection').captureWebhookSignatureFailure(req, 'paystack');
     return res.status(401).json({ success: false, error: 'Invalid signature' });
   }
   const event = req.body;
