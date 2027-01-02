@@ -2,7 +2,7 @@
   "expo": {
     "name": "Artiva",
     "slug": "artiva",
-    "version": "1.0.8",
+    "version": "1.0.9",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "scheme": "artiva",
@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0C0E1A"
+      "backgroundColor": "#06151F"
     },
     "ios": {
       "supportsTablet": true,
@@ -27,7 +27,7 @@
         "backgroundColor": "#0C0E1A"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 9,
+      "versionCode": 10,
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.ACCESS_FINE_LOCATION",
@@ -37,6 +37,19 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#06151F",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#06151F"
+          }
+        }
+      ],
       "expo-secure-store",
       [
         "expo-notifications",

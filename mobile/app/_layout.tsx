@@ -10,8 +10,37 @@ import {Toast} from '../src/components/ui';
 import {AppGateScreen} from '../src/components/app-gate';
 import {C,F} from '../src/lib/theme';
 import {useFonts} from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import {reportCrash} from '../src/lib/telemetry';
 import {t} from '../src/lib/i18n';
+import {SPLASH_FADE_MS,splashHideDelayMs} from '../src/lib/splash';
+
+// Hold the native splash from bundle start (owner, 2027-01-02: it
+// showed and disappeared immediately). SplashGate below hides it once
+// fonts and the auth/session bootstrap are ready, after a minimum
+// calm hold, with a hard deadline so it can never hang. The fade is
+// honoured on iOS; Android uses its platform exit.
+const SPLASH_STARTED_AT=Date.now();
+SplashScreen.preventAutoHideAsync().catch(()=>{});
+try{ SplashScreen.setOptions({fade:true,duration:SPLASH_FADE_MS}); }catch{}
+
+function SplashGate({fontsReady}:{fontsReady:boolean}){
+  const {loading}=useAuth();
+  const ready=fontsReady&&!loading;
+  const hidden=useRef(false);
+  useEffect(()=>{
+    if(hidden.current) return;
+    const delay=splashHideDelayMs({startedAt:SPLASH_STARTED_AT,now:Date.now(),ready});
+    const id=setTimeout(()=>{
+      if(hidden.current) return;
+      hidden.current=true;
+      // One frame so the routed screen has painted under the splash.
+      requestAnimationFrame(()=>{ SplashScreen.hideAsync().catch(()=>{}); });
+    },delay);
+    return ()=>clearTimeout(id);
+  },[ready]);
+  return null;
+}
 
 /**
  * After sign-in, silently re-register this device for Expo push when
@@ -85,12 +114,15 @@ export default function Layout(){
   });
   const [fontWait,setFontWait]=useState(true);
   useEffect(()=>{ const id=setTimeout(()=>setFontWait(false),1500); return ()=>clearTimeout(id); },[]);
-  if(!fontsLoaded && fontWait) return <View style={{flex:1,backgroundColor:C.dark}}/>;
+  // No blank-font gate screen: the tree mounts immediately so the auth
+  // bootstrap starts at once, and the held native splash covers it
+  // until fonts (or the 1.5s font timeout) and auth are ready.
+  const fontsReady=fontsLoaded||!fontWait;
 
   // I18nProvider inside AuthProvider: a language switch remounts the screen
   // tree (so plain t() re-renders everywhere) without resetting auth state.
   // PushRegistrar stays outside it so a switch never re-registers push.
-  return <ErrorBoundary><AuthProvider><StatusBar style="dark"/><View style={{flex:1}}><PushRegistrar/><I18nProvider><AppGateScreen><Stack screenOptions={{headerStyle:{backgroundColor:'#fff'},headerTintColor:C.ink,headerTitleStyle:{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700'},contentStyle:{backgroundColor:C.bg}}}>
+  return <ErrorBoundary><AuthProvider><StatusBar style="dark"/><View style={{flex:1}}><SplashGate fontsReady={fontsReady}/><PushRegistrar/><I18nProvider><AppGateScreen><Stack screenOptions={{headerStyle:{backgroundColor:'#fff'},headerTintColor:C.ink,headerTitleStyle:{fontFamily:'PlusJakartaSans-Bold',fontWeight:'700'},contentStyle:{backgroundColor:C.bg}}}>
     <Stack.Screen name="index" options={{headerShown:false}}/>
     <Stack.Screen name="onboarding" options={{headerShown:false}}/>
     <Stack.Screen name="auth" options={{headerShown:false}}/>

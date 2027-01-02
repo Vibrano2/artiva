@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
 import { Tabs, useFocusEffect, usePathname, useRouter } from 'expo-router';
 import {BrandIcon} from '../../src/components/brand-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import { loadInbox } from '../../src/lib/conversations';
 import { syncBadge } from '../../src/lib/push';
 import { badgeLabel } from '../../src/lib/rules';
 import { roleOf, visibleTabNames, CUSTOMER_TAB_ROUTES, ARTISAN_TAB_ROUTES } from '../../src/lib/artisan';
+import { tabLabelFontSize, TAB_LABEL_MAX_FONT_MULTIPLIER, TAB_LABEL_MIN_FONT_SCALE } from '../../src/lib/tab-labels';
 
 // Role-aware tabs (Batch 5). Customer keeps the approved mockup tabs
 // Home / Messages / Post / Bookings / Profile. Artisan accounts get
@@ -22,6 +23,7 @@ import { roleOf, visibleTabNames, CUSTOMER_TAB_ROUTES, ARTISAN_TAB_ROUTES } from
 export default function TabsLayout() {
   const { user, profile } = useAuth();
   const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
   const pathname = usePathname();
   const router = useRouter();
   const [unread, setUnread] = useState(0);
@@ -77,8 +79,26 @@ export default function TabsLayout() {
   };
   const routes = [...CUSTOMER_TAB_ROUTES, ...ARTISAN_TAB_ROUTES];
   const byName: Record<string, any> = Object.fromEntries(routes.map((r) => [r.name, r]));
+  // Full-width centred label with capped scaling and shrink-to-fit, so
+  // Messages / Bookings never ellipsize at 360dp or large system fonts
+  // (owner screenshot showed "Messag...").
+  const label = (name: string) => ({ color }: any) => (
+    <Text
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={TAB_LABEL_MIN_FONT_SCALE}
+      maxFontSizeMultiplier={TAB_LABEL_MAX_FONT_MULTIPLIER}
+      style={{
+        width: '100%', textAlign: 'center', paddingHorizontal: 1,
+        fontFamily: F.bold, fontWeight: '700', letterSpacing: -0.2,
+        fontSize: tabLabelFontSize(windowWidth), color,
+      }}>
+      {t(byName[name]?.title || name)}
+    </Text>
+  );
   const opts = (name: string, extra: any = {}) => ({
     title: t(byName[name]?.title || name),
+    tabBarLabel: label(name),
     tabBarIcon: icon(byName[name]?.icon || 'ellipse-outline', name === 'post'),
     ...(visible.has(name) ? {} : { href: null }),
     ...extra,
@@ -89,7 +109,6 @@ export default function TabsLayout() {
       headerShown: false,
       tabBarActiveTintColor: C.tealDark,
       tabBarInactiveTintColor: C.muted,
-      tabBarLabelStyle: { fontFamily: F.bold, fontSize: 10, fontWeight: '700', letterSpacing: -0.2 },
       tabBarItemStyle: { paddingHorizontal: 0 },
       tabBarBadgeStyle: { backgroundColor: C.yellow, color: C.ink, fontFamily: F.extra, fontWeight: '800', fontSize: 11 },
       tabBarStyle: {

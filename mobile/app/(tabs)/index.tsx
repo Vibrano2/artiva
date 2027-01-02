@@ -26,14 +26,14 @@ export default function Home(){
       </Pressable>
     </View>
 
-    <HeroPanel logo title="Post a job, compare sealed quotes"
+    <HeroPanel title="Post a job, compare sealed quotes"
       sub="Artisans never see each other prices. Payment is held safely until the job is done."
-      style={{paddingBottom:46}}>
+      style={{paddingBottom:42}}>
       <View style={[s.row,{gap:10,marginTop:6}]}>
         <View style={{flex:1}}><Btn variant="yellow" title="Post a job" onPress={()=>router.push('/(tabs)/post')}/></View>
         <Pressable onPress={()=>router.push('/explore')} accessibilityRole="button" accessibilityLabel={t('Explore')}
           style={{flex:1,minHeight:52,borderRadius:14,borderWidth:1.5,borderColor:C.gold,alignItems:'center',justifyContent:'center',paddingHorizontal:12}}>
-          <Text style={{fontFamily:F.bold,fontWeight:'700',color:C.gold}}>{t('Explore trades')}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={{fontFamily:F.bold,fontWeight:'700',color:C.gold}}>{t('Explore trades')}</Text>
         </Pressable>
       </View>
     </HeroPanel>

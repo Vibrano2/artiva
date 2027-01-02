@@ -66,9 +66,9 @@ export default function Explore() {
   return <Page state={st}>
     <Stack.Screen options={{ title: t('Explore') }} />
     <View style={{ marginTop: 8 }}>
-      <HeroPanel logo title="Explore every trade"
+      <HeroPanel title="Explore every trade"
         sub="Browse every trade, then hire with payment held safely until the job is done."
-        style={{ paddingBottom: 46 }} />
+        style={{ paddingBottom: 42 }} />
     </View>
     <View style={{ marginTop: -26, marginHorizontal: 8, backgroundColor: C.card, borderRadius: 20, borderWidth: 1, borderColor: C.line, padding: 14, gap: 10, shadowColor: C.tealDeep, shadowOpacity: 0.12, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 4 }}>
       <Field value={q} onChangeText={setQ} returnKeyType="search"

@@ -78,24 +78,23 @@ export function PremiumCard({children,onPress,style,accent,pad=true,accessibilit
       style={({pressed}:any)=>[...cardStyle,press({pressed})]}>{inner}</Pressable></View>;
 }
 
-// Dark teal hero panel: solid decorative circles/rings, yellow accent bar,
-// optional logo: owner-supplied white lockup, readable on the dark hero.
-export function HeroPanel({eyebrow,title,sub,children,logo=false,right,style}:any){
-  return <View style={[{backgroundColor:C.heroTeal,borderRadius:R.hero,padding:22,gap:10,overflow:'hidden',...SHADOW_LIFT},style]}>
+// Dark teal hero panel: solid decorative circles/rings, yellow accent bar.
+// No logo block here (owner, 2027-01-02): the exact logo lives on the app
+// icon, splash, auth and onboarding only, so heroes stay compact and more
+// real content sits above the fold.
+export function HeroPanel({eyebrow,title,sub,children,right,style}:any){
+  return <View style={[{backgroundColor:C.heroTeal,borderRadius:R.hero,padding:20,gap:8,overflow:'hidden',...SHADOW_LIFT},style]}>
     <View pointerEvents="none" style={{position:'absolute',width:230,height:230,borderRadius:115,backgroundColor:C.darkTeal,right:-90,top:-110}}/>
     <View pointerEvents="none" style={{position:'absolute',width:150,height:150,borderRadius:75,borderWidth:18,borderColor:C.heroRing,right:-40,bottom:-80,opacity:.55}}/>
     <View pointerEvents="none" style={{position:'absolute',width:54,height:54,borderRadius:27,backgroundColor:C.heroDot,left:-18,bottom:-24}}/>
     <View pointerEvents="none" style={{position:'absolute',width:12,height:12,borderRadius:6,backgroundColor:C.yellow,right:34,top:30}}/>
-    <View style={[s.row,{alignItems:'flex-start'}]}>
+    {(eyebrow||right)?<View style={[s.row,{alignItems:'flex-start'}]}>
       <View style={{flex:1,gap:8}}>
-        {logo===true
-          ? <Image source={require('../../assets/logo-white.png')} accessibilityLabel="Artiva" resizeMode="contain" style={{width:104,height:99,alignSelf:'flex-start'}}/>
-          : logo||null}
         {eyebrow?<Text style={[s.eyebrow,{color:C.yellow}]}>{t(eyebrow)}</Text>:null}
       </View>
       {right||null}
-    </View>
-    {title?<Text style={{fontFamily:F.heading,fontSize:29,lineHeight:34,fontWeight:'800',color:C.onDark}}>{t(title)}</Text>:null}
+    </View>:null}
+    {title?<Text style={{fontFamily:F.heading,fontSize:27,lineHeight:32,fontWeight:'800',color:C.onDark}}>{t(title)}</Text>:null}
     <View style={{width:52,height:5,borderRadius:3,backgroundColor:C.yellow}}/>
     {sub?<Text style={{fontFamily:F.body,color:C.onDarkMuted,fontSize:15,lineHeight:22}}>{t(sub)}</Text>:null}
     {children}
@@ -220,7 +219,7 @@ export function Btn({title,onPress,ghost,disabled,variant,icon,style}:any){
     accessibilityLabel={t(title)} accessibilityState={{disabled:!!disabled}}
     style={({pressed}:any)=>[box,style,disabled&&{opacity:.45},!disabled&&press({pressed})]}>
     {icon?<BrandIcon name={icon} size={19} color={iconColor}/>:null}
-    <Text maxFontSizeMultiplier={1.6} style={txt}>{t(title)}</Text></Pressable>;
+    <Text maxFontSizeMultiplier={1.6} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={txt}>{t(title)}</Text></Pressable>;
 }
 export function Field({label,placeholder,icon,hint,error,style,onFocus,onBlur,...p}:any){
   const [focused,setFocused]=useState(false);

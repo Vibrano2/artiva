@@ -13,7 +13,7 @@ no em dashes in copy.
 
 | Area | Screen(s) | Backend |
 |---|---|---|
-| Animated splash | `app/index.tsx` | none |
+| Native splash + bootstrap route | `app/index.tsx` | none |
 | Onboarding (3) | `app/onboarding.tsx` | AsyncStorage once-flag |
 | Phone-only sign-in + 6-box verify | `app/auth.tsx` | `/api/auth/phone/status`, `send-otp`, `verify-otp` (Robase; max 3 codes/phone/60 min, 429 retry_after shown) |
 | Home dashboard, categories, recommended (DEMO badges) | `app/(tabs)/index.tsx` | `/api/artisans` |
