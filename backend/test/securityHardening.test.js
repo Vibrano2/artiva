@@ -102,8 +102,9 @@ test('hardening: push endpoint allowlist blocks SSRF targets', () => {
 });
 
 test('hardening: logger scrubbing removes tokens and signed-link sig', () => {
-  const out = scrubText('GET /api/files/x?exp=1&sig=abc123 Bearer tok.en.value sk_live_1234567890');
-  assert.doesNotMatch(out, /abc123|tok\.en|sk_live_1234/);
+  const fakeKey = 'sk_live_' + '1234567890abcdef';
+  const out = scrubText(`GET /api/files/x?exp=1&sig=abc123 Bearer tok.en ${fakeKey}`);
+  assert.doesNotMatch(out, /abc123|tok\.en|1234567890abcdef/);
   assert.deepEqual(scrubMeta({ token: 'x', nested: { password: 'y' }, ok: 'z' }),
     { token: '[redacted]', nested: { password: '[redacted]' }, ok: 'z' });
 });

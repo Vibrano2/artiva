@@ -1,0 +1,4 @@
+# Fake key-shaped test fixture (logger scrubbing test), since removed from
+# source in favour of a dynamically constructed string. Fingerprint only:
+# no real credential, allowlisted so the full-history scan stays green.
+42e653bc051f19a26f1503e2cbd05cfe5d64beba:backend/test/securityHardening.test.js:stripe-access-token:105
