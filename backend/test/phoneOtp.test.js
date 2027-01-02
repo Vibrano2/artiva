@@ -346,7 +346,9 @@ test('wrong attempts increment, 5th locks out (429) and kills the OTP', async ()
   }
   await rejectsWith(PhoneOtp.verifyOtp(EXISTING_PHONE, WRONG), 429, 'OTP_TOO_MANY_ATTEMPTS');
   assert.equal(otpDoc(EXISTING_PHONE), undefined, 'doc deleted on lockout');
-  await rejectsWith(PhoneOtp.verifyOtp(EXISTING_PHONE, CODE), 400, 'OTP_INVALID');
+  // Account lockout (docs/ACCOUNT_LOCKOUT.md) now also trips at 5
+  // failures: even the correct code is 429 until the lock expires.
+  await rejectsWith(PhoneOtp.verifyOtp(EXISTING_PHONE, CODE), 429, 'ACCOUNT_LOCKED');
 });
 
 test('correct code on the 5th attempt still verifies', async () => {

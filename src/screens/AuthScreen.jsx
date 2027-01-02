@@ -214,9 +214,22 @@ export function AuthScreen({ role = 'client', initialMode = 'signup' }) {
 
     setLoading(true);
     try {
-      const result = authMode === 'signup'
-        ? await createUserWithEmailAndPassword(auth, address, password)
-        : await signInWithEmailAndPassword(auth, address, password);
+      let result;
+      if (authMode === 'signup') {
+        result = await createUserWithEmailAndPassword(auth, address, password);
+      } else {
+        try {
+          // Backend-mediated sign-in so failed attempts count toward
+          // account lockout server-side (docs/ACCOUNT_LOCKOUT.md).
+          const data = await ApiService.emailLogin(address, password);
+          result = await signInWithCustomToken(auth, data.customToken);
+        } catch (err) {
+          if (err?.code !== 'EMAIL_LOGIN_NOT_CONFIGURED') throw err;
+          // Server gate not configured yet: legacy direct sign-in so
+          // admins are never locked out by a missing env value.
+          result = await signInWithEmailAndPassword(auth, address, password);
+        }
+      }
       if (authMode === 'signup') await sendEmailVerification(result.user);
       const syncRes = await syncFirebaseUser(result.user);
       if (!result.user.emailVerified) {

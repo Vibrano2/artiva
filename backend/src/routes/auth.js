@@ -15,6 +15,8 @@ const { firstTouchAttribution } = require('../utils/attribution');
 const Consent = require('../services/consent');
 const PhoneOtp = require('../services/phoneOtp');
 const CustomerCore = require('../services/customerCore');
+const Lockout = require('../services/accountLockout');
+const EmailLogin = require('../services/emailLogin');
 
 const referralCodeFrom = (req) => req.body?.referral_code || req.body?.referralCode || null;
 
@@ -105,6 +107,12 @@ async function verifyBodyOrHeaderToken(req) {
 /** Login / token exchange. Requested role is ignored for privilege purposes. */
 async function loginHandler(req, res) {
   const decoded = await verifyBodyOrHeaderToken(req);
+  // Account-lockout gate on token exchange: even a valid Firebase
+  // token (e.g. minted by direct client sign-in) cannot open an
+  // Artiva session while the account is locked for repeated failed
+  // attempts. Session restore uses /me and is never gated here.
+  await Lockout.assertNotLocked('email', decoded.email);
+  await Lockout.assertNotLocked('phone', decoded.phone_number);
   const invitedRoles = await AdminUsers.applyInviteOnLogin(decoded).catch(() => null);
   if (invitedRoles) { decoded.admin = true; decoded.adminRoles = invitedRoles; }
   let role = await deriveRole(decoded);
@@ -126,6 +134,19 @@ async function loginHandler(req, res) {
 }
 
 router.post('/login', authLimiter, asyncHandler(loginHandler));
+
+/**
+ * Backend-mediated email/password sign-in (admin hosts). Lockout is
+ * claimed before Firebase checks the password, so failed attempts
+ * are counted server-side and a locked account never reaches the
+ * provider. Returns a custom token for signInWithCustomToken.
+ * 503 EMAIL_LOGIN_NOT_CONFIGURED until FIREBASE_WEB_API_KEY is set;
+ * the web client then falls back to legacy direct sign-in.
+ */
+router.post('/email-login', authLimiter, asyncHandler(async (req, res) => {
+  const { customToken } = await EmailLogin.emailLogin(req.body?.email, req.body?.password);
+  return res.json({ success: true, data: { customToken } });
+}));
 
 /**
  * Custom phone-OTP sign-in (docs/OTP_SMS.md): Robase generates, texts
@@ -227,6 +248,8 @@ router.post('/phone/verify-otp', otpLimiter, asyncHandler(async (req, res) => {
 // (env-gated; no-op until TURNSTILE_SECRET_KEY is set, see item 5).
 router.post('/register/client', authLimiter, verifyTurnstile(), asyncHandler(async (req, res) => {
   const decoded = await verifyBodyOrHeaderToken(req);
+  await Lockout.assertNotLocked('email', decoded.email);
+  await Lockout.assertNotLocked('phone', decoded.phone_number);
   // Sign-up name is compulsory (owner rule). Accept first/last or a
   // single full-name field; combined name must be at least 3 characters.
   const fullName = String(req.body.full_name || req.body.fullName || req.body.name || '').trim().replace(/\s+/g, ' ');

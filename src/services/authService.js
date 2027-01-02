@@ -239,6 +239,21 @@ export const AuthService = {
     return response?.data || {};
   },
 
+  /**
+   * Backend-mediated email/password sign-in (admin hosts): the
+   * backend claims an account-lockout attempt before Firebase
+   * checks the password and returns { customToken }. Throws
+   * ACCOUNT_LOCKED / INVALID_CREDENTIALS, or
+   * EMAIL_LOGIN_NOT_CONFIGURED when the server gate is not set up.
+   */
+  async emailLogin(email, password) {
+    const response = await fetchWithAuth('/api/auth/email-login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+    return response?.data || {};
+  },
+
   async resetPassword(email) {
     // Firebase sends the reset email itself; the backend has no mailer and
     // must never hand out reset links (account-takeover risk).

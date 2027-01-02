@@ -145,6 +145,7 @@ export function phoneOtpErrorMessage(error, t) {
     case 'OTP_TOO_MANY_ATTEMPTS': return t('auth.otpTooManyAttempts');
     case 'OTP_COOLDOWN': return t('auth.otpCooldown');
     case 'OTP_RATE_LIMITED':
+    case 'ACCOUNT_LOCKED':
     case 'OTP_PHONE_RATE_LIMIT': return t('auth.otpRateLimited');
     case 'SMS_NOT_CONFIGURED': return t('auth.smsNotConfigured');
     default: break;

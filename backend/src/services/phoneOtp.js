@@ -40,6 +40,7 @@
 const crypto = require('crypto');
 const fb = require('../config/firebase');
 const Robase = require('./robase');
+const Lockout = require('./accountLockout');
 const { ApiError } = require('../utils/errors');
 const { Logger } = require('../utils/logger');
 
@@ -145,6 +146,10 @@ async function requestOtp(phoneRaw, purposeRaw = PURPOSE) {
     throw new ApiError(400, 'Please enter a valid Nigerian mobile phone number (e.g. 0803 123 4567).', 'INVALID_PHONE');
   }
   requireConfigured();
+  // Account lockout (wrong-code guessing) also pauses new sends, so
+  // a locked account spends no SMS balance. The strict 3-per-hour
+  // send cap below is unchanged and applies on top.
+  await Lockout.assertNotLocked('phone', phone);
 
   const now = nowMs();
   const ref = otpRef(phone, purpose);
@@ -298,6 +303,12 @@ async function verifyOtp(phoneRaw, codeRaw, purposeRaw = PURPOSE) {
     throw new ApiError(400, 'That code is not valid. Please check it and try again.', 'OTP_INVALID');
   }
 
+  // Account lockout claim first: a locked account never reaches
+  // Robase and does not burn the code's own attempt budget. The
+  // claim counts as a failure unless released below (expired code,
+  // provider error) or cleared by success.
+  const lockoutClaim = await Lockout.claimAttempt('phone', phone);
+
   const now = nowMs();
   const ref = otpRef(phone, purpose);
   // Claim one attempt transactionally before calling Robase, so
@@ -326,6 +337,7 @@ async function verifyOtp(phoneRaw, codeRaw, purposeRaw = PURPOSE) {
   });
 
   if (claim.outcome === 'expired') {
+    await Lockout.releaseClaim(lockoutClaim);
     throw new ApiError(410, 'That code has expired. Please request a new one.', 'OTP_EXPIRED');
   }
   if (claim.outcome === 'locked') {
@@ -355,10 +367,14 @@ async function verifyOtp(phoneRaw, codeRaw, purposeRaw = PURPOSE) {
     if (['OTP_EXPIRED', 'OTP_TOO_MANY_ATTEMPTS', 'OTP_INVALID'].includes(err.code)) {
       await finish(true);
     }
+    if (!['OTP_TOO_MANY_ATTEMPTS', 'OTP_INVALID'].includes(err.code)) {
+      await Lockout.releaseClaim(lockoutClaim);
+    }
     throw err;
   }
 
   if (result.valid) {
+    await Lockout.recordSuccess('phone', phone);
     await finish(true);
     Logger.info(`Phone OTP verified via Robase for ...${last4(phone)}`);
     return { phone };
