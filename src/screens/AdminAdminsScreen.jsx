@@ -5,7 +5,6 @@ import { useApp } from '../context/AppContext';
 import { ApiService } from '../services';
 import { ADMIN_ROLE_LABELS } from '../utils/adminRoles';
 import { AdminMfaService } from '../services/adminMfaService';
-import { AdminMfaManage } from '../components/AdminMfaGate';
 
 const ALL_ROLES = Object.keys(ADMIN_ROLE_LABELS);
 
@@ -103,7 +102,6 @@ export function AdminAdminsScreen() {
       <Header title="Admins & roles" backTo="admin_dash" />
       <main className="max-w-md md:max-w-3xl lg:max-w-5xl mx-auto px-4 py-6 space-y-5">
         <h1 className="text-xl font-bold text-[#0E3B40]">Admins and roles</h1>
-        <AdminMfaManage />
         {loadError && (
           <div role="alert" className="bg-white p-5 rounded-2xl border border-red-200 text-center space-y-3">
             <p className="text-sm font-bold text-red-700">{loadError}</p>

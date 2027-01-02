@@ -105,6 +105,9 @@ export function AdminDashboardScreen() {
         {can('admin_email_campaigns') && (<button type="button" onClick={() => navigateTo('admin_email_campaigns')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <Mail className="w-6 h-6 text-[#147A84]" /><span><strong className="block text-[#0E3B40]">Email campaigns</strong><small className="text-slate-600">Marketing email to opted-in clients/artisans, with preview, test-send and suppression honoured.</small></span>
         </button>)}
+        {can('admin_security') && (<button type="button" onClick={() => navigateTo('admin_security')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
+          <ShieldCheck className="w-6 h-6 text-[#147A84]" /><span><strong className="block text-[#0E3B40]">Security settings</strong><small className="text-slate-600">Your two-factor authentication, recovery codes and sessions.</small></span>
+        </button>)}
         {can('admin_admins') && (
         <button type="button" onClick={() => navigateTo('admin_admins')} className="w-full bg-white p-5 rounded-2xl border border-slate-200 text-left flex gap-3">
           <Users className="w-6 h-6 text-[#147A84]" /><span><strong className="block text-[#0E3B40]">Admins &amp; roles</strong><small className="text-slate-600">Allocate a separate account and service to another admin.</small></span>

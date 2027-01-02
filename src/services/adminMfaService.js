@@ -35,4 +35,12 @@ export const AdminMfaService = {
   verify: (code) => post('/api/admin/mfa/verify', { code }),
   regenerateRecoveryCodes: (code) => post('/api/admin/mfa/recovery/regenerate', { code }),
   resetMfa: (uid, code) => post('/api/admin/mfa/reset', { uid, code }),
+  async logoutAll() {
+    const response = await fetchWithAuth('/api/auth/logout-all', {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+    clearAdminMfaToken();
+    return response?.data;
+  },
 };

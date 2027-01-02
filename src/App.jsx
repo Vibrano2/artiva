@@ -68,6 +68,7 @@ const AdminGuaranteeScreen = lazy(() => import('./screens/AdminGuaranteeScreen')
 const AcademyScreen = lazy(() => import('./screens/AcademyScreen').then((m) => ({ default: m.AcademyScreen })));
 const AdminAcademyScreen = lazy(() => import('./screens/AdminAcademyScreen').then((m) => ({ default: m.AdminAcademyScreen })));
 const AdminAdminsScreen = lazy(() => import('./screens/AdminAdminsScreen').then((m) => ({ default: m.AdminAdminsScreen })));
+const AdminSecurityScreen = lazy(() => import('./screens/AdminSecurityScreen').then((m) => ({ default: m.AdminSecurityScreen })));
 const AdminEmailCampaignsScreen = lazy(() => import('./screens/AdminEmailCampaignsScreen').then((m) => ({ default: m.AdminEmailCampaignsScreen })));
 import { useApp } from './context/AppContext';
 import { ApiService } from './services';
@@ -123,6 +124,7 @@ const PROTECTED_SCREENS = new Set([
   'artisan_academy',
   'admin_academy',
   'admin_admins',
+  'admin_security',
   'admin_email_campaigns',
 ]);
 
@@ -615,6 +617,8 @@ export function AppContent() {
         return <AdminProScreen />;
       case 'admin_admins':
         return <AdminAdminsScreen />;
+      case 'admin_security':
+        return <AdminSecurityScreen />;
       case 'admin_email_campaigns':
         return <AdminEmailCampaignsScreen />;
       case 'unsubscribe':

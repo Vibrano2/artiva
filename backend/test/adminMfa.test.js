@@ -34,6 +34,7 @@ before(async () => {
   const app = express();
   app.use(express.json());
   app.use('/api/admin', require('../src/routes/admin'));
+  app.use('/api/auth', require('../src/routes/auth'));
   app.use((err, req, res, _n) => res.status(err.status || 500)
     .json({ success: false, error: err.message, code: err.code, details: err.details }));
   server = app.listen(0);
@@ -294,4 +295,71 @@ test('navigation after enrol/verify: repeated GETs and status need no new code',
   r = await call('POST', '/api/admin/admins', 'tok-super', {}, mfaToken);
   assert.equal(r.status, 403);
   assert.equal(r.json.code, 'MFA_STEP_UP_REQUIRED');
+});
+
+
+test('security settings: scoped admin status and own recovery only', async () => {
+  seed(); clock = AUTH_TIME * 1000 + 60_000;
+  const support = await enrol('tok-support');
+  const sup = await enrol('tok-super');
+
+  let r = await call('GET', '/api/admin/mfa/status', 'tok-support', undefined, support.mfa_token);
+  assert.equal(r.status, 200);
+  assert.equal(r.json.data.enrolled, true);
+  assert.ok(r.json.data.enrolled_at, 'enrolled date is reported');
+  assert.equal(r.json.data.session_valid, true);
+  assert.equal(r.json.data.session_fresh, true);
+  assert.ok(r.json.data.step_up_fresh_until);
+  assert.ok(r.json.data.session_expires_at);
+  assert.equal(r.json.data.recovery_codes_remaining, 10);
+  assert.ok(!JSON.stringify(r.json.data).includes(support.secret), 'status never exposes the secret');
+  assert.ok(!JSON.stringify(r.json.data).includes(support.mfa_token), 'status never echoes the session token');
+
+  clock += 31_000;
+  r = await call('POST', '/api/admin/mfa/recovery/regenerate', 'tok-support',
+    { code: '000000' }, support.mfa_token);
+  assert.equal(r.status, 400);
+  assert.equal(r.json.code, 'MFA_CODE_INVALID');
+
+  clock += 31_000;
+  // A uid in the body is ignored: regeneration always targets the
+  // signed-in admin, never another account.
+  r = await call('POST', '/api/admin/mfa/recovery/regenerate', 'tok-support',
+    { uid: 'super1', code: codeFor(support.secret) }, support.mfa_token);
+  assert.equal(r.status, 200);
+  assert.equal(r.json.data.recovery_codes.length, 10);
+  r = await call('GET', '/api/admin/mfa/status', 'tok-super', undefined, sup.mfa_token);
+  assert.equal(r.json.data.recovery_codes_remaining, 10, 'super admin codes untouched');
+
+  // Cross-account reset stays denied for scoped admins.
+  clock += 31_000;
+  r = await call('POST', '/api/admin/mfa/reset', 'tok-support',
+    { uid: 'super1', code: codeFor(support.secret) }, support.mfa_token);
+  assert.equal(r.status, 403);
+  assert.ok(db.store.get('adminMfa/super1'), 'target enrolment untouched');
+});
+
+test('security settings: unenrolled scoped admin is gated, cannot regenerate', async () => {
+  seed(); clock = AUTH_TIME * 1000 + 60_000;
+  let r = await call('GET', '/api/admin/mfa/status', 'tok-support');
+  assert.equal(r.status, 200);
+  assert.equal(r.json.data.enrolled, false);
+  assert.equal(r.json.data.enrolled_at, null);
+  assert.equal(r.json.data.session_valid, false);
+  r = await call('POST', '/api/admin/mfa/recovery/regenerate', 'tok-support',
+    { code: '123456' });
+  assert.equal(r.status, 409);
+  assert.equal(r.json.code, 'MFA_NOT_ENROLLED');
+  r = await call('GET', '/api/admin/support', 'tok-support');
+  assert.equal(r.status, 403);
+  assert.equal(r.json.code, 'MFA_ENROLMENT_REQUIRED');
+});
+
+test('sign out everywhere revokes only the signed-in admin', async () => {
+  seed(); clock = AUTH_TIME * 1000 + 60_000;
+  const support = await enrol('tok-support');
+  const r = await call('POST', '/api/auth/logout-all', 'tok-support',
+    { uid: 'super1' }, support.mfa_token);
+  assert.equal(r.status, 200);
+  assert.deepEqual(fb.auth._revoked, ['sup1']);
 });

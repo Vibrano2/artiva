@@ -30,6 +30,7 @@ export const screenPaths = {
   // Admin screens: real URLs for deep links on admin/superadmin hosts
   // and main-site /admin. Never indexable, never in the sitemap.
   admin_dash: '/admin',
+  admin_security: '/admin/security',
   admin_queue: '/admin/queue',
   admin_proforma: '/admin/proforma',
   admin_disputes: '/admin/disputes',

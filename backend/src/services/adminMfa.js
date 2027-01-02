@@ -257,18 +257,38 @@ async function verifyCode(uid, code, { pending = false } = {}) {
 }
 
 /* ---------------- public operations ---------------- */
+function isoTime(value) {
+  if (!value) return null;
+  const ms = typeof value.toMillis === 'function' ? value.toMillis()
+    : value instanceof Date ? value.getTime()
+      : Number.isFinite(Number(value)) ? Number(value)
+        : Date.parse(value);
+  return Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : null;
+}
+
 async function status(user, sessionToken) {
   const doc = isConfigured() ? await load(user.uid) : null;
   const session = readSession(sessionToken);
+  const sessionValid = Boolean(session && session.uid === user.uid
+    && (session.authTime || null) === (user.auth_time || null));
+  const verifiedAt = sessionValid && Number.isFinite(Number(session.iat))
+    ? Number(session.iat) : null;
   return {
     configured: isConfigured(),
     enrolled: isEnrolled(doc),
+    enrolled_at: isEnrolled(doc) ? isoTime(doc.enrolledAt) : null,
     pending_enrolment: Boolean(doc?.pendingSecretEnc
       && Number(doc.pendingExpiresAt || 0) > nowMs()),
     pending_expires_at: doc?.pendingSecretEnc && doc?.pendingExpiresAt
       ? new Date(Number(doc.pendingExpiresAt)).toISOString() : null,
-    session_valid: Boolean(session && session.uid === user.uid
-      && (session.authTime || null) === (user.auth_time || null)),
+    session_valid: sessionValid,
+    // Step-up freshness only, never the session token or TOTP secret.
+    session_fresh: Boolean(verifiedAt && nowMs() - verifiedAt <= FRESH_MS),
+    session_verified_at: verifiedAt ? new Date(verifiedAt).toISOString() : null,
+    step_up_fresh_until: verifiedAt
+      ? new Date(verifiedAt + FRESH_MS).toISOString() : null,
+    session_expires_at: sessionValid && Number.isFinite(Number(session.exp))
+      ? new Date(Number(session.exp)).toISOString() : null,
     recovery_codes_remaining: Array.isArray(doc?.recoveryCodeHashes)
       ? doc.recoveryCodeHashes.length : 0,
   };

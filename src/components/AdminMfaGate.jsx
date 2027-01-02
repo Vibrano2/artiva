@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { KeyRound, ShieldCheck } from 'lucide-react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Check, Copy, Download, KeyRound, ShieldCheck } from 'lucide-react';
 import { AdminMfaService } from '../services/adminMfaService';
 
 const inputClass = 'w-full border border-slate-200 rounded-xl px-3 py-3 text-center text-lg font-bold tracking-[0.3em] text-[#0E3B40]';
@@ -19,26 +19,87 @@ function Shell({ title, children }) {
   );
 }
 
+export function RecoveryCodeSaver({ codes, onDone, doneLabel = 'I saved them, continue' }) {
+  const [saved, setSaved] = useState(false);
+  const [notice, setNotice] = useState('');
+  const text = [
+    'Artiva admin recovery codes',
+    'Each code works once. Keep this file somewhere safe and private.',
+    '',
+    ...codes,
+    '',
+  ].join('\n');
+
+  const copyCodes = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setNotice('Recovery codes copied.');
+    } catch {
+      setNotice('Copy was blocked by this browser. Download the file or write the codes down.');
+    }
+  };
+
+  const downloadCodes = () => {
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'artiva-admin-recovery-codes.txt';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setNotice('Recovery codes file downloaded.');
+  };
+
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-slate-600">
+        Each code works once if you lose your authenticator. They are shown
+        only now, so copy or download them and keep them somewhere safe.
+      </p>
+      <ul className="bg-[#F4F8F8] border border-slate-200 rounded-2xl p-4 grid grid-cols-1 min-[420px]:grid-cols-2 gap-2">
+        {codes.map((code) => (
+          <li key={code} className="font-mono text-xs font-bold text-[#0E3B40] break-all">{code}</li>
+        ))}
+      </ul>
+      <div className="flex flex-col sm:flex-row gap-2">
+        <button type="button" onClick={copyCodes} className="min-h-[44px] flex-1 inline-flex items-center justify-center gap-2 bg-white border border-slate-200 text-[#0E3B40] font-bold py-2.5 rounded-xl text-sm">
+          <Copy className="w-4 h-4" /> Copy codes
+        </button>
+        <button type="button" onClick={downloadCodes} className="min-h-[44px] flex-1 inline-flex items-center justify-center gap-2 bg-white border border-slate-200 text-[#0E3B40] font-bold py-2.5 rounded-xl text-sm">
+          <Download className="w-4 h-4" /> Download codes
+        </button>
+      </div>
+      {notice && <p role="status" className="text-sm font-bold text-[#147A84]">{notice}</p>}
+      <label className="flex items-start gap-3 bg-[#E8F5F6] border border-[#147A84]/25 rounded-2xl p-4 text-sm font-bold text-[#0E3B40]">
+        <input
+          type="checkbox"
+          checked={saved}
+          onChange={(event) => setSaved(event.target.checked)}
+          className="mt-0.5 h-5 w-5 shrink-0 accent-[#147A84]"
+        />
+        <span>I have saved these recovery codes somewhere safe.</span>
+      </label>
+      <button type="button" disabled={!saved} onClick={onDone} className={primaryClass}>
+        <span className="inline-flex items-center justify-center gap-2">
+          {saved && <Check className="w-4 h-4" />} {doneLabel}
+        </span>
+      </button>
+    </div>
+  );
+}
+
 function RecoveryCodes({ codes, onDone }) {
   return (
     <Shell title="Save your recovery codes">
-      <p className="text-sm text-slate-600">
-        Each code works once if you lose your authenticator. They are shown
-        only now, so save them somewhere safe before continuing.
-      </p>
-      <ul className="bg-[#F4F8F8] border border-slate-200 rounded-2xl p-4 grid grid-cols-2 gap-2">
-        {codes.map((code) => (
-          <li key={code} className="font-mono text-xs font-bold text-[#0E3B40]">{code}</li>
-        ))}
-      </ul>
-      <button type="button" onClick={onDone} className={primaryClass}>
-        I saved them, continue
-      </button>
+      <RecoveryCodeSaver codes={codes} onDone={onDone} />
     </Shell>
   );
 }
 
-function CodeForm({ label, submitLabel, onSubmit, busy, error, totpOnly = false }) {
+export function CodeForm({ label, submitLabel, onSubmit, busy, error, totpOnly = false }) {
+  const inputId = useId();
+  const helpId = `${inputId}-help`;
   const [code, setCode] = useState('');
   const clean = code.trim();
   const valid = totpOnly ? /^\d{6}$/.test(clean) : clean.length >= 6;
@@ -47,11 +108,11 @@ function CodeForm({ label, submitLabel, onSubmit, busy, error, totpOnly = false 
       className="space-y-3"
       onSubmit={(event) => { event.preventDefault(); if (valid) onSubmit(clean); }}
     >
-      <label className="block text-sm font-bold text-[#0E3B40]" htmlFor="admin-mfa-code">
+      <label className="block text-sm font-bold text-[#0E3B40]" htmlFor={inputId}>
         {label}
       </label>
       <input
-        id="admin-mfa-code"
+        id={inputId}
         value={code}
         onChange={(event) => setCode(totpOnly
           ? event.target.value.replace(/\D/g, '').slice(0, 6)
@@ -60,10 +121,10 @@ function CodeForm({ label, submitLabel, onSubmit, busy, error, totpOnly = false 
         autoComplete="one-time-code"
         maxLength={totpOnly ? 6 : undefined}
         placeholder={totpOnly ? '6-digit code' : 'Code'}
-        aria-describedby="admin-mfa-code-help"
+        aria-describedby={helpId}
         className={inputClass}
       />
-      <p id="admin-mfa-code-help" className="text-xs text-slate-600">
+      <p id={helpId} className="text-xs text-slate-600">
         {totpOnly
           ? 'Type the current 6 numbers from your authenticator app. The button turns on when all 6 are entered.'
           : 'Enter the 6-digit authenticator code, or a recovery code.'}
@@ -326,129 +387,5 @@ export function AdminMfaGate({ active, children }) {
         </div>
       )}
     </>
-  );
-}
-
-/**
- * Self-service panel: recovery-code regeneration and re-enrolment.
- * Lives on Admins and roles only, never the landing dashboard;
- * reset of other admins is on the same screen (super admin only).
- */
-export function AdminMfaManage() {
-  const [status, setStatus] = useState(null);
-  const [mode, setMode] = useState(null); // regenerate|reenrol|reenrol-confirm
-  const [enrolment, setEnrolment] = useState(null);
-  const [qrDataUrl, setQrDataUrl] = useState('');
-  const [codes, setCodes] = useState([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
-
-  useEffect(() => {
-    AdminMfaService.status().then(setStatus).catch(() => setStatus(null));
-  }, []);
-
-  if (!status?.configured) return null;
-
-  const run = async (fn) => {
-    setBusy(true); setError(''); setMessage('');
-    try { await fn(); } catch (err) {
-      setError(err.message || 'That did not work. Please try again.');
-    } finally { setBusy(false); }
-  };
-
-  return (
-    <section className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
-      <h2 className="font-extrabold text-[#0E3B40] flex items-center gap-2">
-        <ShieldCheck className="w-5 h-5 text-[#147A84]" /> Two-factor authentication
-      </h2>
-      <p className="text-sm text-slate-600">
-        {status.enrolled
-          ? `On for your account. ${status.recovery_codes_remaining} recovery code${status.recovery_codes_remaining === 1 ? '' : 's'} left.`
-          : 'Not set up yet. You will be asked to set it up before using the admin console.'}
-      </p>
-      {message && <p role="status" className="text-sm font-bold text-[#147A84]">{message}</p>}
-      {codes.length > 0 && (
-        <ul className="bg-[#F4F8F8] border border-slate-200 rounded-2xl p-4 grid grid-cols-2 gap-2">
-          {codes.map((code) => (
-            <li key={code} className="font-mono text-xs font-bold text-[#0E3B40]">{code}</li>
-          ))}
-        </ul>
-      )}
-      {status.enrolled && !mode && (
-        <div className="flex flex-col sm:flex-row gap-2">
-          <button type="button" onClick={() => setMode('regenerate')} className="min-h-[44px] flex-1 bg-white border border-slate-200 text-[#0E3B40] font-bold py-2.5 rounded-xl text-sm">
-            New recovery codes
-          </button>
-          <button type="button" onClick={() => setMode('reenrol')} className="min-h-[44px] flex-1 bg-white border border-slate-200 text-[#0E3B40] font-bold py-2.5 rounded-xl text-sm">
-            Set up a new authenticator
-          </button>
-        </div>
-      )}
-      {mode === 'regenerate' && (
-        <CodeForm
-          label="Current two-factor code"
-          totpOnly
-          submitLabel="Create new recovery codes"
-          busy={busy}
-          error={error}
-          onSubmit={(code) => run(async () => {
-            const data = await AdminMfaService.regenerateRecoveryCodes(code);
-            setCodes(data.recovery_codes || []);
-            setMode(null);
-            setMessage('New recovery codes created. Save them now, old codes no longer work.');
-            setStatus(await AdminMfaService.status());
-          })}
-        />
-      )}
-      {mode === 'reenrol' && (
-        <CodeForm
-          label="Current two-factor code"
-          totpOnly
-          submitLabel="Continue to new setup"
-          busy={busy}
-          error={error}
-          onSubmit={(code) => run(async () => {
-            const data = await AdminMfaService.startEnrolment(code);
-            setEnrolment(data);
-            setMode('reenrol-confirm');
-            try {
-              const QRCode = (await import('qrcode')).default;
-              setQrDataUrl(await QRCode.toDataURL(data.otpauth_url, { width: 220, margin: 1 }));
-            } catch { setQrDataUrl(''); }
-          })}
-        />
-      )}
-      {mode === 'reenrol-confirm' && enrolment && (
-        <div className="space-y-3">
-          <p className="text-sm text-slate-600">
-            Scan with your new authenticator, then enter its code. Your old
-            authenticator stops working when you confirm.
-          </p>
-          {qrDataUrl && <img src={qrDataUrl} alt="Two-factor setup QR code" className="mx-auto w-[220px] h-[220px]" />}
-          <p className="text-xs text-slate-600 break-all">
-            Manual entry key:{' '}
-            <span className="font-mono font-bold text-[#0E3B40]">
-              {enrolment.secret.replace(/(.{4})/g, '$1 ').trim()}
-            </span>
-          </p>
-          <CodeForm
-            label="Code from your new authenticator"
-          totpOnly
-            submitLabel="Confirm new authenticator"
-            busy={busy}
-            error={error}
-            onSubmit={(code) => run(async () => {
-              const data = await AdminMfaService.confirmEnrolment(code);
-              setCodes(data.recovery_codes || []);
-              setEnrolment(null);
-              setMode(null);
-              setMessage('New authenticator on. Save the new recovery codes now.');
-              setStatus(await AdminMfaService.status());
-            })}
-          />
-        </div>
-      )}
-    </section>
   );
 }

@@ -21,7 +21,12 @@ admin surface and is unaffected.
   materials order payouts.
 - Recovery codes: 10 one-time codes issued at enrolment, stored only
   as HMAC hashes, shown once. Regenerating needs a current code and
-  kills the old set.
+  kills the old set. Every admin manages their own codes from
+  Security settings (`/admin/security`, linked from the dashboard,
+  never a panel on the landing page): status, enrolled date, codes
+  remaining, session/step-up freshness, copy/download of the new set
+  with a saved confirmation before closing, new-authenticator setup,
+  and sign out everywhere (revokes only the signed-in account).
 - Reset: super admin only, from Admins and roles, proving possession
   with their own current code. There is no MFA-off state: a reset
   admin must enrol again at next sign-in. Every enrol, verify,

@@ -6,6 +6,7 @@ export const ADMIN_ROLE_LABELS = {
 };
 export const ADMIN_SCREEN_ROLES = {
   admin_dash: null, // any admin
+  admin_security: null, // own-account security, any admin
   admin_analytics: ['analytics', 'finance'],
   admin_ops: ['analytics', 'finance'],
   admin_promos: ['finance'],
